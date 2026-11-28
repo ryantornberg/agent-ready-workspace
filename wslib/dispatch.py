@@ -37,6 +37,7 @@ import tempfile
 import threading
 import time
 
+from . import lease as leases
 from . import ledger as ledgers
 from . import markdown
 from . import parts as partlib
@@ -53,6 +54,9 @@ DIFF = ".dispatch/change.diff"                    # where a template's reader fi
 ENVIRONMENT = "WS_DISPATCH"                       # set in every dispatched session; the session-start runner reads it
 CLOSED = "closed"
 LOCK = threading.RLock()   # a round dispatches at once: the checks before a start, each write and git take turns
+START_LOCK = "ws-dispatch.lock"   # in the working copy's git folder: two dispatch processes take turns at the start
+START_WAIT = 30.0                 # seconds a dispatch waits for another's start checks before it refuses
+STALE = 10 * 60      # seconds past its time limit after which a running record is dead, whatever its process id says
 
 def template_names(root):
     folder = pathlib.Path(root) / TEMPLATES
@@ -465,6 +469,33 @@ def alive(owner):
     return code.value == 259
 
 
+def running(record, now=None):
+    """True while a record's dispatch may still be running: its outcome is "running", its start plus its time limit
+    plus STALE has not passed, and its process is alive on this machine. The time covers a process id the system
+    has given to another process since; a start that cannot be read is dead."""
+    if record.get("outcome") != "running":
+        return False
+    try:
+        started = datetime.datetime.strptime(record.get("started") or "", "%Y-%m-%dT%H:%M:%SZ")
+    except ValueError:
+        return False
+    started = started.replace(tzinfo=datetime.timezone.utc).timestamp()
+    limit = record.get("limit_seconds")
+    limit = limit if type(limit) in (int, float) and limit > 0 else LIMIT
+    if (time.time() if now is None else now) > started + limit + STALE:
+        return False
+    return alive(record.get("owner"))
+
+
+def _start_lock(root):
+    """A file lock, not a thread lock, so two dispatch processes in one working copy run their start checks in turn.
+    The operating system frees it when its process dies."""
+    folder = ledgers.git_dir(root) or pathlib.Path(root) / WORKTREES
+    folder.mkdir(parents=True, exist_ok=True)
+    return leases._Lock(folder, name=START_LOCK, wait=START_WAIT,
+                        refusal="another dispatch in this working copy is still running its start checks; try again")
+
+
 def cap(root, branch, manifest=None):
     """(cap, where it was set): a person's raise for the branch, else the review_gate entry's "cap", else 16."""
     raised = folder(root, branch) / "cap.json"
@@ -606,18 +637,21 @@ def dispatch(root, name, tier, raw, tool="claude-code", label=None, whole_branch
     tip = values.get("tip commit") or _git(repository, "rev-parse", "HEAD").strip()
     label = label or ("whole-branch" if whole_branch else values.get("dimension") or name)
 
-    with LOCK:
-        record, record_path, writes, carries = _start(root, template, name, tier, model, effort, adapter, values,
-                                                      prompt, branch, tip, label, whole_branch, base, round_name,
-                                                      manifest, repository)
+    try:
+        with LOCK, _start_lock(root):
+            record, record_path, writes, carries = _start(root, template, name, tier, model, effort, adapter, values,
+                                                          prompt, branch, tip, label, whole_branch, base, round_name,
+                                                          manifest, repository, limit)
+    except leases.LeaseError as error:
+        raise DispatchError(str(error))
     return _run(root, repository, template, values, record, record_path, writes, carries, adapter, model, effort,
                 prompt, label, tip, limit, grace)
 
 
 def _start(root, template, name, tier, model, effort, adapter, values, prompt, branch, tip, label, whole_branch,
-           base, round_name, manifest, repository=None):
-    """The checks before a session starts, and its first record, under the lock. A running record whose dispatch
-    is gone counts as a failed attempt."""
+           base, round_name, manifest, repository=None, limit=LIMIT):
+    """The checks before a session starts, and its first record, under the thread lock and the file lock. A running
+    record whose dispatch is gone, or is past its time limit and STALE, counts as a failed attempt."""
     writes = []
     for key in PLACEHOLDER.findall(template.header.get("writes", "")):
         writes += split_paths(values[key])
@@ -633,7 +667,7 @@ def _start(root, template, name, tier, model, effort, adapter, values, prompt, b
 
     earlier = all_records(root)
     here = [r for r in earlier if r.get("tip") == tip and r.get("label") == label]
-    if any(r.get("outcome") == "running" and alive(r.get("owner")) for r in here):
+    if any(running(r) for r in here):
         raise DispatchError(f"{label} at {tip[:12]} has a session running now; wait for it to end")
     if any(r.get("outcome") == CLOSED for r in here):
         raise DispatchError(f"{label} already has a closed reply at {tip[:12]}: one session per dimension per tip. "
@@ -655,7 +689,7 @@ def _start(root, template, name, tier, model, effort, adapter, values, prompt, b
               "attempt": len(here) + 1, "counts": template.counts, "whole_branch": bool(whole_branch),
               "inputs": {k: v for k, v in values.items() if k != "tier"}, "prompt": prompt,
               "prompt_sha256": hashlib.sha256(prompt.encode("utf-8")).hexdigest(),
-              "session": None, "started": _now(), "ended": None, "duration_seconds": None,
+              "session": None, "started": _now(), "limit_seconds": limit, "ended": None, "duration_seconds": None,
               "outcome": "running", "reply": None, "usage": None, "transcript_sha256": None, "writes": writes,
               "reported_model": None, "owner": {"pid": os.getpid(), "host": _host()}}
     record_path = _write(root, record)

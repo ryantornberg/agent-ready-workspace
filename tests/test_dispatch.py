@@ -55,6 +55,29 @@ if spec.get("reply") is not None:
 '''
 
 
+RACE_CHILD = r'''
+import json, sys, time
+sys.path.insert(0, sys.argv[1])
+from tests.test_dispatch import StandIn
+from wslib import dispatch as d
+root, raw, folder, start, branch = sys.argv[2], json.loads(sys.argv[3]), sys.argv[4], float(sys.argv[5]), sys.argv[6]
+read = d.all_records
+def slow(*args, **kw):
+    found = read(*args, **kw)
+    time.sleep(1)
+    return found
+d.all_records = slow
+while time.time() < start:
+    pass
+try:
+    record = d.dispatch(root, "review-dimension", "driver", raw, branch=branch or None,
+                        adapter=StandIn(folder, reply="Dimension complete: code", sleep=2))
+    print("started:", record["outcome"])
+except d.DispatchError as error:
+    print("refused:", error)
+'''
+
+
 class StandIn(d.ClaudeCode):
     """Claude Code's reader, with a script in place of the program."""
     name = "stand-in"
@@ -317,11 +340,15 @@ class OnePerTipTests(Workspace):
     """The one-session rule and the cap hold per pull request: a running session, a dead dispatch's record, and a
     session recorded under another branch's name all count."""
 
-    def running(self, owner, label="code"):
+    def running(self, owner, label="code", started=None, **extra):
         record = {"version": 1, "template": "review-dimension", "label": label, "branch": "work", "tip": self.tip,
-                  "attempt": 1, "counts": True, "whole_branch": False, "outcome": "running", "started": "2026-11-28T00:00:00Z",
-                  "owner": owner}
+                  "attempt": 1, "counts": True, "whole_branch": False, "outcome": "running",
+                  "started": started or d._now(), "owner": owner, **extra}
         d._write(self.root, record)
+
+    @staticmethod
+    def ago(seconds):
+        return time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(time.time() - seconds))
 
     def test_a_second_session_is_refused_while_the_first_is_running(self):
         self.running({"pid": os.getpid(), "host": d._host()})
@@ -338,6 +365,39 @@ class OnePerTipTests(Workspace):
         with self.assertRaises(d.DispatchError) as caught:
             self.dispatch()
         self.assertIn("had its first session and its one retry", str(caught.exception))
+
+    def test_a_running_record_past_its_limit_and_the_grace_is_dead_though_its_process_id_is_alive(self):
+        # The owner is this test's own process, which is alive: the case of a process id the system gave out again.
+        mine = {"pid": os.getpid(), "host": d._host()}
+        self.running(mine, started=self.ago(60 + d.STALE - 60), limit_seconds=60)
+        with self.assertRaises(d.DispatchError) as caught:
+            self.dispatch()
+        self.assertIn("has a session running now", str(caught.exception))
+        self.running(mine, started=self.ago(60 + d.STALE + 5), limit_seconds=60)
+        record, _ = self.dispatch()
+        self.assertEqual((record["attempt"], record["outcome"], record["limit_seconds"]), (2, d.CLOSED, d.LIMIT))
+
+    def test_a_record_with_no_limit_of_its_own_is_held_to_the_default_and_an_unreadable_start_is_dead(self):
+        mine = {"pid": os.getpid(), "host": d._host()}
+        base = {"outcome": "running", "owner": mine}
+        self.assertTrue(d.running(dict(base, started=self.ago(d.LIMIT + d.STALE - 60))))
+        self.assertFalse(d.running(dict(base, started=self.ago(d.LIMIT + d.STALE + 5))))
+        self.assertFalse(d.running(dict(base, started="yesterday")))
+        self.assertFalse(d.running(dict(base, started=d._now(), outcome=d.CLOSED)))
+
+    def test_two_dispatch_processes_started_at_once_run_one_session_at_the_tip(self):
+        # Each process reads the records slowly, so without a file lock around the start checks both pass them. One
+        # names another branch, as for someone else's pull request.
+        child = self.scratch / "child.py"
+        child.write_text(RACE_CHILD, encoding="utf-8")
+        start = time.time() + 3
+        processes = [subprocess.Popen([sys.executable, str(child), str(ROOT), str(self.root), json.dumps(self.inputs()),
+                                       tempfile.mkdtemp(dir=self.scratch), str(start), branch],
+                                      stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+                     for branch in ("", "pr-61")]
+        said = sorted(p.communicate(timeout=120)[0].strip().splitlines()[-1] for p in processes)
+        self.assertEqual([line.split(":")[0] for line in said], ["refused", "started"], said)
+        self.assertEqual(len([r for r in d.all_records(self.root) if r.get("label") == "code"]), 1)
 
     def test_another_branch_name_neither_frees_the_dimension_nor_resets_the_count(self):
         self.dispatch()

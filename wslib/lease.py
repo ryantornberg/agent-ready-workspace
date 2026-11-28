@@ -124,15 +124,17 @@ def _write(common, lease):
 
 
 class _Lock:
-    """An exclusive lock on the lease's sibling lock file, polled for up to LOCK_WAIT seconds."""
+    """An exclusive lock on the lease's sibling lock file, polled for up to LOCK_WAIT seconds. A dispatch takes one
+    on a lock file of its own, by `name`, `wait` and `refusal`, around the checks before a session starts."""
 
-    def __init__(self, common):
-        self.path = os.path.join(str(common), LOCK)
+    def __init__(self, common, name=LOCK, wait=LOCK_WAIT, refusal="another session holds the lease's lock; try again"):
+        self.path = os.path.join(str(common), name)
+        self.wait, self.refusal = wait, refusal
         self.stream = None
 
     def __enter__(self):
         self.stream = open(self.path, "a+b")
-        deadline = time.monotonic() + LOCK_WAIT
+        deadline = time.monotonic() + self.wait
         while True:
             try:
                 if os.name == "nt":
@@ -146,7 +148,7 @@ class _Lock:
             except OSError:
                 if time.monotonic() > deadline:
                     self.stream.close()
-                    raise LeaseError("another session holds the lease's lock; try again")
+                    raise LeaseError(self.refusal)
                 time.sleep(0.02)
 
     def __exit__(self, *_):
