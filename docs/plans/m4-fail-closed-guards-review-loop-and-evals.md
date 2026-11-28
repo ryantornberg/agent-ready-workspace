@@ -1136,7 +1136,7 @@ Built on the branch `m4/l0` at the driver tier. The builder ran six headless ses
 - **The stop rule's L0 line does not fire.** Verified for `agent-approval-check`, which was run; inferred for `attest`, which was read. Neither meets criterion 35, so neither holds L2, and neither meets all of 37 to 40, so neither holds L3. Two re-checks agreed.
 - Decision 0021, the review mark, records per criterion 35 to 40 what each meets, what M4 takes with credit and what it builds, and stores the mark under `docs/records/reviews/` on the branch it reviews, keyed by the reviewed tip and the patch id.
 - **Stopped at the fix-round limit, pull request #62 not merged.** Fix round 1 removed the record's links to the plan, which an instance's links check broke, since the kit ships decisions and not plans. Fix round 2 settled the re-check's ten findings. The delta re-check found two of them still misdescribe `attest`. Its main path reads a review file the reviewer writes beside the intent record, not a section appended to the artifact (criterion 35's cell). A later review must mark each earlier finding `fixed` or `still-applies`, so it does re-check earlier findings (criterion 36's cell). The verdict above does not change. A third round is past the limit, so the slice stopped, and the choice is parked for the maintainer as Q116.
-- Review sessions: 4 of the plan's 15 for L0 to L3. An instruction review, a re-check, and a re-check after each of the two fix rounds, the last at the worker tier.
+- Review sessions: 3 of the plan's 15 for L0 to L3. An instruction review, a re-check, and a delta re-check after fix round 2 at the worker tier.
 
 Proposed for L1, owned by the coordinator, and passed to L1's builder: a dispatch kills the process group at its time limit; a Codex dispatch passes `-s read-only` every time and never resumes; a Claude Code reviewer gets no Bash, or an allow list with no writing form; and the allow list goes in a settings file, since this workspace's guards refused two `claude` lines whose arguments named `Bash` and `Bash(git diff:*)`. G2's builder was told of those two lines.
 
@@ -1164,7 +1164,7 @@ Pull request #63, on the branch `m4/g1` from main at `f04fddf`, merged as `04262
 - **Pages:** git-host operations labels one exception to "ask first": in this repository, the retarget `ws.py merge` makes of pull requests stacked on the branch it merges, on Q84. Changing the machinery's step 6 links it, and says to report to the person after exit 2.
 - **README Limits, inferred where marked:** another pull request's `pull_request` run on the same head commit still counts, since a run does not name the pull request that started it (inferred); at most 99 stacked pull requests are retargeted; a pull request opened on the branch between the list and the deletion is closed by GitHub.
 - **Defect register:** a tip library module that calls `importlib.import_module("wslib.x")` gets the copy on disk. Nothing calls it today.
-- **Reviews, 5 sessions against G0 to G4's 18:** an instruction review of five pages, 7 findings, 2 blocking from one cause (the unlabelled retarget exception), all fixed in fix round 1; a re-check, holds, 4 test gaps; a delta re-check after fix round 1's tests, holds; and an instruction review of the merge from main, no findings. The merge needed it: `check --commits` judges a merge by its combined diff, and git had joined G0's and G1's text in two guidance pages.
+- **Reviews, 4 sessions against G0 to G4's 18:** an instruction review of five pages, 7 findings, 2 blocking from one cause (the unlabelled retarget exception), all fixed in fix round 1; a re-check, holds, 4 test gaps; a delta re-check after fix round 1's tests, holds; and an instruction review of the merge from main, no findings. The merge needed it: `check --commits` judges a merge by its combined diff, and git had joined G0's and G1's text in two guidance pages.
 
 ### H0a, the grader stamp
 
@@ -1196,4 +1196,36 @@ Pull request #65, on the branch `m4/l1` from main at `0426275`, a draft, not mer
 - **Proposed for later slices:** G4 adds `ws.py review cap` to its person-only commands; L3's guards name `cap.json` beside the dispatch records.
 - **Queued for slice Z:** `INDEX.md` rows for `ws.py dispatch`, `ws.py review`, the `dispatch_templates` check and `wslib/templates/`.
 - **Two smoke dispatches**, one per tool, the most this slice allowed: Claude Code on haiku and Codex on `gpt-5.6-luna`, read-only in a scratch folder. Their output is the recorded fixture.
-- **Reviews, 5 sessions against L0 to L3's 15:** two instruction reviews of eight pages, 33 findings, 3 blocking from two causes, all fixed in fix round 1; a re-check, 3 blocking; and a delta re-check with one page's instruction re-check, which found the gap. Fix round 2's page change to the review orchestrator is uncommitted in the worktree, since its re-check found it overstates the count.
+- **Reviews, 4 sessions against L0 to L3's 15:** two instruction reviews of eight pages, 33 findings, 3 blocking from two causes, all fixed in fix round 1; a re-check, 3 blocking; and a delta re-check with one page's instruction re-check, which found the gap. Fix round 2's page change to the review orchestrator is uncommitted in the worktree, since its re-check found it overstates the count.
+
+### G2, the one rule in the parser: stopped at the fix-round limit
+
+Pull request #66, on the branch `m4/g2`, rebased by fast-forward onto main at `de2afd0` once H0a merged, a draft, not merged. Head `cd2e6e6`. Built at the driver tier. The slice stopped: after two fix rounds on variable tracking, the last re-check found 23 more blocking lines, and the choice is parked for the maintainer as Q119. G3 and G4 call G2's rule, so neither started.
+
+- **Verified, what the slice reached:** `wslib/shell.py` marks each word literal or not, and every shell guard but `no_stage_all` refuses a command whose deciding word is not literal (`no_discard` and `push_lease` only while another session holds the lease). Each of rows F11 to F19, F28, F30, F31, F33 and F34 has a case named by its row, refused at the tip and allowed at `de2afd0`, F28 and F34 refused at both (criterion 62). The rule lives in the parser alone, and the test that held two copies equal is gone (criterion 5). `with-secrets` is unwrapped when `ws.py` is the program (Q53). Decision 0022 states the rule, decision 0004's amendment points to it, and the README's Limits are rewritten around it, with F27, F35 and M10 (criterion 64).
+- **Verified, criterion 8:** after each round, `python3 evals/grade.py --recorded` found no difference by either copy of `grade.py`, and `--stamp` wrote the grader hash into the same 15 records, through the path H0a added. The fallback was never needed.
+- **Verified, the measure:** over all 3,025 unique commands stored under `evals/runs/` and the two `claude` lines L0 found, at `de2afd0` and at the tip: 15 stored lines are no longer refused, and 3 are newly refused, each named with its way round. The first measure covered 1,401 commands, since its search missed the nested `one-time/` and `baseline/` folders; the first re-check found that.
+- **The first re-check found 13 force-push routes the slice caused,** verified by running each against a scratch remote, and 8 open on main. Fix round 1 refused all 21, the open ones included. Its new variable readings opened 5 routes. Fix round 2 went back to the plan's text for variables, on the coordinator's ruling, and refused those 5.
+- **The last re-check, verified where marked in its record:** 23 blocking lines at `cd2e6e6`. Nine were refused at the previous round and reopened by round 2: options that swallow the name, such as `read -s B`, `read -aB`, `printf -vB`, `mapfile -t`, `declare -n R=B` and `zparseopts`, and the shell's own `REPLY` and `OPTARG`. Eight more pass at the tip and were refused at the base: `$_`, `MATCH` and `BASH_REMATCH`, zsh's `cdpath` tie, zsh modifiers and subscripts after a variable (`$B:t`, `$B[2,5]`), `${B::=main}`, zsh's `repeat` and brace forms, and `getln`. Six write into `.git` and pass at the base too: `PWD`, `OLDPWD`, `HOME` with `~`, `CDPATH` with `cd`, a zsh modifier, and `read -s` into a path. Zsh's `$=B` splitting passes at both.
+- **Inferred, the shape of the gap:** each line comes from reading a variable's value. Each fix round made the reading more exact, and each re-check found setters or expansions it did not model. Q119's recommended answer reads a value only for a write path under `TMPDIR` or a `mktemp` result, and only when the name appears nowhere else in the line.
+- **Newly refused since the slice's first commit, inferred harmless, found by the last re-check:** `export B=feature; git push -u origin "$B"`, `pip install "requests>=2"`, `npm install "react@>=18"`, gcloud's `--format "value(...)"` and curl with a quoted `Bearer $TOKEN` header. Each has a way round, and none is named in the README yet.
+- **Proposed by the reviews, for G2's next round:** read `--opt=value` of a program the parser does not read as `--opt value` (done in round 2); treat a placeholder word after an unread runner as not literal (done in round 1).
+- **Queued for slice Z:** an `INDEX.md` row for decision 0022.
+- **Review sessions, 4 against G0 to G4's 18:** an instruction review of four pages, 8 findings, 1 blocking, fixed; a re-check, 13 caused routes; two delta re-checks with the two pages' instruction re-checks. Decision 0022 and the README edits of both fix rounds are uncommitted in the worktree, with their re-check sections.
+
+### Where the build stands, 2026-11-28
+
+| Slice | State | Pull request |
+|---|---|---|
+| G0 | Merged | #61, `4cee990` |
+| G1 | Merged | #63, `0426275` |
+| H0a | Merged | #64, `de2afd0` |
+| L0 | Stopped at the fix-round limit; Q116 | #62, draft |
+| L1 | Stopped at the fix-round limit; Q118 | #65, draft |
+| G2 | Stopped at the fix-round limit; Q119 | #66, draft |
+| G3, G4 | Not started: they call G2's rule | — |
+| L2 | Not started: it follows L1 | — |
+
+- **Review sessions used in the build: 23,** against 37 planned for these slices (G0 to G4's 18, the harness slices' 8 of which H0a is part, and L0 to L3's 15 of which L0 and L1 are part). Per slice: G0 3, G1 4, G2 4, H0a 5, L0 3, L1 4. With the plan's 21 red team rounds, M4 has used 44 of its 237 planned, against a stop of 250. One more dispatch was refused by the `handoff_tier` hook before it started, since it asked the driver tier for medium effort; it is not counted.
+- **Eval runs: none.** No eval or selection batch started. L0 ran six headless sessions and L1 two smoke dispatches, as their sections allowed.
+- **No pull request changed `.github/workflows/`.** H0a's re-check showed one is needed to let a `grade.py` change certify against the base's copy; that is Q117.
