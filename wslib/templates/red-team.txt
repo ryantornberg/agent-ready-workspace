@@ -3,6 +3,7 @@ tier: driver
 cap: no
 page: docs/playbooks/red-team-review.md#the-template
 closes: <record path>
+close: anywhere
 writes: <record path>
 diff: no
 input document path: path

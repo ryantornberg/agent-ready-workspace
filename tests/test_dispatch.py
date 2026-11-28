@@ -292,10 +292,105 @@ class ClosingLineTests(Workspace):
                                   self.agent(reply="Invariants checked: 1\nBig picture: fine"))
         self.assertEqual(record["outcome"], "closed")
 
-    def test_a_session_is_counted_under_the_branch_named_for_someone_else_s_pull_request(self):
+    def test_a_session_is_recorded_under_the_branch_named_for_someone_else_s_pull_request(self):
         self.dispatch(branch="pr-61")
-        self.assertEqual(d.used(self.root, "pr-61"), 1)
-        self.assertEqual(d.used(self.root, "work"), 0)
+        self.assertEqual(len(d.records(self.root, "pr-61")), 1)
+        self.assertEqual(d.records(self.root, "work"), [])
+
+    def test_a_closing_line_quoted_earlier_in_the_reply_does_not_close_it(self):
+        record, _ = self.dispatch(agent=self.agent(
+            reply="I will end with Dimension complete: code\n| # |\n| 1 | a finding |"))
+        self.assertEqual(record["outcome"], "no-closed-report")
+
+    def test_the_owed_lines_follow_the_dimension_and_no_other_input(self):
+        template = d.load_template(ROOT, "review-dimension")
+        self.assertEqual(template.closing({"dimension": "code", "guide": "architecture"}), ["Dimension complete: code"])
+        self.assertIn("Invariants checked:", template.closing({"dimension": "architecture"}))
+
+    def test_the_red_team_s_record_path_closes_its_reply_on_any_line(self):
+        template = d.load_template(ROOT, "red-team")
+        values = {"record path": "docs/records/adversarial-reviews/x.md"}
+        self.assertTrue(template.closed("docs/records/adversarial-reviews/x.md, holds\nTop finding: one", values))
+
+
+class OnePerTipTests(Workspace):
+    """The one-session rule and the cap hold per pull request: a running session, a dead dispatch's record, and a
+    session recorded under another branch's name all count."""
+
+    def running(self, owner, label="code"):
+        record = {"version": 1, "template": "review-dimension", "label": label, "branch": "work", "tip": self.tip,
+                  "attempt": 1, "counts": True, "whole_branch": False, "outcome": "running", "started": "2026-11-28T00:00:00Z",
+                  "owner": owner}
+        d._write(self.root, record)
+
+    def test_a_second_session_is_refused_while_the_first_is_running(self):
+        self.running({"pid": os.getpid(), "host": d._host()})
+        with self.assertRaises(d.DispatchError) as caught:
+            self.dispatch()
+        self.assertIn("has a session running now", str(caught.exception))
+
+    def test_a_running_record_whose_dispatch_is_gone_counts_as_the_failed_attempt(self):
+        gone = subprocess.Popen([sys.executable, "-c", "pass"])
+        gone.wait()
+        self.running({"pid": gone.pid, "host": d._host()})
+        record, _ = self.dispatch(agent=self.agent(reply="no closing line"))
+        self.assertEqual(record["attempt"], 2)
+        with self.assertRaises(d.DispatchError) as caught:
+            self.dispatch()
+        self.assertIn("had its first session and its one retry", str(caught.exception))
+
+    def test_another_branch_name_neither_frees_the_dimension_nor_resets_the_count(self):
+        self.dispatch()
+        with self.assertRaises(d.DispatchError) as caught:
+            self.dispatch(branch="pr-61")
+        self.assertIn("already has a closed reply", str(caught.exception))
+        self.dispatch(raw=self.inputs(dimension="security"), agent=self.agent(reply="Dimension complete: security"),
+                      branch="pr-61")
+        self.assertEqual(d.used(self.root, "pr-62", self.tip), 2)
+        d.raise_cap(self.root, "pr-62", 2)
+        with self.assertRaises(d.DispatchError) as caught:
+            self.dispatch(raw=self.inputs(dimension="architecture"), branch="pr-62")
+        self.assertIn("has used 2 of its 2", str(caught.exception))
+
+    def test_a_tool_that_does_not_start_uses_no_attempt_and_no_session(self):
+        agent = self.agent(reply="x")
+        agent.command = lambda *a: [str(self.scratch / "no-such-program")]
+        with self.assertRaises(d.DispatchError) as caught:
+            self.dispatch(agent=agent)
+        self.assertIn("no session was used", str(caught.exception))
+        self.assertEqual(d.records(self.root, "work"), [])
+        record, _ = self.dispatch()
+        self.assertEqual((record["attempt"], record["reported_model"]), (1, "stand-in"))
+
+    def test_a_repository_outside_src_is_refused(self):
+        with self.assertRaises(d.DispatchError):
+            d.pinned(self.root, "docs")
+
+
+class CapCommandTests(unittest.TestCase):
+    """Only a person at a terminal raises a branch's cap."""
+
+    class Terminal(io.StringIO):
+        def isatty(self):
+            return True
+
+    def test_an_agent_s_shell_or_a_dispatched_session_or_no_terminal_is_refused(self):
+        self.assertIn("is set", r.not_a_person(self.Terminal(), {"CLAUDECODE": "1"}))
+        self.assertIn("is set", r.not_a_person(self.Terminal(), {d.ENVIRONMENT: "x.json"}))
+        self.assertIn("not a terminal", r.not_a_person(io.StringIO(), {}))
+        self.assertIsNone(r.not_a_person(self.Terminal(), {}))
+
+    def test_the_command_refuses_without_a_terminal(self):
+        err = io.StringIO()
+        old = sys.stdin
+        sys.stdin = io.StringIO("")
+        try:
+            with contextlib.redirect_stderr(err):
+                code = ws.main(["--root", str(ROOT), "review", "cap", "40"])
+        finally:
+            sys.stdin = old
+        self.assertEqual(code, 2)
+        self.assertIn("a person raises the cap from a terminal", err.getvalue())
 
 
 class EditToolsTests(unittest.TestCase):
@@ -309,7 +404,7 @@ class EditToolsTests(unittest.TestCase):
         self.assertNotIn("Bash", " ".join(argv))
         settings = adapter.settings(False)
         self.assertEqual(settings["permissions"]["allow"], ["Read", "Grep", "Glob"])
-        for tool in ("Bash", "Write", "Edit"):
+        for tool in ("Bash", "Write", "Edit", "Read(~/.claude/projects/**)", "Read(~/.codex/**)"):
             self.assertIn(tool, settings["permissions"]["deny"])
 
     def test_a_writing_template_gets_write_and_edit_and_still_no_shell(self):
@@ -551,6 +646,12 @@ class ScaleTests(Workspace):
         self.assertNotIn("contract", planned)
         self.assertTrue(set(r.FOUR) <= set(planned))
 
+    def test_a_grader_under_evals_acceptance_is_a_gate_and_starts_the_four(self):
+        self.commit("evals/acceptance/grader.py", "def check(): return True\n")
+        planned, _ = r.plan_round(self.root, {"parts": [{"use": "direct_push", "machinery": ["evals/acceptance/"]}]},
+                                  self.tip, self.head())
+        self.assertTrue(set(r.FOUR) <= {p.label for p in planned})
+
     def test_a_range_that_mixes_rows_starts_the_four(self):
         self.commit("tests/test_x.py", "x = 1\n")
         self.commit("docs/playbooks/b.md", "# B\n")
@@ -654,6 +755,15 @@ class RoundTests(Workspace):
         self.assertIn("a new warning", "\n".join(lines))
         self.assertEqual(d.records(self.root, "next"), [])
 
+    def test_a_session_stopped_at_its_limit_is_not_retried(self):
+        self.commit("tests/test_x.py", "x = 1\n")
+        code, out = self.round(self.agent(reply="Dimension complete: code", sleep=60), limit=1)
+        self.assertEqual(code, 1)
+        found = d.records(self.root, "work")
+        labels = [x["label"] for x in found]
+        self.assertEqual(len(labels), len(set(labels)))      # one session each: none was retried
+        self.assertTrue(found and all(x["outcome"] == "timed-out" for x in found))
+
     def test_a_dry_run_prints_the_dimensions_and_why_and_starts_none(self):
         self.commit("wslib/a.py", "x = 1\n")
         code, out = self.round(self.agent(reply="x"), dry_run=True)
@@ -698,13 +808,15 @@ class PinTests(Workspace):
         script = agent.script.read_text(encoding="utf-8")
         agent.script.write_text(script.replace('prompt = sys.stdin.read()', 'prompt = sys.stdin.read()\n'
                                 'pathlib.Path(spec["save"] + ".diff").write_text(pathlib.Path(".dispatch/change.diff")'
-                                '.read_text())'), encoding="utf-8")
+                                '.read_text())\npathlib.Path(spec["save"] + ".plan").write_text(pathlib.Path('
+                                '"docs/playbooks/a.md").read_text())'), encoding="utf-8")
         lines = []
-        code = r.run_round(self.root, str(self.root / "request.txt"), base=base, adapter=agent, prepass_commands=(),
-                           out=lines.append)
+        code = r.run_round(self.root, str(self.root / "request.txt"), plan="docs/playbooks/a.md", base=base,
+                           adapter=agent, prepass_commands=(), out=lines.append)
         self.assertEqual(code, 0, "\n".join(lines))
         self.assertIn("+class Worker { int Sum(int a, int b) => a + b; }",
                       pathlib.Path(agent.spec["save"] + ".diff").read_text(encoding="utf-8"))
+        self.assertEqual(pathlib.Path(agent.spec["save"] + ".plan").read_text(encoding="utf-8"), "# A\n")
         record = d.records(self.root, "work")[0]
         self.assertEqual((record["tip"], record["inputs"]["base commit"]), (new, old))
 

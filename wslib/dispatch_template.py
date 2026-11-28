@@ -11,7 +11,7 @@ import re
 TEMPLATES = "wslib/templates"
 TIERS = ("mechanical", "worker", "driver")      # lowest first
 PLACEHOLDER = re.compile(r"<([a-z][a-z ]*[a-z])>")
-HEADER = re.compile(r"^(about|tier|cap|page|closes|writes|carries|diff|input ([a-z][a-z ]*[a-z])|owes ([^:]+)): (.+)$")
+HEADER = re.compile(r"^(about|tier|cap|page|closes|close|writes|carries|diff|input ([a-z][a-z ]*[a-z])|owes ([^:]+)): (.+)$")
 TYPES = ("commit", "path", "paths", "record path", "record paths", "date", "rows", "text file", "choice")
 AUTOMATIC = ("tier",)
 
@@ -106,17 +106,21 @@ class Template:
         """The texts a closed reply holds, each on a line of its own: the closes line's, split at " | ", and what the
         template owes for an input's value, such as the architecture dimension's two closing lines."""
         texts = [t.strip() for t in self.fill_line("closes", values).split(" | ") if t.strip()]
-        for value, lines in self.owes.items():
-            if value in values.values():
-                texts += lines
+        texts += self.owes.get(values.get("dimension"), [])
         return texts
 
     def closed(self, reply, values):
-        """True when the reply holds every closing text: a reply missing a line its dimension owes is not closed."""
+        """True when the reply holds every closing text, each on one of its last non-empty lines, as many lines as
+        there are texts: a reply missing a line its dimension owes is not closed, and neither is a line quoted
+        earlier in the reply. A template whose header says "close: anywhere", such as the red team's, whose reply
+        opens with its record's path, has its texts looked for on every line."""
         if not isinstance(reply, str):
             return False
-        lines = reply.splitlines()
-        return all(any(text in line for line in lines) for text in self.closing(values))
+        texts = self.closing(values)
+        lines = [line for line in reply.splitlines() if line.strip()]
+        if self.header.get("close") != "anywhere":
+            lines = lines[-len(texts):] if texts else []
+        return all(any(text in line for line in lines) for text in texts)
 
     def pattern(self):
         pieces, seen, at = [], set(), 0

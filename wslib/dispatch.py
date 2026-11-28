@@ -30,6 +30,7 @@ import pathlib
 import re
 import shutil
 import signal
+import socket
 import subprocess
 import sys
 import tempfile
@@ -217,7 +218,8 @@ class ClaudeCode:
     name = "claude-code"
     READ = ("Read", "Grep", "Glob")
     WRITE = ("Write", "Edit")
-    DENY = ("Bash", "NotebookEdit", "WebFetch", "WebSearch", "Agent", "Task")
+    DENY = ("Bash", "NotebookEdit", "WebFetch", "WebSearch", "Agent", "Task",
+            "Read(~/.claude/projects/**)", "Read(~/.codex/**)")      # no session reads another's transcript
 
     def program(self):
         return shutil.which("claude") or "claude"
@@ -400,9 +402,67 @@ def records(root, branch):
     return sorted(found, key=lambda r: (r.get("started") or "", r.get("label") or ""))
 
 
-def used(root, branch):
-    """The review sessions the branch's pull request has used against its cap."""
-    return sum(1 for r in records(root, branch) if r.get("counts"))
+def all_records(root):
+    """Every dispatch record, in every branch's folder, oldest first."""
+    base = pathlib.Path(root) / RECORDS
+    found = []
+    for place in sorted(p for p in base.iterdir() if p.is_dir()) if base.is_dir() else []:
+        found += records(root, place.name)
+    return sorted(found, key=lambda r: (r.get("started") or "", r.get("label") or ""))
+
+
+def range_tips(repository, tip):
+    """The commits of the pull request whose tip this is: those after its merge base with origin/main, or main,
+    and the tip itself. A record at any of them counts against the pull request, whatever folder holds it."""
+    for target in ("origin/main", "main"):
+        done = _git(repository, "merge-base", target, tip, check=False)
+        if done.returncode == 0 and done.stdout.strip():
+            listed = _git(repository, "rev-list", f"{done.stdout.strip()}..{tip}", check=False)
+            if listed.returncode == 0:
+                return set(listed.stdout.split()) | {tip}
+    return {tip}
+
+
+def used(root, branch, tip=None, repository=None):
+    """The review sessions the pull request has used against its cap: every counted record in the branch's folder,
+    and every counted record in any folder at a commit of the pull request whose tip this is, so naming another
+    branch does not start a fresh count."""
+    mine = records(root, branch)
+    counted = {id(r) for r in mine if r.get("counts")}
+    total = len(counted)
+    if tip:
+        tips = range_tips(repository or root, tip)
+        keys = {(r.get("branch"), r.get("tip"), r.get("label"), r.get("attempt")) for r in mine}
+        total += sum(1 for r in all_records(root) if r.get("counts") and r.get("tip") in tips
+                     and (r.get("branch"), r.get("tip"), r.get("label"), r.get("attempt")) not in keys)
+    return total
+
+
+def _host():
+    return hashlib.sha256(socket.gethostname().encode("utf-8")).hexdigest()[:12]
+
+
+def alive(owner):
+    """True when the dispatch that wrote a running record is still running on this machine."""
+    if not isinstance(owner, dict) or owner.get("host") != _host() or not isinstance(owner.get("pid"), int):
+        return False
+    pid = owner["pid"]
+    if os.name == "posix":
+        try:
+            os.kill(pid, 0)
+        except ProcessLookupError:
+            return False
+        except PermissionError:
+            return True
+        return True
+    import ctypes   # Windows: os.kill would end the process, so ask whether it is still active instead
+    handle = ctypes.windll.kernel32.OpenProcess(0x1000, False, pid)
+    if not handle:
+        return False
+    code = ctypes.c_ulong()
+    ctypes.windll.kernel32.GetExitCodeProcess(handle, ctypes.byref(code))
+    ctypes.windll.kernel32.CloseHandle(handle)
+    return code.value == 259
 
 
 def cap(root, branch, manifest=None):
@@ -549,14 +609,15 @@ def dispatch(root, name, tier, raw, tool="claude-code", label=None, whole_branch
     with LOCK:
         record, record_path, writes, carries = _start(root, template, name, tier, model, effort, adapter, values,
                                                       prompt, branch, tip, label, whole_branch, base, round_name,
-                                                      manifest)
+                                                      manifest, repository)
     return _run(root, repository, template, values, record, record_path, writes, carries, adapter, model, effort,
                 prompt, label, tip, limit, grace)
 
 
 def _start(root, template, name, tier, model, effort, adapter, values, prompt, branch, tip, label, whole_branch,
-           base, round_name, manifest):
-    """The checks before a session starts, and its first record, under the lock."""
+           base, round_name, manifest, repository=None):
+    """The checks before a session starts, and its first record, under the lock. A running record whose dispatch
+    is gone counts as a failed attempt."""
     writes = []
     for key in PLACEHOLDER.findall(template.header.get("writes", "")):
         writes += split_paths(values[key])
@@ -570,8 +631,10 @@ def _start(root, template, name, tier, model, effort, adapter, values, prompt, b
         if (root / path).exists() and path not in carries:
             raise DispatchError(f"{path} exists already; a dispatch writes a new record, so give a new path")
 
-    earlier = records(root, branch)
+    earlier = all_records(root)
     here = [r for r in earlier if r.get("tip") == tip and r.get("label") == label]
+    if any(r.get("outcome") == "running" and alive(r.get("owner")) for r in here):
+        raise DispatchError(f"{label} at {tip[:12]} has a session running now; wait for it to end")
     if any(r.get("outcome") == CLOSED for r in here):
         raise DispatchError(f"{label} already has a closed reply at {tip[:12]}: one session per dimension per tip. "
                             f"A new tip gets a new session")
@@ -581,7 +644,7 @@ def _start(root, template, name, tier, model, effort, adapter, values, prompt, b
     if whole_branch and any(r.get("whole_branch") and r.get("label") != label for r in earlier if r.get("tip") == tip):
         raise DispatchError(f"the tip {tip[:12]} already has its whole-branch pass; a mark needs one, and no more")
     if template.counts:
-        count, (limit_cap, where) = used(root, branch), cap(root, branch, manifest)
+        count, (limit_cap, where) = used(root, branch, tip, repository), cap(root, branch, manifest)
         if count >= limit_cap:
             raise DispatchError(f"the branch {branch} has used {count} of its {limit_cap} review sessions ({where}), "
                                 f"so no session starts. The loop stops for the person, who raises the cap for this "
@@ -593,7 +656,8 @@ def _start(root, template, name, tier, model, effort, adapter, values, prompt, b
               "inputs": {k: v for k, v in values.items() if k != "tier"}, "prompt": prompt,
               "prompt_sha256": hashlib.sha256(prompt.encode("utf-8")).hexdigest(),
               "session": None, "started": _now(), "ended": None, "duration_seconds": None,
-              "outcome": "running", "reply": None, "usage": None, "transcript_sha256": None, "writes": writes}
+              "outcome": "running", "reply": None, "usage": None, "transcript_sha256": None, "writes": writes,
+              "reported_model": None, "owner": {"pid": os.getpid(), "host": _host()}}
     record_path = _write(root, record)
     return record, record_path, writes, carries
 
@@ -608,6 +672,17 @@ def _run(root, repository, template, values, record, record_path, writes, carrie
             target.parent.mkdir(parents=True, exist_ok=True)
             shutil.copyfile(root / path, target)
             _git(place, "add", "-N", "--", path, check=False)
+        if pathlib.Path(repository).resolve() != pathlib.Path(root).resolve():
+            # A pinned repository's folder holds none of the workspace's pages: bring the plan, the guide and every
+            # page the prompt names, so the reviewer can read them.
+            named = set(re.findall(r"\b((?:docs/|AGENTS\.md|INDEX\.md)[\w./-]*\.md|AGENTS\.md|INDEX\.md)", prompt))
+            for key, spec in template.inputs.items():
+                if spec.kind in ("path", "paths"):
+                    named.update(split_paths(values.get(key)))
+            for path in sorted(named):
+                if (root / path).is_file() and not (place / path).exists():
+                    (place / path).parent.mkdir(parents=True, exist_ok=True)
+                    shutil.copyfile(root / path, place / path)
         if template.header.get("diff") == "yes":
             start = values.get("base commit")
             span = [start, values["tip commit"]] if values.get("tip commit") and not carries else [start]
@@ -625,10 +700,11 @@ def _run(root, repository, template, values, record, record_path, writes, carrie
         try:
             lines, timed_out, seconds = run_session(argv, prompt, place, env, limit,
                                                     lambda events: adapter.ended(events), grace)
-        except OSError as error:
-            record.update(outcome="failed", ended=_now(), reply=f"the agent tool did not start: {error}")
-            _write(root, record)
-            raise DispatchError(f"the agent tool did not start: {error}")
+        except OSError as error:      # nothing started: no attempt is used, and nothing counts against the cap
+            record["outcome"] = "not started"
+            with LOCK:
+                record_path.unlink()
+            raise DispatchError(f"the agent tool did not start, so no session was used: {error}")
         found = adapter.read(_events(lines))
         reply = found["reply"]
         closed = template.closed(reply, values)
@@ -653,6 +729,7 @@ def _run(root, repository, template, values, record, record_path, writes, carrie
         transcript = adapter.transcript(found["session"]) if found["session"] else None
         places = [(str(place), "."), (str(place.resolve()), "."), (str(pathlib.Path.home()), "~")]
         record.update(session=found["session"], ended=_now(), duration_seconds=seconds, outcome=outcome,
+                      reported_model=found["model"],
                       reply=_scrub(reply, places), usage=found["usage"],
                       transcript_sha256=hashlib.sha256(transcript.read_bytes()).hexdigest()
                       if transcript and transcript.is_file() else None)

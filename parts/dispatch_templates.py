@@ -72,12 +72,13 @@ def run(snapshot, config):
         if page_text is None:
             found.append(finding(path, 1, f"names the page {file}, which cannot be read"))
             continue
-        block = next(((line, body) for heading, line, body in blocks(page_text) if heading == anchor), None)
-        if block is None:
+        printed = [(line, body) for heading, line, body in blocks(page_text) if heading == anchor]
+        if not printed:
             found.append(finding(path, 1, f"names {page}, and no ```text block sits under that heading"))
             continue
-        line, body = block
-        if body != template.body:
+        for line, body in printed:      # every block under the heading, compared character for character
+            if body == template.body:
+                continue
             ours, theirs = template.body.split("\n"), body.split("\n")
             at = next((n for n, (a, b) in enumerate(zip(ours, theirs)) if a != b), min(len(ours), len(theirs)))
             found.append(finding(file, line + 1 + at, f"prints the template {path} with a difference at its line "

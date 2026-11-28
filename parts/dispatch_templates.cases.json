@@ -94,5 +94,35 @@
       "docs/playbooks/x.md": "# X\n\n## The template\n\n```bash\n# a comment\nls\n```\n\n```text\nTier: driver\n\nRead <thing>.\nReply, then the line: Done\n```\n"
     },
     "expect": []
+  },
+  {
+    "name": "a second block under the heading that differs fails",
+    "files": {
+      "wslib/templates/x.txt": "tier: driver\ncap: no\npage: docs/playbooks/x.md#the-template\ncloses: Done\ninput thing: path\n---\nTier: driver\n\nRead <thing>.\nReply, then the line: Done",
+      "docs/playbooks/x.md": "# X\n\n## The template\n\n```text\nTier: driver\n\nRead <thing>.\nReply, then the line: Done\n```\n\n```text\nTier: driver\n\nSkim <thing>.\nReply, then the line: Done\n```\n"
+    },
+    "expect": [
+      "prints the template wslib/templates/x.txt with a difference at its line 3"
+    ]
+  },
+  {
+    "name": "a trailing space the file does not have fails",
+    "files": {
+      "wslib/templates/x.txt": "tier: driver\ncap: no\npage: docs/playbooks/x.md#the-template\ncloses: Done\ninput thing: path\n---\nTier: driver\n\nRead <thing>.\nReply, then the line: Done",
+      "docs/playbooks/x.md": "# X\n\n## The template\n\n```text\nTier: driver\n\nRead <thing>. \nReply, then the line: Done\n```\n"
+    },
+    "expect": [
+      "prints the template wslib/templates/x.txt with a difference at its line 3"
+    ]
+  },
+  {
+    "name": "an indented line the file does not indent fails",
+    "files": {
+      "wslib/templates/x.txt": "tier: driver\ncap: no\npage: docs/playbooks/x.md#the-template\ncloses: Done\ninput thing: path\n---\nTier: driver\n\nRead <thing>.\nReply, then the line: Done",
+      "docs/playbooks/x.md": "# X\n\n## The template\n\n```text\nTier: driver\n\n  Read <thing>.\nReply, then the line: Done\n```\n"
+    },
+    "expect": [
+      "prints the template wslib/templates/x.txt with a difference at its line 3"
+    ]
   }
 ]

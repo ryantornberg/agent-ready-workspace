@@ -25,6 +25,7 @@ runs it from a terminal. Slices L2 and L3 add collect, mark and the rest of stat
 """
 import concurrent.futures
 import fnmatch
+import os
 import pathlib
 import re
 import shlex
@@ -57,7 +58,7 @@ FOUR = ("code", "architecture", "security", "test adequacy")
 # runs them. The review_gate part's entry may set its own "gates" once slice L3 adds it.
 GATES = ("ws.py", "wslib/", "parts/", ".githooks/", ".github/", "evals/grade.py", "evals/acceptance/",
          "evals/proofkeys.py", "workspace.json", ".claude/settings.json", ".codex/hooks.json")
-TESTS = ("tests/", "evals/cases/", "evals/acceptance/", "parts/*.cases.json")
+TESTS = ("tests/", "evals/cases/", "parts/*.cases.json")   # evals/acceptance/ holds graders: a gate, not a test
 OWN_RECORDS = ("docs/records/reviews/",)
 
 # The triggered dimensions, for this sample's code. The review_gate part's entry may set its own "triggers".
@@ -352,7 +353,7 @@ def run_round(root, request, plan="none", path="other", reuse="none", base=None,
     out(f"Round at {tip[:12]} on {branch}, base {base[:12]}: {why}.")
     for item in planned:
         out(f"  {item.label}, {item.tier} tier: {item.why}")
-    count, (limit_cap, where) = dispatches.used(root, branch), dispatches.cap(root, branch, manifest)
+    count, (limit_cap, where) = dispatches.used(root, branch, tip), dispatches.cap(root, branch, manifest)
     out(f"Sessions: {count} of {limit_cap} used ({where}); this round starts {len(planned)}.")
     if not planned or dry_run:
         return 0
@@ -386,25 +387,47 @@ def run_round(root, request, plan="none", path="other", reuse="none", base=None,
         out(f"  {dispatches.describe(record)}")
     open_ones = [r["label"] for r in results if r["outcome"] != dispatches.CLOSED]
     out(f"Not complete: {', '.join(open_ones)}" if open_ones else "Every session closed its report.")
-    out(f"Sessions: {dispatches.used(root, branch)} of {limit_cap}.")
+    out(f"Sessions: {dispatches.used(root, branch, tip)} of {limit_cap}.")
     return 1 if open_ones else 0
 
 
 def status(root, branch=None, out=print):
     root = pathlib.Path(root).resolve()
+    tip = None if branch else dispatches._git(root, "rev-parse", "HEAD").strip()
     branch = branch or dispatches.branch_of(root)
     found = dispatches.records(root, branch)
-    count, (limit_cap, where) = dispatches.used(root, branch), dispatches.cap(root, branch)
+    count, (limit_cap, where) = dispatches.used(root, branch, tip), dispatches.cap(root, branch)
     out(f"Sessions: {count} of {limit_cap} on {branch} ({where}).")
     for record in found:
         out(f"  {record['tip'][:12]} {dispatches.describe(record)}{'' if record.get('counts') else ', not counted'}")
     return 0
 
 
+AGENT_MARKERS = ("CLAUDECODE", dispatches.ENVIRONMENT)   # set in an agent tool's shell, and in a dispatched session
+
+
+def not_a_person(stdin, environ):
+    """Why the caller is not a person at a terminal, or None. A person raises a branch's cap from a terminal; an agent
+    tool's shell has no terminal on standard input, and Claude Code and a dispatch mark their sessions."""
+    marked = [name for name in AGENT_MARKERS if environ.get(name)]
+    if marked:
+        return f"{marked[0]} is set, so this runs in an agent's session; a person raises the cap from a terminal"
+    try:
+        terminal = stdin.isatty()
+    except (AttributeError, ValueError, OSError):
+        terminal = False
+    if not terminal:
+        return "standard input is not a terminal; a person raises the cap from a terminal"
+    return None
+
+
 def command(root, args):
     if args.review_command == "status":
         return status(root, args.branch)
     if args.review_command == "cap":
+        refused = not_a_person(sys.stdin, os.environ)
+        if refused:
+            raise ReviewError(refused)
         branch = args.branch or dispatches.branch_of(root)
         path = dispatches.raise_cap(pathlib.Path(root).resolve(), branch, args.count)
         print(f"The cap for {branch} is now {args.count} review sessions, in {path.relative_to(root).as_posix()}.")
