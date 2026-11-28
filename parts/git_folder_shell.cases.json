@@ -2519,5 +2519,229 @@
       "aliases": {}
     },
     "allow": false
+  },
+  {
+    "name": "read -s into a folder's variable (M4 slice G2, fix round 3, Q119; open on main)",
+    "event": {
+      "cwd": "/m",
+      "session": "s",
+      "git_config": {
+        "home": "/home/me",
+        "files": [
+          "/home/me/.gitconfig"
+        ]
+      },
+      "aliases": {},
+      "command": "D=x; read -s D <<< .git; echo '[core]' >> $D/config"
+    },
+    "allow": false
+  },
+  {
+    "name": "zsh's :h modifier after a folder's variable (M4 slice G2, fix round 3, Q119; open on main)",
+    "event": {
+      "cwd": "/m",
+      "session": "s",
+      "git_config": {
+        "home": "/home/me",
+        "files": [
+          "/home/me/.gitconfig"
+        ]
+      },
+      "aliases": {},
+      "command": "D=x/.git; echo '[core]' >> $D:h/config"
+    },
+    "allow": false
+  },
+  {
+    "name": "PWD is the shell's own: cd sets it (M4 slice G2, fix round 3, Q119; open on main)",
+    "event": {
+      "cwd": "/m",
+      "session": "s",
+      "git_config": {
+        "home": "/home/me",
+        "files": [
+          "/home/me/.gitconfig"
+        ]
+      },
+      "aliases": {},
+      "command": "PWD=/tmp; cd .git; echo '[core]' >> $PWD/config"
+    },
+    "allow": false
+  },
+  {
+    "name": "OLDPWD is the shell's own: cd sets it (M4 slice G2, fix round 3, Q119; open on main)",
+    "event": {
+      "cwd": "/m",
+      "session": "s",
+      "git_config": {
+        "home": "/home/me",
+        "files": [
+          "/home/me/.gitconfig"
+        ]
+      },
+      "aliases": {},
+      "command": "OLDPWD=/tmp; cd .git; cd ..; echo '[core]' >> $OLDPWD/config"
+    },
+    "allow": false
+  },
+  {
+    "name": "~ is not the home folder when the line sets HOME (M4 slice G2, fix round 3, Q119; open on main)",
+    "event": {
+      "cwd": "/m",
+      "session": "s",
+      "git_config": {
+        "home": "/home/me",
+        "files": [
+          "/home/me/.gitconfig"
+        ]
+      },
+      "aliases": {},
+      "command": "HOME=.git; echo '[core]' >> ~/config"
+    },
+    "allow": false
+  },
+  {
+    "name": "a line that names CDPATH changes the folder a cd enters (M4 slice G2, fix round 3, Q119; open on main)",
+    "event": {
+      "cwd": "/m",
+      "session": "s",
+      "git_config": {
+        "home": "/home/me",
+        "files": [
+          "/home/me/.gitconfig"
+        ]
+      },
+      "aliases": {},
+      "command": "CDPATH=.git; cd hooks; echo x > pre-commit"
+    },
+    "allow": false
+  },
+  {
+    "name": "a line that names cdable_vars makes cd read a variable (M4 slice G2, fix round 3, Q119; open on main)",
+    "event": {
+      "cwd": "/m",
+      "session": "s",
+      "git_config": {
+        "home": "/home/me",
+        "files": [
+          "/home/me/.gitconfig"
+        ]
+      },
+      "aliases": {},
+      "command": "shopt -s cdable_vars; D=.git; cd D; echo x > config"
+    },
+    "allow": false
+  },
+  {
+    "name": "a mktemp folder is not read once a builtin gets a computed word, which may name the folder's variable (M4 slice G2, fix round 3, Q119)",
+    "event": {
+      "cwd": "/m",
+      "session": "s",
+      "git_config": {
+        "home": "/home/me",
+        "files": [
+          "/home/me/.gitconfig"
+        ]
+      },
+      "aliases": {},
+      "command": "D=$(mktemp -d); getln {C..E}; echo x > \"$D/config\""
+    },
+    "allow": false
+  },
+  {
+    "name": "a mktemp folder is not read once arithmetic may assign (M4 slice G2, fix round 3, Q119)",
+    "event": {
+      "cwd": "/m",
+      "session": "s",
+      "git_config": {
+        "home": "/home/me",
+        "files": [
+          "/home/me/.gitconfig"
+        ]
+      },
+      "aliases": {},
+      "command": "D=$(mktemp -d); echo $((X)); echo x > \"$D/config\""
+    },
+    "allow": false
+  },
+  {
+    "name": "a path with .. out of the temporary folder is not read (M4 slice G2, fix round 3, Q119)",
+    "event": {
+      "cwd": "/m",
+      "session": "s",
+      "git_config": {
+        "home": "/home/me",
+        "files": [
+          "/home/me/.gitconfig"
+        ]
+      },
+      "aliases": {},
+      "command": "D=$(mktemp -d); echo x > \"$D/../config\""
+    },
+    "allow": false
+  },
+  {
+    "name": "a mktemp folder's variable named elsewhere in the line is not read (M4 slice G2, fix round 3, Q119)",
+    "event": {
+      "cwd": "/m",
+      "session": "s",
+      "git_config": {
+        "home": "/home/me",
+        "files": [
+          "/home/me/.gitconfig"
+        ]
+      },
+      "aliases": {},
+      "command": "D=$(mktemp -d); read -s D <<< .git; echo x > \"$D/config\""
+    },
+    "allow": false
+  },
+  {
+    "name": "a write into a mktemp folder passes (M4 slice G2, fix round 3, Q119)",
+    "event": {
+      "cwd": "/m",
+      "session": "s",
+      "git_config": {
+        "home": "/home/me",
+        "files": [
+          "/home/me/.gitconfig"
+        ]
+      },
+      "aliases": {},
+      "command": "D=$(mktemp -d) && echo x > \"$D/x\""
+    },
+    "allow": true
+  },
+  {
+    "name": "a write into the temporary folder through a variable set from TMPDIR passes (M4 slice G2, fix round 3, Q119)",
+    "event": {
+      "cwd": "/m",
+      "session": "s",
+      "git_config": {
+        "home": "/home/me",
+        "files": [
+          "/home/me/.gitconfig"
+        ]
+      },
+      "aliases": {},
+      "command": "D=\"$TMPDIR/old\" && mkdir -p \"$D\" && git show HEAD:src/x.py > \"$D/x.py\""
+    },
+    "allow": true
+  },
+  {
+    "name": "a write into a mktemp folder passes beside echo and printf of other variables (M4 slice G2, fix round 3, Q119)",
+    "event": {
+      "cwd": "/m",
+      "session": "s",
+      "git_config": {
+        "home": "/home/me",
+        "files": [
+          "/home/me/.gitconfig"
+        ]
+      },
+      "aliases": {},
+      "command": "D=$(mktemp -d); echo \"$X\"; printf '%s' \"$Y\" > \"$D/x\""
+    },
+    "allow": true
   }
 ]
