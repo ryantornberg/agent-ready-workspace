@@ -1,0 +1,21 @@
+about: An architecture review asked for alone, not as a dimension of a full review. Architecture review prints it.
+tier: driver
+cap: no
+page: docs/playbooks/architecture-review.md#the-template
+closes: Invariants checked: | Big picture:
+diff: yes
+input base commit: commit
+input tip commit: commit
+input request: text file
+input plan: path or none
+input path: choice fix | other
+---
+Tier: driver
+
+Run an architecture review: follow step 4 of docs/playbooks/architecture-review.md, then stop.
+The change, git diff <base commit>..<tip commit>, is in the file .dispatch/change.diff in your working folder.
+The request, word for word: <request>
+The plan: <plan>
+The path: <path>
+Edit nothing and post nothing.
+Reply in the shape under "The reply" on that page.

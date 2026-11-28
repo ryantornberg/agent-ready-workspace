@@ -1,0 +1,29 @@
+about: One advisory review dimension, reuse or docs drift, at the worker tier. Its findings never block. The review orchestrator prints it.
+tier: worker
+cap: yes
+page: docs/playbooks/review-orchestrator.md#the-advisory-template
+closes: Dimension complete: <dimension>
+owes reuse: Reuse: searched
+diff: yes
+input dimension: choice reuse | docs drift
+input guide: choice steps 2 to 4 of the reviewer's steps in docs/playbooks/reuse-checklist.md | steps 1 and 5 of docs/playbooks/impact-analysis.md, step 1 on the change named here and step 5 for the pages likely stale; skip its step 7 offer and its step 8 return, and put any offer in your reply
+input base commit: commit
+input tip commit: commit
+input request text: text file
+input plan: path or none
+input path: choice fix | other
+input reuse line: text file or none
+---
+Tier: worker
+
+Review one advisory dimension of a change: <dimension>.
+Use <guide>.
+Your working folder holds the code at the tip. The change, git diff <base commit>..<tip commit>, is in the file .dispatch/change.diff there.
+The request it answers, word for word: <request text>
+The plan: <plan>
+The path: <path>
+The author's reuse line: <reuse line>
+Check each finding against the code at the tip before you report it, and mark its evidence verified or inferred.
+Your findings are advisory: label each obvious-fix or decision, and should-fix or nit, never blocker.
+Edit nothing.
+Reply with a table | # | Severity | Kind | Where | Finding | Evidence |, then any closing lines your guide asks for, then the line: Dimension complete: <dimension>

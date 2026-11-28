@@ -1,0 +1,17 @@
+about: The re-check of the findings an earlier round marked fixed, at the worker tier, or the driver tier when the range changes a gate. The review orchestrator prints it.
+tier: worker
+cap: yes
+page: docs/playbooks/review-orchestrator.md#the-re-check-template
+closes: Re-check complete
+diff: yes
+input rows: rows
+input base commit: commit
+input tip commit: commit
+---
+Tier: <tier>
+
+These findings were marked fixed: <rows>
+Your working folder holds the code at the tip. The change, git diff <base commit>..<tip commit>, is in the file .dispatch/change.diff there.
+For each row: trace the case that failed, name the test that now guards it, and search the code again for the same fault elsewhere.
+Edit nothing.
+Reply with one line per row: its number, confirmed or reopened, the guarding test, and the evidence, marked verified or inferred. Then the line: Re-check complete

@@ -160,6 +160,7 @@ While a ledger is open, the `edit_ledger` check fails a commit that stages a pat
 |---|---|
 | `python3 ws.py ledger` | Says whether the ledger is open, and lists its paths. |
 | `python3 ws.py ledger --add PATH ...` | Records files this session wrote another way, such as with a shell command or a generator. They carry no session, so the stop gate does not see them. |
+| `python3 ws.py dispatch` and `python3 ws.py review` | Record what they write themselves, with no session: each dispatch record, each record a session wrote and the dispatch copied back, and a raised cap's `cap.json`. See [the round](playbooks/review-orchestrator.md#the-round). |
 | `python3 ws.py ledger --close` | Closes it, for a person's own commit. |
 | `python3 ws.py ledger --committed` | Drops the last commit's paths, and closes the ledger when none are left. The post-commit hook runs it. |
 
@@ -347,6 +348,7 @@ To use a part kept somewhere else, give its path: `{"use": "shared/parts/licence
 | `stale_pins` | hook, session-start, reminds | Names each pinned repository whose checkout is behind its upstream's default branch. |
 | `pin_on_default` | check | A staged pin is not on its reachable upstream's default branch. An upstream it cannot reach warns. |
 | `line_cites` | check | A line the commit adds to a doc page cites a file by line number, outside a fenced block and with no commit hash beside it. |
+| `dispatch_templates` | check | A template file in `wslib/templates/` does not parse: its header, its typed placeholders or its first line, which names its tier. A page its `page:` line names holds no ```` ```text ```` block under that heading, or one that differs from the file. A ```` ```text ```` block under `docs/playbooks/` that starts with a `Tier:` line, which no template file names. See [the template files](playbooks/review-orchestrator.md#the-template-files). |
 | `in_short` | check | A plan, decision record or milestone page has no **In short:** line within 15 lines of its title. |
 | `rule_pages` | hook, before-edit, reminds | Shows the agent each page in `docs/rules/` whose `applies-to` patterns match the edited file. |
 | `lease` | hook, before-edit | Another live agent session holds the main working copy, or the lease cannot be checked. The edit goes to a worktree instead. |

@@ -2,7 +2,7 @@
 kind: playbook
 proof: unproven
 prove-by: M6
-last-reviewed: 2026-11-23
+last-reviewed: 2026-11-28
 ---
 
 # Architecture review
@@ -15,7 +15,7 @@ How a fresh reviewer checks a code change against what this system has already d
 
 It fits a diff of code: a branch or a pull request that changes files under `src/` or the [machinery](../changing-the-machinery.md#what-counts-as-machinery). It runs whether or not the diff looks architectural, because a one-file patch is the usual shape of a fix for a symptom.
 
-- It runs as one dimension of a full review, which the [review orchestrator](review-orchestrator.md) runs, by hand until its machinery lands in M4. There the dispatched reviewer does step 4 only, and replies in the table that page's template gives, with the "Traces to" value at the start of each Finding cell, then the two closing lines below, then the `Dimension complete: <dimension>` line that template ends with. The orchestrator and the author do the rest, as that page says.
+- It runs as one dimension of a full review, which the [review orchestrator](review-orchestrator.md) runs, and its round starts. There the dispatched reviewer does step 4 only, and replies in the table that page's template gives, with the "Traces to" value at the start of each Finding cell, then the two closing lines below, then the `Dimension complete: <dimension>` line that template ends with. The orchestrator and the author do the rest, as that page says.
 - The steps below, in full, are for a request for an architecture review alone, of a branch or pull request.
 - When the change is a hand-off plan or a requirements document, not a diff, use [red team review](red-team-review.md) instead.
 - When the diff changes guidance pages, those pages go to the [instruction review](instruction-review.md); this review takes the code in the same diff.
@@ -26,14 +26,14 @@ It fits a diff of code: a branch or a pull request that changes files under `src
 
 1. **Check that it fits.** Input: the request and the change. Confirm the change is a diff of code, as "When it runs" says. Default: a diff that mixes code and guidance pages is reviewed here for its code only. Find the tip and the base as step 1 of the [review orchestrator](review-orchestrator.md#steps) does, which fetches a pull request's head. Output: the tip and base commits; the request, word for word, from the sources step 5 of the review orchestrator names, with its default: the plan's spec, the issue, the pull request's description, and, with none of them, the commit messages, saying so; the plan's path under `docs/plans/`, or none; and the path the change came by: `fix` when it was made under [fix a bug](fix-a-bug.md), otherwise `other`. Default: `fix` when the request is a bug report and there is no plan, otherwise `other`. If the change does not fit, stop and report which playbook fits instead. Nothing is committed.
 2. **Decide who reviews.** Input: what this session has done. If this session wrote or edited the change, or holds the author's reasoning, a fresh agent reviews: go to step 3. If it has done neither, and it runs at the driver tier's model and effort in the `tiers` entry of [workspace.json](../../workspace.json), this session is the reviewer: do step 4 yourself, then go to step 6. Default, when unsure: dispatch.
-3. **Dispatch the reviewer.** Input: [the template](#the-template), with its placeholders filled from step 1's output. Change nothing else, and add nothing: never your reasoning or what you expect it to find, as [fresh context for critics](../orchestration.md#fresh-context-for-critics) says. Send it to one fresh agent at the driver tier's model and effort. Output: the dispatch.
-4. **Review.** This step is the reviewer's. Input: the diff, the request, the plan and this page. Read the diff with `git diff BASE..TIP`, and a file at the tip with `git show TIP:PATH`, so no working copy changes. When the review orchestrator dispatched you, read the folder its template names instead. Edit nothing and post nothing.
+3. **Dispatch the reviewer.** Input: [the template](#the-template), with its placeholders from step 1's output. Run `python3 ws.py dispatch architecture-review --tier driver`, giving each placeholder as an `--input`, such as `--input "base commit=BASE"`; `<request>` is read from a file that holds the request. It sends a fresh session the template's text and nothing else: never your reasoning or what you expect it to find, as [fresh context for critics](../orchestration.md#fresh-context-for-critics) says. Output: the dispatch record, which holds the reply. It is under `docs/records/reviews/dispatches/`, and the edit ledger holds it: commit it with the plan in step 9, or, when nothing is committed, delete it after your report.
+4. **Review.** This step is the reviewer's. Input: the diff, the request, the plan and this page. Read the diff with `git diff BASE..TIP`, and a file at the tip with `git show TIP:PATH`, so no working copy changes. When a dispatch started you, you have no shell: your working folder holds the tip, and the file `.dispatch/change.diff` there holds the diff. Read those instead, and use your Grep and Glob tools in place of each command below, such as Grep for `status: accepted` under `docs/decisions/`, and Grep for a name in place of `tools/symbols.py` and `git grep`. Edit nothing and post nothing.
    - For each entry in [the invariants](#the-invariants), say whether the diff touches it and, if it does, whether it still holds.
    - List the accepted records in [docs/decisions/](../decisions/) with `grep -l "status: accepted" docs/decisions/*.md`. Read each one whose decision the diff touches, and check that the diff keeps it.
    - Run [the big-picture pass](#the-big-picture-pass).
    - Write a finding only when it traces to an invariant, an accepted decision record, or the big-picture pass's symptom rule. Anything else goes to the code dimension, as "When it runs" says.
    - Output: the reply in the shape under [the reply](#the-reply). "No architectural surface" is a valid answer: the findings table says `No findings.` and the two closing lines still follow.
-5. **Read the reply.** Input: the reviewer's reply. Check that it ends with both closing lines. If either is missing, dispatch one more fresh reviewer with the same template. If the second reply also lacks one, stop: report to the person that the review did not complete, with both replies. Nothing is committed. Output: the findings and the two lines.
+5. **Read the reply.** Input: the reviewer's reply. Check that it ends with both closing lines. If either is missing, dispatch one more fresh reviewer with the same command, which starts the one retry. If the second reply also lacks one, stop: report to the person that the review did not complete, with both replies. Nothing is committed. Output: the findings and the two lines.
 6. **Hand on, if the change is not yours.** Input: the reply, when this session did not write the change, such as a review of someone else's pull request. Report the findings to the person who asked, and stop. Posting them on a pull request is an outward write: do it only on that person's yes, and only where the [review orchestrator's](review-orchestrator.md#steps) step 11 allows a post, on a pull request in this repository or one pinned under `src/`. On any other, give the person the findings to post. Default: do not post. Nothing is committed.
 7. **Settle each finding.** Input: the findings, when the change is yours. Verify each one yourself, by reading or running what its evidence cites. Then give it one disposition: `fixed`, with the fix made by the procedure the change follows, such as [test first](test-first.md) for a slice of a plan; `deferred to <where>`, with the reason; or `declined`, with a reason a stranger could judge. A finding against an invariant marked non-declinable is never declined. The alternative line is a proposal for whoever owns the request, never a defect: put it to the person, and without an answer leave it open for that person. On the `fix` path it is a follow-up note for the person, and the fix is not held for it. Output: a disposition for every finding.
 8. **Decide on another round.** Input: the dispositions. If a fix changed the design of the diff, such as a new path, a moved responsibility or a changed answer to an invariant, go back to step 3 with the new diff. A fix that adds a test or rewords code is not that. Default: no new round. The loop stops as [the limits](../orchestration.md#limits) say. Output: a diff whose last review needs no change in design.
@@ -43,13 +43,13 @@ Stop when the report is written. Stop early and report when the change does not 
 
 ## The template
 
-Send this, with only the angle-bracket placeholders replaced. For `<plan>`, write `none` when there is no plan. For `<path>`, write `fix` or `other`, from step 1.
+The file `wslib/templates/architecture-review.txt` holds it; `python3 ws.py dispatch` replaces only the angle-bracket placeholders. For `<plan>`, write `none` when there is no plan. For `<path>`, write `fix` or `other`, from step 1.
 
 ```text
 Tier: driver
 
 Run an architecture review: follow step 4 of docs/playbooks/architecture-review.md, then stop.
-The change: git diff <base commit>..<tip commit>
+The change, git diff <base commit>..<tip commit>, is in the file .dispatch/change.diff in your working folder.
 The request, word for word: <request>
 The plan: <plan>
 The path: <path>

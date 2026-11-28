@@ -1,0 +1,20 @@
+about: A red team of a plan or a requirements document. It writes its own record and nothing else. Red team review prints it.
+tier: driver
+cap: no
+page: docs/playbooks/red-team-review.md#the-template
+closes: <record path>
+writes: <record path>
+diff: no
+input document path: path
+input sources: paths or the repository
+input record path: record path
+input date: date
+---
+Tier: driver
+
+Review this document as an adversary: <document path>
+It rests on: <sources>
+Check against the repository each claim the document's decisions rest on.
+Write ranked findings, an explicit verdict and what survives to <record path>, in the shape under "The record" in docs/playbooks/red-team-review.md. Use <date> as the record's date.
+Edit nothing else.
+Reply with the record's path, the verdict, and at most five lines on the top findings.
