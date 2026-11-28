@@ -42,3 +42,54 @@ Run: `python3 ws.py check --staged` exited 0, so `dispatch_templates` finds each
 - placement: the scale rule, the round and the cap sit on the page that runs the review; `docs/orchestration.md` and `docs/parts.md` link "The round" and "The template files" instead of restating them. Verified, read.
 - eval-case: the page is `proof: unproven` with `prove-by: M6`. Verified.
 - Checked against the code with no finding: the scale rule's four rows and the delta round's sessions (`pick_full`, `plan_round`); the tiers of each dimension and of the re-check; the cap check before the pre-pass; the 30-minute stop and no retry after it; the clean start, the reviewer's tools and `.dispatch/change.diff`; the dispatch record's fields; and each printed template equal to its file. Verified, read and `python3 ws.py check --staged`.
+
+## Re-check
+
+A fresh session's reading after the fix round: commit 79936aa with the uncommitted change of the L1 builder to this page, which rewrites the cap paragraph under "The round". It read the fix range `5f8a4a4..79936aa` (`wslib/dispatch.py`, `wslib/dispatch_template.py`, `wslib/review.py`, `wslib/templates/red-team.txt`, `parts/dispatch_templates.py` and its cases, `tests/test_dispatch.py`), the page's diff, and the page whole. It ran `python3 -m unittest discover -b tests` (897 tests, OK), `python3 ws.py selftest` (exit 0, `dispatch_templates` 14 of 14), `python3 ws.py check` (exit 0) and `python3 tests/hook_cases.py` (94 of 94). Probes ran in a throwaway repository with the test suite's `Workspace` and `StandIn`, outside this worktree.
+
+| # | Verdict | Evidence |
+|---|---|---|
+| 1 | Holds. | `review-dimension.txt` owes `Invariants checked:` and `Big picture:` for architecture; `Template.closing` adds them by the dimension input only, and a reply missing one is `no-closed-report`, so the retry starts. Step 7 says so. A probe found a well-formed architecture reply, its two lines then `Dimension complete: architecture`, recorded closed (verified, probe and `ClosingLineTests`). |
+| 2 | Holds. | Step 6 names `--repository src/REPO`; `pinned` and `command` in `wslib/dispatch.py` pass it; `PinTests` passes (verified, unittest). |
+| 3 | Holds. | Step 6 gives `--tier driver` and `--tier worker` (verified, read). |
+| 4 | Holds. | Step 4 says the round runs the choice of dimensions only, and the rest of step 5 comes first (verified, read). |
+| 5 | Holds. | Step 9 and the synopsis give `--fixed FILE#HEADING:N,N`; the round refuses a number that matches no row or two (verified, read and `TypeTests`). |
+| 6 | Holds. | The synopsis names `--base`, and the text says `origin/TARGET` for a stacked branch (verified, read). |
+| 7 | Holds. | Both rows of "What exists today" match `_run` and `Template.closed` (verified, read). |
+| 8 | Holds. | "The template files" now says no placeholder takes text typed on the command line, and a text file's contents reach the critic as they are (verified, read). |
+| 9 | Holds. | The fresh-session row is `prose`; the tagged row claims only what `dispatch_templates` shows (verified, read and selftest). |
+| 10 | Holds in part. | The uncommitted paragraph matches `used` for a pull request whose history only grows: a probe recorded two sessions under `--branch pr-a` and `used` counts 2 under `pr-b` (verified, probe). Two of its claims overstate it; see what the fix broke. |
+| 11 | Holds. | "up to 60 minutes and more for the pre-pass" matches `one` in `run_round` (verified, read). |
+| 12 | Holds. | The slug sentence matches `folder` and `slug` (verified, read). |
+
+What the fix broke:
+
+- Not blocking. "Naming another branch neither resets the count nor frees a dimension at a tip" is not true after the tip is rewritten. `used` counts other folders' records only at commits from the merge base with `origin/main` or `main` to the tip. A probe recorded two sessions at a tip under `--branch pr-a`, amended the commit, and found `used` 0 under `pr-b`; with a cap of 2 on `pr-b`, the next dispatch started (verified, probe). The sentence should say the count follows the pull request's commits, so a rebased or amended pull request reviewed under a new branch name starts a fresh count.
+- Not blocking. "`python3 ws.py review status` prints the branch's count against its cap" no longer matches what the dispatch counts. `status` passes no tip when `--branch` is given, so it counts the folder only: in a probe it printed "Sessions: 0 of 16 on pr-b" where the dispatch counts 2 (verified, probe; `status` in `wslib/review.py`). On someone else's pull request, without `--branch`, it reads the tip checked out, not the pull request's.
+- Not blocking. "every session recorded at one of its commits" reads as the pull request's commits, but the code takes the range from the merge base with `origin/main`, else `main`, whatever the pull request targets. On a stacked branch the parent's sessions count against the child; a probe counted the parent's one session on the child (verified, probe). In a repository with neither `origin/main` nor `main`, such as a pinned repository on `master`, only the tip's own records count across folders (verified, probe of `range_tips`).
+
+What the first reading missed:
+
+- Not blocking. The cap paragraph says the person raises the cap "for that branch with `python3 ws.py review cap N`". On someone else's pull request the cap the dispatch reads is the one in the `pr-NUMBER` folder, so the command needs `--branch pr-NUMBER`, which its parser has and the page does not name (verified, `cap` in `wslib/dispatch.py` and the `cap` parser in `wslib/runner.py`).
+- Not blocking. Step 7 says a reply is complete when it "ends with" its `Dimension complete:` line and "also holds" architecture's two lines. `Template.closed` looks for every closing text on the reply's last non-empty lines, as many as there are texts, so architecture's two lines must sit just before the last line, as the template's reply line orders them. A reply with them earlier is `no-closed-report` and uses its retry. The page could say so (verified, read of `Template.closed`; inferred, that a reviewer would place them elsewhere).
+
+## Re-check of fix round 3, 2026-11-28
+
+A fresh session's reading after the third fix round: commit d042dab with the uncommitted change of the L1 builder to this page, which rewrites the cap paragraph under "The round" again. It read the fix range `79936aa..d042dab` (`wslib/dispatch.py`, `wslib/lease.py`, `tests/test_dispatch.py`), the page's diff, `used`, `range_tips`, `records`, `cap` and `raise_cap` in `wslib/dispatch.py`, `run_round` and `status` in `wslib/review.py`, and `Template.closed`. It ran `python3 -m unittest discover -b tests` (900 tests, OK), `python3 ws.py selftest` (exit 0, `dispatch_templates` 14 of 14), `python3 ws.py check` (exit 0) and `python3 tests/hook_cases.py` (94 of 94). Probes ran each sentence of the cap paragraph in a throwaway repository with the test suite's `Workspace` and `StandIn`, outside this worktree.
+
+| # | Verdict | Evidence |
+|---|---|---|
+| 10 | Holds. | Each sentence of the paragraph matches `used`. A session at an earlier tip in the branch's own folder counts at the new tip, 1. A session under `pr-a` counts under `pr-b`, 1, and a third name is refused the dimension. An amended tip under `pr-b` counts 0. A stacked child counts its parent's session, 1. With `main` renamed, an earlier commit's session counts 0 and the tip's own 1 (verified, probes). |
+| Re-check, broke 1 | Holds. | The paragraph now says a rebased or amended pull request under a new name starts a fresh count; the probe above counts 0 (verified, probe). |
+| Re-check, broke 2 | Holds. | The paragraph now says `review status` counts the branch checked out, and only the folder with `--branch`. Without `--branch` it printed 2, the dispatch's count; with `--branch pr-b` it printed 0 where the dispatch counts 2 (verified, probe). The dispatch prints no count unless it refuses, so the advice to trust its refusal is the only count on offer (verified, `command` in `wslib/dispatch.py`). |
+| Re-check, broke 3 | Holds. | The paragraph names the merge base with `origin/main`, else `main`, the stacked case and the repository with neither (verified, read of `range_tips` and the probes above). |
+| Re-check, missed 1 | Holds. | The paragraph adds `--branch pr-NUMBER` to `review cap` on someone else's pull request. A cap of 1 raised for `pr-9` refused the next dispatch under `--branch pr-9`, naming "used 1 of its 1" (verified, probe). |
+| Re-check, missed 2 | Still open, not blocking. | Step 7 is unchanged and still says a reply "ends with" its closing line. `Template.closed` still looks for each owed line among the last lines only, as many as it owes (verified, read). Outside this change's scope. |
+
+What the fix broke:
+
+- Nothing found. The sentences on what is not counted hold: an instruction review dispatched on the branch recorded `counts: false` and left the count at 0 (verified, probe; every template's `cap:` line read).
+
+What the first reading missed:
+
+- Not blocking. The paragraph never says the count and the one-session rule are kept per working copy. The records live in that working copy's `docs/records/reviews/dispatches/`, and the new start lock sits in its own git folder. A second worktree of the same repository at the same tip ran the code dimension again after the first had closed it (verified, probe). So "a dimension at a tip gets its one session whatever branch name you give" holds for branch names in one working copy only. The page could say so in one sentence (inferred, that a reader would assume the whole repository).
