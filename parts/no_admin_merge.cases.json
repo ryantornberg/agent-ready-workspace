@@ -105,11 +105,11 @@
     "allow": true
   },
   {
-    "name": "an echo of the command is refused: echo is a program the parser does not read, and gh is one of its words (GFIX)",
+    "name": "an echo of the command passes: echo is on the parser's list of programs that never run their words (M4 slice G2, the one rule)",
     "event": {
       "command": "echo gh pr merge 12 --admin"
     },
-    "allow": false
+    "allow": true
   },
   {
     "name": "another gh command with the flag",
@@ -343,11 +343,11 @@
     "allow": false
   },
   {
-    "name": "an api read whose path is a variable",
+    "name": "an api read whose path is a variable is refused: the path names the repository, a word that decides what gh acts on (M4 slice G2, the one rule)",
     "event": {
       "command": "gh api repos/owner/repo/pulls/$N"
     },
-    "allow": true
+    "allow": false
   },
   {
     "name": "a program word that is a variable is refused",
@@ -448,11 +448,11 @@
     "allow": true
   },
   {
-    "name": "a variable in a gh read's repository passes",
+    "name": "a variable in a gh read's repository is refused: the repository decides what gh acts on (M4 slice G2, the one rule)",
     "event": {
       "command": "gh pr view 12 -R \"$REPO\""
     },
-    "allow": true
+    "allow": false
   },
   {
     "name": "an admin merge whose program word is braces (Q54)",

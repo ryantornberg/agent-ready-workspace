@@ -2407,5 +2407,69 @@
       }
     },
     "allow": false
+  },
+  {
+    "name": "F30: a named folder set earlier in the line, then written through, is refused",
+    "event": {
+      "command": "hash -d G=.git; printf x >> ~G/config",
+      "cwd": "/m",
+      "session": "s",
+      "git_config": {
+        "home": "/home/me",
+        "files": [
+          "/home/me/.gitconfig"
+        ]
+      },
+      "aliases": {}
+    },
+    "allow": false
+  },
+  {
+    "name": "B3: a glob in a write path that may reach a git folder is refused (M4 slice G2, the one rule)",
+    "event": {
+      "command": "echo x > .gi?/config",
+      "cwd": "/m",
+      "session": "s",
+      "git_config": {
+        "home": "/home/me",
+        "files": [
+          "/home/me/.gitconfig"
+        ]
+      },
+      "aliases": {}
+    },
+    "allow": false
+  },
+  {
+    "name": "B3: braces in a git config key are refused (M4 slice G2, the one rule)",
+    "event": {
+      "command": "git config {alias.p,!sh}",
+      "cwd": "/m",
+      "session": "s",
+      "git_config": {
+        "home": "/home/me",
+        "files": [
+          "/home/me/.gitconfig"
+        ]
+      },
+      "aliases": {}
+    },
+    "allow": false
+  },
+  {
+    "name": "with-secrets with a writer into a git folder is judged as that writer (M4 slice G2, the one rule)",
+    "event": {
+      "command": "./ws.py --root . with-secrets T -- cp x .git/config",
+      "cwd": "/m",
+      "session": "s",
+      "git_config": {
+        "home": "/home/me",
+        "files": [
+          "/home/me/.gitconfig"
+        ]
+      },
+      "aliases": {}
+    },
+    "allow": false
   }
 ]
