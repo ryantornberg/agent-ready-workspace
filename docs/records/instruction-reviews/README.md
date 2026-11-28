@@ -349,3 +349,7 @@ A class is counted from a record's findings, leaving out a finding the author de
 | [2026-11-28-h0a-merge-0006.md](2026-11-28-h0a-merge-0006.md) | `docs/decisions/0006-what-proven-means.md` | none |
 | [2026-11-28-h0a-merge-parts.md](2026-11-28-h0a-merge-parts.md) | `docs/parts.md` | none |
 | [2026-11-28-h0a-merge-changing-the-machinery.md](2026-11-28-h0a-merge-changing-the-machinery.md) | `docs/changing-the-machinery.md` | none |
+| [2026-11-28-g2-0022-the-guards-refuse-what-they-cannot-read.md](2026-11-28-g2-0022-the-guards-refuse-what-they-cannot-read.md) | `docs/decisions/0022-the-guards-refuse-what-they-cannot-read.md` | step, contradiction |
+| [2026-11-28-g2-0004-the-hook-contract.md](2026-11-28-g2-0004-the-hook-contract.md) | `docs/decisions/0004-the-hook-contract.md` | contradiction |
+| [2026-11-28-g2-readme.md](2026-11-28-g2-readme.md) | `README.md` | contradiction, step |
+| [2026-11-28-g2-agent-settings.md](2026-11-28-g2-agent-settings.md) | `docs/agent-settings.md` | contradiction |
