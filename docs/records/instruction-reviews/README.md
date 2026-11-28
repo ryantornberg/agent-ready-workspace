@@ -349,3 +349,4 @@ A class is counted from a record's findings, leaving out a finding the author de
 | [2026-11-28-h0a-merge-0006.md](2026-11-28-h0a-merge-0006.md) | `docs/decisions/0006-what-proven-means.md` | none |
 | [2026-11-28-h0a-merge-parts.md](2026-11-28-h0a-merge-parts.md) | `docs/parts.md` | none |
 | [2026-11-28-h0a-merge-changing-the-machinery.md](2026-11-28-h0a-merge-changing-the-machinery.md) | `docs/changing-the-machinery.md` | none |
+| [2026-11-28-l0-decision-0021.md](2026-11-28-l0-decision-0021.md) | `docs/decisions/0021-the-review-mark.md` | contradiction |
