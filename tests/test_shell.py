@@ -993,11 +993,16 @@ class OneRuleTests(unittest.TestCase):
         for line in ("if true; then C=git; fi; $C log", "true && C=git; $C log", "C=git & $C log",
                      "f() { C=git; }; $C log", "echo x | C=git; $C log", "for C in git; do :; done; $C log",
                      "C=git; read C; $C log", "C=git; printf -v C x; $C log", "C=git; eval true; $C log",
-                     "C=git; : ${C:=x}; $C log", "C=git; export X=1; $C log", "C='a b'; $C log",
-                     "IFS=,; C=git; $C log", "C=git; f() { :; }; f; $C log", "C=git; source x.sh; $C log"):
+                     "C=git; : ${C:=x}; $C log", "C=git; declare -n C=D; $C log", "C='a b'; $C log",
+                     "IFS=,; C=git; $C log", "C=git; f() { read C; }; f; $C log", "C=git; source x.sh; $C log",
+                     "C=git; f() { C=echo; }; $C log", "C=git; { C=echo; } | :; $C log", "C=git; coproc C=echo; $C log",
+                     "C=git; C=echo </x; $C log", "C=git; C=echo :; $C log", "x=1 && C=git; $C log"):
             with self.subTest(line):
                 self.assertIsNotNone(shell.unresolved(line))
         self.assertIsNone(shell.unresolved("C=git; D=x; $C log"))
+        self.assertIsNone(shell.unresolved("C=git; f() { :; }; f; $C log"))
+        self.assertIsNone(shell.unresolved("true && C=git && $C log"))
+        self.assertIsNone(shell.unresolved("C=g; C+=it; $C log"))
         self.assertIsNone(shell.unresolved("C='a b'; git log \"$C\""))
 
     def test_the_temporary_folder_is_known(self):

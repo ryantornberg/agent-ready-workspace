@@ -329,7 +329,7 @@ WRAPPER_OPTIONS = {
     "nocorrect": ("", ()),
     "noglob": ("", ()),
     "caffeinate": ("wt", ()),
-    "xargs": ("adEILnPsel", ("arg-file", "delimiter", "eof", "replace", "max-lines", "max-args", "max-procs",
+    "xargs": ("adEIJLnPRS", ("arg-file", "delimiter", "eof", "replace", "max-lines", "max-args", "max-procs",
                              "max-chars", "process-slot-var")),
 }
 _ENV_OPTIONS = {"-u": "unset", "--unset": "unset", "-C": "chdir", "--chdir": "chdir", "-S": "split",
@@ -371,6 +371,8 @@ ASSIGNMENT = re.compile(r"[A-Za-z_]\w*(?:\[[^\]]*\])?\+?=")
 ARRAY_HEAD = re.compile(r"[A-Za-z_]\w*(?:\[[^\]]*\])?\+?=")
 # The escapes in $'...' that bash and zsh read alike, as the parser reads them; any other is not literal (Q80).
 READ_ESCAPES = frozenset("\\'\"?ntr")
+# A subscript holding a substitution: bash runs it wherever it reads the text as a name or a number.
+SUBSCRIPT_RUN = re.compile(r"\[[^\]]*(?:\$\(|\$\[|`)")
 # Words inside (( )) that may make it a command or hold one (Q74).
 ARITH_WORDS = re.compile(r"[\w.'\"]\s+['\"A-Za-z_]|\$\(|`")
 
@@ -452,7 +454,7 @@ class _Parser:
         # parser one line makes, so the walker sees them all (the one rule's line-level reasons).
         self.found = [] if found is None else found
         self.functions = set() if functions is None else functions   # names the line defines as functions
-        self.cond, self.braces, self.fn_braces = 0, 0, []   # inside if, a loop, case or a function body
+        self.cond = 0                     # inside if, a loop, case, a function body or a coproc
 
     def _child(self, text, position=0, depth=None):
         return _Parser(text, position, self.depth + 1 if depth is None else depth, self.found, self.functions)
@@ -699,6 +701,11 @@ class _Parser:
                     head.append(c)
                 self.i += 1
         text, head_text = "".join(out), "".join(head)
+        if quoted and SUBSCRIPT_RUN.search("".join(seg[1] for seg in segs if seg[0] == "t")):
+            # bash reads a[...] in arithmetic, [[ -eq ]], ${a[x]}, declare -i, read, printf -v, unset or test -v,
+            # and runs a substitution inside the subscript, from text no quote stopped.
+            self._note(f"`{text}` holds a subscript with a substitution in it, which bash runs when it reads the "
+                       f"text as an arithmetic or a variable's name")
         static = static or _expands("".join(skeleton), bool(ASSIGNMENT.match(head_text)))
         why = static or ("it holds a variable or substitution" if dynamic else None)
         return Word(text, bool(why), quoted, subs, head_text, why, segs, assigns, bool(static))
@@ -788,6 +795,8 @@ class _Parser:
                 j += 1
             self.i = j
             source = s[start:j]
+            if re.match(r"\$\{\([^)]*e", source):
+                self._note(f"`{source}` holds zsh's (e) flag, which runs the value's substitutions as commands")
             name = re.fullmatch(r"\$\{([A-Za-z_]\w*)\}", source)
             if name:
                 return source, True, subs, ("v", name.group(1))
@@ -798,7 +807,7 @@ class _Parser:
         if match:
             self.i = match.end()
             name = match.group(0)
-            return s[start:self.i], True, [], ("v", name) if re.fullmatch(r"[A-Za-z_]\w*", name) else ("x",)
+            return s[start:self.i], True, [], ("v", name) if re.fullmatch(r"[A-Za-z_]\w*|\$", name) else ("x",)
         self.i += 1
         return "$", False, [], ("t", "$")
 
@@ -899,6 +908,19 @@ class _Parser:
                 word = token[1]
                 if not words and word.bare and word.text in stop_words:
                     break
+                if not words and word.bare and word.text == "{":
+                    self.next()                                  # { ...; }: a group, run in this shell
+                    body = self.parse_list(stop_words={"}"})
+                    if self.peek()[0] == "word" and self.peek()[1].bare and self.peek()[1].text == "}":
+                        self.next()
+                    return _node(self.cond > 0, "brace", body, self._redirections())
+                if not words and word.bare and word.text == "coproc":
+                    self.next()                                  # coproc runs its command in the background
+                    self.cond += 1
+                    try:
+                        return self.parse_command(stop_words)
+                    finally:
+                        self.cond -= 1
                 if not words and word.bare and word.text in SKIPPED_KEYWORDS:
                     self.next()
                     self._keyword(word.text)
@@ -907,14 +929,14 @@ class _Parser:
                     continue
                 if not words and word.bare and word.text == "function":
                     self.next()
-                    if self.peek()[0] == "word":
-                        self.functions.add(self.next()[1].text)
+                    fname = self.next()[1].text if self.peek()[0] == "word" else ""
+                    self.functions.add(fname)
                     if self.peek() == ("op", "("):
                         self.next()
                         if self.peek() == ("op", ")"):
                             self.next()
                     self._skip_newlines()
-                    return self._function_body(stop_words)
+                    return self._function_body(stop_words, fname)
                 if not words and word.bare and word.text in ("for", "select"):
                     self.cond += 1                       # its done ends it
                     return _node(True, "keyword", self._words_until({"do"}), [])
@@ -940,7 +962,7 @@ class _Parser:
                         self.next()
                     self.functions.add(word.text)
                     self._skip_newlines()
-                    return self._function_body(stop_words)
+                    return self._function_body(stop_words, word.text)
             elif token[0] == "redir":
                 records.append(self.next()[1])
             else:
@@ -949,29 +971,17 @@ class _Parser:
 
     def _keyword(self, text):
         """Keep count of the compound commands the line is inside, which the walk does not see: the parser flattens
-        if, while, until, a loop's do ... done and a { } group into the list around them."""
+        if, while, until and a loop's do ... done into the list around them."""
         if text in ("if", "while", "until"):
             self.cond += 1
         elif text in ("fi", "done"):
             self.cond = max(0, self.cond - 1)
-        elif text == "{":
-            self.braces += 1
-        elif text == "}":
-            self.braces -= 1
-            if self.fn_braces and self.braces == self.fn_braces[-1]:
-                self.fn_braces.pop()
-                self.cond = max(0, self.cond - 1)
 
-    def _function_body(self, stop_words):
+    def _function_body(self, stop_words, name):
         """A function's body runs only when it is called, so every command in it is conditional."""
-        token = self.peek()
-        if token[0] == "word" and token[1].bare and token[1].text == "{":
-            self.fn_braces.append(self.braces)
-            self.cond += 1
-            return self.parse_command(stop_words)
         self.cond += 1
         try:
-            return self.parse_command(stop_words)
+            return _node(True, "function", name, self.parse_command(stop_words))
         finally:
             self.cond -= 1
 
@@ -1083,12 +1093,14 @@ class _Context:
         self.values, self.poisoned = dict(values or {}), set(poisoned)
         self.touched, self.cleared = set(), False
         self.speculative = speculative
-        self.ifs = False           # in text read only because it may be a command
+        self.ifs = False
+        self.fds = {}                            # input redirections a group, subshell or exec gives this shell
+        self.written = set()                     # paths the line writes, so running one is a program it made           # in text read only because it may be a command
 
     def copy(self, **changes):
         clone = _Context(self.cwd, self.cwd_reason, self.env, self.subshell, self.in_sub, self.depth,
                          self.worktree_reason, self.cd_folders, self.values, self.poisoned, self.speculative)
-        clone.ifs = self.ifs
+        clone.ifs, clone.fds, clone.written = self.ifs, dict(self.fds), self.written
         for key, value in changes.items():
             setattr(clone, key, value)
         return clone
@@ -1098,6 +1110,8 @@ class _Context:
             self.cwd, self.cwd_reason = None, reason
 
     def known(self, name):
+        if name == "$":
+            return "1"                           # $$, the shell's process id: digits, which name no guarded file
         return None if name in self.poisoned else self.values.get(name)
 
     def assign(self, name, value, conditional):
@@ -2029,13 +2043,14 @@ def _redirect_writes(records):
 # Programs that never run their arguments, or the text on their standard input, as a command. Their words are not
 # read for a program a guard judges, so `grep -rn 'git push -f origin main' docs` and `echo git push` pass. A
 # program missing from this list is judged as one that may run its words (Q79 kept no list until M4). `sort` is not
-# here: --compress-program runs a program. G4's list of programs that only read is a subset of this one.
+# here: --compress-program runs a program; nor are rg, ag and ack (--pre, --pager) or jobs (-x). G4's list of
+# programs that only read is a subset of this one.
 NEVER_RUN = frozenset("""
-echo printf cat ls grep egrep fgrep zgrep rg ag ack head tail wc cut uniq nl paste comm fold fmt rev tac column
+echo printf cat ls grep egrep fgrep zgrep head tail wc cut uniq nl paste comm fold fmt rev tac column
 od hexdump xxd strings md5 md5sum shasum sha1sum sha256sum base64 seq yes true false : test [ pwd date sleep
 basename dirname realpath readlink stat file du df which type whereis cd pushd popd mkdir rmdir rm cp mv ln touch
 chmod chown tee diff cmp truncate unset export local declare typeset readonly read getopts shift exit return wait
-umask ulimit jobs set unalias
+umask ulimit set unalias
 """.split())
 # Programs whose quoted arguments are code in another language, or a pattern: they are not parsed as a shell line.
 # What that code then runs is the interpreter limit the README states.
@@ -2068,6 +2083,16 @@ GH_TEXT_VALUES = ("-q", "--jq", "-t", "--template")     # gh's jq and template v
 MESSAGE_FLAGS = ("-m", "--message", "--body", "--title", "--description", "--notes", "--comment", "--subject")
 STARTERS = ("ws.py", "launch.sh", "start.py")   # ws.py and its launchers: `with-secrets` starts the program after --
 SCRIPT_ON_STDIN = re.compile(r"-|/dev/stdin|/dev/fd/\d+|/proc/self/fd/\d+")
+SCRIPT_FD = re.compile(r"/dev/fd/(\d+)|/proc/self/fd/(\d+)")
+# Variables a shell runs text from, or reads a function from: setting one runs a command no reading shows.
+RUNS_TEXT_ENV = frozenset({"BASH_ENV", "ENV", "PS0", "PS1", "PS2", "PS3", "PS4", "PROMPT_COMMAND", "ZDOTDIR"})
+# Special builtins, which keep an assignment written in front of them in POSIX mode.
+SPECIAL_BUILTINS = frozenset({":", ".", "source", "break", "continue", "eval", "exec", "exit", "export", "readonly",
+                              "return", "set", "shift", "times", "trap", "unset"})
+NAMES_ONLY_SETTERS = ("export", "declare", "typeset", "readonly", "local", "integer", "float", "private")
+# A word a runner fills from its input: fd's and parallel's {}, {/}, {.}, {#} and the like.
+PLACEHOLDER = re.compile(r"\{[^{}\s,]*\}")
+PYTHONS = frozenset({"python", "python3", "python2", "py"})
 
 
 def _key(text):
@@ -2116,6 +2141,24 @@ def may_name(word, names=JUDGED):
                for candidate in (name, "/" + name, prefix + "/" + name, prefix + name))
 
 
+def _runs_text_env(name):
+    """True for a variable a shell runs text from, or a function definition bash imports (BASH_FUNC_*)."""
+    return name in RUNS_TEXT_ENV or name.startswith("BASH_FUNC_")
+
+
+def _filled(word, why):
+    """A word a runner fills from its input at run time, so it is not literal."""
+    return Word(word.text, True, word.quoted, word.subs, word.head, why, [("x",)], word.assigns, True)
+
+
+def _input_fd(record):
+    """The file descriptor an input redirection feeds, or None for an output one."""
+    if record["op"] not in ("<", "<<", "<<-", "<<<", "<>", "<&"):
+        return None
+    fd = record.get("fd")
+    return int(fd) if fd and fd.isdigit() else (0 if not fd else None)
+
+
 def _resolvable_tmp(environ_tmp):
     tmp = (environ_tmp or "/tmp").rstrip("/") or "/"
     return tmp
@@ -2128,6 +2171,7 @@ class _Walker:
         self.aliases, self.hosts, self.out = aliases, tuple(hosts), []
         self.found = [] if found is None else found        # the parser's line-level reasons, and the walk's
         self.functions = set() if functions is None else functions
+        self.function_clears = {}                # each function the walk has read: whether its body clears values
 
     def parser(self, text, depth):
         return _Parser(text, 0, depth, self.found, self.functions)
@@ -2147,9 +2191,16 @@ class _Walker:
 
     def walk_chain(self, chain, ctx, via, first_of_line):
         pipelines, ops = chain
-        scoped = False
+        scoped, only_and, pending = False, True, set()
         for k, pipeline in enumerate(pipelines):
-            conditional = k > 0                  # after && or ||, it may not run
+            # After && alone, a pipeline runs only when every one before it did, so what an assignment there sets
+            # holds for the rest of the chain; after the chain, or after ||, it may not have run.
+            if k > 0 and ops[k - 1] != "&&" and only_and:
+                only_and = False
+                for name in pending:
+                    ctx.assign(name, None, True)
+            conditional = k > 0 and not only_and
+            before = set(ctx.touched)
             if scoped and ops[k - 1] != "&&":
                 ctx.unknown_folder("a cd earlier in the line may not have run")
             target = self._cd_target(pipeline)
@@ -2173,6 +2224,8 @@ class _Walker:
                 continue
             if len(pipeline) == 1:
                 self.walk_command(pipeline[0], ctx, via, piped_in=False, conditional=conditional)
+                if k > 0 and only_and:
+                    pending |= ctx.touched - before
                 continue
             for j, command in enumerate(pipeline):
                 # Each runs in a subshell in bash; zsh runs the last in this shell. Either way what it sets may
@@ -2181,6 +2234,8 @@ class _Walker:
                 self.walk_command(command, scope, via, piped_in=j > 0, conditional=True,
                                   stdin=self._known_output(pipeline[j - 1], ctx) if j > 0 else None)
                 ctx.absorb(scope)
+        for name in pending if only_and else ():
+            ctx.assign(name, None, True)
         if scoped:
             ctx.unknown_folder("a cd earlier in the line may not have run")
 
@@ -2236,7 +2291,22 @@ class _Walker:
         kind = command[0]
         conditional = conditional or getattr(command, "conditional", False)
         if kind == "subshell":
-            self.walk_list(command[1], ctx.copy(subshell=True), via, False)
+            inner = ctx.copy(subshell=True)
+            inner.fds.update(self._fds(command[2]))
+            self.walk_list(command[1], inner, via, False)
+            self._redirect_only(command[2], ctx, via)
+        elif kind == "function":
+            # Its body is read where it is defined, as commands that may run, so a name it sets is unknown from
+            # here on. A call then forgets every value only when the body ran a command that can set any variable.
+            cleared, ctx.cleared = ctx.cleared, False
+            self.walk_command(command[2], ctx, via, piped_in=False, conditional=True)
+            self.function_clears[command[1]] = ctx.cleared
+            ctx.cleared = cleared or ctx.cleared
+        elif kind == "brace":                    # { ...; } runs in this shell, its redirections around it
+            saved = dict(ctx.fds)
+            ctx.fds.update(self._fds(command[2]))
+            self.walk_list(command[1], ctx, via, False)
+            ctx.fds = saved
             self._redirect_only(command[2], ctx, via)
         elif kind == "keyword":
             self.walk_subs(command[1], ctx, via)
@@ -2252,6 +2322,21 @@ class _Walker:
             self._redirect_only(command[3], ctx, via)
         else:
             self.simple(command[1], command[2], ctx, via, piped_in, conditional, stdin)
+
+    @staticmethod
+    def _fds(records):
+        """{fd: record} for the input redirections among records, the last for each fd winning."""
+        found = {}
+        for record in records:
+            fd = _input_fd(record)
+            if fd is not None:
+                found[fd] = record
+        return found
+
+    def _remember(self, entry, ctx):
+        for write in entry["writes"]:
+            if not write.get("dynamic") and write["path"]:
+                ctx.written.add(_compose(entry.get("cwd") or ".", write["path"]) or write["path"])
 
     def _redirect_only(self, records, ctx, via):
         self.walk_records(records, ctx, via)
@@ -2341,11 +2426,21 @@ class _Walker:
             own[name] = (value, resolved[i].dynamic)
             i += 1
         writes, reads = _redirect_writes(records), _redirect_reads(records)
+        bad = next((name for name in own if _runs_text_env(name)), None)
+        if bad is not None:
+            entry = self._dict(None, [], own, ctx, via, writes=writes, reads=reads,
+                               unresolved=f"it sets {bad}, from which a shell runs text no reading shows")
+            self.out.append(entry)
+            return
         if i == len(resolved):
             for original, word in zip(words, resolved):
                 name, value = word.assign
                 value = value if word.literal else self._mktemp(original, ctx)
-                ctx.assign(name, value, conditional)
+                if re.match(r"[A-Za-z_]\w*\+=", word.head or ""):
+                    prior = ctx.known(name)      # NAME+=value appends
+                    value = None if prior is None or value is None else prior + value
+                # zsh drops an assignment whose redirection fails, so one with a redirection may not hold.
+                ctx.assign(name, value, conditional or bool(records))
             ctx.env.update(own)               # NAME=value alone: it stays for the rest of this shell
             if writes or reads:
                 entry = self._dict(None, [], own, ctx, via, writes=writes, reads=reads)
@@ -2354,6 +2449,9 @@ class _Walker:
             if assigns:
                 ctx.clear()
             return
+        if own and _key(resolved[i].text) in SPECIAL_BUILTINS:
+            for name in own:                     # POSIX mode keeps an assignment in front of a special builtin
+                ctx.assign(name, None, True)
         self.cond_now = conditional
         self.dispatch(resolved[i:], own, writes, records, ctx, via, piped_in, None, ctx.cwd, ctx.cwd_reason, False,
                       stdin)
@@ -2460,8 +2558,13 @@ class _Walker:
         if deep and name in READ - {"git", "gh"}:
             return emit(name, f"the line nests shells, eval or sh -c text {MAX_DEPTH} deep, and the parser does not "
                               f"read `{first.text}` there")
-        if name in self.functions:
-            ctx.clear()                          # a function the line defines may set any variable
+        if name in self.functions and self.function_clears.get(name, True):
+            ctx.clear()                          # a function whose body may set any variable
+        bad = next((n for n in own if _runs_text_env(n)), None)
+        if bad is not None:
+            return emit(name, f"it sets {bad}, from which a shell runs text no reading shows")
+        if "/" in first.text and (_compose(cwd or ".", first.text) or first.text) in ctx.written:
+            return emit(name, f"it runs `{first.text}`, a file the line itself wrote, whose program no reading shows")
 
         line = self._changes_words(name, args, ctx, via, cwd, cwd_reason, own, writes)
         if line:
@@ -2481,6 +2584,8 @@ class _Walker:
         else:
             secrets_child = False
 
+        if name == "exec" and not args:
+            ctx.fds.update(self._fds(records))   # exec 3<<< '...': the shell keeps the redirection
         if name in WRAPPER_OPTIONS and not deep:
             unwrapped = self._unwrap(name, args)
             bad = next((word for word in args if word.dynamic), None) if unwrapped is None else None
@@ -2510,6 +2615,13 @@ class _Walker:
                     # sudo -s and -i join the words into a line their shell runs, as eval does.
                     return self._run_text(" ".join(w.text for w in inner), any(w.dynamic for w in inner),
                                           "sudo -s", words, own, writes, ctx, via, cwd, cwd_reason, reads)
+                bad = next((n for n in extra if _runs_text_env(n)), None)
+                if bad is not None:
+                    return emit(name, f"it sets {bad}, from which a shell runs text no reading shows")
+                if name == "xargs" and inner:
+                    marks = self._replace_strings(own_words)
+                    inner = [_filled(w, "xargs puts its input there") if any(m in w.text for m in marks) else w
+                             for w in inner]
                 if inner:
                     if clear:
                         own2 = dict(extra)
@@ -2519,6 +2631,11 @@ class _Walker:
                 own, cleared = own2, cleared or clear
                 env = {} if cleared else dict(ctx.env)
                 env.update(own)
+        if name == "jobs" and not deep and any(w.text == "-x" for w in args):
+            k = next(k for k, w in enumerate(args) if w.text == "-x")
+            if k + 1 < len(args):                # jobs -x runs its words, with job ids replaced
+                return self.dispatch(args[k + 1:], own, writes, records, ctx, via + ["jobs -x"], piped_in, runtime,
+                                     cwd, cwd_reason, cleared, stdin)
         if name == "eval" and not deep:
             dynamic = any(w.dynamic for w in args)
             text = " ".join(w.text for w in args)
@@ -2532,14 +2649,26 @@ class _Walker:
             if name in SHELL_SOURCES:
                 ctx.clear()
             return entry
-        if name in ("export", "declare", "typeset", "readonly", "local", "integer", "float", "private") \
-                and not ctx.in_sub:
-            ctx.clear()
+        if name in NAMES_ONLY_SETTERS and not ctx.in_sub:
+            # With no option it sets only the names it is given; an option such as -n (a reference to another
+            # variable) or -a may set others, so then no value is known.
+            options = [w for w in args if w.text.startswith(("-", "+")) and not w.assign]
+            if options:
+                ctx.clear()
             for word in args:
+                text = word.assign[0] if word.assign else (word.text.split("=")[0] if "=" in word.text else None)
+                if text and _runs_text_env(text):
+                    return emit(name, f"it sets {text}, from which a shell runs text no reading shows")
                 if word.assign:
                     ctx.env[word.assign[0]] = (word.assign[1], word.dynamic)
-                    ctx.assign(word.assign[0], word.assign[1] if word.literal else None,
-                               getattr(self, "cond_now", False))
+                    ctx.assign(word.assign[0], word.assign[1] if word.literal and not options else None,
+                               getattr(self, "cond_now", False) or bool(options))
+                elif not word.text.startswith(("-", "+")) and name != "export":
+                    ctx.assign(word.text, None, False)
+        elif name == "unset":
+            for word in args:
+                if not word.text.startswith("-"):
+                    ctx.assign(word.text, None, False)
         elif name in VAR_SETTERS or (name in SETS_WITH_V and any(
                 re.fullmatch(r"-\w*[vp]\w*", w.text) for w in args if w.bare)):
             ctx.clear()
@@ -2579,6 +2708,7 @@ class _Walker:
         entry["dynamic_args"] = [k for k in entry["dynamic_args"] if k not in entry["message_args"]]
         self._judge_paths(entry)
         self._judge_args(entry, args)
+        self._remember(entry, ctx)
         if name not in READ and name not in NEVER_RUN and name not in self.functions and not secrets_child:
             self._readings(name, args, own, records, ctx, via, cwd, cwd_reason, cleared, piped_in, stdin)
         return entry
@@ -2606,13 +2736,42 @@ class _Walker:
 
     # -- ws.py with-secrets (Q53) ----------------------------------------------------------------------------------
     @staticmethod
+    def _replace_strings(own_words):
+        """The strings xargs replaces with its input: -I, -J, -i, --replace."""
+        marks, k = set(), 0
+        while k < len(own_words):
+            text = own_words[k].text
+            if text in ("-I", "-J") and k + 1 < len(own_words):
+                marks.add(own_words[k + 1].text)
+                k += 1
+            elif text.startswith(("-I", "-J")) and len(text) > 2:
+                marks.add(text[2:])
+            elif text.startswith("-i") or text.startswith("--replace"):
+                marks.add(text.split("=", 1)[1] if "=" in text else (text[2:] if text.startswith("-i") and
+                                                                      len(text) > 2 else "{}"))
+            k += 1
+        return {m for m in marks if m}
+
+    @staticmethod
     def _with_secrets(words):
-        """(NAME words, program words) when the command is `ws.py with-secrets NAME ... -- PROGRAM`, found by name
-        wherever ws.py or its launcher stands, as `secrets_shell` finds it; else None."""
-        at = next((k for k, word in enumerate(words) if not word.dynamic and _key(word.text) in STARTERS), None)
+        """(NAME words, program words) when the command is `ws.py with-secrets NAME ... -- PROGRAM`: ws.py or its
+        launcher is the program, or the script a Python or a shell runs; else None."""
+        key, at = _key(words[0].text), None
+        if key in STARTERS:
+            at = 0
+        elif key in PYTHONS or key in SHELL_PROGRAMS:
+            k = 1
+            while k < len(words) and words[k].text.startswith("-"):
+                if words[k].text in ("-c", "-m") or (key in SHELL_PROGRAMS and "c" in words[k].text[1:]):
+                    return None              # code or a module, not a script
+                k += 2 if key in PYTHONS and words[k].text in ("-X", "-W") else 1
+            if k < len(words) and not words[k].dynamic and _key(words[k].text) in STARTERS:
+                at = k
         if at is None:
             return None
         rest = words[at + 1:]
+        if rest and not rest[0].dynamic and _key(rest[0].text) in STARTERS:
+            rest = rest[1:]                      # the launcher's ws.py
         start = next((k for k, word in enumerate(rest) if word.text == "with-secrets"), None)
         if start is None:
             return None
@@ -2675,6 +2834,8 @@ class _Walker:
     def _readings(self, name, args, own, records, ctx, via, cwd, cwd_reason, cleared, piped_in, stdin):
         """A program the parser does not read may run its words. Each reading is judged as a command of its own,
         and the line is refused when any is (the one rule's readings)."""
+        args = [_filled(w, f"{name} may put its input there") if not w.dynamic and PLACEHOLDER.search(w.text)
+                else w for w in args]
         messages = set()
         for k, word in enumerate(args):
             option = word.text.split("=")[0]
@@ -2804,30 +2965,45 @@ class _Walker:
                                       writes, ctx, via, cwd, cwd_reason, reads)
             return emit(name)
         script = args[i] if i < len(args) and not reads_stdin else None
+        fd = 0
         if script is not None:
             if script.text.startswith(("<(", "=(")) and script.subs:
-                text = self._substituted_text(script, ctx)
-                if text is None:
-                    return emit(name, f"{name} runs a script that is another command's output, which no guard reads")
-                return self._run_text(text, False, name + " " + script.text[:2] + "...)", [_literal(name)] + args,
-                                      own, writes, ctx, via, cwd, cwd_reason, reads)
+                return self._script_text(self._substituted_text(script, ctx), name, script.text[:2] + "...)", args,
+                                         own, writes, ctx, via, cwd, cwd_reason, reads, emit)
             if script.dynamic:
                 return emit(name, f"{name}'s script `{script.text}` is not literal: {script.why}")
             if not SCRIPT_ON_STDIN.fullmatch(script.text):
                 return emit(name)              # a script: out of reach, and said so
-        for record in records:
-            if record["op"] in ("<<", "<<-") and record["body"] is not None:
-                return self._run_text(record["body"], record["body_dynamic"],
-                                      name + " <<", [_literal(name)] + args, own, writes, ctx, via, cwd, cwd_reason,
-                                      reads)
-            if record["op"] == "<<<" and record["target"] is not None:
-                return self._run_text(record["target"].text, record["target"].dynamic, name + " <<<",
-                                      [_literal(name)] + args, own, writes, ctx, via, cwd, cwd_reason, reads)
-            if record["op"] == "<":
-                return emit(name)              # a script read from a file
-        if piped_in:
-            return emit(name, "text is piped into a shell")
-        return emit(name)
+            match = SCRIPT_FD.fullmatch(script.text)
+            fd = int(match.group(1) or match.group(2)) if match else 0
+        # The script comes from file descriptor fd: the line's last redirection of it on this command, else one a
+        # group, a subshell or an earlier exec gave this shell (row F33).
+        record = self._fds(records).get(fd) or ctx.fds.get(fd)
+        if record is None:
+            if fd != 0:
+                return emit(name, f"{name} reads its script from file descriptor {fd}, which no guard can read")
+            if piped_in:                       # text piped into a shell stays unresolved, known or not
+                return emit(name, "text is piped into a shell")
+            return emit(name)
+        if record["op"] in ("<<", "<<-") and record["body"] is not None:
+            return self._run_text(record["body"], record["body_dynamic"], name + " <<", [_literal(name)] + args,
+                                  own, writes, ctx, via, cwd, cwd_reason, reads)
+        if record["op"] == "<<<" and record["target"] is not None:
+            return self._run_text(record["target"].text, record["target"].dynamic, name + " <<<",
+                                  [_literal(name)] + args, own, writes, ctx, via, cwd, cwd_reason, reads)
+        target = record.get("target")
+        if record["op"] in ("<", "<>") and target is not None and target.text.startswith(("<(", "=(")):
+            return self._script_text(self._substituted_text(target, ctx), name, "< " + target.text[:2] + "...)",
+                                     args, own, writes, ctx, via, cwd, cwd_reason, reads, emit)
+        if record["op"] in ("<", "<>") and target is not None and not target.dynamic:
+            return emit(name)                  # a script read from a file
+        return emit(name, f"{name} reads its script from file descriptor {fd}, which no guard can read")
+
+    def _script_text(self, text, name, label, args, own, writes, ctx, via, cwd, cwd_reason, reads, emit):
+        if text is None:
+            return emit(name, f"{name} runs a script that is another command's output, which no guard reads")
+        return self._run_text(text, False, f"{name} {label}", [_literal(name)] + args, own, writes, ctx, via, cwd,
+                              cwd_reason, reads)
 
     def _substituted_text(self, word, ctx):
         """The text a process substitution prints, when it is one echo or printf of literal words."""
@@ -2850,6 +3026,7 @@ class _Walker:
                     j += 1
                 if segment:
                     supplied = any("{}" in w.text for w in segment)
+                    segment = [_filled(w, "find puts each file there") if "{}" in w.text else w for w in segment]
                     inner_cwd, inner_reason = cwd, cwd_reason
                     if args[i].text in ("-execdir", "-okdir"):
                         inner_cwd, inner_reason = None, "find -execdir runs in each file's folder"
@@ -2872,6 +3049,10 @@ class _Walker:
                 break
             if name in ("env", "sudo") and word.assign:
                 extra[word.assign[0]] = (word.assign[1], word.dynamic)
+                i += 1
+                continue
+            if name == "env" and "=" in text and not text.startswith("-"):
+                extra[text.split("=", 1)[0]] = (text.split("=", 1)[1], word.dynamic)   # env takes any NAME=
                 i += 1
                 continue
             if name == "env" and text == "-":

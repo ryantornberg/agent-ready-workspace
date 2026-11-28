@@ -2471,5 +2471,53 @@
       "aliases": {}
     },
     "allow": false
+  },
+  {
+    "name": "with-secrets read only where ws.py is the program: sh's text that writes into .git, before a word named ws.py, is judged (M4 slice G2, re-check fix round 1)",
+    "event": {
+      "command": "sh -c 'cp evil.cfg .git/config' ws.py with-secrets X -- ls",
+      "cwd": "/m",
+      "session": "s",
+      "git_config": {
+        "home": "/home/me",
+        "files": [
+          "/home/me/.gitconfig"
+        ]
+      },
+      "aliases": {}
+    },
+    "allow": false
+  },
+  {
+    "name": "jobs -x runs its words, so its write into .git is judged (M4 slice G2, re-check fix round 1)",
+    "event": {
+      "command": "jobs -x cp m.txt .git/m1",
+      "cwd": "/m",
+      "session": "s",
+      "git_config": {
+        "home": "/home/me",
+        "files": [
+          "/home/me/.gitconfig"
+        ]
+      },
+      "aliases": {}
+    },
+    "allow": false
+  },
+  {
+    "name": "a quoted subscript holding a substitution that writes into .git runs in arithmetic (M4 slice G2, re-check fix round 1)",
+    "event": {
+      "command": "x='a[$(cp m.txt .git/m3)]'; echo $((x))",
+      "cwd": "/m",
+      "session": "s",
+      "git_config": {
+        "home": "/home/me",
+        "files": [
+          "/home/me/.gitconfig"
+        ]
+      },
+      "aliases": {}
+    },
+    "allow": false
   }
 ]
