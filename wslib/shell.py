@@ -406,10 +406,10 @@ class Word:
     why       what makes it not literal, as a phrase; None when it is literal.
     segs      its pieces, for reading a variable's value: ("t", text), ("v", name, quoted), ("s", source of a
               $(...)) or ("x",) for anything else the shell expands.
-    assigns   True when it holds ${NAME=...} or ${NAME:=...}, which sets a variable."""
+    assigns   the names of each ${NAME=...} or ${NAME:=...} it holds, which set a variable; () when none."""
     __slots__ = ("text", "dynamic", "quoted", "subs", "head", "why", "segs", "assigns", "static")
 
-    def __init__(self, text="", dynamic=False, quoted=False, subs=None, head="", why=None, segs=None, assigns=False,
+    def __init__(self, text="", dynamic=False, quoted=False, subs=None, head="", why=None, segs=None, assigns=(),
                  static=False):
         self.text, self.dynamic, self.quoted, self.subs, self.head = text, dynamic, quoted, subs or [], head
         self.why = why or ("it holds a variable or substitution" if dynamic else None)
@@ -583,7 +583,7 @@ class _Parser:
         still expand: each unquoted character as written, and HIDDEN for each quoted, escaped or expanded piece."""
         s, n = self.s, len(self.s)
         out, head, dynamic, quoted, subs, in_head = [], [], False, False, [], True
-        skeleton, segs, static, assigns = [], [], None, False
+        skeleton, segs, static, assigns = [], [], None, ()
 
         def piece(kind, *rest):
             if kind == "t" and segs and segs[-1][0] == "t":
@@ -641,7 +641,7 @@ class _Parser:
                 skeleton.append(HIDDEN)
                 dynamic, quoted, in_head = dynamic or d, True, False
                 subs += more
-                assigns = assigns or any(seg == ("x", "assigns") for seg in inner)
+                assigns = assigns + tuple(seg[2] for seg in inner if seg[:2] == ("x", "assigns"))
             elif c == "$" and s.startswith("$'", self.i):
                 start = self.i
                 self.i += 2
@@ -681,7 +681,7 @@ class _Parser:
                 if d:
                     piece(*(seg[:2] + (False,) if seg[0] == "v" else seg))
                     skeleton.append(HIDDEN)
-                    assigns = assigns or seg == ("x", "assigns")
+                    assigns = assigns + ((seg[2],) if seg[:2] == ("x", "assigns") else ())
                 else:
                     piece("t", text)
                     skeleton.append(text)
@@ -800,8 +800,9 @@ class _Parser:
             name = re.fullmatch(r"\$\{([A-Za-z_]\w*)\}", source)
             if name:
                 return source, True, subs, ("v", name.group(1))
-            if re.match(r"\$\{[A-Za-z_]\w*:?=", source):
-                return source, True, subs, ("x", "assigns")
+            match = re.match(r"\$\{([A-Za-z_]\w*):?=", source)
+            if match:
+                return source, True, subs, ("x", "assigns", match.group(1))
             return source, True, subs, ("x",)
         match = re.compile(r"[A-Za-z_]\w*|[0-9]|[@*#?$!\-]").match(s, start + 1)
         if match:
@@ -1094,6 +1095,7 @@ class _Context:
         self.touched, self.cleared = set(), False
         self.speculative = speculative
         self.ifs = False
+        self.all_poisoned, self.forced = False, 0  # every name unknown; inside eval, every assignment so
         self.fds = {}                            # input redirections a group, subshell or exec gives this shell
         self.written = set()                     # paths the line writes, so running one is a program it made           # in text read only because it may be a command
 
@@ -1101,6 +1103,7 @@ class _Context:
         clone = _Context(self.cwd, self.cwd_reason, self.env, self.subshell, self.in_sub, self.depth,
                          self.worktree_reason, self.cd_folders, self.values, self.poisoned, self.speculative)
         clone.ifs, clone.fds, clone.written = self.ifs, dict(self.fds), self.written
+        clone.all_poisoned, clone.forced = self.all_poisoned, self.forced
         for key, value in changes.items():
             setattr(clone, key, value)
         return clone
@@ -1112,7 +1115,7 @@ class _Context:
     def known(self, name):
         if name == "$":
             return "1"                           # $$, the shell's process id: digits, which name no guarded file
-        return None if name in self.poisoned else self.values.get(name)
+        return None if self.all_poisoned or name in self.poisoned else self.values.get(name)
 
     def assign(self, name, value, conditional):
         """An assignment. One that may not run, or whose value is not literal, leaves the name unknown; one that
@@ -1120,6 +1123,7 @@ class _Context:
         self.touched.add(name)
         if name == "IFS":
             self.ifs = True                     # bash then splits an unquoted value at other characters
+        conditional = conditional or self.forced > 0
         if conditional:
             self.poisoned.add(name)
         if conditional or value is None:
@@ -1128,9 +1132,9 @@ class _Context:
             self.values[name] = value
 
     def clear(self):
-        """A command that can set any variable ran: no value the line set is known any more."""
+        """A command that can set any variable ran: no variable is literal from here on."""
         self.values.clear()
-        self.cleared = True
+        self.all_poisoned = self.cleared = True
 
     def absorb(self, child):
         """Fold in a pipeline's or a background job's copy: whatever it set may or may not reach this shell."""
@@ -2191,16 +2195,9 @@ class _Walker:
 
     def walk_chain(self, chain, ctx, via, first_of_line):
         pipelines, ops = chain
-        scoped, only_and, pending = False, True, set()
+        scoped = False
         for k, pipeline in enumerate(pipelines):
-            # After && alone, a pipeline runs only when every one before it did, so what an assignment there sets
-            # holds for the rest of the chain; after the chain, or after ||, it may not have run.
-            if k > 0 and ops[k - 1] != "&&" and only_and:
-                only_and = False
-                for name in pending:
-                    ctx.assign(name, None, True)
-            conditional = k > 0 and not only_and
-            before = set(ctx.touched)
+            conditional = k > 0                  # after && or ||: an assignment there makes its name not literal
             if scoped and ops[k - 1] != "&&":
                 ctx.unknown_folder("a cd earlier in the line may not have run")
             target = self._cd_target(pipeline)
@@ -2224,8 +2221,6 @@ class _Walker:
                 continue
             if len(pipeline) == 1:
                 self.walk_command(pipeline[0], ctx, via, piped_in=False, conditional=conditional)
-                if k > 0 and only_and:
-                    pending |= ctx.touched - before
                 continue
             for j, command in enumerate(pipeline):
                 # Each runs in a subshell in bash; zsh runs the last in this shell. Either way what it sets may
@@ -2234,8 +2229,6 @@ class _Walker:
                 self.walk_command(command, scope, via, piped_in=j > 0, conditional=True,
                                   stdin=self._known_output(pipeline[j - 1], ctx) if j > 0 else None)
                 ctx.absorb(scope)
-        for name in pending if only_and else ():
-            ctx.assign(name, None, True)
         if scoped:
             ctx.unknown_folder("a cd earlier in the line may not have run")
 
@@ -2313,8 +2306,9 @@ class _Walker:
             words = command[1]
             if words and words[0].bare and words[0].text in ("for", "select") and len(words) > 1:
                 ctx.assign(words[1].text, None, True)          # the loop sets its name
-                if any(word.assigns for word in words):
-                    ctx.clear()
+                for word in words:
+                    for name in word.assigns:
+                        ctx.assign(name, None, True)
         elif kind == "group":
             self.walk_subs(command[2], ctx, via)
             for body in command[1]:
@@ -2417,7 +2411,7 @@ class _Walker:
     def simple(self, words, records, ctx, via, piped_in, conditional=False, stdin=None):
         self.walk_subs(words, ctx, via)
         self.walk_records(records, ctx, via)
-        assigns = any(word.assigns for word in words)
+        assigns = [name for word in words for name in word.assigns]
         resolved = [self._resolve(word, ctx) for word in words]
         records = self._resolve_records(records, ctx)
         own, i = {}, 0
@@ -2437,8 +2431,8 @@ class _Walker:
                 name, value = word.assign
                 value = value if word.literal else self._mktemp(original, ctx)
                 if re.match(r"[A-Za-z_]\w*\+=", word.head or ""):
-                    prior = ctx.known(name)      # NAME+=value appends
-                    value = None if prior is None or value is None else prior + value
+                    ctx.assign(name, None, True)     # NAME+= is no plain assignment
+                    continue
                 # zsh drops an assignment whose redirection fails, so one with a redirection may not hold.
                 ctx.assign(name, value, conditional or bool(records))
             ctx.env.update(own)               # NAME=value alone: it stays for the rest of this shell
@@ -2446,8 +2440,8 @@ class _Walker:
                 entry = self._dict(None, [], own, ctx, via, writes=writes, reads=reads)
                 self.out.append(entry)
                 self._judge_paths(entry)
-            if assigns:
-                ctx.clear()
+            for name in assigns:
+                ctx.assign(name, None, True)
             return
         if own and _key(resolved[i].text) in SPECIAL_BUILTINS:
             for name in own:                     # POSIX mode keeps an assignment in front of a special builtin
@@ -2455,8 +2449,8 @@ class _Walker:
         self.cond_now = conditional
         self.dispatch(resolved[i:], own, writes, records, ctx, via, piped_in, None, ctx.cwd, ctx.cwd_reason, False,
                       stdin)
-        if assigns:
-            ctx.clear()
+        for name in assigns:                     # ${NAME:=...} sets NAME
+            ctx.assign(name, None, True)
 
     def _dict(self, program, args, own, ctx, via, writes=(), cwd=None, cwd_reason=None, cleared=False,
               unresolved=None, runtime=None, use_ctx_cwd=True, reads=()):
@@ -2639,8 +2633,13 @@ class _Walker:
         if name == "eval" and not deep:
             dynamic = any(w.dynamic for w in args)
             text = " ".join(w.text for w in args)
-            self._run_text(text, dynamic, "eval", words, own, writes, ctx, via, cwd, cwd_reason, reads)
-            ctx.clear()
+            ctx.forced += 1                      # an assignment eval runs is no plain one
+            try:
+                self._run_text(text, dynamic, "eval", words, own, writes, ctx, via, cwd, cwd_reason, reads)
+            finally:
+                ctx.forced -= 1
+            if dynamic:
+                ctx.clear()
             return None
         if name == "watch" and not deep:
             return self._watch(words, own, writes, records, ctx, via, runtime, cwd, cwd_reason, cleared, reads, emit)
@@ -2649,29 +2648,33 @@ class _Walker:
             if name in SHELL_SOURCES:
                 ctx.clear()
             return entry
-        if name in NAMES_ONLY_SETTERS and not ctx.in_sub:
-            # With no option it sets only the names it is given; an option such as -n (a reference to another
-            # variable) or -a may set others, so then no value is known.
-            options = [w for w in args if w.text.startswith(("-", "+")) and not w.assign]
-            if options:
-                ctx.clear()
-            for word in args:
-                text = word.assign[0] if word.assign else (word.text.split("=")[0] if "=" in word.text else None)
-                if text and _runs_text_env(text):
-                    return emit(name, f"it sets {text}, from which a shell runs text no reading shows")
-                if word.assign:
-                    ctx.env[word.assign[0]] = (word.assign[1], word.dynamic)
-                    ctx.assign(word.assign[0], word.assign[1] if word.literal and not options else None,
-                               getattr(self, "cond_now", False) or bool(options))
-                elif not word.text.startswith(("-", "+")) and name != "export":
-                    ctx.assign(word.text, None, False)
-        elif name == "unset":
-            for word in args:
-                if not word.text.startswith("-"):
-                    ctx.assign(word.text, None, False)
-        elif name in VAR_SETTERS or (name in SETS_WITH_V and any(
+        if name in VAR_SETTERS or (name in SETS_WITH_V and any(
                 re.fullmatch(r"-\w*[vp]\w*", w.text) for w in args if w.bare)):
-            ctx.clear()
+            # A setter that names a variable makes it not literal from here on, whatever it held (the plan's
+            # rule); one whose name the line cannot read makes every variable so. export only with a value.
+            if name in SETS_WITH_V:            # printf -v NAME, print -v NAME, wait -p NAME
+                at = next(k for k, w in enumerate(args) if w.bare and re.fullmatch(r"-\w*[vp]\w*", w.text))
+                target = args[at + 1] if at + 1 < len(args) else None
+                if target is None or target.dynamic:
+                    ctx.clear()
+                elif re.match(r"[A-Za-z_]\w*", target.text):
+                    ctx.assign(re.match(r"[A-Za-z_]\w*", target.text).group(0), None, True)
+                args = []
+            for k, word in enumerate(args):
+                if name in ("read", "mapfile", "readarray") and k and args[k - 1].bare and re.fullmatch(
+                        r"-[dptnNuiOsCc]", args[k - 1].text):
+                    continue                     # an option's value, such as read -d $'\0'
+                head = word.assign[0] if word.assign else (word.text.split("=")[0] if "=" in word.text else None)
+                if head and _runs_text_env(head):
+                    return emit(name, f"it sets {head}, from which a shell runs text no reading shows")
+                if word.assign and name in NAMES_ONLY_SETTERS and not ctx.in_sub:
+                    ctx.env[word.assign[0]] = (word.assign[1], word.dynamic)
+                if word.dynamic and not word.assign:
+                    ctx.clear()
+                    continue
+                named = re.match(r"[A-Za-z_]\w*", head or word.text)
+                if named and (name != "export" or head):
+                    ctx.assign(named.group(0), None, True)
         if name == "unset":
             for word in args:
                 if not word.text.startswith("-"):
@@ -2866,6 +2869,9 @@ class _Walker:
             if k in messages or not (word.quoted or any(seg[0] == "v" for seg in word.segs or ())):
                 continue
             self._speculate(word.text, f"{name} text", inner, via, cwd, cwd_reason)
+            option = re.match(r"-{1,2}[\w-]+=", word.text)
+            if option and word.text.split("=")[0] not in MESSAGE_FLAGS:   # --pager='...' as --pager '...'
+                self._speculate(word.text[option.end():], f"{name} text", inner, via, cwd, cwd_reason)
         if stdin is not None:
             self._speculate(stdin, f"{name} standard input", inner, via, cwd, cwd_reason)
         for record in records:

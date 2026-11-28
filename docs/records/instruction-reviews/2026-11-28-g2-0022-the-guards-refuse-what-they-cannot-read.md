@@ -31,3 +31,20 @@ Ran in the worktree: `python3 -m unittest tests.test_shell` (186 tests, OK); `py
 - enforcement: the page sets no must or never of its own. That later slices change the lists only in `wslib/shell.py` is held by `OneRuleTests.test_the_rule_lives_in_the_parser_alone`, which passes (verified). The `decisions` check holds the record's shape and passes (verified).
 - placement: the page says why and what was given up; the ways round sit in the README's Limits, which the page names rather than copies in full (verified, by reading both). Nothing is added to the always-loaded layer (verified).
 - eval-case: a decision record carries no proof key, and the page asks nothing of an agent beyond writing literal words, which the guards' hook cases hold: each route row the page names, F11 to F19, F28, F30, F31, F33 and F34, has at least one case named for it in the parts' case files (verified, by `grep` on the case names).
+
+## Re-check
+
+A fresh driver session's reading after the fix round, commit `02346d5` on `m4/g2` plus the uncommitted edit of this page, read against `wslib/shell.py` at the same tip.
+
+| # | Verdict | Evidence |
+|---|---|---|
+| 1 | Fix holds. | The page carries no markdown link to a plan; "Context" names the table "Force-push routes, numbered" in M4's hand-off plan in plain text (verified, by `grep` for `plans/m4` finding nothing and by reading the paragraph). |
+| 2 | Fix holds. | The **In short** line and "Which words decide" state that `no_discard` and `push_lease` refuse an unresolved command only while another live session holds the lease, and that `git_folder_shell` refuses it at all times (verified, by reading). |
+| 3 | Fix holds. | "Options rejected" names the idiom `D="$TMPDIR/old" && ... > "$D/x.py"` as one M4's plan says must pass, with no reference to the test-first page (verified, by reading). |
+
+**What a fix broke:** nothing. `python3 ws.py selftest`, `python3 ws.py check`, `python3 -m unittest -b tests.test_shell` (186 tests) and `python3 tests/hook_cases.py` (94 cases) all pass at the tip (verified).
+
+**What the first reading missed.** "What the parser reads that it did not", the bullet "A variable the line sets is read with its value", states two readings that `wslib/shell.py` does not match, found by Job 1 of this re-check:
+
+- Not blocking as a page finding; the underlying code defect is blocking (reported to the plan's owner under Job 1). The page says a value set after `&&` "is unknown after it [the chain]". The code keeps it known when the same name was set unconditionally before the chain, because `walk_chain` builds the post-chain poison set as a delta of `touched` and a name already touched is missed. So `B=main; false && B=feature; git push -f origin $B` resolves the refspec to `feature` and passes, though both bash 3.2 and zsh 5.9 keep `B=main` and rewrite main by force (verified: `shell.analyze` returns `push -f origin feature`; a scratch repo with a local bare remote took a forced update of main). The page's claim is stricter than the code, so a reader is not led to act unsafely; the contradiction is that the page over-states the guard's strictness, and the fix belongs in the code, not the page.
+- Not a page finding; a blocking code defect (Job 1). The page says `readonly ... with no option set only the names they are given`, which the code implements faithfully. The reading is itself unsound: the shell keeps a readonly variable's prior value when a later assignment is rejected, so `readonly B=main; B=feature; git push -f origin $B` (and the `export`/`declare` and bash-absent-setter forms `local`/`integer`/`private`) resolve the refspec to `feature` and pass, though the shell rewrites main by force (verified in a scratch repo). Page and code agree, so this is not a contradiction on the page; it is a soundness gap in the rule as built.
