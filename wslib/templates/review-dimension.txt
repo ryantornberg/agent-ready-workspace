@@ -2,7 +2,7 @@ about: One blocking review dimension of a change, at the driver tier. The review
 tier: driver
 cap: yes
 page: docs/playbooks/review-orchestrator.md#the-dispatch-template
-closes: Dimension complete: <dimension>
+closes: Findings: | Dimension complete: <dimension>
 owes architecture: Invariants checked: | Big picture:
 diff: yes
 input dimension: choice code | architecture | security | test adequacy | accessibility and visual | contract | performance | data repair
@@ -26,4 +26,4 @@ The author's reuse line: <reuse line>
 Check each finding against the code at the tip before you report it, and mark its evidence verified or inferred.
 Label each finding obvious-fix or decision, and blocker, should-fix or nit.
 Edit nothing.
-Reply with a table | # | Severity | Kind | Where | Finding | Evidence |, then any closing lines your guide asks for, then the line: Dimension complete: <dimension>
+Reply with a table | # | Severity | Kind | Where | Finding | Evidence |, one numbered row per finding, then the line Findings: followed by the number of rows, then any closing lines your guide asks for, then the line: Dimension complete: <dimension>

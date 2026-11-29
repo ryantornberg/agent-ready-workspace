@@ -20,6 +20,7 @@
     python3 ws.py handoff                    # list this working copy's handoff markers, pending or merged
     python3 ws.py dispatch TEMPLATE --tier TIER --input NAME=VALUE ...   # one fresh session from a template file
     python3 ws.py review round --request FILE   # the pre-pass, then a session per dimension the range calls for
+    python3 ws.py review collect             # judge each session from its transcript; write the completion record
     python3 ws.py review status              # the branch's review sessions against its cap
     python3 ws.py with-secrets NAME -- PROGRAM ...   # run PROGRAM with NAME from the secrets file, in its environment only
     python3 ws.py kit                        # the kit manifest: each file with its class and hash, and the proof states

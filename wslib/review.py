@@ -20,8 +20,9 @@ each in a worktree of its own. On the author's own branch a new error or warning
 checks the branch's cap of review sessions, and dispatches each dimension through wslib/dispatch.py, all at once.
 A reply with no closed report gets its one retry; a session stopped at its time limit is counted not complete.
 
-`review status` prints the branch's sessions against its cap. `review cap N` raises the cap for one branch; a person
-runs it from a terminal. Slices L2 and L3 add collect, mark and the rest of status.
+`review collect` judges each session of the tip from its own transcript, and writes the tip's completion record and
+findings record (wslib/collect.py). `review status` prints the branch's sessions against its cap. `review cap N`
+raises the cap for one branch; a person runs it from a terminal. Slice L3 adds the mark and the rest of status.
 """
 import concurrent.futures
 import fnmatch
@@ -422,6 +423,12 @@ def not_a_person(stdin, environ):
 
 
 def command(root, args):
+    if args.review_command == "collect":
+        from . import collect as collects
+        completion = collects.collect(root, base=args.base, tip=args.tip, branch=args.branch,
+                                      carry=getattr(args, "carry", None))
+        collects.report(completion)
+        return 0 if completion["complete"] else 1
     if args.review_command == "status":
         return status(root, args.branch)
     if args.review_command == "cap":

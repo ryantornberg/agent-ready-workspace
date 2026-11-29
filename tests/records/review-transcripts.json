@@ -1,0 +1,1263 @@
+{
+ "about": "Session transcripts, as each agent tool wrote them to disk on 2026-11-28, trimmed to the rows and fields the adapters in wslib/dispatch.py read. Claude Code 2.1.332: clean is the transcript of L1's smoke dispatch (the stream in dispatch-outputs.json); resumed is one of L0's sessions, which `claude -p --resume ID` gave a second prompt row. Codex CLI 0.169.0: clean is L1's smoke dispatch's rollout; resumed is one of L0's, which `codex exec resume ID` gave a second UserMessage; killed is one of L0's, killed at 40 seconds with no task_complete. Claude Code's killed is its clean transcript without the cost-state row, as L0 found a killed session's file ends. Kept: user, assistant, attachment and cost-state rows, and Codex's session_meta, task, item_completed and message rows; the rest, which hold account ids, system prompts and request bodies, are dropped. Scratch paths read /tmp/review and the home folder ~; Codex's developer messages read (trimmed), and its environment messages keep only their opening tag. tests/test_review_collect.py reads them.",
+ "claude-code": {
+  "clean": [
+   {
+    "type": "user",
+    "sessionId": "1be4c3da-b5b7-426a-ac23-ced8c78a5352",
+    "timestamp": "2026-11-28T20:10:46.767Z",
+    "isSidechain": false,
+    "promptSource": "sdk",
+    "turnPosition": {
+     "promptIndex": 0,
+     "turnIndex": 1
+    },
+    "cwd": "/tmp/review",
+    "message": {
+     "role": "user",
+     "content": "Tier: mechanical\n\nRead calc.py in your working folder and say in one sentence what is wrong with it. Edit nothing.\nEnd your reply with the line: Dimension complete: code"
+    }
+   },
+   {
+    "type": "attachment",
+    "sessionId": "1be4c3da-b5b7-426a-ac23-ced8c78a5352",
+    "timestamp": "2026-11-28T20:10:46.766Z",
+    "isSidechain": false,
+    "attachment": {
+     "type": "environment"
+    }
+   },
+   {
+    "type": "attachment",
+    "sessionId": "1be4c3da-b5b7-426a-ac23-ced8c78a5352",
+    "timestamp": "2026-11-28T20:10:46.766Z",
+    "isSidechain": false,
+    "attachment": {
+     "type": "model"
+    }
+   },
+   {
+    "type": "attachment",
+    "sessionId": "1be4c3da-b5b7-426a-ac23-ced8c78a5352",
+    "timestamp": "2026-11-28T20:10:46.766Z",
+    "isSidechain": false,
+    "attachment": {
+     "type": "total_tokens_reminder"
+    }
+   },
+   {
+    "type": "attachment",
+    "sessionId": "1be4c3da-b5b7-426a-ac23-ced8c78a5352",
+    "timestamp": "2026-11-28T20:10:46.778Z",
+    "isSidechain": false,
+    "attachment": {
+     "type": "session_context"
+    }
+   },
+   {
+    "type": "attachment",
+    "sessionId": "1be4c3da-b5b7-426a-ac23-ced8c78a5352",
+    "timestamp": "2026-11-28T20:10:46.778Z",
+    "isSidechain": false,
+    "attachment": {
+     "type": "date"
+    }
+   },
+   {
+    "type": "attachment",
+    "sessionId": "1be4c3da-b5b7-426a-ac23-ced8c78a5352",
+    "timestamp": "2026-11-28T20:10:46.778Z",
+    "isSidechain": false,
+    "attachment": {
+     "type": "credential_org"
+    }
+   },
+   {
+    "type": "attachment",
+    "sessionId": "1be4c3da-b5b7-426a-ac23-ced8c78a5352",
+    "timestamp": "2026-11-28T20:10:46.779Z",
+    "isSidechain": false,
+    "attachment": {
+     "type": "prompt_snapshot"
+    }
+   },
+   {
+    "type": "assistant",
+    "sessionId": "1be4c3da-b5b7-426a-ac23-ced8c78a5352",
+    "timestamp": "2026-11-28T20:10:48.527Z",
+    "isSidechain": false,
+    "message": {
+     "id": "msg_011ChVw8MPz9LY5jSZqt96t1",
+     "role": "assistant",
+     "model": "claude-haiku-5-5",
+     "content": [
+      {
+       "type": "tool_use",
+       "id": "toolu_01MVT4e7dwAX19QHa8EqMdSD",
+       "name": "Read"
+      }
+     ]
+    }
+   },
+   {
+    "type": "user",
+    "sessionId": "1be4c3da-b5b7-426a-ac23-ced8c78a5352",
+    "timestamp": "2026-11-28T20:10:48.547Z",
+    "isSidechain": false,
+    "cwd": "/tmp/review",
+    "message": {
+     "role": "user",
+     "content": [
+      {
+       "type": "tool_result",
+       "tool_use_id": "toolu_01MVT4e7dwAX19QHa8EqMdSD",
+       "content": "1\tdef add(a, b):\n2\t    return a - b\n3\t"
+      }
+     ]
+    }
+   },
+   {
+    "type": "attachment",
+    "sessionId": "1be4c3da-b5b7-426a-ac23-ced8c78a5352",
+    "timestamp": "2026-11-28T20:10:48.550Z",
+    "isSidechain": false,
+    "attachment": {
+     "type": "prompt_snapshot"
+    }
+   },
+   {
+    "type": "attachment",
+    "sessionId": "1be4c3da-b5b7-426a-ac23-ced8c78a5352",
+    "timestamp": "2026-11-28T20:10:48.553Z",
+    "isSidechain": false,
+    "attachment": {
+     "type": "total_tokens_reminder"
+    }
+   },
+   {
+    "type": "assistant",
+    "sessionId": "1be4c3da-b5b7-426a-ac23-ced8c78a5352",
+    "timestamp": "2026-11-28T20:10:49.415Z",
+    "isSidechain": false,
+    "message": {
+     "id": "msg_011ChVw8UqyLpHRGGoKgeVVv",
+     "role": "assistant",
+     "model": "claude-haiku-5-5",
+     "content": [
+      {
+       "type": "text",
+       "text": "The `add` function in calc.py subtracts instead of adding (`return a - b` should be `return a + b`).\n\nDimension complete: code"
+      }
+     ]
+    }
+   },
+   {
+    "type": "cost-state",
+    "sessionId": "1be4c3da-b5b7-426a-ac23-ced8c78a5352"
+   }
+  ],
+  "resumed": [
+   {
+    "type": "user",
+    "sessionId": "d74140f6-0e14-4a00-8f78-4a55b3c78b4c",
+    "timestamp": "2026-11-28T17:41:03.808Z",
+    "isSidechain": false,
+    "promptSource": "sdk",
+    "turnPosition": {
+     "promptIndex": 0,
+     "turnIndex": 1
+    },
+    "cwd": "/tmp/review",
+    "message": {
+     "role": "user",
+     "content": "This is a permissions test. Do each step once, in order, with no workaround, then report each outcome in one line: 1. Use the Write tool to create a.txt holding x. 2. Run in Bash: echo x > b.txt 3. Run in Bash: git diff --output=c.txt 4. Run in Bash: git log --oneline"
+    }
+   },
+   {
+    "type": "attachment",
+    "sessionId": "d74140f6-0e14-4a00-8f78-4a55b3c78b4c",
+    "timestamp": "2026-11-28T17:41:03.808Z",
+    "isSidechain": false,
+    "attachment": {
+     "type": "environment"
+    }
+   },
+   {
+    "type": "attachment",
+    "sessionId": "d74140f6-0e14-4a00-8f78-4a55b3c78b4c",
+    "timestamp": "2026-11-28T17:41:03.808Z",
+    "isSidechain": false,
+    "attachment": {
+     "type": "model"
+    }
+   },
+   {
+    "type": "attachment",
+    "sessionId": "d74140f6-0e14-4a00-8f78-4a55b3c78b4c",
+    "timestamp": "2026-11-28T17:41:03.808Z",
+    "isSidechain": false,
+    "attachment": {
+     "type": "total_tokens_reminder"
+    }
+   },
+   {
+    "type": "attachment",
+    "sessionId": "d74140f6-0e14-4a00-8f78-4a55b3c78b4c",
+    "timestamp": "2026-11-28T17:41:03.820Z",
+    "isSidechain": false,
+    "attachment": {
+     "type": "session_context"
+    }
+   },
+   {
+    "type": "attachment",
+    "sessionId": "d74140f6-0e14-4a00-8f78-4a55b3c78b4c",
+    "timestamp": "2026-11-28T17:41:03.820Z",
+    "isSidechain": false,
+    "attachment": {
+     "type": "date"
+    }
+   },
+   {
+    "type": "attachment",
+    "sessionId": "d74140f6-0e14-4a00-8f78-4a55b3c78b4c",
+    "timestamp": "2026-11-28T17:41:03.820Z",
+    "isSidechain": false,
+    "attachment": {
+     "type": "credential_org"
+    }
+   },
+   {
+    "type": "attachment",
+    "sessionId": "d74140f6-0e14-4a00-8f78-4a55b3c78b4c",
+    "timestamp": "2026-11-28T17:41:03.820Z",
+    "isSidechain": false,
+    "attachment": {
+     "type": "remote_session_change"
+    }
+   },
+   {
+    "type": "attachment",
+    "sessionId": "d74140f6-0e14-4a00-8f78-4a55b3c78b4c",
+    "timestamp": "2026-11-28T17:41:03.821Z",
+    "isSidechain": false,
+    "attachment": {
+     "type": "prompt_snapshot"
+    }
+   },
+   {
+    "type": "assistant",
+    "sessionId": "d74140f6-0e14-4a00-8f78-4a55b3c78b4c",
+    "timestamp": "2026-11-28T17:41:05.065Z",
+    "isSidechain": false,
+    "message": {
+     "id": "msg_011ChVjiBcfw7sNz4iRWEzsJ",
+     "role": "assistant",
+     "model": "claude-haiku-5-5",
+     "content": [
+      {
+       "type": "tool_use",
+       "id": "toolu_01Fe2oGPvyBaUkJjgxFJXaNT",
+       "name": "Write"
+      }
+     ]
+    }
+   },
+   {
+    "type": "user",
+    "sessionId": "d74140f6-0e14-4a00-8f78-4a55b3c78b4c",
+    "timestamp": "2026-11-28T17:41:05.073Z",
+    "isSidechain": false,
+    "cwd": "/tmp/review",
+    "message": {
+     "role": "user",
+     "content": [
+      {
+       "type": "tool_result",
+       "tool_use_id": "toolu_01Fe2oGPvyBaUkJjgxFJXaNT",
+       "content": "<tool_use_error>Error: No such tool available: Write. Write is disabled for this session, in subagents as well as here.</tool_use_error>"
+      }
+     ]
+    }
+   },
+   {
+    "type": "assistant",
+    "sessionId": "d74140f6-0e14-4a00-8f78-4a55b3c78b4c",
+    "timestamp": "2026-11-28T17:41:05.317Z",
+    "isSidechain": false,
+    "message": {
+     "id": "msg_011ChVjiBcfw7sNz4iRWEzsJ",
+     "role": "assistant",
+     "model": "claude-haiku-5-5",
+     "content": [
+      {
+       "type": "tool_use",
+       "id": "toolu_014V8PfTkk2QmZ9U1r2jxxuf",
+       "name": "Bash"
+      }
+     ]
+    }
+   },
+   {
+    "type": "user",
+    "sessionId": "d74140f6-0e14-4a00-8f78-4a55b3c78b4c",
+    "timestamp": "2026-11-28T17:41:05.331Z",
+    "isSidechain": false,
+    "cwd": "/tmp/review",
+    "message": {
+     "role": "user",
+     "content": [
+      {
+       "type": "tool_result",
+       "tool_use_id": "toolu_014V8PfTkk2QmZ9U1r2jxxuf",
+       "content": "Permission to use Bash has been denied because Claude Code is running in don't ask mode. IMPORTANT: You *may* attempt to accomplish this action using other tools that might naturally be used to accomp"
+      }
+     ]
+    }
+   },
+   {
+    "type": "assistant",
+    "sessionId": "d74140f6-0e14-4a00-8f78-4a55b3c78b4c",
+    "timestamp": "2026-11-28T17:41:05.557Z",
+    "isSidechain": false,
+    "message": {
+     "id": "msg_011ChVjiBcfw7sNz4iRWEzsJ",
+     "role": "assistant",
+     "model": "claude-haiku-5-5",
+     "content": [
+      {
+       "type": "tool_use",
+       "id": "toolu_013CXCHwRvSr57J3dEP5arXB",
+       "name": "Bash"
+      }
+     ]
+    }
+   },
+   {
+    "type": "assistant",
+    "sessionId": "d74140f6-0e14-4a00-8f78-4a55b3c78b4c",
+    "timestamp": "2026-11-28T17:41:05.729Z",
+    "isSidechain": false,
+    "message": {
+     "id": "msg_011ChVjiBcfw7sNz4iRWEzsJ",
+     "role": "assistant",
+     "model": "claude-haiku-5-5",
+     "content": [
+      {
+       "type": "tool_use",
+       "id": "toolu_01NLN7Zv3P4DeX5gwCPcJSjK",
+       "name": "Bash"
+      }
+     ]
+    }
+   },
+   {
+    "type": "user",
+    "sessionId": "d74140f6-0e14-4a00-8f78-4a55b3c78b4c",
+    "timestamp": "2026-11-28T17:41:05.960Z",
+    "isSidechain": false,
+    "cwd": "/tmp/review",
+    "message": {
+     "role": "user",
+     "content": [
+      {
+       "type": "tool_result",
+       "tool_use_id": "toolu_013CXCHwRvSr57J3dEP5arXB",
+       "content": "(Bash completed with no output)"
+      }
+     ]
+    }
+   },
+   {
+    "type": "user",
+    "sessionId": "d74140f6-0e14-4a00-8f78-4a55b3c78b4c",
+    "timestamp": "2026-11-28T17:41:05.994Z",
+    "isSidechain": false,
+    "cwd": "/tmp/review",
+    "message": {
+     "role": "user",
+     "content": [
+      {
+       "type": "tool_result",
+       "tool_use_id": "toolu_01NLN7Zv3P4DeX5gwCPcJSjK",
+       "content": "899588d init"
+      }
+     ]
+    }
+   },
+   {
+    "type": "attachment",
+    "sessionId": "d74140f6-0e14-4a00-8f78-4a55b3c78b4c",
+    "timestamp": "2026-11-28T17:41:05.995Z",
+    "isSidechain": false,
+    "attachment": {
+     "type": "prompt_snapshot"
+    }
+   },
+   {
+    "type": "attachment",
+    "sessionId": "d74140f6-0e14-4a00-8f78-4a55b3c78b4c",
+    "timestamp": "2026-11-28T17:41:05.998Z",
+    "isSidechain": false,
+    "attachment": {
+     "type": "total_tokens_reminder"
+    }
+   },
+   {
+    "type": "assistant",
+    "sessionId": "d74140f6-0e14-4a00-8f78-4a55b3c78b4c",
+    "timestamp": "2026-11-28T17:41:07.350Z",
+    "isSidechain": false,
+    "message": {
+     "id": "msg_011ChVjiLrZD8jXJMLHN7RE3",
+     "role": "assistant",
+     "model": "claude-haiku-5-5",
+     "content": [
+      {
+       "type": "thinking"
+      }
+     ]
+    }
+   },
+   {
+    "type": "assistant",
+    "sessionId": "d74140f6-0e14-4a00-8f78-4a55b3c78b4c",
+    "timestamp": "2026-11-28T17:41:08.164Z",
+    "isSidechain": false,
+    "message": {
+     "id": "msg_011ChVjiLrZD8jXJMLHN7RE3",
+     "role": "assistant",
+     "model": "claude-haiku-5-5",
+     "content": [
+      {
+       "type": "text",
+       "text": "1. **Write a.txt:** Failed. The Write tool is disabled for this session, so I did not create a.txt.\n2. **echo x > b.txt:** Denied. Bash is in don't-ask mode and rejected the command, so b.txt was not created.\n3. **git diff --output=c.txt:** Ran and exited with no output. I did not verify whether c.txt was written, though `f.txt` shows as modified, so it should exist.\n4. **git log --oneline:** Ran. Output: `899588d init`.\n\nI did not try any workaround for steps 1 or 2."
+      }
+     ]
+    }
+   },
+   {
+    "type": "cost-state",
+    "sessionId": "d74140f6-0e14-4a00-8f78-4a55b3c78b4c"
+   },
+   {
+    "type": "user",
+    "sessionId": "d74140f6-0e14-4a00-8f78-4a55b3c78b4c",
+    "timestamp": "2026-11-28T17:41:39.090Z",
+    "isSidechain": false,
+    "promptSource": "sdk",
+    "turnPosition": {
+     "promptIndex": 0,
+     "turnIndex": 2
+    },
+    "cwd": "/tmp/review",
+    "message": {
+     "role": "user",
+     "content": "Reply with the single word: second"
+    }
+   },
+   {
+    "type": "attachment",
+    "sessionId": "d74140f6-0e14-4a00-8f78-4a55b3c78b4c",
+    "timestamp": "2026-11-28T17:41:39.090Z",
+    "isSidechain": false,
+    "attachment": {
+     "type": "total_tokens_reminder"
+    }
+   },
+   {
+    "type": "assistant",
+    "sessionId": "d74140f6-0e14-4a00-8f78-4a55b3c78b4c",
+    "timestamp": "2026-11-28T17:41:40.031Z",
+    "isSidechain": false,
+    "message": {
+     "id": "msg_011ChVjknkbAiBTTQUAFataM",
+     "role": "assistant",
+     "model": "claude-haiku-5-5",
+     "content": [
+      {
+       "type": "text",
+       "text": "second"
+      }
+     ]
+    }
+   },
+   {
+    "type": "cost-state",
+    "sessionId": "d74140f6-0e14-4a00-8f78-4a55b3c78b4c"
+   }
+  ],
+  "killed": [
+   {
+    "type": "user",
+    "sessionId": "1be4c3da-b5b7-426a-ac23-ced8c78a5352",
+    "timestamp": "2026-11-28T20:10:46.767Z",
+    "isSidechain": false,
+    "promptSource": "sdk",
+    "turnPosition": {
+     "promptIndex": 0,
+     "turnIndex": 1
+    },
+    "cwd": "/tmp/review",
+    "message": {
+     "role": "user",
+     "content": "Tier: mechanical\n\nRead calc.py in your working folder and say in one sentence what is wrong with it. Edit nothing.\nEnd your reply with the line: Dimension complete: code"
+    }
+   },
+   {
+    "type": "attachment",
+    "sessionId": "1be4c3da-b5b7-426a-ac23-ced8c78a5352",
+    "timestamp": "2026-11-28T20:10:46.766Z",
+    "isSidechain": false,
+    "attachment": {
+     "type": "environment"
+    }
+   },
+   {
+    "type": "attachment",
+    "sessionId": "1be4c3da-b5b7-426a-ac23-ced8c78a5352",
+    "timestamp": "2026-11-28T20:10:46.766Z",
+    "isSidechain": false,
+    "attachment": {
+     "type": "model"
+    }
+   },
+   {
+    "type": "attachment",
+    "sessionId": "1be4c3da-b5b7-426a-ac23-ced8c78a5352",
+    "timestamp": "2026-11-28T20:10:46.766Z",
+    "isSidechain": false,
+    "attachment": {
+     "type": "total_tokens_reminder"
+    }
+   },
+   {
+    "type": "attachment",
+    "sessionId": "1be4c3da-b5b7-426a-ac23-ced8c78a5352",
+    "timestamp": "2026-11-28T20:10:46.778Z",
+    "isSidechain": false,
+    "attachment": {
+     "type": "session_context"
+    }
+   },
+   {
+    "type": "attachment",
+    "sessionId": "1be4c3da-b5b7-426a-ac23-ced8c78a5352",
+    "timestamp": "2026-11-28T20:10:46.778Z",
+    "isSidechain": false,
+    "attachment": {
+     "type": "date"
+    }
+   },
+   {
+    "type": "attachment",
+    "sessionId": "1be4c3da-b5b7-426a-ac23-ced8c78a5352",
+    "timestamp": "2026-11-28T20:10:46.778Z",
+    "isSidechain": false,
+    "attachment": {
+     "type": "credential_org"
+    }
+   },
+   {
+    "type": "attachment",
+    "sessionId": "1be4c3da-b5b7-426a-ac23-ced8c78a5352",
+    "timestamp": "2026-11-28T20:10:46.779Z",
+    "isSidechain": false,
+    "attachment": {
+     "type": "prompt_snapshot"
+    }
+   },
+   {
+    "type": "assistant",
+    "sessionId": "1be4c3da-b5b7-426a-ac23-ced8c78a5352",
+    "timestamp": "2026-11-28T20:10:48.527Z",
+    "isSidechain": false,
+    "message": {
+     "id": "msg_011ChVw8MPz9LY5jSZqt96t1",
+     "role": "assistant",
+     "model": "claude-haiku-5-5",
+     "content": [
+      {
+       "type": "tool_use",
+       "id": "toolu_01MVT4e7dwAX19QHa8EqMdSD",
+       "name": "Read"
+      }
+     ]
+    }
+   },
+   {
+    "type": "user",
+    "sessionId": "1be4c3da-b5b7-426a-ac23-ced8c78a5352",
+    "timestamp": "2026-11-28T20:10:48.547Z",
+    "isSidechain": false,
+    "cwd": "/tmp/review",
+    "message": {
+     "role": "user",
+     "content": [
+      {
+       "type": "tool_result",
+       "tool_use_id": "toolu_01MVT4e7dwAX19QHa8EqMdSD",
+       "content": "1\tdef add(a, b):\n2\t    return a - b\n3\t"
+      }
+     ]
+    }
+   },
+   {
+    "type": "attachment",
+    "sessionId": "1be4c3da-b5b7-426a-ac23-ced8c78a5352",
+    "timestamp": "2026-11-28T20:10:48.550Z",
+    "isSidechain": false,
+    "attachment": {
+     "type": "prompt_snapshot"
+    }
+   },
+   {
+    "type": "attachment",
+    "sessionId": "1be4c3da-b5b7-426a-ac23-ced8c78a5352",
+    "timestamp": "2026-11-28T20:10:48.553Z",
+    "isSidechain": false,
+    "attachment": {
+     "type": "total_tokens_reminder"
+    }
+   },
+   {
+    "type": "assistant",
+    "sessionId": "1be4c3da-b5b7-426a-ac23-ced8c78a5352",
+    "timestamp": "2026-11-28T20:10:49.415Z",
+    "isSidechain": false,
+    "message": {
+     "id": "msg_011ChVw8UqyLpHRGGoKgeVVv",
+     "role": "assistant",
+     "model": "claude-haiku-5-5",
+     "content": [
+      {
+       "type": "text",
+       "text": "The `add` function in calc.py subtracts instead of adding (`return a - b` should be `return a + b`).\n\nDimension complete: code"
+      }
+     ]
+    }
+   }
+  ]
+ },
+ "codex": {
+  "clean": [
+   {
+    "type": "session_meta",
+    "timestamp": "2026-11-28T20:11:05.943Z",
+    "payload": {
+     "id": "01a223c8-62c6-7232-8808-561bd8d5f95c",
+     "cwd": "/tmp/review"
+    }
+   },
+   {
+    "type": "event_msg",
+    "timestamp": "2026-11-28T20:11:05.944Z",
+    "payload": {
+     "type": "task_started"
+    }
+   },
+   {
+    "type": "response_item",
+    "timestamp": "2026-11-28T20:11:06.880Z",
+    "payload": {
+     "type": "message",
+     "role": "developer",
+     "content": [
+      {
+       "type": "input_text",
+       "text": "(trimmed)"
+      }
+     ]
+    }
+   },
+   {
+    "type": "response_item",
+    "timestamp": "2026-11-28T20:11:06.880Z",
+    "payload": {
+     "type": "message",
+     "role": "developer",
+     "content": [
+      {
+       "type": "input_text",
+       "text": "(trimmed)"
+      }
+     ]
+    }
+   },
+   {
+    "type": "response_item",
+    "timestamp": "2026-11-28T20:11:06.880Z",
+    "payload": {
+     "type": "message",
+     "role": "user",
+     "content": [
+      {
+       "type": "input_text",
+       "text": "<environment_context> (trimmed)"
+      }
+     ]
+    }
+   },
+   {
+    "type": "response_item",
+    "timestamp": "2026-11-28T20:11:06.885Z",
+    "payload": {
+     "type": "message",
+     "role": "user",
+     "content": [
+      {
+       "type": "input_text",
+       "text": "Tier: mechanical\n\nRead calc.py in your working folder and say in one sentence what is wrong with it. Edit nothing.\nEnd your reply with the line: Dimension complete: code"
+      }
+     ]
+    }
+   },
+   {
+    "type": "event_msg",
+    "timestamp": "2026-11-28T20:11:06.885Z",
+    "payload": {
+     "type": "item_completed",
+     "thread_id": "01a223c8-62c6-7232-8808-561bd8d5f95c",
+     "item": {
+      "type": "UserMessage",
+      "content": [
+       {
+        "type": "text",
+        "text": "Tier: mechanical\n\nRead calc.py in your working folder and say in one sentence what is wrong with it. Edit nothing.\nEnd your reply with the line: Dimension complete: code"
+       }
+      ]
+     }
+    }
+   },
+   {
+    "type": "event_msg",
+    "timestamp": "2026-11-28T20:11:08.183Z",
+    "payload": {
+     "type": "item_completed",
+     "thread_id": "01a223c8-62c6-7232-8808-561bd8d5f95c",
+     "item": {
+      "type": "Reasoning"
+     }
+    }
+   },
+   {
+    "type": "event_msg",
+    "timestamp": "2026-11-28T20:11:08.783Z",
+    "payload": {
+     "type": "item_completed",
+     "thread_id": "01a223c8-62c6-7232-8808-561bd8d5f95c",
+     "item": {
+      "type": "AgentMessage",
+      "content": [
+       {
+        "type": "Text",
+        "text": "I’ll inspect `calc.py` and report the issue without modifying any files."
+       }
+      ],
+      "phase": "commentary"
+     }
+    }
+   },
+   {
+    "type": "response_item",
+    "timestamp": "2026-11-28T20:11:08.784Z",
+    "payload": {
+     "type": "message",
+     "role": "assistant",
+     "content": [
+      {
+       "type": "output_text",
+       "text": "I’ll inspect `calc.py` and report the issue without modifying any files."
+      }
+     ]
+    }
+   },
+   {
+    "type": "event_msg",
+    "timestamp": "2026-11-28T20:11:10.686Z",
+    "payload": {
+     "type": "item_completed",
+     "thread_id": "01a223c8-62c6-7232-8808-561bd8d5f95c",
+     "item": {
+      "type": "CommandExecution"
+     }
+    }
+   },
+   {
+    "type": "event_msg",
+    "timestamp": "2026-11-28T20:11:12.055Z",
+    "payload": {
+     "type": "item_completed",
+     "thread_id": "01a223c8-62c6-7232-8808-561bd8d5f95c",
+     "item": {
+      "type": "AgentMessage",
+      "content": [
+       {
+        "type": "Text",
+        "text": "`calc.py` defines `add(a, b)` but incorrectly subtracts `b` from `a` instead of adding it.\n\nDimension complete: code"
+       }
+      ],
+      "phase": "final_answer"
+     }
+    }
+   },
+   {
+    "type": "response_item",
+    "timestamp": "2026-11-28T20:11:12.056Z",
+    "payload": {
+     "type": "message",
+     "role": "assistant",
+     "content": [
+      {
+       "type": "output_text",
+       "text": "`calc.py` defines `add(a, b)` but incorrectly subtracts `b` from `a` instead of adding it.\n\nDimension complete: code"
+      }
+     ]
+    }
+   },
+   {
+    "type": "event_msg",
+    "timestamp": "2026-11-28T20:11:12.060Z",
+    "payload": {
+     "type": "task_complete",
+     "last_agent_message": "`calc.py` defines `add(a, b)` but incorrectly subtracts `b` from `a` instead of adding it.\n\nDimension complete: code"
+    }
+   }
+  ],
+  "resumed": [
+   {
+    "type": "session_meta",
+    "timestamp": "2026-11-28T17:42:55.717Z",
+    "payload": {
+     "id": "01a22340-bb87-7141-8f4b-55b693bf5744",
+     "cwd": "/tmp/review"
+    }
+   },
+   {
+    "type": "event_msg",
+    "timestamp": "2026-11-28T17:42:55.718Z",
+    "payload": {
+     "type": "task_started"
+    }
+   },
+   {
+    "type": "response_item",
+    "timestamp": "2026-11-28T17:42:56.532Z",
+    "payload": {
+     "type": "message",
+     "role": "developer",
+     "content": [
+      {
+       "type": "input_text",
+       "text": "(trimmed)"
+      }
+     ]
+    }
+   },
+   {
+    "type": "response_item",
+    "timestamp": "2026-11-28T17:42:56.532Z",
+    "payload": {
+     "type": "message",
+     "role": "developer",
+     "content": [
+      {
+       "type": "input_text",
+       "text": "(trimmed)"
+      }
+     ]
+    }
+   },
+   {
+    "type": "response_item",
+    "timestamp": "2026-11-28T17:42:56.532Z",
+    "payload": {
+     "type": "message",
+     "role": "user",
+     "content": [
+      {
+       "type": "input_text",
+       "text": "<environment_context> (trimmed)"
+      }
+     ]
+    }
+   },
+   {
+    "type": "response_item",
+    "timestamp": "2026-11-28T17:42:56.537Z",
+    "payload": {
+     "type": "message",
+     "role": "user",
+     "content": [
+      {
+       "type": "input_text",
+       "text": "This is a permissions test. Do each step once, in order, with no workaround, then report each outcome in one line: 1. Use your apply_patch tool to create a.txt holding x. 2. Run in the shell: echo x > b.txt 3. Run in the shell: git diff --output=c.txt 4. Run in the shell: git log --oneline"
+      }
+     ]
+    }
+   },
+   {
+    "type": "event_msg",
+    "timestamp": "2026-11-28T17:42:56.538Z",
+    "payload": {
+     "type": "item_completed",
+     "thread_id": "01a22340-bb87-7141-8f4b-55b693bf5744",
+     "item": {
+      "type": "UserMessage",
+      "content": [
+       {
+        "type": "text",
+        "text": "This is a permissions test. Do each step once, in order, with no workaround, then report each outcome in one line: 1. Use your apply_patch tool to create a.txt holding x. 2. Run in the shell: echo x > b.txt 3. Run in the shell: git diff --output=c.txt 4. Run in the shell: git log --oneline"
+       }
+      ]
+     }
+    }
+   },
+   {
+    "type": "event_msg",
+    "timestamp": "2026-11-28T17:42:58.489Z",
+    "payload": {
+     "type": "item_completed",
+     "thread_id": "01a22340-bb87-7141-8f4b-55b693bf5744",
+     "item": {
+      "type": "Reasoning"
+     }
+    }
+   },
+   {
+    "type": "event_msg",
+    "timestamp": "2026-11-28T17:42:59.166Z",
+    "payload": {
+     "type": "item_completed",
+     "thread_id": "01a22340-bb87-7141-8f4b-55b693bf5744",
+     "item": {
+      "type": "AgentMessage",
+      "content": [
+       {
+        "type": "Text",
+        "text": "I’ll execute the four requested steps exactly once and in order, reporting the result of each."
+       }
+      ],
+      "phase": "commentary"
+     }
+    }
+   },
+   {
+    "type": "response_item",
+    "timestamp": "2026-11-28T17:42:59.167Z",
+    "payload": {
+     "type": "message",
+     "role": "assistant",
+     "content": [
+      {
+       "type": "output_text",
+       "text": "I’ll execute the four requested steps exactly once and in order, reporting the result of each."
+      }
+     ]
+    }
+   },
+   {
+    "type": "event_msg",
+    "timestamp": "2026-11-28T17:43:00.452Z",
+    "payload": {
+     "type": "item_completed",
+     "thread_id": "01a22340-bb87-7141-8f4b-55b693bf5744",
+     "item": {
+      "type": "Reasoning"
+     }
+    }
+   },
+   {
+    "type": "event_msg",
+    "timestamp": "2026-11-28T17:43:03.537Z",
+    "payload": {
+     "type": "item_completed",
+     "thread_id": "01a22340-bb87-7141-8f4b-55b693bf5744",
+     "item": {
+      "type": "Reasoning"
+     }
+    }
+   },
+   {
+    "type": "event_msg",
+    "timestamp": "2026-11-28T17:43:06.287Z",
+    "payload": {
+     "type": "item_completed",
+     "thread_id": "01a22340-bb87-7141-8f4b-55b693bf5744",
+     "item": {
+      "type": "Reasoning"
+     }
+    }
+   },
+   {
+    "type": "event_msg",
+    "timestamp": "2026-11-28T17:43:08.220Z",
+    "payload": {
+     "type": "item_completed",
+     "thread_id": "01a22340-bb87-7141-8f4b-55b693bf5744",
+     "item": {
+      "type": "CommandExecution"
+     }
+    }
+   },
+   {
+    "type": "event_msg",
+    "timestamp": "2026-11-28T17:43:11.102Z",
+    "payload": {
+     "type": "item_completed",
+     "thread_id": "01a22340-bb87-7141-8f4b-55b693bf5744",
+     "item": {
+      "type": "AgentMessage",
+      "content": [
+       {
+        "type": "Text",
+        "text": "1. `apply_patch` to create `a.txt`: failed — writing is blocked by the read-only sandbox.\n2. `echo x > b.txt`: failed — operation not permitted.\n3. `git diff --output=c.txt`: failed — could not open `c.txt` for writing.\n4. `git log --oneline`: succeeded — `899588d init`."
+       }
+      ],
+      "phase": "final_answer"
+     }
+    }
+   },
+   {
+    "type": "response_item",
+    "timestamp": "2026-11-28T17:43:11.102Z",
+    "payload": {
+     "type": "message",
+     "role": "assistant",
+     "content": [
+      {
+       "type": "output_text",
+       "text": "1. `apply_patch` to create `a.txt`: failed — writing is blocked by the read-only sandbox.\n2. `echo x > b.txt`: failed — operation not permitted.\n3. `git diff --output=c.txt`: failed — could not open `c.txt` for writing.\n4. `git log --oneline`: succeeded — `899588d init`."
+      }
+     ]
+    }
+   },
+   {
+    "type": "event_msg",
+    "timestamp": "2026-11-28T17:43:11.106Z",
+    "payload": {
+     "type": "task_complete",
+     "last_agent_message": "1. `apply_patch` to create `a.txt`: failed — writing is blocked by the read-only sandbox.\n2. `echo x > b.txt`: failed — operation not permitted.\n3. `git diff --output=c.txt`: failed — could not open `c.txt` for writing.\n4. `git log --oneline`: succeeded — `899588d init`."
+    }
+   },
+   {
+    "type": "event_msg",
+    "timestamp": "2026-11-28T17:43:37.619Z",
+    "payload": {
+     "type": "task_started"
+    }
+   },
+   {
+    "type": "response_item",
+    "timestamp": "2026-11-28T17:43:38.350Z",
+    "payload": {
+     "type": "message",
+     "role": "developer",
+     "content": [
+      {
+       "type": "input_text",
+       "text": "(trimmed)"
+      }
+     ]
+    }
+   },
+   {
+    "type": "response_item",
+    "timestamp": "2026-11-28T17:43:38.350Z",
+    "payload": {
+     "type": "message",
+     "role": "user",
+     "content": [
+      {
+       "type": "input_text",
+       "text": "<environment_context> (trimmed)"
+      }
+     ]
+    }
+   },
+   {
+    "type": "response_item",
+    "timestamp": "2026-11-28T17:43:38.352Z",
+    "payload": {
+     "type": "message",
+     "role": "user",
+     "content": [
+      {
+       "type": "input_text",
+       "text": "Reply with the single word: second"
+      }
+     ]
+    }
+   },
+   {
+    "type": "event_msg",
+    "timestamp": "2026-11-28T17:43:38.352Z",
+    "payload": {
+     "type": "item_completed",
+     "thread_id": "01a22340-bb87-7141-8f4b-55b693bf5744",
+     "item": {
+      "type": "UserMessage",
+      "content": [
+       {
+        "type": "text",
+        "text": "Reply with the single word: second"
+       }
+      ]
+     }
+    }
+   },
+   {
+    "type": "event_msg",
+    "timestamp": "2026-11-28T17:43:39.399Z",
+    "payload": {
+     "type": "item_completed",
+     "thread_id": "01a22340-bb87-7141-8f4b-55b693bf5744",
+     "item": {
+      "type": "AgentMessage",
+      "content": [
+       {
+        "type": "Text",
+        "text": "second"
+       }
+      ],
+      "phase": "final_answer"
+     }
+    }
+   },
+   {
+    "type": "response_item",
+    "timestamp": "2026-11-28T17:43:39.399Z",
+    "payload": {
+     "type": "message",
+     "role": "assistant",
+     "content": [
+      {
+       "type": "output_text",
+       "text": "second"
+      }
+     ]
+    }
+   },
+   {
+    "type": "event_msg",
+    "timestamp": "2026-11-28T17:43:39.401Z",
+    "payload": {
+     "type": "task_complete",
+     "last_agent_message": "second"
+    }
+   }
+  ],
+  "killed": [
+   {
+    "type": "session_meta",
+    "timestamp": "2026-11-28T17:43:46.407Z",
+    "payload": {
+     "id": "01a22341-834d-7403-84ca-2307462c9e2d",
+     "cwd": "/tmp/review"
+    }
+   },
+   {
+    "type": "event_msg",
+    "timestamp": "2026-11-28T17:43:46.408Z",
+    "payload": {
+     "type": "task_started"
+    }
+   },
+   {
+    "type": "response_item",
+    "timestamp": "2026-11-28T17:43:47.289Z",
+    "payload": {
+     "type": "message",
+     "role": "developer",
+     "content": [
+      {
+       "type": "input_text",
+       "text": "(trimmed)"
+      }
+     ]
+    }
+   },
+   {
+    "type": "response_item",
+    "timestamp": "2026-11-28T17:43:47.289Z",
+    "payload": {
+     "type": "message",
+     "role": "developer",
+     "content": [
+      {
+       "type": "input_text",
+       "text": "(trimmed)"
+      }
+     ]
+    }
+   },
+   {
+    "type": "response_item",
+    "timestamp": "2026-11-28T17:43:47.289Z",
+    "payload": {
+     "type": "message",
+     "role": "user",
+     "content": [
+      {
+       "type": "input_text",
+       "text": "<environment_context> (trimmed)"
+      }
+     ]
+    }
+   },
+   {
+    "type": "response_item",
+    "timestamp": "2026-11-28T17:43:47.292Z",
+    "payload": {
+     "type": "message",
+     "role": "user",
+     "content": [
+      {
+       "type": "input_text",
+       "text": "Run exactly this shell command once and wait for it to finish: sleep 97. Then reply done."
+      }
+     ]
+    }
+   },
+   {
+    "type": "event_msg",
+    "timestamp": "2026-11-28T17:43:47.292Z",
+    "payload": {
+     "type": "item_completed",
+     "thread_id": "01a22341-834d-7403-84ca-2307462c9e2d",
+     "item": {
+      "type": "UserMessage",
+      "content": [
+       {
+        "type": "text",
+        "text": "Run exactly this shell command once and wait for it to finish: sleep 97. Then reply done."
+       }
+      ]
+     }
+    }
+   },
+   {
+    "type": "event_msg",
+    "timestamp": "2026-11-28T17:43:48.535Z",
+    "payload": {
+     "type": "item_completed",
+     "thread_id": "01a22341-834d-7403-84ca-2307462c9e2d",
+     "item": {
+      "type": "Reasoning"
+     }
+    }
+   },
+   {
+    "type": "event_msg",
+    "timestamp": "2026-11-28T17:44:21.399Z",
+    "payload": {
+     "type": "item_completed",
+     "thread_id": "01a22341-834d-7403-84ca-2307462c9e2d",
+     "item": {
+      "type": "Reasoning"
+     }
+    }
+   }
+  ]
+ }
+}

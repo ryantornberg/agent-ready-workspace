@@ -75,7 +75,7 @@ while time.time() < start:
     pass
 try:
     record = d.dispatch(root, "review-dimension", "driver", raw, branch=branch or None,
-                        adapter=StandIn(folder, reply="Dimension complete: code", sleep=session))
+                        adapter=StandIn(folder, reply="Findings: 0\nDimension complete: code", sleep=session))
     print("started:", record["outcome"], "attempt", record["attempt"])
 except d.DispatchError as error:
     print("refused:", error)
@@ -155,7 +155,7 @@ class Workspace(unittest.TestCase):
         return values
 
     def dispatch(self, name="review-dimension", tier="driver", raw=None, agent=None, **kw):
-        agent = agent or self.agent(reply="| # |\n\nDimension complete: code")
+        agent = agent or self.agent(reply="| # |\n\nFindings: 0\nDimension complete: code")
         return d.dispatch(self.root, name, tier, raw if raw is not None else self.inputs(), adapter=agent, **kw), agent
 
 
@@ -263,7 +263,7 @@ class DispatchTests(Workspace):
         self.assertEqual(agent.built[agent.built.index("--setting-sources") + 1], "project")
 
     def test_the_change_is_written_for_a_reviewer_with_no_shell(self):
-        spec = {"reply": "Dimension complete: code"}
+        spec = {"reply": "Findings: 0\nDimension complete: code"}
         agent = self.agent(**spec)
         agent.spec["write"] = {}
         script = agent.script.read_text(encoding="utf-8")
@@ -299,15 +299,17 @@ class ClosingLineTests(Workspace):
 
     def test_an_architecture_reply_without_both_closing_lines_is_not_closed_and_gets_its_retry(self):
         raw = self.inputs(dimension="architecture", guide="step 4 of docs/playbooks/architecture-review.md")
-        record, _ = self.dispatch(raw=raw, agent=self.agent(reply="| # |\nBig picture: fine\nDimension complete: architecture"))
+        record, _ = self.dispatch(raw=raw, agent=self.agent(
+            reply="| # |\nFindings: 0\nBig picture: fine\nDimension complete: architecture"))
         self.assertEqual(record["outcome"], "no-closed-report")
         record, _ = self.dispatch(raw=raw, agent=self.agent(
-            reply="| # |\nInvariants checked: 1\nBig picture: fine\nDimension complete: architecture"))
+            reply="| # |\nFindings: 0\nInvariants checked: 1\nBig picture: fine\nDimension complete: architecture"))
         self.assertEqual((record["attempt"], record["outcome"]), (2, "closed"))
 
     def test_a_reuse_reply_without_its_searched_line_is_not_closed(self):
         raw = self.inputs(dimension="reuse", guide=r.GUIDES["reuse"])
-        record, _ = self.dispatch("advisory-dimension", "worker", raw, self.agent(reply="| # |\nDimension complete: reuse"))
+        record, _ = self.dispatch("advisory-dimension", "worker", raw, self.agent(
+            reply="| # |\nFindings: 0\nDimension complete: reuse"))
         self.assertEqual(record["outcome"], "no-closed-report")
 
     def test_the_standalone_architecture_review_owes_both_lines(self):
@@ -331,7 +333,8 @@ class ClosingLineTests(Workspace):
 
     def test_the_owed_lines_follow_the_dimension_and_no_other_input(self):
         template = d.load_template(ROOT, "review-dimension")
-        self.assertEqual(template.closing({"dimension": "code", "guide": "architecture"}), ["Dimension complete: code"])
+        self.assertEqual(template.closing({"dimension": "code", "guide": "architecture"}),
+                         ["Findings:", "Dimension complete: code"])
         self.assertIn("Invariants checked:", template.closing({"dimension": "architecture"}))
 
     def test_the_red_team_s_record_path_closes_its_reply_on_any_line(self):
@@ -433,7 +436,7 @@ class OnePerTipTests(Workspace):
         with self.assertRaises(d.DispatchError) as caught:
             self.dispatch(branch="pr-61")
         self.assertIn("already has a closed reply", str(caught.exception))
-        self.dispatch(raw=self.inputs(dimension="security"), agent=self.agent(reply="Dimension complete: security"),
+        self.dispatch(raw=self.inputs(dimension="security"), agent=self.agent(reply="Findings: 0\nDimension complete: security"),
                       branch="pr-61")
         self.assertEqual(d.used(self.root, "pr-62", self.tip), 2)
         d.raise_cap(self.root, "pr-62", 2)
@@ -534,7 +537,7 @@ class RetryAndLimitTests(Workspace):
     def test_a_session_past_its_limit_is_stopped_with_its_children_and_counted_not_complete(self):
         pid_file = self.scratch / "child.pid"
         started = time.monotonic()
-        record, _ = self.dispatch(agent=self.agent(reply="Dimension complete: code", sleep=60, child=str(pid_file)),
+        record, _ = self.dispatch(agent=self.agent(reply="Findings: 0\nDimension complete: code", sleep=60, child=str(pid_file)),
                                   limit=2)
         self.assertLess(time.monotonic() - started, 30)
         self.assertEqual(record["outcome"], "timed-out")
@@ -547,7 +550,7 @@ class RetryAndLimitTests(Workspace):
 
     def test_a_session_that_lingers_after_its_result_is_stopped_after_the_grace(self):
         script = AGENT + "\ntime.sleep(60)\n"
-        agent = self.agent(reply="Dimension complete: code")
+        agent = self.agent(reply="Findings: 0\nDimension complete: code")
         agent.script.write_text(script, encoding="utf-8")
         started = time.monotonic()
         record, _ = self.dispatch(agent=agent, grace=1)
@@ -618,7 +621,7 @@ class CapTests(Workspace):
     def test_the_cap_refuses_the_next_session_and_names_the_count(self):
         d.raise_cap(self.root, "work", 2)
         self.dispatch()
-        self.dispatch(raw=self.inputs(dimension="security"), agent=self.agent(reply="Dimension complete: security"))
+        self.dispatch(raw=self.inputs(dimension="security"), agent=self.agent(reply="Findings: 0\nDimension complete: security"))
         with self.assertRaises(d.DispatchError) as caught:
             self.dispatch(raw=self.inputs(dimension="architecture"))
         self.assertIn("has used 2 of its 2 review sessions", str(caught.exception))
@@ -846,7 +849,7 @@ class RoundTests(Workspace):
 
     def test_a_session_stopped_at_its_limit_is_not_retried(self):
         self.commit("tests/test_x.py", "x = 1\n")
-        code, out = self.round(self.agent(reply="Dimension complete: code", sleep=60), limit=1)
+        code, out = self.round(self.agent(reply="Findings: 0\nDimension complete: code", sleep=60), limit=1)
         self.assertEqual(code, 1)
         found = d.records(self.root, "work")
         labels = [x["label"] for x in found]
@@ -893,7 +896,7 @@ class PinTests(Workspace):
         planned, why = r.plan_round(self.root, partlib_manifest(), base, self.head())
         self.assertEqual([p.label for p in planned], ["code orders-api"])
         self.assertEqual((planned[0].base, planned[0].tip), (old, new))
-        agent = self.agent(reply="Dimension complete: code")
+        agent = self.agent(reply="Findings: 0\nDimension complete: code")
         script = agent.script.read_text(encoding="utf-8")
         agent.script.write_text(script.replace('prompt = sys.stdin.read()', 'prompt = sys.stdin.read()\n'
                                 'pathlib.Path(spec["save"] + ".diff").write_text(pathlib.Path(".dispatch/change.diff")'

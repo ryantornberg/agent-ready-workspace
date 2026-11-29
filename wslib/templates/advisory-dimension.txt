@@ -2,7 +2,7 @@ about: One advisory review dimension, reuse or docs drift, at the worker tier. I
 tier: worker
 cap: yes
 page: docs/playbooks/review-orchestrator.md#the-advisory-template
-closes: Dimension complete: <dimension>
+closes: Findings: | Dimension complete: <dimension>
 owes reuse: Reuse: searched
 diff: yes
 input dimension: choice reuse | docs drift
@@ -26,4 +26,4 @@ The author's reuse line: <reuse line>
 Check each finding against the code at the tip before you report it, and mark its evidence verified or inferred.
 Your findings are advisory: label each obvious-fix or decision, and should-fix or nit, never blocker.
 Edit nothing.
-Reply with a table | # | Severity | Kind | Where | Finding | Evidence |, then any closing lines your guide asks for, then the line: Dimension complete: <dimension>
+Reply with a table | # | Severity | Kind | Where | Finding | Evidence |, one numbered row per finding, then the line Findings: followed by the number of rows, then any closing lines your guide asks for, then the line: Dimension complete: <dimension>

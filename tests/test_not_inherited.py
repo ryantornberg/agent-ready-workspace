@@ -57,6 +57,7 @@ GUARDS = {
     "no_force_push": ("before-shell", "no_force_push: a force push of main is refused"),
     "outward_write": ("before-shell", "outward_write: a gh write to a repository outside the list is refused"),
     "secrets_shell": ("before-shell", "secrets_shell: a read of the secrets file is refused"),
+    "review_gate": ("before-shell", "review_gate: a resume of an agent session is refused"),
 }
 # The guards whose code reads a variable by name get a second call that reaches that code: git_folder_shell judges
 # ~/.gitconfig through HOME, and outward_write takes gh's repository from GH_REPO when the command names none.
