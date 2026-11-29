@@ -1254,6 +1254,16 @@ Pull request #67, on the branch `m4/l2` from main at `23fa507`, merged as `943f6
 - **For L3:** guard any new file under `docs/records/reviews/findings/` and `completions/`; refuse an unplaced record in a folder shown to be this branch's old name; read `open_blocking_rows`; close the duplicate defect; four surviving mutations; the twin refusal's advice; a stacked-branch refusal with no way out.
 - **Queued for slice Z:** `INDEX.md` rows for `ws.py review collect`, `wslib/collect.py`, `review_gate` and the two records; architecture review's restate step.
 
+### G4, guard gaps outside the parser: merged
+
+Pull request #71, on the branch `m4/g4` from main at `943f6a9`, merged as `1a2159c`. Built at the driver tier under the redesign's scope.
+
+- **Verified, what holds:** `no_discard` reads git's long options by unique prefix and, while another session holds the main copy, refuses path checkouts, restores, index-wide unstages, `checkout-index -f`, `update-ref` of a branch, non-dry-run cleans and `git rm`; a single operand with no `--` is placed by asking git whether it is a revision, a file on disk or a path in the index. `secrets_shell` refuses `gh auth token`, `git credential fill`, the macOS keychain's password commands and `${!v}`. A new part, `person_only`, refuses an agent's `ledger --close`, `review cap`, `review accept` and `teach-back` under every launcher spelling. `outward_write` passes a `gh` write on a listed repository only by an allow list, refuses rows F21 to F23, F26 and F29, and reads a second list kept outside every repository. `git_folder_shell` passes a command naming a path inside a git folder only when its program only reads. 1,028 unit tests; hook budgets met.
+- **Verified, the measure:** none of the 3,025 stored commands changed answer; over this project's 28,559 session-log commands about 38 are newly refused, each an intended refusal or named with a way round in the README.
+- **Dropped by the redesign:** the bare-folder rules of row F24 (criterion 11 amended) and the process-ancestry, `env -u` and `script` checks for person-only commands; the latter's outcome gets one defect row as a class.
+- **Rounds:** five instruction reviews and a re-check, then two fix rounds. The blocking item, open on main, was `git checkout FILE` with no `--` discarding another session's edit; its second round added the index lookup for a deleted tracked file.
+- **For later slices:** L4 and L5 build the person-only check into `review accept` and `teach-back`; L6 removes `gh pr ready` from the allow list once `ws.py ready` exists. Queued for slice Z: an `INDEX.md` row for `person_only`.
+
 ### Where the build stands, 2026-11-29
 
 | Slice | State | Pull request |
@@ -1265,9 +1275,9 @@ Pull request #67, on the branch `m4/l2` from main at `23fa507`, merged as `943f6
 | L1 | Merged after Q120's round | #65, `23fa507` |
 | G2 | Merged after the redesign | #66, `fed84c5` |
 | G3 | Dropped by the maintainer | — |
-| G4 | Building | — |
+| G4 | Merged | #71, `1a2159c` |
 | L2 | Merged, one defect for L3 | #67, `943f6a9` |
 
-- **Review sessions used in the build: 37,** against 37 planned for these slices (G0 to G4's 18, the harness slices' 8 of which H0a is part, and L0 to L3's 15 of which L0 and L1 are part). Per slice: G0 3, G1 4, G2 7, H0a 5, L0 4, L1 7, L2 7. With the plan's 21 red team rounds, M4 has used 58 of its 237 planned, against a stop of 250. One more dispatch was refused by the `handoff_tier` hook before it started, since it asked the driver tier for medium effort; it is not counted.
+- **Review sessions used in the build: 42,** against 37 planned for these slices (G0 to G4's 18, the harness slices' 8 of which H0a is part, and L0 to L3's 15 of which L0 and L1 are part). Per slice: G0 3, G1 4, G2 7, G4 5, H0a 5, L0 4, L1 7, L2 7. With the plan's 21 red team rounds, M4 has used 63 of its 237 planned, against a stop of 250. One more dispatch was refused by the `handoff_tier` hook before it started, since it asked the driver tier for medium effort; it is not counted.
 - **Eval runs: none.** No eval or selection batch started. L0 ran six headless sessions and L1 two smoke dispatches, as their sections allowed.
 - **No pull request changed `.github/workflows/`.** H0a's re-check showed one is needed to let a `grade.py` change certify against the base's copy; that is Q117. The maintainer answered it: the step goes into L3's workflow pull request.
