@@ -447,9 +447,13 @@ def _host():
 
 
 def alive(owner):
-    """True when the dispatch that wrote a running record is still running on this machine."""
-    if not isinstance(owner, dict) or owner.get("host") != _host() or not isinstance(owner.get("pid"), int):
+    """True when the dispatch that wrote a running record may still be running. A record written under another host
+    name counts as alive, since its process cannot be asked and the machine's own name can change, as macOS's does
+    on a network change: only its time limit and STALE expire it."""
+    if not isinstance(owner, dict) or not isinstance(owner.get("pid"), int):
         return False
+    if owner.get("host") != _host():
+        return True
     pid = owner["pid"]
     if os.name == "posix":
         try:
@@ -471,7 +475,7 @@ def alive(owner):
 
 def running(record, now=None):
     """True while a record's dispatch may still be running: its outcome is "running", its start plus its time limit
-    plus STALE has not passed, and its process is alive on this machine. The time covers a process id the system
+    plus STALE has not passed, and its process is alive, or was started under another host name. The time covers a process id the system
     has given to another process since; a start that cannot be read is dead."""
     if record.get("outcome") != "running":
         return False

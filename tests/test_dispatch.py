@@ -381,6 +381,17 @@ class OnePerTipTests(Workspace):
         record, _ = self.dispatch()
         self.assertEqual((record["attempt"], record["outcome"], record["limit_seconds"]), (2, d.CLOSED, d.LIMIT))
 
+    def test_a_record_written_under_another_host_name_is_alive_until_its_limit_and_the_grace_pass(self):
+        # The machine's name can change under a live dispatch, as macOS's does on a network change.
+        elsewhere = {"pid": os.getpid(), "host": "another-name"}
+        self.running(elsewhere)
+        with self.assertRaises(d.DispatchError) as caught:
+            self.dispatch()
+        self.assertIn("has a session running now", str(caught.exception))
+        self.running(elsewhere, started=self.ago(d.LIMIT + d.STALE + 5))
+        record, _ = self.dispatch()
+        self.assertEqual(record["attempt"], 2)
+
     def test_a_record_with_no_limit_of_its_own_is_held_to_the_default_and_an_unreadable_start_is_dead(self):
         mine = {"pid": os.getpid(), "host": d._host()}
         base = {"outcome": "running", "owner": mine}
