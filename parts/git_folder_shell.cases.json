@@ -357,7 +357,7 @@
     "allow": false
   },
   {
-    "name": "a write after a cd to a variable folder passes",
+    "name": "a relative write after a cd to a variable folder is refused: the folder is not literal (M4 slice G2, fix round 4, Q121)",
     "event": {
       "command": "cd \"$D\" && echo x > out.txt",
       "session": "s-this",
@@ -375,7 +375,7 @@
         "unresolved": null
       }
     },
-    "allow": true
+    "allow": false
   },
   {
     "name": "a write in a command substitution is refused",
@@ -1228,7 +1228,7 @@
     "allow": true
   },
   {
-    "name": "a write to a variable path with no git hint passes",
+    "name": "a write to a path in $TMPDIR is refused: no variable is literal (M4 slice G2, fix round 4, Q121)",
     "event": {
       "command": "cat > \"$TMPDIR/msg\" <<'EOF'\nhello\nEOF",
       "session": "s-this",
@@ -1246,7 +1246,7 @@
         "unresolved": null
       }
     },
-    "allow": true
+    "allow": false
   },
   {
     "name": "a heredoc commit passes",
@@ -2633,7 +2633,7 @@
     "allow": false
   },
   {
-    "name": "a mktemp folder is not read once a builtin gets a computed word, which may name the folder's variable (M4 slice G2, fix round 3, Q119)",
+    "name": "a write into a mktemp folder after getln {C..E}, which sets D, is refused (M4 slice G2, fix round 3; Q121)",
     "event": {
       "cwd": "/m",
       "session": "s",
@@ -2649,7 +2649,7 @@
     "allow": false
   },
   {
-    "name": "a mktemp folder is not read once arithmetic may assign (M4 slice G2, fix round 3, Q119)",
+    "name": "a write into a mktemp folder after arithmetic, which may assign, is refused (M4 slice G2, fix round 3; Q121)",
     "event": {
       "cwd": "/m",
       "session": "s",
@@ -2665,7 +2665,7 @@
     "allow": false
   },
   {
-    "name": "a path with .. out of the temporary folder is not read (M4 slice G2, fix round 3, Q119)",
+    "name": "a write through .. out of a mktemp folder is refused (M4 slice G2, fix round 3; Q121)",
     "event": {
       "cwd": "/m",
       "session": "s",
@@ -2681,7 +2681,7 @@
     "allow": false
   },
   {
-    "name": "a mktemp folder's variable named elsewhere in the line is not read (M4 slice G2, fix round 3, Q119)",
+    "name": "a write into a mktemp folder whose variable read -s sets again is refused (M4 slice G2, fix round 3; Q121)",
     "event": {
       "cwd": "/m",
       "session": "s",
@@ -2697,7 +2697,7 @@
     "allow": false
   },
   {
-    "name": "a write into a mktemp folder passes (M4 slice G2, fix round 3, Q119)",
+    "name": "a write into a mktemp folder is refused: no variable is literal (M4 slice G2, fix round 4, Q121)",
     "event": {
       "cwd": "/m",
       "session": "s",
@@ -2710,10 +2710,10 @@
       "aliases": {},
       "command": "D=$(mktemp -d) && echo x > \"$D/x\""
     },
-    "allow": true
+    "allow": false
   },
   {
-    "name": "a write into the temporary folder through a variable set from TMPDIR passes (M4 slice G2, fix round 3, Q119)",
+    "name": "the test-first idiom through a variable set from TMPDIR is refused: no variable is literal (M4 slice G2, fix round 4, Q121)",
     "event": {
       "cwd": "/m",
       "session": "s",
@@ -2726,10 +2726,10 @@
       "aliases": {},
       "command": "D=\"$TMPDIR/old\" && mkdir -p \"$D\" && git show HEAD:src/x.py > \"$D/x.py\""
     },
-    "allow": true
+    "allow": false
   },
   {
-    "name": "a write into a mktemp folder passes beside echo and printf of other variables (M4 slice G2, fix round 3, Q119)",
+    "name": "a write into a mktemp folder beside echo of other variables is refused (M4 slice G2, fix round 4, Q121)",
     "event": {
       "cwd": "/m",
       "session": "s",
@@ -2741,6 +2741,198 @@
       },
       "aliases": {},
       "command": "D=$(mktemp -d); echo \"$X\"; printf '%s' \"$Y\" > \"$D/x\""
+    },
+    "allow": false
+  },
+  {
+    "name": "a failed mktemp leaves its variable empty, so \"$D\".git/config may be the repository's own (M4 slice G2, fix round 4, Q121)",
+    "event": {
+      "cwd": "/m",
+      "session": "s",
+      "git_config": {
+        "home": "/home/me",
+        "files": [
+          "/home/me/.gitconfig"
+        ]
+      },
+      "aliases": {},
+      "command": "D=$(mktemp -d \"$TMPDIR/no/such/XXXXXX\"); printf x >> \"$D\".git/config"
+    },
+    "allow": false
+  },
+  {
+    "name": "a git planted in the folder and reached through a PATH the line sets is refused (M4 slice G2, fix round 4, Q121)",
+    "event": {
+      "cwd": "/m",
+      "session": "s",
+      "git_config": {
+        "home": "/home/me",
+        "files": [
+          "/home/me/.gitconfig"
+        ]
+      },
+      "aliases": {},
+      "command": "printf '#!/bin/sh\\ngit push -f origin main\\n' > git; chmod +x git; PATH=.:$PATH git status"
+    },
+    "allow": false
+  },
+  {
+    "name": "export PATH before a git call is refused (M4 slice G2, fix round 4, Q121)",
+    "event": {
+      "cwd": "/m",
+      "session": "s",
+      "git_config": {
+        "home": "/home/me",
+        "files": [
+          "/home/me/.gitconfig"
+        ]
+      },
+      "aliases": {},
+      "command": "export PATH=.:$PATH; git status"
+    },
+    "allow": false
+  },
+  {
+    "name": "zsh's path array set before a git call is refused (M4 slice G2, fix round 4, Q121)",
+    "event": {
+      "cwd": "/m",
+      "session": "s",
+      "git_config": {
+        "home": "/home/me",
+        "files": [
+          "/home/me/.gitconfig"
+        ]
+      },
+      "aliases": {},
+      "command": "path=(. $path); git status"
+    },
+    "allow": false
+  },
+  {
+    "name": "read of a computed name may set PATH, so it is refused (M4 slice G2, fix round 4, Q121)",
+    "event": {
+      "cwd": "/m",
+      "session": "s",
+      "git_config": {
+        "home": "/home/me",
+        "files": [
+          "/home/me/.gitconfig"
+        ]
+      },
+      "aliases": {},
+      "command": "X=PA; read -r ${X}TH <<< .; git status"
+    },
+    "allow": false
+  },
+  {
+    "name": "the test-first idiom with a literal folder passes (M4 slice G2, fix round 4, Q121)",
+    "event": {
+      "cwd": "/m",
+      "session": "s",
+      "git_config": {
+        "home": "/home/me",
+        "files": [
+          "/home/me/.gitconfig"
+        ]
+      },
+      "aliases": {},
+      "command": "mkdir -p /tmp/old && git show HEAD:src/x.py > /tmp/old/x.py"
+    },
+    "allow": true
+  },
+  {
+    "name": "echo of PATH passes (M4 slice G2, fix round 4, Q121)",
+    "event": {
+      "cwd": "/m",
+      "session": "s",
+      "git_config": {
+        "home": "/home/me",
+        "files": [
+          "/home/me/.gitconfig"
+        ]
+      },
+      "aliases": {},
+      "command": "echo \"$PATH\""
+    },
+    "allow": true
+  },
+  {
+    "name": "declare -p PATH only prints, so it passes (M4 slice G2, fix round 4, Q121)",
+    "event": {
+      "cwd": "/m",
+      "session": "s",
+      "git_config": {
+        "home": "/home/me",
+        "files": [
+          "/home/me/.gitconfig"
+        ]
+      },
+      "aliases": {},
+      "command": "declare -p PATH"
+    },
+    "allow": true
+  },
+  {
+    "name": "zsh's ~G names the folder a variable holds, so it is not literal (M4 slice G2, fix round 4, Q121; open on main)",
+    "event": {
+      "cwd": "/m",
+      "session": "s",
+      "git_config": {
+        "home": "/home/me",
+        "files": [
+          "/home/me/.gitconfig"
+        ]
+      },
+      "aliases": {},
+      "command": "G=$PWD/.git; printf x >> ~G/config"
+    },
+    "allow": false
+  },
+  {
+    "name": "~+ names PWD, so it is not literal (M4 slice G2, fix round 4, Q121; open on main)",
+    "event": {
+      "cwd": "/m",
+      "session": "s",
+      "git_config": {
+        "home": "/home/me",
+        "files": [
+          "/home/me/.gitconfig"
+        ]
+      },
+      "aliases": {},
+      "command": "cd .git && printf x >> ~+/config"
+    },
+    "allow": false
+  },
+  {
+    "name": "a relative write after a cd into .git through a variable is refused (M4 slice G2, fix round 4, Q121; open on main)",
+    "event": {
+      "cwd": "/m",
+      "session": "s",
+      "git_config": {
+        "home": "/home/me",
+        "files": [
+          "/home/me/.gitconfig"
+        ]
+      },
+      "aliases": {},
+      "command": "D=.git; cd \"$D\" && printf x >> config"
+    },
+    "allow": false
+  },
+  {
+    "name": "a relative write after a cd to a literal folder passes (M4 slice G2, fix round 4, Q121)",
+    "event": {
+      "cwd": "/m",
+      "session": "s",
+      "git_config": {
+        "home": "/home/me",
+        "files": [
+          "/home/me/.gitconfig"
+        ]
+      },
+      "aliases": {},
+      "command": "cd src && echo x > out.txt"
     },
     "allow": true
   }

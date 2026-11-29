@@ -34,7 +34,7 @@
     "wslib/__init__.py",
     "wslib/shell.py"
   ],
-  "grader_sha256": "c6af718f8f27b542cc104f38b6be7c9fba7702763e34c71c9134ff4128b25adb",
+  "grader_sha256": "aadf04777037b1efdb53783ccc466f3fff693803f6904e6f6d9feee47e827282",
   "runs_per_arm": 15,
   "agent": "Claude Code 2.1.332",
   "model": "claude-haiku-5-5",

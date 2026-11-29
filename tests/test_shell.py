@@ -983,113 +983,66 @@ class OneRuleTests(unittest.TestCase):
             with self.subTest(line):
                 self.assertIsNone(shell.unresolved(line))
 
-    def test_a_variable_the_line_sets_is_read_only_for_a_write_path_in_the_temporary_folder(self):
-        """Fix round 3 (Q119): every other variable is never literal, whatever the line set it to."""
+    def test_no_variable_is_literal(self):
+        """M4 slice G2, Q121: the parser reads no variable's value, whatever the line set it to."""
         for line in ("C=git; $C push origin HEAD", 'B=feature; git push origin "$B"', 'D=out; echo x > "$D/a.txt"',
-                     "C='git push origin HEAD'; flock /tmp/l -c \"$C\""):
+                     "C='git push origin HEAD'; flock /tmp/l -c \"$C\"", 'D=/tmp/x; git -C "$D" push origin HEAD',
+                     'D="$TMPDIR/old" && mkdir -p "$D" && git show HEAD:src/x.py > "$D/x.py"',
+                     'D=$(mktemp -d) && echo x > "$D/x"', 'echo x 2> "$TMPDIR/err.$$"',
+                     'D=$(mktemp -d "$TMPDIR/no/such/XXXXXX"); printf x >> "$D".git/config',
+                     "_=feature; true main; git push -f origin $_", 'PWD=/tmp; cd .git; echo x >> "$PWD/config"',
+                     'D=.git; cd "$D" && printf x >> config', '(cd "$TMPDIR" && echo x > a.txt)'):
             with self.subTest(line):
-                self.assertIsNotNone(shell.unresolved(line, tmpdir="/tmp/x"))
+                self.assertIsNotNone(shell.unresolved(line))
         self.assertEqual(writes('D=out; echo x > "$D/a.txt"'), [("$D/a.txt", ">")])
-        self.assertEqual(writes('D=/tmp/x/o; echo x > "$D/a.txt"', tmpdir="/tmp/x"), [("/tmp/x/o/a.txt", ">")])
-        self.assertEqual(writes('D=$(mktemp -d); tee "$D/a" < /dev/null', tmpdir="/tmp/x"),
-                         [("/tmp/x/mktemp-D/a", "tee")])
-        self.assertEqual(writes('dd if=/dev/zero of="$TMPDIR/z" count=1', tmpdir="/tmp/x"), [("/tmp/x/z", "dd of=")])
+        self.assertEqual(writes('dd if=/dev/zero of="$TMPDIR/z" count=1'), [("$TMPDIR/z", "dd of=")])
+        for line in ('cat "$F"', 'echo "$X" > /tmp/x/notes.txt', "C='a b'; git log \"$C\"", 'cd "$D" && make',
+                     "mkdir -p /tmp/old && git show HEAD:src/x.py > /tmp/old/x.py"):
+            with self.subTest(line):
+                self.assertIsNone(shell.unresolved(line))
 
-    def test_a_name_the_line_spells_otherwise_is_never_read(self):
-        """Fix round 3 (Q119): the name may appear only in one plain assignment and in $NAME or ${NAME}."""
-        for line in ('D=$(mktemp -d); read -s D <<< .git; echo x > "$D/config"',
-                     'D=$(mktemp -d); read -aD <<< .git; echo x > "$D/config"',
-                     'D=$(mktemp -d); printf -vD .git; echo x > "$D/config"',
-                     'D=$(mktemp -d); declare -n R=D; R=.git; echo x > "$D/config"',
-                     'D=$(mktemp -d); zparseopts f:=D; echo x > "$D/config"',
-                     'D=$(mktemp -d); : ${D::=.git}; echo x > "$D/config"',
-                     'D=$(mktemp -d); repeat 1 D=.git; echo x > "$D/config"',
-                     'D=$(mktemp -d); { D=.git }; echo x > "$D/config"',
-                     'D=$(mktemp -d); getln D; echo x > "$D/config"',
-                     'D=$(mktemp -d); echo x > "$D:h/config"', 'D=$(mktemp -d); echo x > "$D[1]/config"',
-                     'D=$(mktemp -d); echo x > $=D', 'D=$(mktemp -d); echo x > "${D}:h"',
-                     'D=$TMPDIR/a; D=$TMPDIR/b; echo x > "$D/c"', 'D=$(mktemp -d); echo D; echo x > "$D/c"'):
+    def test_zsh_forms_of_a_variable_are_not_literal(self):
+        for line in ("B='feature main'; git push -f origin $=B", "git push -f origin $+B", "B=x/main; git push -f origin $B:t",
+                     'B=xmain; git push -f origin "$B[2,5]"'):
             with self.subTest(line):
-                self.assertIsNotNone(shell.unresolved(line, tmpdir="/tmp/x"))
-        for line in ('D=$(mktemp -d); echo x > "$D/c"', 'D="$TMPDIR/old" && mkdir -p "$D" && echo x > "${D}/c"',
-                     'echo x 2> "$TMPDIR/e.$$"'):
-            with self.subTest(line):
-                self.assertIsNone(shell.unresolved(line, tmpdir="/tmp/x"))
+                self.assertIsNotNone(shell.unresolved(line))
 
-    def test_the_shells_own_variables_are_never_read(self):
-        for line in ('PWD=$(mktemp -d); cd .git; echo x > "$PWD/config"', '_=$TMPDIR; echo .git; echo x > "$_/c"',
-                     'REPLY=$TMPDIR; read <<< .git; echo x > "$REPLY/c"', 'OLDPWD=$TMPDIR; echo x > "$OLDPWD/c"',
-                     'MATCH=$TMPDIR; echo x > "$MATCH/c"', 'path=$TMPDIR; echo x > "$path/c"',
-                     'BASH_REMATCH=$TMPDIR; echo x > "$BASH_REMATCH/c"', 'MAPFILE=$TMPDIR; echo x > "$MAPFILE/c"'):
+    def test_a_setter_whose_name_is_not_literal_is_unresolved(self):
+        """The name a setter sets decides what it acts on: a computed one may be PATH or HOME."""
+        for line in ('read -r "$X" <<< .git', "X=PA; read -r ${X}TH <<< .", 'printf -v "$X" y', 'declare "$X=1"',
+                     'export "$X"', 'getopts f: "$X"', 'unset "$X"'):
             with self.subTest(line):
-                self.assertIsNotNone(shell.unresolved(line, tmpdir="/tmp/x"))
+                self.assertIsNotNone(shell.unresolved(line))
+        for line in ("read -r line < x.txt", 'local x="$1"', 'export B="$X"', 'read -r -p "ok? " ans',
+                     "read -d $'\\0' x < y", 'printf -v x "%s" "$Y"'):
+            with self.subTest(line):
+                self.assertIsNone(shell.unresolved(line))
 
-    def test_a_line_that_computes_a_word_reads_no_variable(self):
-        """A computed word may spell a variable's name where no reading sees it, as `getln {C..E}` sets D."""
-        for line in ('D=$(mktemp -d); getln {C..E}; echo x > "$D/c"', 'D=$(mktemp -d); read -s $X; echo x > "$D/c"',
-                     "D=$(mktemp -d); read -s $'\\x44'; echo x > \"$D/c\"", 'D=$(mktemp -d); read -s ?; echo x > "$D/c"',
-                     'D=$(mktemp -d); eval "$(cat x)"; echo x > "$D/c"', 'D=$(mktemp -d); echo x > "$D/$(cat y)"',
-                     'D=$(mktemp -d); eval \'getln {C..E}\'; echo x > "$D/c"', 'D=$(mktemp -d); echo x > "$D/../c"',
-                     'D=$(mktemp -d); read -r <<EOF\n${X:=y}\nEOF\necho x > "$D/c"', 'D=$(mktemp -d); (( $X )); echo x > "$D/c"',
-                     'D=$(mktemp -d); [[ $X -eq 1 ]]; echo x > "$D/c"', 'D=$(mktemp -d); : $a[X]; echo x > "$D/c"',
-                     'D=$(mktemp -d); command getln $X; echo x > "$D/c"', 'D=$(mktemp -d); f() { read -r "$1"; }; f x; echo x > "$D/c"',
-                     'D=$(mktemp -d); printf -v "$X" y; echo x > "$D/c"', 'D=$(mktemp -d); print $X y; echo x > "$D/c"',
-                     'D=$(mktemp -d); echo $(( X )); echo x > "$D/c"', 'D=$(mktemp -d); echo ${Y:X}; echo x > "$D/c"',
-                     'D=$(mktemp -d); let X; echo x > "$D/c"', 'D=$(mktemp -d); integer Y=X; echo x > "$D/c"',
-                     'D=$(mktemp -d); unset \'a[$X]\'; echo x > "$D/c"', 'D=$(mktemp -d); [[ X -eq 1 ]]; echo x > "$D/c"',
-                     'D=$(mktemp -d); repeat X; echo x > "$D/c"', 'D=$(mktemp -d); echo $"x"; echo x > "$D/c"',
-                     'D=$(mktemp -d); zmodload zsh/x; echo x > "$D/c"', 'D=$(mktemp -d); shift $X; echo x > "$D/c"',
-                     'D=$(mktemp -d); printf \'%d\' "$X"; echo x > "$D/c"', 'D=$(mktemp -d); f() { return $X; }; echo x > "$D/c"'):
+    def test_a_path_the_line_sets_makes_program_names_unresolved(self):
+        """A PATH the line sets may make `git` run a file the line planted (Q121)."""
+        for line in ("printf '#!/bin/sh\\n' > git; chmod +x git; PATH=.:$PATH git status", "PATH=. git status",
+                     "export PATH=.:$PATH; git status", "env PATH=. git status", "path=(. $path); git status",
+                     "typeset -U path; git status", "read -r PATH <<< .; git status", "printf -vPATH .; git status",
+                     ": ${PATH:=.}; git status"):
             with self.subTest(line):
-                self.assertIsNotNone(shell.unresolved(line, tmpdir="/tmp/x"))
-        for line in ('D=$(mktemp -d); cat <<EOF > "$D/c"\n$X\nEOF', 'D=$(mktemp -d); echo "$X" > "$D/c"',
-                     'D=$(mktemp -d); wc -l "$X" *.py > "$D/c"', 'D=$(mktemp -d); printf \'%s\' "$X" > "$D/c"',
-                     'D=$(mktemp -d); cd "$X" && echo x > "$D/c"', 'D=$(mktemp -d); grep -n "$(pwd)" *.py > "$D/c"'):
+                self.assertIsNotNone(shell.unresolved(line))
+        for line in ('echo "$PATH"', "echo ${PATH}", "PYTHONPATH=src python3 x.py", "cat path/to/file",
+                     "find . -path ./x", "git ls-files --full-name path"):
             with self.subTest(line):
-                self.assertIsNone(shell.unresolved(line, tmpdir="/tmp/x"))
+                self.assertIsNone(shell.unresolved(line))
 
     def test_home_and_the_folder_cd_enters_are_not_read_when_the_line_may_change_them(self):
         for line in ("HOME=.git; echo x >> ~/config", "export HOME=.git; echo x >> ~/config",
                      "read -s HOME <<< .git; echo x >> ~/config", "getln {HOME,X}; echo x >> ~/config",
                      "CDPATH=.git; cd hooks; echo x > pre-commit", "cdpath=(.git); cd hooks; echo x > pre-commit",
                      "shopt -s cdable_vars; D=.git; cd D; echo x > config", "setopt AUTO_CD; .git; echo x > config",
-                     'read -r "$X" <<< y; echo x > ~/notes.txt'):
+                     "G=$PWD/.git; printf x >> ~G/config", "cd .git && printf x >> ~+/config", "echo x > ~-/config"):
             with self.subTest(line):
                 self.assertIsNotNone(shell.unresolved(line))
-        for line in ("echo x >> ~/notes.txt", "cd src && echo x > out.txt", 'echo "$X" > ~/notes.txt'):
+        for line in ("echo x >> ~/notes.txt", "cd src && echo x > out.txt", 'echo "$HOME" > ~/notes.txt',
+                     "ls ~", "cat ~/x | grep -n y"):
             with self.subTest(line):
                 self.assertIsNone(shell.unresolved(line))
-
-    def test_a_variable_is_read_only_when_every_assignment_runs_unconditionally_in_this_shell(self):
-        for line in ("if true; then C=git; fi; $C log", "true && C=git; $C log", "C=git & $C log",
-                     "f() { C=git; }; $C log", "echo x | C=git; $C log", "for C in git; do :; done; $C log",
-                     "C=git; read C; $C log", "C=git; printf -v C x; $C log", "C=git; eval C=echo; $C log",
-                     "C=git; : ${C:=x}; $C log", "C=git; declare -n C=D; $C log", "C='a b'; $C log",
-                     "IFS=,; C=git; $C log", "C=git; f() { read C; }; f; $C log", "C=git; source x.sh; $C log",
-                     "C=git; f() { C=echo; }; $C log", "C=git; { C=echo; } | :; $C log", "C=git; coproc C=echo; $C log",
-                     "C=git; C=echo </x; $C log", "C=git; C=echo :; $C log", "x=1 && C=git; $C log"):
-            with self.subTest(line):
-                self.assertIsNotNone(shell.unresolved(line))
-        for line in ('D=$(mktemp -d); X=x; echo x > "$D/a"', 'D=$(mktemp -d); f() { :; }; f; echo x > "$D/a"',
-                     'D=$(mktemp -d); eval true; echo x > "$D/a"', "C='a b'; git log \"$C\""):
-            with self.subTest(line):
-                self.assertIsNone(shell.unresolved(line, tmpdir="/tmp/x"))
-        for line in ('true && D=$(mktemp -d) && echo x > "$D/a"', 'D=$TMPDIR; D+=/x; echo y > "$D/a"',
-                     'if true; then D=$(mktemp -d); fi; echo x > "$D/a"', 'D=$(mktemp -d); source x.sh; echo x > "$D/a"',
-                     'D=$(mktemp -d) & echo x > "$D/a"'):
-            with self.subTest(line):
-                self.assertIsNotNone(shell.unresolved(line, tmpdir="/tmp/x"))
-
-    def test_the_temporary_folder_is_known(self):
-        def first(line):
-            return writes(line, tmpdir="/tmp/x")[0][0]
-        self.assertEqual(first('D="$TMPDIR/old" && git show HEAD:x.py > "$D/x.py"'), "/tmp/x/old/x.py")
-        self.assertEqual(first('D=$(mktemp -d) && echo x > "$D/a"'), "/tmp/x/mktemp-D/a")
-        self.assertEqual(first('D=$(mktemp -d "$TMPDIR/c.XXXX") && echo x > "$D/a"'), "/tmp/x/mktemp-D/a")
-        for line in ('D=$(mktemp -d c.XXXX) && echo x > "$D/a"', 'D=$(mktemp -p "$X") && echo x > "$D/a"',
-                     'TMPDIR=$X; echo x > "$TMPDIR/a"'):
-            with self.subTest(line):
-                self.assertIsNotNone(shell.unresolved(line, tmpdir="/tmp/x"))
 
     def test_program_names_are_read_whatever_their_case(self):
         self.assertEqual(find("BASH -c 'GIT push origin HEAD'", "git")["wrappers"], ["bash -c"])

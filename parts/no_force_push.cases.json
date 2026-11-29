@@ -4861,7 +4861,7 @@
     "allow": true
   },
   {
-    "name": "`D=\"$TMPDIR/old\" && mkdir -p \"$D\" && git show HEAD:src/x.py > \"$D/x.py\"` passes: the one rule leaves it as it was (M4 slice G2, the one rule)",
+    "name": "`D=\"$TMPDIR/old\" && mkdir -p \"$D\" && git show HEAD:src/x.py > \"$D/x.py\"` is refused: no variable is literal (M4 slice G2, fix round 4, Q121)",
     "event": {
       "command": "D=\"$TMPDIR/old\" && mkdir -p \"$D\" && git show HEAD:src/x.py > \"$D/x.py\"",
       "cwd": "/m",
@@ -4886,10 +4886,10 @@
       },
       "aliases": {}
     },
-    "allow": true
+    "allow": false
   },
   {
-    "name": "`D=$(mktemp -d \"$TMPDIR/oldcheck.XXXX\") && git show HEAD:src/x.py > \"$D/x.py\" && rm -rf \"$D\"` passes: the one rule leaves it as it was (M4 slice G2, the one rule)",
+    "name": "`D=$(mktemp -d \"$TMPDIR/oldcheck.XXXX\") && git show HEAD:src/x.py > \"$D/x.py\" && rm -rf \"$D\"` is refused: no variable is literal (M4 slice G2, fix round 4, Q121)",
     "event": {
       "command": "D=$(mktemp -d \"$TMPDIR/oldcheck.XXXX\") && git show HEAD:src/x.py > \"$D/x.py\" && rm -rf \"$D\"",
       "cwd": "/m",
@@ -4914,7 +4914,7 @@
       },
       "aliases": {}
     },
-    "allow": true
+    "allow": false
   },
   {
     "name": "`git commit -m \"$(cat <<'EOF'` passes: the one rule leaves it as it was (M4 slice G2, the one rule)",
@@ -5723,24 +5723,24 @@
     "allow": false
   },
   {
-    "name": "export of one name keeps the temporary folder known (M4 slice G2, re-check fix round 1)",
+    "name": "a write to a path in $TMPDIR after an export is refused: no variable is literal (M4 slice G2, fix round 4, Q121)",
     "event": {
       "command": "export A=1; echo x > \"$TMPDIR/x\"",
       "cwd": "/m",
       "targets": {},
       "aliases": {}
     },
-    "allow": true
+    "allow": false
   },
   {
-    "name": "a path in the temporary folder with $$, the shell's process id, names no guarded file (M4 slice G2, re-check fix round 1)",
+    "name": "a path with $TMPDIR and $$ is refused: no variable is literal (M4 slice G2, fix round 4, Q121)",
     "event": {
       "command": "echo x 2> \"$TMPDIR/_err_$$\"",
       "cwd": "/m",
       "targets": {},
       "aliases": {}
     },
-    "allow": true
+    "allow": false
   },
   {
     "name": "a process substitution's echo as a shell's script is read as that text (M4 slice G2, re-check fix round 1)",

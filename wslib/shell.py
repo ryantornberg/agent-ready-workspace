@@ -8,15 +8,14 @@ their decisions stay as recorded: `flatten`, `segments`, `git_calls`, `calls` an
 skips heredoc bodies and quoted text.
 
 **The one rule** (M4 slice G2, decision 0022) is the second layer's: `unresolved(command, aliases=None,
-hosts=("github.com",), tmpdir=None)` gives why the shell may run the command otherwise than any guard can read it,
+hosts=("github.com",))` gives why the shell may run the command otherwise than any guard can read it,
 or None. The parser marks each word literal or not (`Word.literal`, `Word.why`), and a command is unresolved when a
 word that decides what runs, or what it acts on, is not literal; when a line changes what a later word means (an
 alias, `hash`, a trap); or when the parser cannot read the line as the shells do. Every shell guard but
-`no_stage_all` refuses it. Its lists live here: NEVER_RUN, INTERPRETERS, JUDGED, VAR_SETTERS,
-GIT_ARGS_READ_BY_NONE, and for the one reading of a variable (a write's path in the temporary folder, Q119)
-SHELL_OWN, BUILTINS and NAME_FREE_BUILTINS.
+`no_stage_all` refuses it. Its lists live here: NEVER_RUN, INTERPRETERS, JUDGED, VAR_SETTERS and
+GIT_ARGS_READ_BY_NONE. No variable is literal: the parser reads no variable's value (Q121).
 
-**The second layer** is `analyze(command, aliases=None, hosts=("github.com",), tmpdir=None)`. It parses the line as a shell
+**The second layer** is `analyze(command, aliases=None, hosts=("github.com",))`. It parses the line as a shell
 does: quotes, escapes, `$(...)` and backticks (also inside double quotes), heredocs, `( )` subshells, `{ }`
 groups, `if`/`while`/`for`/`case`, pipelines and `&&`/`||` chains. It returns one dict per simple command found
 anywhere in the line, in the order the shell would start them (a substitution before the command that holds it),
@@ -46,6 +45,8 @@ so a guard learns everything it decides on without parsing again:
     cwd             the folder the command runs in, relative to the session's folder ("." when unchanged), or
                     None when it cannot be known.
     cwd_unresolved  why cwd is None.
+    cd_computed     True when a cd or pushd earlier in this shell named a folder that is not literal; a relative
+                    write is then unresolved.
     cd_folders      when cwd is None, the folder each cd or pushd earlier in this shell named, as written, so a
                     guard can tell where a relative write after a cd the parser cannot follow may land; [] when
                     cwd is known.
@@ -54,9 +55,7 @@ so a guard learns everything it decides on without parsing again:
                     git config --file, the operands of git mv, rm, checkout and restore (after any -C folder;
                     a checkout's branch too, since the words cannot tell it from a path), and find -delete, whose
                     path is each folder it starts from ("." when it names none), since the files it removes are
-                    known only when it runs. A redirection's or a writer's path that holds a variable is given
-                    with its value, and dynamic False, only when decision 0022's one reading of a variable
-                    allows it: a path in the session's temporary folder or a mktemp folder (Word.tmp).
+                    known only when it runs.
     config_writes   [{"key", "value", "op", "via", "guarded"}]: git config written by git -c, git config,
                     GIT_CONFIG_COUNT/KEY_n/VALUE_n or GIT_CONFIG_PARAMETERS. key is None when unknowable.
                     guarded is True for remote.*, url.*, push.*, branch.*.pushRemote, branch.*.merge,
@@ -127,7 +126,6 @@ so a guard learns everything it decides on without parsing again:
 What it cannot see, the hooks' pages say: a script, an interpreter, a shell alias or function defined elsewhere,
 a gh alias, PowerShell.
 """
-import os
 import posixpath
 import re
 import shlex
@@ -405,16 +403,12 @@ class Word:
     dynamic   the same fact the other way round, under the name the guards have always read: True when the word is
               not literal. It holds, outside quotes, a variable or substitution, braces the shell expands, a glob,
               zsh's extended glob or `=name`, a `(` zsh reads as a glob group or qualifier, or an ANSI-C escape
-              the two shells read differently. A variable's value is never read into it: see `tmp` below.
+              the two shells read differently. A variable's value is never read (decision 0022, Q121).
     why       what makes it not literal, as a phrase; None when it is literal.
     segs      its pieces, for reading a variable's value: ("t", text), ("v", name, quoted), ("s", source of a
               $(...)) or ("x",) for anything else the shell expands.
-    assigns   the names of each ${NAME=...} or ${NAME:=...} it holds, which set a variable; () when none.
-    value     the text with the variables the narrow reading allows replaced by their values, or None
-              (_Walker._value); only an assignment's value and a write's path use it.
-    tmp       the path a write names, when `value` is a path in the session's temporary folder or a `mktemp`
-              result (decision 0022's one reading of a variable); None otherwise. The word stays not literal."""
-    __slots__ = ("text", "dynamic", "quoted", "subs", "head", "why", "segs", "assigns", "static", "value", "tmp")
+    assigns   the names of each ${NAME=...} or ${NAME:=...} it holds, which set a variable; () when none."""
+    __slots__ = ("text", "dynamic", "quoted", "subs", "head", "why", "segs", "assigns", "static")
 
     def __init__(self, text="", dynamic=False, quoted=False, subs=None, head="", why=None, segs=None, assigns=(),
                  static=False):
@@ -422,7 +416,6 @@ class Word:
         self.why = why or ("it holds a variable or substitution" if dynamic else None)
         self.segs, self.assigns = segs, assigns
         self.static = static        # not literal whatever any variable holds: a glob, braces, an escape
-        self.value = self.tmp = None
 
     @property
     def literal(self):
@@ -455,12 +448,8 @@ class _Parser:
     REDIRECTIONS = {"&>>", "<<<", "<<-", "&>", ">>", ">|", ">&", "<<", "<>", "<&", ">", "<"}
     FD = re.compile(r"\d+(?=[<>])|\{[A-Za-z_]\w*\}(?=[<>])")
 
-    def __init__(self, text, position=0, depth=0, found=None, functions=None, marks=None):
+    def __init__(self, text, position=0, depth=0, found=None, functions=None):
         self.s, self.i, self.depth = text, position, depth
-        # What the line holds that may set a variable whose name no word shows: "arith" for arithmetic, a
-        # subscript or ${NAME:offset}, which bash and zsh read as arithmetic that may assign; "assigns" for an
-        # expansion that assigns; "locale" for $"...". Shared by every parser one line makes, as `found` is.
-        self.marks = set() if marks is None else marks
         self.pending, self.ahead = [], None
         # Why the line cannot be read as the shells read it, wherever in it the parser met it: shared by every
         # parser one line makes, so the walker sees them all (the one rule's line-level reasons).
@@ -469,8 +458,7 @@ class _Parser:
         self.cond = 0                     # inside if, a loop, case, a function body or a coproc
 
     def _child(self, text, position=0, depth=None):
-        return _Parser(text, position, self.depth + 1 if depth is None else depth, self.found, self.functions,
-                       self.marks)
+        return _Parser(text, position, self.depth + 1 if depth is None else depth, self.found, self.functions)
 
     def _note(self, why):
         if why not in self.found:
@@ -562,7 +550,6 @@ class _Parser:
         ((git push) ), which the shells run as two subshells, or $(( $(git push) )), whose command the parser
         never reads (Q74, Q80)."""
         inner = text[3:-2] if text.startswith("$((") else text[2:-2]
-        self.marks.add("arith")
         if "'" in inner or '"' in inner:
             self._note(f"`{text}` holds a quote inside arithmetic, which the parser may close otherwise than the "
                        f"shells do, so it may misread the rest of the line")
@@ -681,7 +668,6 @@ class _Parser:
                 skeleton.append(HIDDEN)
                 quoted, in_head = True, False
             elif c == "$" and s.startswith('$"', self.i):
-                self.marks.add("locale")
                 self.i += 2
                 text, d, more, inner = self._read_double(stop='"')
                 out.append(text)
@@ -810,10 +796,6 @@ class _Parser:
                 j += 1
             self.i = j
             source = s[start:j]
-            if re.search(r"\[|:(?![-=?+])", source[2:]):
-                self.marks.add("arith")
-            if "=" in source:
-                self.marks.add("assigns")
             if re.match(r"\$\{\([^)]*e", source):
                 self._note(f"`{source}` holds zsh's (e) flag, which runs the value's substitutions as commands")
             name = re.fullmatch(r"\$\{([A-Za-z_]\w*)\}", source)
@@ -832,12 +814,8 @@ class _Parser:
         match = re.compile(r"[A-Za-z_]\w*|[0-9]|[@*#?$!\-]").match(s, start + 1)
         if match:
             self.i = match.end()
-            if s.startswith("[", self.i):
-                self.marks.add("arith")          # zsh's $NAME[...] subscript
             name = match.group(0)
             return s[start:self.i], True, [], ("v", name) if re.fullmatch(r"[A-Za-z_]\w*|\$", name) else ("x",)
-        if s.startswith("[", start + 1):
-            self.marks.add("arith")              # $[...], arithmetic
         self.i += 1
         return "$", False, [], ("t", "$")
 
@@ -1112,28 +1090,20 @@ class _Context:
     """What the shell knows at one point of the line: its folder, its exported variables, whether it is a subshell."""
 
     def __init__(self, cwd=".", cwd_reason=None, env=None, subshell=False, in_sub=False, depth=0,
-                 worktree_reason=None, cd_folders=(), values=None, poisoned=(), speculative=False):
+                 worktree_reason=None, cd_folders=(), speculative=False):
         self.cwd, self.cwd_reason, self.env = cwd, cwd_reason, dict(env or {})
         self.subshell, self.in_sub, self.depth = subshell, in_sub, depth
         self.worktree_reason = worktree_reason
         self.cd_folders = list(cd_folders)      # every cd or pushd folder this shell has seen, as written
-        # The variables whose value the line is known to set, and those it may set otherwise (the one rule's
-        # "a variable the line sets is read with its value"). touched and cleared say what this shell changed,
-        # so a pipeline's or a background job's copy can be folded back into the shell that started it.
-        self.values, self.poisoned = dict(values or {}), set(poisoned)
-        self.touched, self.cleared = set(), False
-        self.speculative = speculative
-        self.reading = False                     # inside a reading of a program the parser does not read
-        self.ifs = False
-        self.all_poisoned, self.forced = False, 0  # every name unknown; inside eval, every assignment so
+        self.cd_computed = False                 # a cd or pushd here named a folder that is not literal
+        self.speculative = speculative           # in text read only because it may be a command
         self.fds = {}                            # input redirections a group, subshell or exec gives this shell
-        self.written = set()                     # paths the line writes, so running one is a program it made           # in text read only because it may be a command
+        self.written = set()                     # paths the line writes, so running one is a program it made
 
     def copy(self, **changes):
         clone = _Context(self.cwd, self.cwd_reason, self.env, self.subshell, self.in_sub, self.depth,
-                         self.worktree_reason, self.cd_folders, self.values, self.poisoned, self.speculative)
-        clone.ifs, clone.fds, clone.written = self.ifs, dict(self.fds), self.written
-        clone.all_poisoned, clone.forced, clone.reading = self.all_poisoned, self.forced, self.reading
+                         self.worktree_reason, self.cd_folders, self.speculative)
+        clone.fds, clone.written, clone.cd_computed = dict(self.fds), self.written, self.cd_computed
         for key, value in changes.items():
             setattr(clone, key, value)
         return clone
@@ -1141,38 +1111,6 @@ class _Context:
     def unknown_folder(self, reason):
         if self.cwd is not None:
             self.cwd, self.cwd_reason = None, reason
-
-    def known(self, name):
-        if name == "$":
-            return "1"                           # $$, the shell's process id: digits, which name no guarded file
-        return None if self.all_poisoned or name in self.poisoned else self.values.get(name)
-
-    def assign(self, name, value, conditional):
-        """An assignment. One that may not run, or whose value is not literal, leaves the name unknown; one that
-        may not run leaves it unknown for the rest of the line (the one rule)."""
-        self.touched.add(name)
-        if name == "IFS":
-            self.ifs = True                     # bash then splits an unquoted value at other characters
-        conditional = conditional or self.forced > 0
-        if conditional:
-            self.poisoned.add(name)
-        if conditional or value is None:
-            self.values.pop(name, None)
-        else:
-            self.values[name] = value
-
-    def clear(self):
-        """A command that can set any variable ran: no variable is literal from here on."""
-        self.values.clear()
-        self.all_poisoned = self.cleared = True
-
-    def absorb(self, child):
-        """Fold in a pipeline's or a background job's copy: whatever it set may or may not reach this shell."""
-        for name in child.touched:
-            self.assign(name, None, True)
-        self.ifs = self.ifs or child.ifs
-        if child.cleared:
-            self.clear()
 
 
 # -- options -----------------------------------------------------------------------------------------------------
@@ -1951,13 +1889,12 @@ def _program_writes(program, args):
     writes = []
 
     def add(word, via):
-        writes.append({"path": word.tmp or word.text, "dynamic": word.dynamic and not word.tmp, "via": via})
+        writes.append({"path": word.text, "dynamic": word.dynamic, "via": via})
 
     if program == "dd":
         for word in args:
             if word.text.startswith("of="):
-                writes.append({"path": (word.tmp or word.text)[3:], "dynamic": word.dynamic and not word.tmp,
-                               "via": "dd of="})
+                writes.append({"path": word.text[3:], "dynamic": word.dynamic, "via": "dd of="})
         return writes
     if program == "sed":
         return _sed_writes(args)
@@ -2069,8 +2006,7 @@ def _redirect_writes(records):
             continue
         if record["op"] == ">&" and (re.fullmatch(r"\d+-?|-", target.text) and not target.dynamic):
             continue
-        writes.append({"path": target.tmp or target.text, "dynamic": target.dynamic and not target.tmp,
-                       "via": record["op"]})
+        writes.append({"path": target.text, "dynamic": target.dynamic, "via": record["op"]})
     return writes
 
 
@@ -2098,7 +2034,8 @@ python python3 python2 py node nodejs deno bun perl ruby php lua awk gawk mawk n
 JUDGED = frozenset({"git", "gh", "env", "printenv", "pwsh", "powershell", "sh", "bash", "zsh", "dash", "ksh", "ash",
                     "mksh", "fish", "csh", "tcsh", "yash", "posh", "busybox", "nu", "xonsh", "elvish", "rc", "es",
                     "osh"}) | frozenset(WRAPPER_OPTIONS)
-# Commands that can set any variable: after one, no value the line set is known (the one rule).
+# Commands that set a variable by name: one that sets a variable a shell runs text from (RUNS_TEXT_ENV) is
+# refused, and an exported value reaches the environment later commands get. No variable's value is read (Q121).
 VAR_SETTERS = frozenset({"read", "mapfile", "readarray", "declare", "typeset", "local", "export", "unset",
                          "getopts", "eval", "let", "readonly", "source", ".", "vared", "zparseopts", "integer",
                          "float", "private", "zstyle"})
@@ -2122,9 +2059,6 @@ SCRIPT_ON_STDIN = re.compile(r"-|/dev/stdin|/dev/fd/\d+|/proc/self/fd/\d+")
 SCRIPT_FD = re.compile(r"/dev/fd/(\d+)|/proc/self/fd/(\d+)")
 # Variables a shell runs text from, or reads a function from: setting one runs a command no reading shows.
 RUNS_TEXT_ENV = frozenset({"BASH_ENV", "ENV", "PS0", "PS1", "PS2", "PS3", "PS4", "PROMPT_COMMAND", "ZDOTDIR"})
-# Special builtins, which keep an assignment written in front of them in POSIX mode.
-SPECIAL_BUILTINS = frozenset({":", ".", "source", "break", "continue", "eval", "exec", "exit", "export", "readonly",
-                              "return", "set", "shift", "times", "trap", "unset"})
 NAMES_ONLY_SETTERS = ("export", "declare", "typeset", "readonly", "local", "integer", "float", "private")
 # A word a runner fills from its input: fd's and parallel's {}, {/}, {.}, {#} and the like.
 PLACEHOLDER = re.compile(r"\{[^{}\s,]*\}")
@@ -2195,93 +2129,36 @@ def _input_fd(record):
     return int(fd) if fd and fd.isdigit() else (0 if not fd else None)
 
 
-def _resolvable_tmp(environ_tmp):
-    tmp = (environ_tmp or "/tmp").rstrip("/") or "/"
-    return tmp
+# -- what changes how the shell looks a word up (decision 0022, Q121) -------------------------------------------------
 
-
-# -- the one reading of a variable (decision 0022, Q119) -------------------------------------------------------------
-
-# The variables bash and zsh set or read themselves, compared in upper case so zsh's tied lower-case arrays (path,
-# cdpath, match, reply) count too. A value the line gives one may not hold, so the walk never reads it. TMPDIR is
-# the one the hook reads itself.
-SHELL_OWN = frozenset("""
-_ ARGC ARGV ARGV0 AUTO_RESUME BAUD CDPATH CHILD_MAX COLUMNS COMPREPLY COPROC CORRECT_IGNORE CORRECT_IGNORE_FILE
-CPUTYPE DIRSTACK DIRSTACKSIZE EGID EMACS ENV ERRNO ERRNOS EUID EXECIGNORE FCEDIT FIGNORE FPATH GID GLOBIGNORE
-GLOBSORT GROUPS HOME HOST HOSTFILE HOSTNAME HOSTTYPE IFS IGNOREEOF INPUTRC INSIDE_EMACS KEYBOARD_HACK KEYMAPS
-KEYTIMEOUT LANG LANGINFO LINENO LINES LISTMAX LOGNAME MACHTYPE MAIL MAILCHECK MAILPATH MANPATH MAPFILE MATCH MBEGIN
-MEND MODULE_PATH MODULES NAMEDDIRS NULLCMD OLDPWD OPTARG OPTERR OPTIND OPTIONS OSTYPE PARAMETERS PATCHARS PATH
-PIPESTATUS POSIXLY_CORRECT POSTEDIT PPID PROMPT PROMPT2 PROMPT3 PROMPT4 PROMPT_COMMAND PROMPT_DIRTRIM PS0 PS1 PS2 PS3
-PS4 PSVAR PWD RANDOM READNULLCMD REPLY REPORTMEMORY REPORTTIME RESWORDS RPROMPT RPROMPT2 RPS1 RPS2 SAVEHIST SECONDS
-SHELL SHELLOPTS SHLVL SIGNALS SPROMPT SRANDOM STATUS STTY SYSPARAMS TERM TERMCAP TERMINFO TERMINFO_DIRS TIMEFMT
-TIMEFORMAT TMOUT TMPDIR TMPPREFIX TMPSUFFIX TRY_BLOCK_ERROR TRY_BLOCK_INTERRUPT TTY TTYIDLE UID USERDIRS USERGROUPS
-USERNAME VENDOR WATCH WATCHFMT WIDGETS WORDCHARS ZBEEP ZDOTDIR ALIASES GALIASES SALIASES BUILTINS COMMANDS
-FUNCTIONS HISTORY HISTORYWORDS JOBDIRS JOBSTATES JOBTEXTS
-""".split())
-SHELL_OWN_PREFIXES = ("BASH", "COMP_", "READLINE_", "HIST", "ZSH", "ZLE", "LC_", "EPOCH", "FUNC", "DIS_", "ZFTP_",
-                      "ZPTY", "ZCURSES", "TCP_")
-# What may follow $NAME or ${NAME} so that both shells read exactly NAME's value there: not zsh's [subscript] or
-# :modifier, nor a character a longer expansion would take.
-AFTER_NAME = frozenset(" \t\r\n/\"';&|)<>")
-
-
-def _named_only_as_expansion(line, name, assignments):
-    """Whether the line names `name` only in $NAME or ${NAME}, followed by a character in AFTER_NAME, and in at
-    most `assignments` plain NAME= at the start of a word. Any other spelling, such as `read NAME`, `-vNAME`,
-    `R=NAME`, `${NAME::=x}`, `$NAME:t` or `$=NAME`, may set it or read it otherwise."""
-    seen = 0
+def _named_otherwise(line, name):
+    """Whether the line names `name` other than in $NAME or ${NAME}, which only read it: `NAME=`, `export NAME`,
+    `read NAME`, `-vNAME`, `R=NAME`, `${NAME:=x}` and the like may set it. Part of a longer name does not count;
+    an option word such as `-d` is not a name."""
     for match in re.finditer(re.escape(name) + r"(?!\w)", line):
-        before, at = line[:match.start()], match.end()
-        after = line[at:at + 1]
+        before, after = line[:match.start()], line[match.end():match.end() + 1]
         if before and (before[-1].isalnum() or before[-1] == "_"):
             if re.search(r"(?:^|[^\w-])-+[A-Za-z0-9]*$", before):
-                return False                     # an option that takes the name joined to it, such as -vNAME
+                return True                      # an option that takes the name joined to it, such as -vNAME
             continue                             # part of a longer name
         if re.search(r"(?:^|[\s'\"=])-+$", before):
-            continue                             # an option word such as mktemp's -d: no name starts with -
-        if before.endswith("${"):
-            follow = line[at + 1:at + 2]
-            if after != "}" or before[:-2].endswith(("$", "\\")) or (follow and follow not in AFTER_NAME):
-                return False
+            continue                             # an option word: no name starts with -
+        if before.endswith("${") and after == "}" and not before[:-2].endswith(("$", "\\")):
             continue
-        if before.endswith("$"):
-            if before[:-1].endswith(("$", "\\")) or (after and after not in AFTER_NAME):
-                return False
+        if before.endswith("$") and not before[:-1].endswith(("$", "\\")):
             continue
-        if after == "=" and (not before or before[-1] in " \t\r\n;&|({"):
-            seen += 1
-            if seen > assignments:
-                return False
-            continue
-        return False
-    return True
+        return True
+    return False
 
 
-# The builtins of bash and zsh, its modules' included: only a builtin, run in the shell itself, can set a variable,
-# so only a builtin's word can be a variable's name. zsh/files's mkdir, rm and the like set none, and a line that
-# loads a module is read as computing a word.
-BUILTINS = frozenset("""
-- : . [ alias autoload bg bind bindkey break builtin bye caller cap cd chdir clone command compadd comparguments
-compcall compctl compdescribe compfiles compgen complete compgroups compquote compset comptags comptry compvalues
-continue declare dirs disable disown echo echotc echoti emulate enable eval exec exit export false fc fg float
-functions getcap getln getopts hash help history integer jobs kill let limit local log logout mapfile nameref
-noglob nocorrect pcre_compile pcre_match pcre_study popd print printf private pushd pushln pwd r read readarray
-readonly rehash repeat return sched set setcap setopt shift shopt source strftime suspend syserror sysopen sysread sysseek
-syswrite test times trap true ttyctl type typeset ulimit umask unalias unfunction unhash unlimit unset unsetopt vared
-wait whence where which zcompile zcurses zdelattr zformat zftp zgdbmpath zgetattr zle zlistattr zmodload zparseopts
-zprof zpty zregexparse zselect zsetattr zsocket zstat zstyle zsystem ztcp ztie zuntie
-""".split())
-# Builtins that take no variable's name from any word, and read none as arithmetic, which may assign: a computed word
-# given to one names no variable. zsh reads the words of return, shift, break, continue and exit as arithmetic, so
-# they are not here. printf and print are, when their first word is a literal format that converts only text.
-NAME_FREE_BUILTINS = frozenset("""
-: [ test echo cd chdir pushd popd pwd kill true false type whence where which times jobs bg fg disown suspend
-""".split())
-TEXT_FORMAT = re.compile(r"(?:[^%]|%%|%[-+ #0]*[0-9]*(?:\.[0-9]*)?[sbqQ])*")
+# The variable the shell finds a program by, and zsh's array tied to it: a line that sets either may make a program
+# word such as `git` run a file the line planted (Q121).
+PATH_NAMES = frozenset({"PATH", "path"})
 
 
-def _changes_folders(line):
-    """Why a line changes the folder a later cd enters, which no reading of its words shows, as a list."""
+def _changes_lookups(line):
+    """Why a line changes the folder a later cd enters, as a list: CDPATH, cdable_vars or auto_cd. A PATH the line
+    sets is found by the walk (_Walker.sets_path)."""
     found = []
     if re.search(r"(?i)(?<!\w)cdpath(?!\w)", line):
         found.append("it names CDPATH, which changes the folder a later cd enters, and no reading of the words "
@@ -2300,18 +2177,11 @@ class _Walker:
         self.aliases, self.hosts, self.out = aliases, tuple(hosts), []
         self.found = [] if found is None else found        # the parser's line-level reasons, and the walk's
         self.functions = set() if functions is None else functions
-        self.function_clears = {}                # each function the walk has read: whether its body clears values
-        # The one reading of a variable (decision 0022, Q119): the whole line, the texts the walk parsed, whether a
-        # reading was used, whether to read as though the line computes a word, whether it names HOME, the
-        # temporary folder the hook reads, and the paths the line's mktemp calls make.
-        self.line, self.texts, self.used, self.computes, self.home_named = "", [], False, False, False
-        self.seen_compute = False                # a builtin got a computed word: it may name any variable
-        self.marks = set()                       # _Parser.marks, for every text the walk parsed
-        self.names_ok, self.tmp, self.made = {}, None, set()
+        self.home_named = False                  # the line may set HOME, so a ~ is not the home folder
+        self.sets_path = False                   # the line sets PATH, so a program word may run another file
 
     def parser(self, text, depth):
-        self.texts.append(text)
-        return _Parser(text, 0, depth, self.found, self.functions, self.marks)
+        return _Parser(text, 0, depth, self.found, self.functions)
 
     def note(self, why):
         if why not in self.found:
@@ -2320,9 +2190,7 @@ class _Walker:
     def walk_list(self, items, ctx, via, line_start):
         for index, (chain, separator) in enumerate(items):
             if separator == "&":                 # a background job: what it sets may not reach this shell
-                scope = ctx.copy()
-                self.walk_chain(chain, scope, via, line_start and index == 0)
-                ctx.absorb(scope)
+                self.walk_chain(chain, ctx.copy(), via, line_start and index == 0)
             else:
                 self.walk_chain(chain, ctx, via, line_start and index == 0)
 
@@ -2338,6 +2206,7 @@ class _Walker:
                 self.walk_command(pipeline[0], ctx, via, piped_in=False, conditional=conditional)
                 if target is not None:
                     ctx.cd_folders.append(target.text)
+                    ctx.cd_computed = ctx.cd_computed or self._resolve(target, ctx).dynamic
                 leading = (k == 0 and not ctx.subshell and (first_of_line or (ops and ops[0] == "&&")))
                 if not leading:
                     ctx.cwd, ctx.cwd_reason = None, ("a cd inside a subshell" if ctx.subshell else
@@ -2358,10 +2227,8 @@ class _Walker:
             for j, command in enumerate(pipeline):
                 # Each runs in a subshell in bash; zsh runs the last in this shell. Either way what it sets may
                 # or may not reach this shell.
-                scope = ctx.copy()
-                self.walk_command(command, scope, via, piped_in=j > 0, conditional=True,
+                self.walk_command(command, ctx.copy(), via, piped_in=j > 0, conditional=True,
                                   stdin=self._known_output(pipeline[j - 1], ctx) if j > 0 else None)
-                ctx.absorb(scope)
         if scoped:
             ctx.unknown_folder("a cd earlier in the line may not have run")
 
@@ -2422,12 +2289,8 @@ class _Walker:
             self.walk_list(command[1], inner, via, False)
             self._redirect_only(command[2], ctx, via)
         elif kind == "function":
-            # Its body is read where it is defined, as commands that may run, so a name it sets is unknown from
-            # here on. A call then forgets every value only when the body ran a command that can set any variable.
-            cleared, ctx.cleared = ctx.cleared, False
+            # Its body is read where it is defined, as commands that may run.
             self.walk_command(command[2], ctx, via, piped_in=False, conditional=True)
-            self.function_clears[command[1]] = ctx.cleared
-            ctx.cleared = cleared or ctx.cleared
         elif kind == "brace":                    # { ...; } runs in this shell, its redirections around it
             saved = dict(ctx.fds)
             ctx.fds.update(self._fds(command[2]))
@@ -2436,15 +2299,7 @@ class _Walker:
             self._redirect_only(command[2], ctx, via)
         elif kind == "keyword":
             self.walk_subs(command[1], ctx, via)
-            words = command[1]
-            if words and words[0].bare and words[0].text == "[[" and not ctx.reading and any(
-                    w.dynamic or w.text in ("-eq", "-ne", "-lt", "-le", "-gt", "-ge") for w in words):
-                self.seen_compute = True         # [[ a -eq b ]] reads a and b as arithmetic, which may assign
-            if words and words[0].bare and words[0].text in ("for", "select") and len(words) > 1:
-                ctx.assign(words[1].text, None, True)          # the loop sets its name
-                for word in words:
-                    for name in word.assigns:
-                        ctx.assign(name, None, True)
+
         elif kind == "group":
             self.walk_subs(command[2], ctx, via)
             for body in command[1]:
@@ -2477,142 +2332,31 @@ class _Walker:
             self.out.append(entry)
             self._judge_paths(entry)
 
-    # -- the one reading of a variable (decision 0022, Q119) ---------------------------------------------------------
-    def readable(self, name):
-        """Whether the walk may read the value of the variable `name`: the line names it nowhere but in one plain
-        assignment and in $NAME or ${NAME}, it is not one of the shells' own, and the line computes no word that
-        may name it. $$ is the shell's process id, digits, which name no guarded file."""
-        if name == "$":
-            return True
-        if self.computes or (name.upper() in SHELL_OWN and name != "TMPDIR") or name.upper().startswith(
-                SHELL_OWN_PREFIXES):
-            return False
-        if name not in self.names_ok:
-            self.names_ok[name] = _named_only_as_expansion(self.line, name, 1)
-        return self.names_ok[name]
-
-    def _tilde(self, word):
-        """A word whose unquoted head holds a ~ the shell expands from HOME, when the line may set HOME."""
-        return (self.computes or self.home_named) and bool(re.search(r"(?:^|[=:])~", word.head or ""))
-
-    def _value(self, word, ctx):
-        """The word's text with each variable `readable` allows replaced by its value, or None when a piece is
-        anything else. An unquoted value that bash would split or glob gives None: zsh does neither."""
-        if word is None:
-            return None
-        if not word.dynamic:
-            if re.search(r"(?:^|[=:])~", word.head or ""):
-                self.used = True
-                if self._tilde(word):
-                    return None
-            return word.text
-        if word.static or not word.segs:
-            return None
-        parts = []
-        for seg in word.segs:
-            if seg[0] == "t":
-                parts.append(seg[1])
-                continue
-            if seg[0] != "v":
-                return None
-            self.used = True
-            value = ctx.known(seg[1]) if self.readable(seg[1]) else None
-            if value is None or (not seg[2] and (value == "" or ctx.ifs or re.search(r"[\s*?\[]", value))):
-                return None
-            parts.append(value)
-        return "".join(parts)
-
-    def _in_temp(self, path):
-        """Whether a path is in the session's temporary folder, which the hook reads, or in a folder a `mktemp` in
-        the line made, with no `..` in it. A word such as dd's of=PATH is judged by its PATH."""
-        match = re.match(r"[\w-]+=", path)
-        for candidate in [path] + ([path[match.end():]] if match else []):
-            if ".." in candidate.split("/"):
-                continue
-            for root in [self.tmp] + sorted(self.made):
-                root = (root or "").rstrip("/")
-                if root and (candidate == root or candidate.startswith(root + "/")):
-                    return True
-        return False
-
+    # -- words as the guards judge them ---------------------------------------------------------------------------
     def _resolve(self, word, ctx):
-        """The word as the guards judge it. A variable's value is never read into a word: the word stays not
-        literal, and only its `value` (for an assignment) and its `tmp` (for a write's path) carry the reading. A
-        ~ the line may change the meaning of is not literal."""
-        if word is None:
+        """The word as the guards judge it. No variable's value is read (decision 0022, Q121). A ~ that starts the
+        word, or follows the = or : of an assignment, is the home folder the guards place, unless the line may set
+        HOME; then it is not literal, and neither is ~+, ~- or ~NAME."""
+        if word is None or word.dynamic:
             return word
-        if not word.dynamic:
-            if re.search(r"(?:^|[=:])~", word.head or ""):
-                self.used = True
-            if self._tilde(word):
-                clone = Word(word.text, True, word.quoted, word.subs, word.head,
-                             "it holds ~, the home folder, and the line may set HOME", word.segs, word.assigns, True)
-                return clone
-            return word
-        if word.static or not word.segs:
-            return word
-        text = self._value(word, ctx)
-        if text is None:
-            return word
-        clone = Word(word.text, True, word.quoted, word.subs, word.head, word.why, word.segs, word.assigns)
-        clone.value = text
-        clone.tmp = text if self._in_temp(text) else None
-        return clone
+        if re.search(r"(?:^|[=:])~[^/\s=:]", word.head or ""):
+            # ~+ and ~- read PWD and OLDPWD; ~NAME is a user's home or a zsh named folder, which a variable
+            # holding a path makes, as ~G after G=$PWD/.git.
+            return Word(word.text, True, word.quoted, word.subs, word.head, "it starts with ~+, ~- or ~NAME, which "
+                        "name a folder from a variable or the shell's own table", word.segs, word.assigns, True)
+        if self.home_named and re.search(r"(?:^|[=:])~", word.head or ""):
+            return Word(word.text, True, word.quoted, word.subs, word.head,
+                        "it holds ~, the home folder, and the line may set HOME", word.segs, word.assigns, True)
+        return word
 
     def _resolve_records(self, records, ctx):
         return [dict(record, target=self._resolve(record["target"], ctx))
                 if record["target"] is not None and record["op"] not in ("<<", "<<-") else record
                 for record in records]
 
-    def _mktemp(self, word, ctx):
-        """The value of NAME=$(mktemp ...): a literal path in the folder mktemp makes it in, when that folder is
-        known. With no template, or with -t, that is the temporary folder; a template with a folder names it; -p
-        DIR or --tmpdir=DIR names DIR. Else None."""
-        segs = word.segs or []
-        name = word.assign[0] if word.assign else None
-        if name is None or word.static or len(segs) != 2 or segs[0] != ("t", name + "=") or segs[1][0] != "s":
-            return None
-        lists = word.subs[0] if len(word.subs) == 1 else []
-        if len(lists) != 1 or len(lists[0][0][0]) != 1 or len(lists[0][0][0][0]) != 1:
-            return None
-        command = lists[0][0][0][0][0]
-        if command[0] != "simple" or command[2]:
-            return None
-        texts = [self._value(w, ctx) for w in command[1]]
-        if not texts or None in texts or _key(texts[0]) != "mktemp":
-            return None
-        folder, template, i = None, None, 1
-        tmp = ctx.known("TMPDIR") if self.readable("TMPDIR") else None
-        while i < len(texts):
-            text = texts[i]
-            if text in ("-p", "--tmpdir") and i + 1 < len(texts):
-                folder, i = texts[i + 1], i + 2
-                continue
-            if text.startswith("--tmpdir="):
-                folder = text.split("=", 1)[1]
-            elif text == "-t":
-                folder = folder or tmp
-            elif re.fullmatch(r"-[dqu]+|--(directory|quiet|dry-run)", text):
-                pass
-            elif text.startswith("-") or template is not None:
-                return None
-            else:
-                template = text
-            i += 1
-        if template is not None and "/" in template:
-            folder = posixpath.dirname(template)
-        elif template is None or folder is None:
-            folder = folder or (tmp if template is None else ".")
-        if folder is None or not _absolute(folder) or folder.startswith("~"):
-            return None
-        made = f"{folder.rstrip('/') or '/'}/mktemp-{name}"
-        self.made.add(made)
-        return made
-
     def simple(self, words, records, ctx, via, piped_in, conditional=False, stdin=None):
         self.walk_subs(words, ctx, via)
         self.walk_records(records, ctx, via)
-        assigns = [name for word in words for name in word.assigns]
         resolved = [self._resolve(word, ctx) for word in words]
         records = self._resolve_records(records, ctx)
         own, i = {}, 0
@@ -2621,6 +2365,8 @@ class _Walker:
             own[name] = (value, resolved[i].dynamic)
             i += 1
         writes, reads = _redirect_writes(records), _redirect_reads(records)
+        if PATH_NAMES & (set(own) | {name for word in words for name in word.assigns}):
+            self.sets_path = True
         bad = next((name for name in own if _runs_text_env(name)), None)
         if bad is not None:
             entry = self._dict(None, [], own, ctx, via, writes=writes, reads=reads,
@@ -2628,32 +2374,14 @@ class _Walker:
             self.out.append(entry)
             return
         if i == len(resolved):
-            for original, word in zip(words, resolved):
-                name, value = word.assign
-                if word.dynamic:
-                    value = (word.value[word.value.index("=") + 1:] if word.value is not None and "=" in word.value
-                             else self._mktemp(original, ctx))
-                if re.match(r"[A-Za-z_]\w*\+=", word.head or ""):
-                    ctx.assign(name, None, True)     # NAME+= is no plain assignment
-                    continue
-                # zsh drops an assignment whose redirection fails, so one with a redirection may not hold.
-                ctx.assign(name, value, conditional or bool(records))
             ctx.env.update(own)               # NAME=value alone: it stays for the rest of this shell
             if writes or reads:
                 entry = self._dict(None, [], own, ctx, via, writes=writes, reads=reads)
                 self.out.append(entry)
                 self._judge_paths(entry)
-            for name in assigns:
-                ctx.assign(name, None, True)
             return
-        if own and _key(resolved[i].text) in SPECIAL_BUILTINS:
-            for name in own:                     # POSIX mode keeps an assignment in front of a special builtin
-                ctx.assign(name, None, True)
-        self.cond_now = conditional
         self.dispatch(resolved[i:], own, writes, records, ctx, via, piped_in, None, ctx.cwd, ctx.cwd_reason, False,
                       stdin)
-        for name in assigns:                     # ${NAME:=...} sets NAME
-            ctx.assign(name, None, True)
 
     def _dict(self, program, args, own, ctx, via, writes=(), cwd=None, cwd_reason=None, cleared=False,
               unresolved=None, runtime=None, use_ctx_cwd=True, reads=()):
@@ -2670,6 +2398,7 @@ class _Walker:
             "unresolved": unresolved, "runtime_args": runtime,
             "cwd": ctx.cwd if use_ctx_cwd else cwd, "cwd_unresolved": ctx.cwd_reason if use_ctx_cwd else cwd_reason,
             "cd_folders": list(ctx.cd_folders) if (ctx.cwd if use_ctx_cwd else cwd) is None else [],
+            "cd_computed": ctx.cd_computed,
             "writes": list(writes), "reads": list(reads), "config_writes": [],
             "config_env": sorted({k for k in CONFIG_ENV if k in env} | ({"HOME"} if cleared else set())),
             "ssh_env": sorted(k for k in SSH_ENV if env.get(k) is not None),
@@ -2682,6 +2411,14 @@ class _Walker:
         """A write's or a read's path decides what a command acts on: one that is not literal is unresolved."""
         if entry["unresolved"]:
             return
+        if entry.get("cd_computed"):
+            # A relative write lands in the folder a cd to a word that is not literal entered (Q121).
+            for item in entry["writes"]:
+                path = item["path"] or ""
+                if not item.get("dynamic") and path and not _absolute(path) and not path.startswith(("<(", ">(", "=(")):
+                    entry["unresolved"] = (f"it writes to `{path}` in the folder a cd to a word that is not literal "
+                                           f"entered, so no guard can tell which file it is")
+                    return
         for kind, items in (("writes to", entry["writes"]), ("reads", entry["reads"])):
             for item in items:
                 if item.get("dynamic") and not item["path"].startswith(("<(", ">(", "=(")):
@@ -2719,8 +2456,6 @@ class _Walker:
                  stdin=None):
         first = words[0]
         args = words[1:]
-        if not ctx.reading and self._may_take_a_name(first, args):
-            self.seen_compute = True             # a reading runs in another program, which sets none of ours
         env = {} if cleared else dict(ctx.env)
         env.update(own)
         reads = _redirect_reads(records)
@@ -2757,8 +2492,6 @@ class _Walker:
         if deep and name in READ - {"git", "gh"}:
             return emit(name, f"the line nests shells, eval or sh -c text {MAX_DEPTH} deep, and the parser does not "
                               f"read `{first.text}` there")
-        if name in self.functions and self.function_clears.get(name, True):
-            ctx.clear()                          # a function whose body may set any variable
         bad = next((n for n in own if _runs_text_env(n)), None)
         if bad is not None:
             return emit(name, f"it sets {bad}, from which a shell runs text no reading shows")
@@ -2801,6 +2534,8 @@ class _Walker:
                                       f"so no guard can tell which program runs")
                 own2 = dict(own)
                 own2.update(extra)
+                if PATH_NAMES & (set(extra) | set(unset)):
+                    self.sets_path = True        # env PATH=. git, env -u PATH
                 for variable in unset:
                     own2[variable] = None
                 if chdir is not None:
@@ -2838,48 +2573,50 @@ class _Walker:
         if name == "eval" and not deep:
             dynamic = any(w.dynamic for w in args)
             text = " ".join(w.text for w in args)
-            ctx.forced += 1                      # an assignment eval runs is no plain one
-            try:
-                self._run_text(text, dynamic, "eval", words, own, writes, ctx, via, cwd, cwd_reason, reads)
-            finally:
-                ctx.forced -= 1
-            if dynamic:
-                ctx.clear()
+            self._run_text(text, dynamic, "eval", words, own, writes, ctx, via, cwd, cwd_reason, reads)
             return None
         if name == "watch" and not deep:
             return self._watch(words, own, writes, records, ctx, via, runtime, cwd, cwd_reason, cleared, reads, emit)
         if (name in SHELL_PROGRAMS or name in SHELL_SOURCES) and not deep:
-            entry = self._shell(name, args, own, writes, records, ctx, via, piped_in, emit, cwd, cwd_reason, stdin)
-            if name in SHELL_SOURCES:
-                ctx.clear()
-            return entry
+            return self._shell(name, args, own, writes, records, ctx, via, piped_in, emit, cwd, cwd_reason, stdin)
         if name in VAR_SETTERS or (name in SETS_WITH_V and any(
                 re.fullmatch(r"-\w*[vp]\w*", w.text) for w in args if w.bare)):
-            # A setter that names a variable makes it not literal from here on, whatever it held (the plan's
-            # rule); one whose name the line cannot read makes every variable so. export only with a value.
+            # The name a setter sets decides what it acts on: one that is not literal may be PATH, HOME or any
+            # other the shell reads, so the command is unresolved. A setter of a variable a shell runs text from
+            # is refused; an exported value goes into the environment later commands get.
+            def computed(word):
+                return emit(name, f"`{word.text}` names the variable {name} sets, and is not literal ({word.why}), "
+                                  f"so it may set PATH, HOME or another variable the shell reads")
+            names = args
+            printing = name in NAMES_ONLY_SETTERS and any(w.bare and re.fullmatch(r"[-+]\w*p\w*", w.text)
+                                                          for w in args)   # declare -p PATH only prints
             if name in SETS_WITH_V:            # printf -v NAME, print -v NAME, wait -p NAME
                 at = next(k for k, w in enumerate(args) if w.bare and re.fullmatch(r"-\w*[vp]\w*", w.text))
-                target = args[at + 1] if at + 1 < len(args) else None
-                if target is None or target.dynamic:
-                    ctx.clear()
-                elif re.match(r"[A-Za-z_]\w*", target.text):
-                    ctx.assign(re.match(r"[A-Za-z_]\w*", target.text).group(0), None, True)
-                args = []
-            for k, word in enumerate(args):
-                if name in ("read", "mapfile", "readarray") and k and args[k - 1].bare and re.fullmatch(
-                        r"-[dptnNuiOsCc]", args[k - 1].text):
+                target = args[at + 1].text if re.fullmatch(r"-\w*[vp]", args[at].text) and at + 1 < len(
+                    args) else re.sub(r"^-\w*?[vp]", "", args[at].text)
+                if re.fullmatch(r"-\w*[vp]", args[at].text) and at + 1 < len(args) and args[at + 1].dynamic:
+                    return computed(args[at + 1])
+                if re.match(r"[A-Za-z_]\w*", target or "") and re.match(r"[A-Za-z_]\w*", target).group(0) in \
+                        PATH_NAMES:
+                    self.sets_path = True
+                names = []
+            if name == "getopts":              # getopts OPTSTRING NAME [ARG ...]: only NAME is set
+                operands = [w for w in args if not (w.bare and w.text.startswith("-"))]
+                names = operands[1:2]
+            for k, word in enumerate(names):
+                if name in ("read", "mapfile", "readarray") and k and names[k - 1].bare and re.fullmatch(
+                        r"-[dptnNuiOsCc]", names[k - 1].text):
                     continue                     # an option's value, such as read -d $'\0'
+                if word.dynamic and not word.assign:
+                    return computed(word)
                 head = word.assign[0] if word.assign else (word.text.split("=")[0] if "=" in word.text else None)
+                named = head or (None if word.bare and word.text.startswith("-") else word.text)
+                if (named in PATH_NAMES or (word.assign and word.assign[1] in PATH_NAMES)) and not printing:
+                    self.sets_path = True        # it sets PATH, or a nameref to it
                 if head and _runs_text_env(head):
                     return emit(name, f"it sets {head}, from which a shell runs text no reading shows")
                 if word.assign and name in NAMES_ONLY_SETTERS and not ctx.in_sub:
                     ctx.env[word.assign[0]] = (word.assign[1], word.dynamic)
-                if word.dynamic and not word.assign:
-                    ctx.clear()
-                    continue
-                named = re.match(r"[A-Za-z_]\w*", head or word.text)
-                if named and (name != "export" or head):
-                    ctx.assign(named.group(0), None, True)
         if name == "unset":
             for word in args:
                 if not word.text.startswith("-"):
@@ -2920,26 +2657,6 @@ class _Walker:
         if name not in READ and name not in NEVER_RUN and name not in self.functions and not secrets_child:
             self._readings(name, args, own, records, ctx, via, cwd, cwd_reason, cleared, piped_in, stdin)
         return entry
-
-    def _may_take_a_name(self, first, args):
-        """Whether this command may set a variable whose name a computed word spells: its program word is not
-        literal, or it is a builtin, not one of NAME_FREE_BUILTINS, given a word that is not literal or a subscript.
-        A function the line defines is read where it is defined, its body's builtins with them."""
-        if first.dynamic:
-            return True
-        name = first.text.rsplit("/", 1)[-1]
-        if name not in BUILTINS:
-            return False
-        if name in ("let", "integer", "float", "repeat") or (name in ("declare", "typeset", "local", "export",
-                                                                       "readonly") and any(
-                re.fullmatch(r"[-+]\w*[iEF]\w*", word.text) for word in args)):
-            return True                          # arithmetic, which may assign
-        if name in NAME_FREE_BUILTINS or (name in ("printf", "print") and args and args[0].literal
-                                          and not args[0].text.startswith("-")
-                                          and TEXT_FORMAT.fullmatch(args[0].text)):
-            return False                         # zsh reads a number's argument, %d or %*s, as arithmetic
-        # A computed word, or a subscript, which bash reads as arithmetic in a name such as unset 'a[$i]'.
-        return any(word.dynamic or re.search(r"\[(?![0-9@*]*\])", word.text) for word in args)
 
     # -- lines that change what a word means (rows F30, F31) ---------------------------------------------------
     def _changes_words(self, name, args, ctx, via, cwd, cwd_reason, own, writes):
@@ -3071,7 +2788,7 @@ class _Walker:
                 messages.add(k if "=" in word.text else k + 1)
         fed = piped_in or stdin is not None or any(
             record["op"] in ("<", "<<", "<<-", "<<<", "<&", "<>") for record in records)
-        inner = ctx.copy(depth=ctx.depth + 1, reading=True)
+        inner = ctx.copy(depth=ctx.depth + 1)
         # A literal word naming a program a guard judges is read as that program's command (row F28). When the
         # program is fed standard input, it may add that input to the command's words (row F34).
         for k, word in enumerate(args):
@@ -3346,46 +3063,35 @@ class _Walker:
         return inner, extra, unset, clear, chdir, split
 
 
-def analyze(command, aliases=None, hosts=("github.com",), tmpdir=None):
+def analyze(command, aliases=None, hosts=("github.com",)):
     """One dict per simple command in a shell command line. See the module's docstring for the fields.
 
     aliases: git's configured aliases {name: expansion}, read by the caller; None when not known.
-    hosts: the gh hosts that count as known; any other is unresolved.
-    tmpdir: the session's temporary folder, which `$TMPDIR` names; by default the hook's own TMPDIR, or /tmp."""
-    tmp = _resolvable_tmp(os.environ.get("TMPDIR") if tmpdir is None else tmpdir)
-
-    def walk(computes):
-        walker = _Walker(aliases, hosts)
-        walker.line, walker.tmp, walker.computes = command or "", tmp, computes
-        walker.home_named = not _named_only_as_expansion(command or "", "HOME", 0)
-        try:
-            walker.walk_list(walker.parser(command or "", 0).parse_list(), _Context(values={"TMPDIR": tmp}), [],
-                             True)
-        except RecursionError:
-            walker.out = [walker._dict(None, [], {}, _Context(), [],
-                                       unresolved="the command line nests too deeply to read")]
-        return walker
-
-    # The walk reads a value as though the line computed no word that may name a variable; when it read one and
-    # the line does compute such a word (a builtin given a computed word, anywhere in the texts the walk parsed, a
-    # _Parser mark, or zmodload, which may add builtins), it walks again reading none.
-    walker = walk(False)
-    if walker.used and (walker.seen_compute or walker.marks or "zmodload" in (command or "")):
-        walker = walk(True)
-    for why in _changes_folders(command or ""):
+    hosts: the gh hosts that count as known; any other is unresolved."""
+    walker = _Walker(aliases, hosts)
+    walker.home_named = _named_otherwise(command or "", "HOME")
+    try:
+        walker.walk_list(walker.parser(command or "", 0).parse_list(), _Context(), [], True)
+    except RecursionError:
+        walker.out = [walker._dict(None, [], {}, _Context(), [],
+                                   unresolved="the command line nests too deeply to read")]
+    if walker.sets_path:
+        walker.note("it sets PATH, which changes which program a name such as git runs, and no reading of the "
+                    "words shows which")
+    for why in _changes_lookups(command or ""):
         walker.note(why)
     for why in walker.found:
         walker.out.append(walker._dict(None, [], {}, _Context(), [], unresolved=why))
     return walker.out
 
 
-def unresolved(command, aliases=None, hosts=("github.com",), tmpdir=None):
+def unresolved(command, aliases=None, hosts=("github.com",)):
     """The one rule, for every shell guard (decision 0022): why the shell may run the command otherwise than any
     guard can read it, or None. It is unresolved when a word that decides what runs, or what it acts on, is not
     literal; when a line changes what a later word means; or when the parser cannot read the line as the shells
     do. Each such call is also in analyze()'s output with its "unresolved" reason, so a guard that judges every
     call refuses it there too."""
-    for call in analyze(command, aliases, hosts, tmpdir):
+    for call in analyze(command, aliases, hosts):
         if call["unresolved"]:
             return call["unresolved"]
     return None
