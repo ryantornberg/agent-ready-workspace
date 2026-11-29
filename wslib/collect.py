@@ -303,9 +303,10 @@ def findings_path(root, branch, tip):
 
 
 def read_findings(path):
-    """What a findings record holds: the tip it reviews, its patch id, the record it carries and its completion
-    record, and its table's rows."""
-    info = {"path": pathlib.Path(path), "tip": None, "patch": None, "carries": None, "completion": None, "rows": []}
+    """What a findings record holds: the tip it reviews, its patch id, the record it carries, the records it set
+    aside, its completion record, and its table's rows."""
+    info = {"path": pathlib.Path(path), "tip": None, "patch": None, "carries": None, "completion": None, "rows": [],
+            "set_aside": []}
     for line in pathlib.Path(path).read_text(encoding="utf-8").splitlines():
         text = line.strip()
         for key, pattern in (("tip", r"### Review of ([0-9a-f]{7,40})"), ("patch", r"Patch id: (\S+)"),
@@ -313,6 +314,9 @@ def read_findings(path):
             found = re.fullmatch(pattern, text)
             if found:
                 info[key] = None if found.group(1) == "none" else found.group(1)
+        aside = re.fullmatch(r"Set aside: (.+)", text)
+        if aside and aside.group(1).strip() != "none":
+            info["set_aside"] = [p.strip() for p in aside.group(1).split(",") if p.strip()]
         row = cells(line)
         if text.startswith("|") and len(row) == 8 and re.fullmatch(r"\d+", row[0]):
             info["rows"].append(row)
@@ -345,7 +349,8 @@ def _found(root, branch, tip, base, span):
 
 
 def previous(root, branch, tip, base, carry=None):
-    """(the newest earlier findings record of the branch, the records it carries, newest first). A record at a commit
+    """(the newest earlier findings record of the branch, the records it carries, newest first, and the records
+    `carry` set aside this round). A record at a commit
     the tip's history no longer reaches is placed at the commit whose patch from the merge base has its patch id. It
     fails closed when a record is left that the newest does not carry, so no earlier row is lost: after a rebase
     that changed the patch, `carry` names the record whose rows to carry."""
@@ -376,14 +381,17 @@ def previous(root, branch, tip, base, carry=None):
         chain.append(step)
         step = by_path.get(step["carries"]) if step["carries"] else None
     reviewed = {info["tip"] for info in chain}
-    left = [info for info in found if info not in chain and not (carry and info["tip"] in reviewed)]
+    handled = {path for info in chain for path in info["set_aside"]}
+    aside = [info for info in found if info not in chain and named(info) not in handled
+             and carry and info["tip"] in reviewed]
+    left = [info for info in found if info not in chain and named(info) not in handled and info not in aside]
     if left:
         raise CollectError(f"the findings record{'s' if len(left) > 1 else ''} "
                            f"{', '.join(named(info) for info in left)} review{'' if len(left) > 1 else 's'} an "
                            f"earlier round of this branch, and the newest earlier record does not carry "
                            f"{'them' if len(left) > 1 else 'it'}, so its rows would be lost, as after a rebase. Give "
                            f"--carry with the newest of them, whose rows this tip's record then carries")
-    return (chain[0] if chain else None), chain
+    return (chain[0] if chain else None), chain, [named(info) for info in aside]
 
 
 SETTLED = re.compile(r"^(open|declined\b.*|deferred\b.*|duplicate of row \d+\b.*)$", re.S)
@@ -406,14 +414,28 @@ def rechecked_before(root, chain):
     return done
 
 
-def state(row, numbers, settled=()):
-    """A carried row's state: "open"; "settled", by a disposition of declined, deferred or a duplicate of another
-    row the record holds, or by an earlier re-check that confirmed or reopened it; or "re-check" for any other
-    disposition. A duplicate of a row that is missing, or of itself, is open."""
-    disposition = " ".join(row[7].replace("`", "").replace("*", "").split()).lower()
-    duplicate = re.match(r"duplicate of row (\d+)\b", disposition)
-    if duplicate and (duplicate.group(1) == row[0] or duplicate.group(1) not in numbers):
-        return "open"
+def _disposition(row):
+    return " ".join(row[7].replace("`", "").replace("*", "").split()).lower()
+
+
+def state(row, rows, settled=()):
+    """A row's state: "open"; "settled", by a disposition of declined or deferred, by a duplicate of a row that is
+    settled or to be re-checked, or by an earlier re-check that confirmed or reopened it; or "re-check" for any
+    other disposition. rows: {number: row} of the record. A duplicate is followed to the row it names, and is open
+    when the chain loops, ends at a missing row, or ends at a row that is open or declined."""
+    current, seen = row, {row[0]}
+    while True:
+        duplicate = re.match(r"duplicate of row (\d+)\b", _disposition(current))
+        if not duplicate:
+            break
+        number = duplicate.group(1)
+        if number in seen or number not in rows:
+            return "open"
+        seen.add(number)
+        current = rows[number]
+    disposition = _disposition(current)
+    if current is not row:
+        return "open" if disposition == "open" or disposition.startswith("declined") else "settled"
     if disposition == "open":
         return "open"
     if SETTLED.match(disposition) or tuple(row[:7]) in settled:
@@ -421,9 +443,9 @@ def state(row, numbers, settled=()):
     return "re-check"
 
 
-def needs_recheck(row, settled, numbers=None):
+def needs_recheck(row, settled, rows=None):
     """True for a carried row a re-check must read: see `state`."""
-    return state(row, numbers if numbers is not None else {row[0]}, settled) == "re-check"
+    return state(row, rows if rows is not None else {row[0]: row}, settled) == "re-check"
 
 
 def _escape(text):
@@ -512,7 +534,7 @@ def collect(root, base=None, tip=None, branch=None, adapters=None, home=None, ou
         dimensions.append(entry)
 
     # The earlier rows, carried, and the re-check of each one marked fixed.
-    earlier, chain = previous(root, branch, tip, base, carry)
+    earlier, chain, set_aside = previous(root, branch, tip, base, carry)
     carried = [list(row) for row in earlier["rows"]] if earlier else []
     settled = rechecked_before(root, chain)
     covered = {}
@@ -524,7 +546,7 @@ def collect(root, base=None, tip=None, branch=None, adapters=None, home=None, ou
     rows_out, rechecked, not_rechecked = [], [], []
     reopened, annotated = [], set()
     for row in carried:
-        if needs_recheck(row, settled, {r[0] for r in carried}):
+        if needs_recheck(row, settled, {r[0]: r for r in carried}):
             hit = covered.get(tuple(row[:7]))
             if hit is None:
                 not_rechecked.append(int(row[0]))
@@ -556,7 +578,7 @@ def collect(root, base=None, tip=None, branch=None, adapters=None, home=None, ou
             if row[0] not in annotated and kept.get(tuple(row[:7]), "open") != "open":
                 row[7] = kept[tuple(row[:7])]
 
-    every = {row[0] for row in rows_out}
+    every = {row[0]: row for row in rows_out}
     open_blocking = [int(row[0]) for row in rows_out
                      if _plain(row[2]) == "blocker" and state(row, every, settled) == "open"]
     started = sum(len(attempts) for attempts in labels.values())
@@ -583,6 +605,7 @@ def collect(root, base=None, tip=None, branch=None, adapters=None, home=None, ou
         "whole_branch_pass": whole,
         "dimensions": [{k: v for k, v in e.items() if k not in ("dimension", "base")} for e in dimensions],
         "earlier_findings": earlier["path"].relative_to(root).as_posix() if earlier else None,
+        "set_aside": set_aside,
         "rechecked": rechecked, "not_rechecked": not_rechecked, "open_blocking_rows": open_blocking,
         "skipped": skipped,
         "findings_record": path_findings.relative_to(root).as_posix(),
@@ -610,6 +633,7 @@ def findings_text(completion, rows, dimensions, completion_file):
     lines += [f"Sessions: {sessions['started']} started, {sessions['retried']} retried, {sessions['not_complete']} "
               f"not complete; {sessions['branch_used']} of {sessions['cap']} on the branch.  ",
               f"Carries: {completion['earlier_findings'] or 'none'}  ",
+              f"Set aside: {', '.join(completion['set_aside']) or 'none'}  ",
               f"Completion record: {completion_file}", "",
               HEADER, "|---|---|---|---|---|---|---|---|"]
     lines += [_row(row) for row in rows]

@@ -600,7 +600,8 @@ class SettledRowsTests(RoundsTests):
 
     def test_a_duplicate_of_a_missing_row_or_of_itself_stays_open(self):
         self.delta()
-        cases = {"duplicate of row 99": [1], "duplicate of row 1": [1], "duplicate of row 2": []}
+        cases = {"duplicate of row 99": [1], "duplicate of row 1": [1], "duplicate of row 2": [1],
+                 "declined: by design": []}
         for disposition, blocking in cases.items():
             with self.subTest(disposition=disposition):
                 text = self.earlier.read_text(encoding="utf-8").replace("| should-fix |", "| blocker |", 1)
@@ -628,6 +629,33 @@ class SettledRowsTests(RoundsTests):
     def test_a_re_check_line_with_both_verdicts_is_not_complete(self):
         self.delta(recheck="1 confirmed, or reopened, verified\nRe-check complete")
         self.assertIn("row 1 one line", self.dimension(self.collect(), "re-check")["why_not"])
+
+
+class DuplicateChainTests(unittest.TestCase):
+    """D1: a duplicate is followed to the row it names."""
+
+    @staticmethod
+    def rows(*dispositions):
+        return {str(n): [str(n), "code", "blocker", "obvious-fix", "a.py", f"fault {n}", "read", disposition]
+                for n, disposition in enumerate(dispositions, 1)}
+
+    def test_a_duplicate_takes_the_state_of_the_row_it_ends_at(self):
+        cases = [(("duplicate of row 2", "duplicate of row 1"), "open"),       # a loop
+                 (("duplicate of row 2", "duplicate of row 3", "duplicate of row 2"), "open"),
+                 (("duplicate of row 2", "declined: by design"), "open"),
+                 (("duplicate of row 2", "open"), "open"),
+                 (("duplicate of row 9",), "open"),
+                 (("duplicate of row 2", "duplicate of row 3", "fixed: tests.x"), "settled"),
+                 (("duplicate of row 2", "deferred to the defect register, row 4"), "settled")]
+        for dispositions, expected in cases:
+            with self.subTest(dispositions=dispositions):
+                rows = self.rows(*dispositions)
+                self.assertEqual(c.state(rows["1"], rows), expected)
+
+    def test_a_row_that_is_not_a_duplicate_keeps_its_own_state(self):
+        rows = self.rows("open", "declined: x", "fixed: tests.x")
+        self.assertEqual([c.state(rows[n], rows) for n in "123"], ["open", "settled", "re-check"])
+        self.assertEqual(c.state(rows["3"], rows, {tuple(rows["3"][:7])}), "settled")
 
 
 class EarlierRecordsTests(Collecting):
@@ -729,6 +757,43 @@ class EarlierRecordsTests(Collecting):
                 completion = self.collect(carry=chosen.relative_to(self.root).as_posix())
                 self.assertEqual(completion["earlier_findings"], chosen.relative_to(self.root).as_posix())
                 self.assertEqual(completion["not_rechecked"], [1])
+                other = twin if chosen == self.earlier else self.earlier
+                self.assertEqual(completion["set_aside"], [other.relative_to(self.root).as_posix()])
+                self.assertIn(f"Set aside: {other.relative_to(self.root).as_posix()}", self.findings(completion))
+
+    def test_a_record_set_aside_once_is_not_asked_about_again(self):
+        self.first_round("open")
+        twin = c.findings_path(self.root, "pr-9", self.first)
+        twin.parent.mkdir(parents=True, exist_ok=True)
+        twin.write_text(self.earlier.read_text(encoding="utf-8"), encoding="utf-8")
+        self.session(values=self.values())
+        second = self.collect(carry=self.earlier.relative_to(self.root).as_posix())
+        middle = self.tip
+        self.commit("calc.py", "def add(a, b):\n    return a + b\n")
+        self.tip = self.head()
+        self.session(values=self.values(base=middle))
+        self.session("whole-branch", values=self.values(), whole_branch=True)
+        third = self.collect()
+        self.assertEqual(third["earlier_findings"], second["findings_record"])
+        self.assertEqual(third["set_aside"], [])
+
+    def test_a_twin_of_an_older_record_is_refused_without_carry(self):
+        self.first_round("open")
+        self.session(values=self.values(base=self.first))
+        self.session("whole-branch", values=self.values(), whole_branch=True)
+        second = self.collect()
+        twin = c.findings_path(self.root, "pr-9", self.first)
+        twin.parent.mkdir(parents=True, exist_ok=True)
+        twin.write_text(self.earlier.read_text(encoding="utf-8"), encoding="utf-8")
+        middle = self.tip
+        self.commit("calc.py", "def add(a, b):\n    return a + b\n")
+        self.tip = self.head()
+        self.session(values=self.values(base=middle))
+        with self.assertRaises(c.CollectError) as caught:
+            self.collect()
+        self.assertIn(twin.relative_to(self.root).as_posix(), str(caught.exception))
+        self.assertEqual(self.collect(carry=second["findings_record"])["set_aside"],
+                         [twin.relative_to(self.root).as_posix()])
 
     def test_a_base_other_than_the_merge_base_is_refused(self):
         self.session()
