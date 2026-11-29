@@ -69,6 +69,15 @@ def forms(git):
     return found
 
 
+def _way_round(git):
+    """What to run instead when git could not say whether a checkout's or a reset's one operand is a path."""
+    if git.get("subcommand") == "checkout":
+        return ("For a branch, run git switch BRANCH; for a path, work in a worktree of your own, since git checkout "
+                "-- PATH is refused here too.")
+    return ("For a path, write it after --, as git reset -- PATH, which passes; for a revision, work in a worktree of "
+            "your own.")
+
+
 def _holder(lease):
     holder = lease.get("holder") or {}
     if not holder:
@@ -136,8 +145,7 @@ def decide(event, config):
                 if what == "unresolved":
                     return (f"another live agent session ({who}) holds the main working copy, and git did not say in "
                             f"time, or was not asked, whether {git.get('operand')} is a revision or a path, so this "
-                            f"git {git.get('subcommand')} may drop that session's work. Write the path after --, as "
-                            f"git {git.get('subcommand')} -- PATH, or work in a worktree of your own. See {PAGE}")
+                            f"git {git.get('subcommand')} may drop that session's work. {_way_round(git)} See {PAGE}")
                 if what == drops_when:
                     found.add(as_form)
             drops = sorted(found & MAIN_ONLY)

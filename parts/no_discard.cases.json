@@ -4884,5 +4884,57 @@
       }
     },
     "allow": false
+  },
+  {
+    "name": "in the main copy, while another live session holds the lease, git reset --soft --mixed is refused: git applies the last mode, a mixed reset (G4 fix round 3)",
+    "event": {
+      "command": "git reset --soft --mixed",
+      "session": "s-this",
+      "pid": 7,
+      "cwd": "/m",
+      "own_working_copy": "/m",
+      "lease": {
+        "state": "other-live",
+        "holder": {
+          "session": "abcdef123456",
+          "pid": 9,
+          "taken": 1700000000
+        },
+        "file": "/m/.git/ws-lease.json"
+      },
+      "working_copies": {
+        ".": {
+          "kind": "main",
+          "top": "/m"
+        }
+      }
+    },
+    "allow": false
+  },
+  {
+    "name": "in the main copy, while another live session holds the lease, git reset --mixed --soft passes: git applies the last mode, a soft reset to HEAD (G4 fix round 3)",
+    "event": {
+      "command": "git reset --mixed --soft",
+      "session": "s-this",
+      "pid": 7,
+      "cwd": "/m",
+      "own_working_copy": "/m",
+      "lease": {
+        "state": "other-live",
+        "holder": {
+          "session": "abcdef123456",
+          "pid": 9,
+          "taken": 1700000000
+        },
+        "file": "/m/.git/ws-lease.json"
+      },
+      "working_copies": {
+        ".": {
+          "kind": "main",
+          "top": "/m"
+        }
+      }
+    },
+    "allow": true
   }
 ]

@@ -83,6 +83,22 @@ class OperandTests(Repositories):
         git(self.main, "branch", "topic")
         self.assertEqual(self.facts("git co topic", self.main)["."]["operands"], {"topic": "revision"})
 
+    def test_the_refusal_when_git_did_not_answer_fits_the_command(self):
+        """G4 fix round 3: a checkout whose operand git did not place is pointed at git switch, not at `-- PATH`,
+        which no_discard refuses too; a reset is pointed at `git reset -- PATH`."""
+        from parts import no_discard
+        lease = {"state": "other-live", "holder": {"session": "abcdef123456", "pid": 9, "taken": 1700000000}}
+
+        def refusal(command, operand):
+            event = {"command": command, "session": "s-this", "cwd": "/m", "own_working_copy": "/m", "lease": lease,
+                     "working_copies": {".": {"kind": "main", "top": "/m", "operands": {operand: "unresolved"}}}}
+            return no_discard.decide(event, {})
+        checkout = refusal("git checkout topic", "topic")
+        self.assertIn("git did not say in time", checkout)
+        self.assertIn("git switch BRANCH", checkout)
+        self.assertNotIn("write it after --", checkout)
+        self.assertIn("git reset -- PATH", refusal("git reset 'HEAD~1'", "HEAD~1"))
+
     def test_only_the_main_copy_is_asked(self):
         (self.linked / "README.md").write_text("x\n", encoding="utf-8")
         self.assertNotIn("operands", self.facts("git checkout README.md", self.linked)["."])
