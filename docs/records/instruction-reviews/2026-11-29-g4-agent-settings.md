@@ -32,3 +32,16 @@ Run: `secrets_shell`'s `decide` on 35 lines, with the config of its own G4 cases
 - step: the way round the new bullet gives, `python3 ws.py with-secrets NAME -- PROGRAM`, passes the full chain for `npm publish`. Verified, run.
 - placement: the three refusals sit in the section on the shell, the limits in "Limits" and in the README's bullet; the gap is finding 2. Verified, read.
 - eval-case: a reference page; each behavior it names is the hook's, with cases, not asked of an agent's judgment, and `ws.py check`'s `eval_record` raised nothing for this page. Verified.
+
+## Re-check
+
+A fresh session at the driver tier re-checked the fix round on 2026-11-29, at d6f2562: the page as `git diff e27280d d6f2562 -- docs/agent-settings.md` changes it, judged by the blocking rule of the plan's section "G2 to G4 after Q128". Code read at d6f2562: `parts/secrets_shell.py` and its cases, and `wslib/shell.py`'s `pattern_index`, which fix round 1 made `secrets_shell` use in place of its own copy. Run: the full before-shell chain in the G4 worktree on the section's example lines, the Limits' passing lines and the pattern lines; `tests.test_secrets` among the G4 test files (278 tests, OK).
+
+| # | Verdict | Evidence |
+|---|---|---|
+| 1 | Settled. | The **In short** line names "commands that print a stored credential, such as `gh auth token`". Verified, read. |
+| 2 | Settled. | "Rules" has a row for the credential commands, and its three tags name cases that exist and refuse: `gh auth token`, `git credential fill` and `security export -k login.keychain ...`. "Limits" names another store's command and a `cd` the parser does not follow: `pass show github`, `secret-tool lookup x y`, `op read op://vault/item/field` and `\cd ~/.ssh && cat id_ed25519` pass the full chain, and `cd ~/.ssh && cat id_ed25519` and `security export -k login.keychain` are refused. The relative-read sentence says "a `cd` the parser follows". Verified, read and run. |
+
+What a fix broke: nothing found. The shared `pattern_index` keeps "The first word after `grep`, `rg`, `sed` or `awk` is a pattern" true: `rg -n '.env' .gitignore`, `awk '/.env/' .gitignore` and `grep -n '.env' .gitignore` pass, and `grep TOKEN .env` and `grep -e TOKEN .env` are refused. Verified, run.
+
+What the first reading missed: nothing found. One side note, not a page fault: in the full chain `gh auth token` is refused by `outward_write` before `secrets_shell` runs, with a message that calls it a write naming no repository. The page's claim, that the secrets hook refuses it, holds by that hook's own case. Verified, run.

@@ -380,3 +380,4 @@ A class is counted from a record's findings, leaving out a finding the author de
 | [2026-11-29-g4-0005-concurrent-sessions-and-the-edit-ledger.md](2026-11-29-g4-0005-concurrent-sessions-and-the-edit-ledger.md) | `docs/decisions/0005-concurrent-sessions-and-the-edit-ledger.md` | none |
 | [2026-11-29-g4-parts.md](2026-11-29-g4-parts.md) | `docs/parts.md` | contradiction |
 | [2026-11-29-g4-agent-settings.md](2026-11-29-g4-agent-settings.md) | `docs/agent-settings.md` | trigger, enforcement |
+| [2026-11-29-g4-changing-the-machinery.md](2026-11-29-g4-changing-the-machinery.md) | `docs/changing-the-machinery.md` | enforcement |
