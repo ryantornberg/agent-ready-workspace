@@ -3471,5 +3471,26 @@
       }
     },
     "allow": true
+  },
+  {
+    "name": "a write into a repository's config/ folder, as a Rails application keeps one, passes (M4 slice G4)",
+    "event": {
+      "command": "mkdir -p config && printf 'a: 1\\n' > config/app.yml && chmod 644 config/app.yml",
+      "session": "s-this",
+      "pid": 7,
+      "cwd": "/m",
+      "git_config": {
+        "home": "/home/a",
+        "files": [
+          "/home/a/.gitconfig",
+          "/home/a/.config/git/config",
+          "/home/a/dotfiles/git/.gitconfig",
+          "/home/a/work.inc",
+          "/m/shared/team.gitconfig"
+        ],
+        "unresolved": null
+      }
+    },
+    "allow": true
   }
 ]
