@@ -1691,7 +1691,8 @@ def _git(args, env, cwd, cwd_reason, ctx, aliases):
             discard.append("rm of paths")
         elif whole_paths:
             discard.append("rm --cached of the whole tree")
-    if subcommand == "reset" and not {"--hard", "--keep", "--merge", "-p", "--patch"} & set(names):
+    if subcommand == "reset" and not {"--hard", "--keep", "--merge", "-p", "--patch"} & set(names) and not (
+            "--soft" in names and not operands):                 # a soft reset to HEAD changes nothing
         texts = [word.text for word in rest]
         cut = texts.index("--") if "--" in texts else None
         before = [word for index, word in operands if cut is None or index < cut]

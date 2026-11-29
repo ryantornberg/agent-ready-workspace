@@ -78,12 +78,32 @@ def _positionals(words):
     return out
 
 
-def _computed_command(call, at):
+def _ws_arguments(words, at):
+    """The index in words where ws.py's own arguments start, or None when the starter runs something else. ws.py's
+    follow it. The launcher takes a script first, `wslib/launch.sh ws.py ...`, or ws.py's arguments straight away,
+    as older wiring sends them; `wslib/start.py` takes the workspace folder first, then the same (G4 fix round 2).
+    A script other than ws.py, or `-m MODULE`, is not ws.py."""
+    name = secretrules.program_name(words[at])
+    first = at + 1
+    if name == "start.py":
+        first += 1                                # the workspace folder
+    if name in ("launch.sh", "start.py") and first < len(words):
+        if words[first] == "-m":
+            return None
+        if words[first].endswith(".py"):
+            if secretrules.program_name(words[first]) != "ws.py":
+                return None
+            first += 1
+    return first
+
+
+def _computed_command(call, first):
     """The word that names the ws.py command, or review's own command, when it is not literal; else None. Other words
-    may be variables, such as the paths of `ledger --add $F`, which agents record that way."""
+    may be variables, such as the paths of `ledger --add $F`, which agents record that way. first: the index in the
+    call's words, its program first, where ws.py's own arguments start."""
     words, dynamic = list(call["args"]), set(call["dynamic_args"])
     seen, skip = [], False
-    for index in range(at, len(words)):          # the starter is words[at - 1], or the program when at is 0
+    for index in range(first - 1, len(words)):
         word = words[index]
         if skip:
             skip = False
@@ -135,13 +155,14 @@ def decide(event, config):
     for call in shell.analyze(command):
         words = [call["program"] or ""] + list(call["args"])
         at = _starter(words)
-        if at is None:
+        first = _ws_arguments(words, at) if at is not None else None
+        if first is None:
             continue
-        computed = _computed_command(call, at)
+        computed = _computed_command(call, first)
         if computed:
             return (f"the ws.py command word {computed} is not literal, so it may spell a command only a person runs, "
                     f"such as review cap. Write the command with literal words. See {PAGE}")
-        found = _person_only(words[at + 1:])
+        found = _person_only(words[first:])
         if found:
             return (f"ws.py {found[0]} is a person's command: a person runs it from their own terminal, where no "
                     f"agent's hook runs. {found[1]}. See {PAGE}")

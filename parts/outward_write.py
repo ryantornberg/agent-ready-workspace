@@ -277,7 +277,7 @@ def _gh_read(call):
     path = gh.get("path") or []
     if not path:
         return True                          # gh alone, or with flags only, prints help
-    if path[:1] != ["api"] and ("--help" in (gh.get("args") or ()) or "-h" in (gh.get("args") or ())):
+    if path[:1] != ["api"] and _asks_help(gh.get("args") or ()):
         return True                          # gh prints the subcommand's help and runs nothing (G4 fix round 1)
     if path[:1] == ["api"]:
         api = gh.get("api") or {}
@@ -286,6 +286,20 @@ def _gh_read(call):
         overridden = any(OVERRIDE.match(header or "") for header in api.get("headers") or ())
         return api.get("effective_method") == "GET" and not overridden
     return _is_read_path(path)
+
+
+def _asks_help(args):
+    """True when a gh subcommand's words ask for its help: `--help` or `-h` that is not the value of the option before
+    it, such as `--body -h`, nor after `--`. An option before it may take a value, so only a word after an operand or
+    the subcommand itself counts (G4 fix round 2)."""
+    previous = None
+    for word in args:
+        if word == "--":
+            return False
+        if word in ("--help", "-h") and (previous is None or not previous.startswith("-")):
+            return True
+        previous = word
+    return False
 
 
 def _name(destination):

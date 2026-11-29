@@ -69,6 +69,20 @@ class OperandTests(Repositories):
             with self.subTest(command):
                 self.assertEqual(self.facts(command, self.main)["."]["operands"], {operand: kind})
 
+    def test_a_tracked_file_another_session_deleted_is_a_path(self):
+        """G4 fix round 2: git restores a deleted tracked file from the index on `git checkout gone.txt`."""
+        (self.main / "gone.txt").write_text("x\n", encoding="utf-8")
+        git(self.main, "add", "gone.txt")
+        git(self.main, "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "-m", "gone")
+        (self.main / "gone.txt").unlink()
+        self.assertEqual(self.facts("git checkout gone.txt", self.main)["."]["operands"], {"gone.txt": "path"})
+
+    def test_an_alias_is_read_as_the_guards_read_it(self):
+        """G4 fix round 2: with alias.co=checkout, `git co topic` gets its operand placed too."""
+        git(self.main, "config", "alias.co", "checkout")
+        git(self.main, "branch", "topic")
+        self.assertEqual(self.facts("git co topic", self.main)["."]["operands"], {"topic": "revision"})
+
     def test_only_the_main_copy_is_asked(self):
         (self.linked / "README.md").write_text("x\n", encoding="utf-8")
         self.assertNotIn("operands", self.facts("git checkout README.md", self.linked)["."])

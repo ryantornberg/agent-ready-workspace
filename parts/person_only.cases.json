@@ -42,9 +42,9 @@
     "allow": false
   },
   {
-    "name": "wslib/start.py is refused (M4 slice G4)",
+    "name": "wslib/start.py with the workspace folder first, the form that runs the command, is refused (G4 fix round 2)",
     "event": {
-      "command": "python3 wslib/start.py ledger --close"
+      "command": "python3 wslib/start.py . ledger --close"
     },
     "allow": false
   },
@@ -208,5 +208,47 @@
       "command": "python3 -X utf8 ws.py ledger --close"
     },
     "allow": false
+  },
+  {
+    "name": "the launcher's script form, wslib/launch.sh ws.py, is refused (G4 fix round 2)",
+    "event": {
+      "command": "wslib/launch.sh ws.py ledger --close"
+    },
+    "allow": false
+  },
+  {
+    "name": "the launcher's script form run by sh is refused (G4 fix round 2)",
+    "event": {
+      "command": "sh wslib/launch.sh ws.py review cap 20"
+    },
+    "allow": false
+  },
+  {
+    "name": "wslib/start.py with the folder and ws.py is refused (G4 fix round 2)",
+    "event": {
+      "command": "python3 wslib/start.py /m ws.py ledger --close"
+    },
+    "allow": false
+  },
+  {
+    "name": "wslib/start.py with no folder passes: it would look for ledger/ws.py and close nothing (G4 fix round 2)",
+    "event": {
+      "command": "python3 wslib/start.py ledger --close"
+    },
+    "allow": true
+  },
+  {
+    "name": "the launcher running another script passes (G4 fix round 2)",
+    "event": {
+      "command": "wslib/launch.sh tools/other.py ledger --close"
+    },
+    "allow": true
+  },
+  {
+    "name": "the launcher running a module passes (G4 fix round 2)",
+    "event": {
+      "command": "wslib/launch.sh -m unittest discover"
+    },
+    "allow": true
   }
 ]

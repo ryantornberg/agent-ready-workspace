@@ -54,10 +54,11 @@ MAIN_ONLY = {"reset --hard", "reset --keep", "reset --merge", "switch --force", 
              "read-tree --reset -u", "clean --force", "clean", "autostash", "whole-tree checkout",
              "whole-tree restore", "stash write", "rebase", "cherry-pick", "pull --rebase", "checkout-index",
              "update-ref of a branch", "restore of paths", "checkout of paths", "rm of paths",
-             "restore --staged of the whole tree", "rm --cached of the whole tree", "reset of the whole index"}
+             "restore --staged of the whole tree", "rm --cached of the whole tree", "reset of the whole index",
+             "reset to a revision"}
 # One operand that may be a revision or a path: (the form, what the operand is when it drops work, the form it is then).
 ONE_OPERAND = {"checkout of one operand": ("path", "checkout of paths"),
-               "reset of one operand": ("revision", "reset of the whole index")}
+               "reset of one operand": ("revision", "reset to a revision")}
 
 
 def forms(git):
@@ -129,10 +130,16 @@ def decide(event, config):
                             f"your own worktree. See {PAGE}")
         if kind == "main":
             for form, (drops_when, as_form) in ONE_OPERAND.items():
-                if form in found:
-                    what = (fact.get("operands") or {}).get(git.get("operand"), "unresolved")
-                    if what in (drops_when, "unresolved"):
-                        found.add(as_form)
+                if form not in found:
+                    continue
+                what = (fact.get("operands") or {}).get(git.get("operand"), "unresolved")
+                if what == "unresolved":
+                    return (f"another live agent session ({who}) holds the main working copy, and git did not say in "
+                            f"time, or was not asked, whether {git.get('operand')} is a revision or a path, so this "
+                            f"git {git.get('subcommand')} may drop that session's work. Write the path after --, as "
+                            f"git {git.get('subcommand')} -- PATH, or work in a worktree of your own. See {PAGE}")
+                if what == drops_when:
+                    found.add(as_form)
             drops = sorted(found & MAIN_ONLY)
             if drops:
                 return (f"git {drops[0]} in the main working copy can drop the work of another live agent session "

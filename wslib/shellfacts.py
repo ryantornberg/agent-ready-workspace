@@ -145,7 +145,8 @@ def working_copies(root, command, cwd):
             facts[key] = _kind(base / operand, None, workspace=_common(root))
         else:
             facts[key] = _kind(base, is_git_dir, workspace=_common(root))
-    for call in shell.analyze(command):
+    calls, _ = gitrules.expand(command, lambda: aliases(root, command, cwd))   # as the guards read the call
+    for call in calls:
         git = call.get("git") or {}
         fact = facts.get(git.get("folder"))
         if git.get("operand") is None or not fact or fact.get("kind") != "main":
@@ -159,16 +160,21 @@ def working_copies(root, command, cwd):
 def operand_kind(folder, operand):
     """What one operand of `git checkout X` or `git reset X` names in the main working copy, as git reads it:
     "revision" when git resolves it to a commit, which git prefers, else "path" when a file or folder of that name
-    exists, else "neither"; "unresolved" when git did not answer (M4 slice G4, fix round 1)."""
+    exists or the index holds it, as a tracked file another session deleted, else "neither"; "unresolved" when git
+    did not answer (M4 slice G4, fix rounds 1 and 2)."""
+    def ask(*args):
+        return subprocess.run(["git", "-C", str(folder), *args], capture_output=True, env=gitcall.environment(),
+                              timeout=TIMEOUT).returncode
     try:
-        done = subprocess.run(["git", "-C", str(folder), "rev-parse", "--verify", "--quiet", "--end-of-options",
-                               operand + "^{commit}"], capture_output=True, env=gitcall.environment(),
-                              timeout=TIMEOUT)
+        if ask("rev-parse", "--verify", "--quiet", "--end-of-options", operand + "^{commit}") == 0:
+            return "revision"
+        if os.path.lexists(os.path.join(str(folder), operand)):
+            return "path"
+        if ask("--literal-pathspecs", "ls-files", "--error-unmatch", "--", operand) == 0:
+            return "path"
     except (subprocess.TimeoutExpired, OSError):
         return "unresolved"
-    if done.returncode == 0:
-        return "revision"
-    return "path" if os.path.lexists(os.path.join(str(folder), operand)) else "neither"
+    return "neither"
 
 
 def _common(root):
