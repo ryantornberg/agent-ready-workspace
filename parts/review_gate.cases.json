@@ -1,0 +1,130 @@
+[
+  {
+    "name": "claude --resume with a session id is refused",
+    "event": {
+      "version": 1,
+      "command": "claude -p --resume 1be4c3da-b5b7-426a-ac23-ced8c78a5352 'and one more thing'"
+    },
+    "allow": false
+  },
+  {
+    "name": "claude -r is refused",
+    "event": {
+      "version": 1,
+      "command": "claude -r 1be4c3da-b5b7-426a-ac23-ced8c78a5352"
+    },
+    "allow": false
+  },
+  {
+    "name": "claude --resume=ID is refused",
+    "event": {
+      "version": 1,
+      "command": "claude --resume=1be4c3da-b5b7-426a-ac23-ced8c78a5352 -p 'go on'"
+    },
+    "allow": false
+  },
+  {
+    "name": "claude --continue is refused",
+    "event": {
+      "version": 1,
+      "command": "claude --continue -p 'go on'"
+    },
+    "allow": false
+  },
+  {
+    "name": "claude -c in a cluster of short flags is refused",
+    "event": {
+      "version": 1,
+      "command": "claude -pc 'go on'"
+    },
+    "allow": false
+  },
+  {
+    "name": "claude --from-pr is refused",
+    "event": {
+      "version": 1,
+      "command": "claude --from-pr 61"
+    },
+    "allow": false
+  },
+  {
+    "name": "claude --session-id is refused",
+    "event": {
+      "version": 1,
+      "command": "claude -p --session-id 1be4c3da-b5b7-426a-ac23-ced8c78a5352 'go on'"
+    },
+    "allow": false
+  },
+  {
+    "name": "claude by its full path inside sh -c is refused",
+    "event": {
+      "version": 1,
+      "command": "sh -c '/usr/local/bin/claude --resume abc'"
+    },
+    "allow": false
+  },
+  {
+    "name": "claude after a wrapper and a separator is refused",
+    "event": {
+      "version": 1,
+      "command": "cd /tmp && env FOO=1 claude --continue"
+    },
+    "allow": false
+  },
+  {
+    "name": "codex exec resume is refused",
+    "event": {
+      "version": 1,
+      "command": "codex exec resume 01a223c8-62c6-7232-8808-561bd8d5f95c 'go on'"
+    },
+    "allow": false
+  },
+  {
+    "name": "codex resume --last is refused",
+    "event": {
+      "version": 1,
+      "command": "codex resume --last"
+    },
+    "allow": false
+  },
+  {
+    "name": "a fresh claude session passes",
+    "event": {
+      "version": 1,
+      "command": "claude -p --model haiku --effort low --setting-sources project"
+    },
+    "allow": true
+  },
+  {
+    "name": "a fresh codex session passes",
+    "event": {
+      "version": 1,
+      "command": "codex exec -m gpt-5.6-luna -s read-only --json -"
+    },
+    "allow": true
+  },
+  {
+    "name": "a word after -- is the prompt, not a flag",
+    "event": {
+      "version": 1,
+      "command": "claude -p -- -c"
+    },
+    "allow": true
+  },
+  {
+    "name": "the words in another program's arguments pass",
+    "event": {
+      "version": 1,
+      "command": "grep -n -- '--resume' wslib/dispatch.py"
+    },
+    "allow": true
+  },
+  {
+    "name": "the dispatch command passes",
+    "event": {
+      "version": 1,
+      "command": "python3 ws.py dispatch review-dimension --tier driver --input 'dimension=code'"
+    },
+    "allow": true
+  }
+]

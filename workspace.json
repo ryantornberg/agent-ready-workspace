@@ -368,6 +368,11 @@
       "why": "A critic handed the author's reasoning tends to confirm it, so ws.py dispatch sends only a template file's text with its placeholders filled; a page that prints the template differently would teach a person or another tool a brief the dispatch never sends."
     },
     {
+      "use": "review_gate",
+      "why": "A dispatched reviewer counts only while its transcript holds the prompt alone; an agent that resumes or continues it gives the critic the author's words, and a review would pass on a brief the dispatch never sent.",
+      "cap": 16
+    },
+    {
       "use": "plan_budgets",
       "why": "A plan nobody can read in one sitting is approved unread: a Key points block over 200 words, or a table cell over 60, buries what the approver must know. Only draft plans are read, since approved ones are frozen."
     },

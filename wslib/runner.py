@@ -45,9 +45,11 @@ See docs/decisions/0004-the-hook-contract.md.
 environment, and refuses a shell, env, printenv or a program that runs another as that program (wslib/secrets.py).
 
 `ws.py dispatch TEMPLATE` starts one fresh agent session from a template file and records it (wslib/dispatch.py);
-`ws.py review round` runs a review's pre-pass and dispatches the dimensions its range calls for, and `ws.py review
-status` prints the branch's review sessions against its cap (wslib/review.py). A session start with WS_DISPATCH set,
-which a dispatch sets, skips the hooks that read the handoff markers, so no author's note reaches a critic.
+`ws.py review round` runs a review's pre-pass and dispatches the dimensions its range calls for, `ws.py review
+collect` judges each session from its own transcript and writes the tip's completion and findings records
+(wslib/collect.py), and `ws.py review status` prints the branch's review sessions against its cap (wslib/review.py).
+A session start with WS_DISPATCH set, which a dispatch sets, skips the hooks that read the handoff markers, so no
+author's note reaches a critic.
 
 `ws.py handoff NOTE` writes the marker for the branch checked out, in the working copy's git folder, where an
 agent may not write itself; `--done` clears it, and with neither it lists the markers.
@@ -1112,6 +1114,12 @@ def main(argv=None):
                         help="a dimension with a finding from an earlier round; once per dimension")
     round_.add_argument("--fixed", metavar="FILE#N,N", help="the findings rows marked fixed, for the re-check")
     round_.add_argument("--dry-run", action="store_true", help="print the round's sessions and why; start none")
+    collect = reviews.add_parser("collect", help="judge each session at the tip from its own transcript, and write "
+                                                 "the completion record and the findings record")
+    collect.add_argument("--base", help="the base commit (default: the merge base with origin/main)")
+    collect.add_argument("--tip", help="the reviewed commit (default: HEAD)")
+    collect.add_argument("--branch", help="the branch the sessions were recorded under, such as pr-61 "
+                                          "(default: the branch checked out)")
     status = reviews.add_parser("status", help="the branch's review sessions against its cap")
     status.add_argument("--branch", help="another branch than the one checked out")
     raise_cap = reviews.add_parser("cap", help="raise the cap of review sessions for one branch; a person runs it")

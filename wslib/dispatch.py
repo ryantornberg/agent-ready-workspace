@@ -12,7 +12,9 @@ session's process group, since a killed agent tool's children can outlive it.
 
 Every session is recorded in docs/records/reviews/dispatches/<branch>/, one JSON file each, which the edit ledger
 holds so the author can stage it. A record holds the template, tier, model, effort, tool, inputs, prompt and its
-hash, the session id, the reply, the outcome, the duration and the token use the tool reports. One label (a
+hash, the repository and the worktree the session ran in, the session id, its end and a hash of its transcript
+then, the reply, the outcome, the duration and the token use the tool reports. `ws.py review collect`
+(wslib/collect.py) binds a transcript to its record by those. One label (a
 dimension, or the template's name) gets one session at a tip, and one retry when its first reply had no closed
 report. A template marked "cap: yes" counts against the branch's cap of review sessions.
 
@@ -20,7 +22,8 @@ The API L2 and L5 call, kept small:
     load_template(root, name) -> Template          .fill(values) -> prompt; .matches(prompt) -> values or None
     dispatch(root, name, tier, inputs, ...) -> the record
     records(root, branch); used(root, branch); cap(root, branch); branch_of(root)
-    ADAPTERS["claude-code"], ADAPTERS["codex"]      .command(), .read(events), .transcript(session_id)
+    ADAPTERS["claude-code"], ADAPTERS["codex"]      .command(), .read(events), .transcript(session_id),
+                                                    .session(transcript rows)
 """
 import datetime
 import hashlib
@@ -265,6 +268,44 @@ class ClaudeCode:
         base = pathlib.Path(home or pathlib.Path.home()) / ".claude" / "projects"
         return next(iter(sorted(base.glob(f"*/{session}.jsonl"))), None) if session else None
 
+    HARNESS = ("isMeta", "isCompactSummary")   # a user row the tool itself adds, not a person's turn
+
+    def session(self, rows):
+        """What a session's transcript file holds: {sessions, cwd, prompts, reply, ended}. A person's turn, a prompt,
+        is a user row whose content is text and not tool results, unless the tool marks it as its own (L0); a resumed
+        session adds a second one. The reply is the text of the last assistant message, and the session ended
+        cleanly when a cost-state row follows its last message (L0)."""
+        found = {"sessions": set(), "cwd": None, "prompts": [], "reply": None, "ended": False}
+        message, texts = None, []
+        for row in rows:
+            if row.get("sessionId"):
+                found["sessions"].add(row["sessionId"])
+            kind = row.get("type")
+            if kind == "user":
+                content = (row.get("message") or {}).get("content")
+                blocks = content if isinstance(content, list) else []
+                if any(row.get(mark) for mark in self.HARNESS):
+                    continue
+                if blocks and all(isinstance(b, dict) and b.get("type") == "tool_result" for b in blocks):
+                    found["ended"] = False
+                    continue
+                text = content if isinstance(content, str) else "\n".join(
+                    b.get("text", "") for b in blocks if isinstance(b, dict) and b.get("type") == "text")
+                found["prompts"].append({"text": text, "at": row.get("timestamp")})
+                found["cwd"] = found["cwd"] or row.get("cwd")
+                found.update(reply=None, ended=False)
+                message, texts = None, []
+            elif kind == "assistant":
+                body = row.get("message") or {}
+                if body.get("id") != message:
+                    message, texts = body.get("id"), []
+                texts += [b["text"] for b in body.get("content") or []
+                          if isinstance(b, dict) and b.get("type") == "text" and isinstance(b.get("text"), str)]
+                found.update(reply="\n\n".join(texts) if texts else None, ended=False)
+            elif kind == "cost-state":
+                found["ended"] = True
+        return found
+
 
 class Codex:
     """Codex CLI, headless: `codex exec`, the prompt on standard input. It passes -s read-only every time and never
@@ -306,6 +347,39 @@ class Codex:
     def transcript(self, session, home=None):
         base = pathlib.Path(home or pathlib.Path.home()) / ".codex" / "sessions"
         return next(iter(sorted(base.glob(f"*/*/*/rollout-*-{session}.jsonl"))), None) if session else None
+
+    def session(self, rows):
+        """What a rollout file holds, as ClaudeCode.session reads a transcript. A person's turn is an item_completed
+        event whose item is a UserMessage; the tool's own environment text is a user message with no such item (L0),
+        and a resumed session adds a second one. The reply is the last AgentMessage, and the session ended cleanly
+        when a task_complete event follows its last turn."""
+        found = {"sessions": set(), "cwd": None, "prompts": [], "reply": None, "ended": False}
+        for row in rows:
+            payload = row.get("payload") if isinstance(row.get("payload"), dict) else {}
+            kind = row.get("type")
+            if kind == "session_meta":
+                found["sessions"].add(payload.get("id"))
+                found["cwd"] = found["cwd"] or payload.get("cwd")
+            if kind != "event_msg":
+                continue
+            if payload.get("thread_id"):
+                found["sessions"].add(payload["thread_id"])
+            event = payload.get("type")
+            if event == "task_started":
+                found["ended"] = False
+            elif event == "task_complete":
+                found["ended"] = True
+            elif event == "item_completed":
+                item = payload.get("item") if isinstance(payload.get("item"), dict) else {}
+                text = "\n".join(c.get("text", "") for c in item.get("content") or []
+                                 if isinstance(c, dict) and isinstance(c.get("text"), str))
+                if item.get("type") == "UserMessage":
+                    found["prompts"].append({"text": text, "at": row.get("timestamp")})
+                    found.update(reply=None, ended=False)
+                elif item.get("type") == "AgentMessage":
+                    found["reply"] = text
+        found["sessions"].discard(None)
+        return found
 
 
 ADAPTERS = {"claude-code": ClaudeCode(), "codex": Codex()}
@@ -704,7 +778,11 @@ def _start(root, template, name, tier, model, effort, adapter, values, prompt, b
                                 f"so no session starts. The loop stops for the person, who raises the cap for this "
                                 f"branch with `python3 ws.py review cap N` from a terminal, or ends the review")
 
+    repository = pathlib.Path(repository or root)
+    within = "." if repository.resolve() == pathlib.Path(root).resolve() else \
+        repository.resolve().relative_to(pathlib.Path(root).resolve()).as_posix()
     record = {"version": 1, "template": name, "label": label, "branch": branch, "tip": tip, "base": base,
+              "repository": within, "worktree": None,
               "round": round_name, "tier": tier, "model": model, "effort": effort, "tool": adapter.name,
               "attempt": len(here) + 1, "counts": template.counts, "whole_branch": bool(whole_branch),
               "inputs": {k: v for k, v in values.items() if k != "tier"}, "prompt": prompt,
@@ -783,6 +861,7 @@ def _run(root, repository, template, values, record, record_path, writes, carrie
         transcript = adapter.transcript(found["session"]) if found["session"] else None
         places = [(str(place), "."), (str(place.resolve()), "."), (str(pathlib.Path.home()), "~")]
         record.update(session=found["session"], ended=_now(), duration_seconds=seconds, outcome=outcome,
+                      worktree=place.name,
                       reported_model=found["model"],
                       reply=_scrub(reply, places), usage=found["usage"],
                       transcript_sha256=hashlib.sha256(transcript.read_bytes()).hexdigest()
