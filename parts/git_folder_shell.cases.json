@@ -2935,5 +2935,37 @@
       "command": "cd src && echo x > out.txt"
     },
     "allow": true
+  },
+  {
+    "name": "a backslash-escaped ( in an unread program's word stays literal when the word is read as a command line (M4 slice G2, after Q128)",
+    "event": {
+      "cwd": "/m",
+      "session": "s",
+      "git_config": {
+        "home": "/home/me",
+        "files": [
+          "/home/me/.gitconfig"
+        ]
+      },
+      "aliases": {},
+      "command": "foo bar\\("
+    },
+    "allow": true
+  },
+  {
+    "name": "rg with an escaped ( in its quoted pattern passes (M4 slice G2, after Q128)",
+    "event": {
+      "cwd": "/m",
+      "session": "s",
+      "git_config": {
+        "home": "/home/me",
+        "files": [
+          "/home/me/.gitconfig"
+        ]
+      },
+      "aliases": {},
+      "command": "rg -n \"fn foo\\(\" src"
+    },
+    "allow": true
   }
 ]

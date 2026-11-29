@@ -1044,6 +1044,14 @@ class OneRuleTests(unittest.TestCase):
             with self.subTest(line):
                 self.assertIsNone(shell.unresolved(line))
 
+    def test_a_backslash_escaped_character_stays_literal_in_a_reading(self):
+        """Both shells hand `bar\\(` to the program as `bar(`; reading that word as a command line keeps the ( literal,
+        and an escaped space still splits the reading, so a runner's escaped push is still read."""
+        for line in ("foo bar\\(", 'rg -n "fn foo\\(" src', 'rg "class Foo\\(Base\\)" src'):
+            with self.subTest(line):
+                self.assertIsNone(shell.unresolved(line))
+        self.assertIn("flock text", find("flock /tmp/l -c git\\ push\\ origin\\ HEAD", "git")["wrappers"])
+
     def test_program_names_are_read_whatever_their_case(self):
         self.assertEqual(find("BASH -c 'GIT push origin HEAD'", "git")["wrappers"], ["bash -c"])
         self.assertEqual(find("Env -S 'git log'", "git")["wrappers"], ["env -S"])

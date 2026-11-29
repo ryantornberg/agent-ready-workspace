@@ -407,8 +407,11 @@ class Word:
     why       what makes it not literal, as a phrase; None when it is literal.
     segs      its pieces, for reading a variable's value: ("t", text), ("v", name, quoted), ("s", source of a
               $(...)) or ("x",) for anything else the shell expands.
-    assigns   the names of each ${NAME=...} or ${NAME:=...} it holds, which set a variable; () when none."""
-    __slots__ = ("text", "dynamic", "quoted", "subs", "head", "why", "segs", "assigns", "static")
+    assigns   the names of each ${NAME=...} or ${NAME:=...} it holds, which set a variable; () when none.
+    reread    the text with each character a backslash escaped, other than a space, escaped again, for reading the
+              word as a command line a program may run: `bar\(` hands the program `bar(`, a literal `(`, which
+              a second reading must not take for zsh's glob group. None when it is `text`."""
+    __slots__ = ("text", "dynamic", "quoted", "subs", "head", "why", "segs", "assigns", "static", "reread")
 
     def __init__(self, text="", dynamic=False, quoted=False, subs=None, head="", why=None, segs=None, assigns=(),
                  static=False):
@@ -416,6 +419,7 @@ class Word:
         self.why = why or ("it holds a variable or substitution" if dynamic else None)
         self.segs, self.assigns = segs, assigns
         self.static = static        # not literal whatever any variable holds: a glob, braces, an escape
+        self.reread = None
 
     @property
     def literal(self):
@@ -585,6 +589,7 @@ class _Parser:
         s, n = self.s, len(self.s)
         out, head, dynamic, quoted, subs, in_head = [], [], False, False, [], True
         skeleton, segs, static, assigns = [], [], None, ()
+        escaped = set()                   # indexes into out of characters a backslash escaped, but spaces
 
         def piece(kind, *rest):
             if kind == "t" and segs and segs[-1][0] == "t":
@@ -620,6 +625,8 @@ class _Parser:
                     self.i += 2
                     continue
                 if self.i + 1 < n:
+                    if not s[self.i + 1].isspace():
+                        escaped.add(len(out))
                     out.append(s[self.i + 1])
                     piece("t", s[self.i + 1])
                 skeleton.append(HIDDEN)
@@ -709,7 +716,10 @@ class _Parser:
                        f"text as an arithmetic or a variable's name")
         static = static or _expands("".join(skeleton), bool(ASSIGNMENT.match(head_text)))
         why = static or ("it holds a variable or substitution" if dynamic else None)
-        return Word(text, bool(why), quoted, subs, head_text, why, segs, assigns, bool(static))
+        word = Word(text, bool(why), quoted, subs, head_text, why, segs, assigns, bool(static))
+        if escaped:
+            word.reread = "".join("\\" + chunk if k in escaped else chunk for k, chunk in enumerate(out))
+        return word
 
     def _read_double(self, stop):
         """Read double-quoted text up to stop (None: the end). Returns (text, dynamic, substitutions, segs), segs
@@ -2810,10 +2820,11 @@ class _Walker:
         for k, word in enumerate(args):
             if k in messages or not (word.quoted or any(seg[0] == "v" for seg in word.segs or ())):
                 continue
-            self._speculate(word.text, f"{name} text", inner, via, cwd, cwd_reason)
-            option = re.match(r"-{1,2}[\w-]+=", word.text)
+            text = word.reread or word.text  # a backslash's literal character stays literal in the reading
+            self._speculate(text, f"{name} text", inner, via, cwd, cwd_reason)
+            option = re.match(r"-{1,2}[\w-]+=", text)
             if option and word.text.split("=")[0] not in MESSAGE_FLAGS:   # --pager='...' as --pager '...'
-                self._speculate(word.text[option.end():], f"{name} text", inner, via, cwd, cwd_reason)
+                self._speculate(text[option.end():], f"{name} text", inner, via, cwd, cwd_reason)
         if stdin is not None:
             self._speculate(stdin, f"{name} standard input", inner, via, cwd, cwd_reason)
         for record in records:
