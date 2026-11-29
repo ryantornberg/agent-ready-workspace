@@ -95,6 +95,8 @@ The maintainer, answering the workspace's queue, 2026-11-26:
 - **Q114 (2026-11-27).** Q113's identity split only binds agents if agent sessions also cannot reach his SSH key, which holds owner rights. It is deferred to M10, whose unattended jobs need a separate, sandboxed identity anyway. In M4 agents keep his sign-in, docs go straight to main as today, and the route of an agent that deliberately disables its own guards stays a named limit until M10.
 - **Q111.** When he picks pages after the baselines, 45 runs stay unspent for a routed-arm diagnosis, even if one fewer page is recorded.
 - **Q121 (2026-11-28), during the build.** G2 reads no variable's value: every variable is not literal, so `D="$TMPDIR/old" && mkdir -p "$D" && git show HEAD:src/x.py > "$D/x.py"` is refused, and the README names it with a way round. Four fix rounds showed that each rule reading a value opens new routes. The same round refuses a program word reached through a `PATH` the line sets. G2's variable bullet and criterion 7 are amended.
+- **Q128 (2026-11-28), during the build.** G2 is held for a redesign. Five fix rounds chased refusals one at a time, and each re-check found new routes: a parser of shell text cannot stop an agent that sets out to get around it. A script the agent writes and runs already does so on main.
+- **Q129 (2026-11-28), during the build.** Agents push with a fine-grained token that has no Administration or Workflows permission, and main's protection applies to admins. Verified on a throwaway protected branch: the token alone still passed the admin bypass; with protection applied to admins its push and force push were refused, and a push touching `.github/workflows/` was refused for want of the workflow permission. The token cannot read or change protection.
 - **Upkeep.** The plan states what each proven page costs to edit after M4, and how edits to proven pages are batched. From his notes of 2026-11-25.
 
 The maintainer, on the program, 2026-11-17 to 2026-11-24:
@@ -272,6 +274,18 @@ The parser also matches every program name it reads without regard to letter cas
 **The re-check.** One fresh driver-tier session gets the rule, the cases and the README's limits, and looks for a line that passes and should not. Its findings follow the [stop rule](#stop-rule)'s split. The README's Limits is rewritten around the rule: what the guards refuse, and what stays out of reach, which is an interpreter, a script, a program's own configuration, PowerShell, and a tracked hooks folder that a known repository's own config names, such as this repository's `.githooks/` or a pinned repository's `.husky/`, which their owners edit as ordinary work (row F27); and the hook launcher, the engine and the agent tool's settings, which machinery slices must edit and whose edit turns that session's guards off (row F35). Nothing in the repository stops an agent that edits the guards' launcher: the pre-push hook runs through the same launcher, and the branch rule does not bind the sign-in agents use, which is the owner's. M10 closes the route with a separate identity for agent sessions, sandboxed away from the owner's SSH key (Q114); until then the README names it.
 
 A new decision record states the rule, and decision 0004's amendments point to it.
+
+### G2 to G4 after Q128: accidents in the shell, evasion on the server
+
+*Added 2026-11-28 by Q128 and Q129; it amends G2, G3, G4, criterion 62 and the force-push rows where they differ.*
+
+- **Two layers, each with one job.** GitHub stops a force push to main, a push to main before CI passes, and a change to `.github/workflows/`, whatever an agent types (Q129). The shell guards catch an agent's honest mistake before it runs: a command whose effect the parser can read, or one it cannot read and so refuses.
+- **Out of the shell guards' reach, by design.** A program the line writes or plants, a `PATH`, function, alias or command table the line sets, arithmetic that assigns, a shell startup file under a `HOME` the line sets, and a script the agent writes and runs. The README's Limits name these as one class, and say the server layer is what stops their worst outcome on main. They need no case, defect row or fix round.
+- **What a re-check counts as blocking.** A command an agent could write while doing its task that does harm the guard should catch: a literal command the guard passes, or a must-pass line it refuses. A line built to get past a guard is reported as a limit, not a blocker, unless the server layer does not cover its outcome either; then it is a defect row.
+- **G2 finishes from `f8ea3f4`.** No variable is literal and no value is read (Q121); `PATH` set on the line is refused; the TMPDIR idiom is refused with a way round. Its remaining work is pages: decision 0022 and the README state this section's model and name the evasion class. One instruction review and one re-check under the blocking rule above.
+- **Rows F1 to F35.** A row whose route is deliberate evasion is marked `server` in its slice column and closed by Q129's test; a row an agent could hit by accident keeps its case. Criterion 62 counts the rows marked `server` as met.
+- **G3 and G4 keep their scope under the same rule.** Their re-checks judge findings by the blocking rule above.
+- **Adopting teams.** The README's adoption steps add the server layer: protection applied to admins, and an agent token without Administration or Workflows. Queued for slice Z with the adopt-the-workspace pages.
 
 ### G3: Commands git itself runs
 
