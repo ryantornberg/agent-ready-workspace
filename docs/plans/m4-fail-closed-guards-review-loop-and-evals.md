@@ -583,7 +583,7 @@ Sub-batch G:
 8. After G2, G3 and G4 each, `python3 evals/grade.py --recorded` finds no difference, and the slice's report lists every stored eval command whose answer changed. (V3)
 9. When a git call sets or writes a setting that is not on the allow list, the guards refuse it and name the setting. A case covers `-c`, `GIT_CONFIG_*`, an environment variable and `git config`. (V2)
 10. When a git option takes a command, the guards judge its text as a command line, with a case for each option "G3" names. A remote whose transport is not on the allow list is refused. (V2)
-11. Each route "G4" names is refused, with a case; each person-only command is refused under `ws.py`, `wslib/launch.sh` and `wslib/start.py`, and by the command itself under the agent tool's marker; writing `config` before `HEAD` and the reverse among them; a write in a repository whose root holds a `config/` folder passes. When a repository is named only in the list kept outside the repository, `outward_write` allows a write to it from the main copy and from a worktree, and `outward_list` refuses an agent's edit to that file. (V2)
+11. Each route "G4" names is refused, with a case; each person-only command is refused under `ws.py`, `wslib/launch.sh` and `wslib/start.py`, and by the command itself under the agent tool's marker; ~~writing `config` before `HEAD` and the reverse among them~~ *(dropped by the redesign: row F24 is `server`, and a bare folder elsewhere is not judged)*; a write in a repository whose root holds a `config/` folder passes. When a repository is named only in the list kept outside the repository, `outward_write` allows a write to it from the main copy and from a worktree, and `outward_list` refuses an agent's edit to that file. (V2)
 12. A command that names a path inside a git folder, or the outward-write list, passes only for a program on the readers' list. `python3 tests/hook_cases.py` holds every hook row under its budget. (V2, V7)
 
 Sub-batch H:
@@ -1070,6 +1070,12 @@ Round 21: [record](../records/adversarial-reviews/2026-11-27-m4-fail-closed-guar
 Approved by: Ryan Tornberg, 2026-11-28. His teach-back on the plan is deferred to a later session; a gap it finds comes back as a change entry below.
 
 ## Changes after approval
+
+- **2026-11-28, Q121.** G2 reads no variable's value; criterion 7's TMPDIR line is refused with a way round.
+- **2026-11-28, Q128 and Q129 (pull request #68).** The section on accidents in the shell and evasion on the server; the shell guards catch honest mistakes, and the server layer stops a force push to main, an unchecked push and a workflow change.
+- **2026-11-28, pull request #69.** 30 force-push rows marked `server`; evasion outcomes the server does not cover get one defect row as a class.
+- **2026-11-28, the maintainer.** Slice G3 dropped: every row it owned is `server`.
+- **2026-11-29, G4's reviews.** Criterion 11's config-before-`HEAD` clause dropped with the rest of row F24's family: a bare folder made elsewhere touches nothing shared.
 
 ## Results
 
