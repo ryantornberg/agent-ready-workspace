@@ -1,0 +1,29 @@
+about: One blocking review dimension of a change, at the driver tier. The review orchestrator prints it.
+tier: driver
+cap: yes
+page: docs/playbooks/review-orchestrator.md#the-dispatch-template
+closes: Dimension complete: <dimension>
+owes architecture: Invariants checked: | Big picture:
+diff: yes
+input dimension: choice code | architecture | security | test adequacy | accessibility and visual | contract | performance | data repair
+input guide: choice none | step 4 of docs/playbooks/architecture-review.md | the sections "A bug fix: the red-green proof" and "Writing a good test" of docs/playbooks/test-first.md, read as what to check, not steps to run
+input base commit: commit
+input tip commit: commit
+input request text: text file
+input plan: path or none
+input path: choice fix | other
+input reuse line: text file or none
+---
+Tier: driver
+
+Review one dimension of a change: <dimension>.
+Use <guide> where one is named; otherwise judge the change for <dimension> alone.
+Your working folder holds the code at the tip. The change, git diff <base commit>..<tip commit>, is in the file .dispatch/change.diff there.
+The request it answers, word for word: <request text>
+The plan: <plan>
+The path: <path>
+The author's reuse line: <reuse line>
+Check each finding against the code at the tip before you report it, and mark its evidence verified or inferred.
+Label each finding obvious-fix or decision, and blocker, should-fix or nit.
+Edit nothing.
+Reply with a table | # | Severity | Kind | Where | Finding | Evidence |, then any closing lines your guide asks for, then the line: Dimension complete: <dimension>

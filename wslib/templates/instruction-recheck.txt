@@ -1,0 +1,20 @@
+about: The re-check of an instruction review after a fix round. It writes the Re-check section of each record and nothing else. The instruction review prints it.
+tier: worker
+cap: no
+page: docs/playbooks/instruction-review.md#the-re-check-template
+closes: Re-check complete
+writes: <record paths>
+carries: <pages>, <record paths>
+diff: yes
+input pages: paths
+input record paths: record paths
+input base commit: commit
+---
+Tier: <tier>
+
+Re-check these guidance pages after a fix round: <pages>
+Their records: <record paths>
+Your working folder holds the pages as the author left them. The change, git diff <base commit> with those pages, is in the file .dispatch/change.diff there.
+In each record, write the section "Re-check" as docs/playbooks/instruction-review.md says under "The record": a verdict on each finding, then what a fix broke and what the first reading missed.
+Edit nothing else.
+Reply with each record's path and its count of verdicts, then the line: Re-check complete

@@ -353,3 +353,18 @@ A class is counted from a record's findings, leaving out a finding the author de
 | [2026-11-28-g2-0004-the-hook-contract.md](2026-11-28-g2-0004-the-hook-contract.md) | `docs/decisions/0004-the-hook-contract.md` | contradiction |
 | [2026-11-28-g2-readme.md](2026-11-28-g2-readme.md) | `README.md` | contradiction, step |
 | [2026-11-28-g2-agent-settings.md](2026-11-28-g2-agent-settings.md) | `docs/agent-settings.md` | contradiction |
+| [2026-11-28-l0-decision-0021.md](2026-11-28-l0-decision-0021.md) | `docs/decisions/0021-the-review-mark.md` | contradiction |
+| [2026-11-28-l1-0004-the-hook-contract.md](2026-11-28-l1-0004-the-hook-contract.md) | `docs/decisions/0004-the-hook-contract.md` | contradiction, enforcement |
+| [2026-11-28-l1-architecture-review.md](2026-11-28-l1-architecture-review.md) | `docs/playbooks/architecture-review.md` | step |
+| [2026-11-28-l1-instruction-review.md](2026-11-28-l1-instruction-review.md) | `docs/playbooks/instruction-review.md` | step, enforcement |
+| [2026-11-28-l1-orchestration.md](2026-11-28-l1-orchestration.md) | `docs/orchestration.md` | enforcement, contradiction, placement |
+| [2026-11-28-l1-parts.md](2026-11-28-l1-parts.md) | `docs/parts.md` | contradiction |
+| [2026-11-28-l1-readme.md](2026-11-28-l1-readme.md) | `README.md` | enforcement, contradiction |
+| [2026-11-28-l1-reuse-checklist.md](2026-11-28-l1-reuse-checklist.md) | `docs/playbooks/reuse-checklist.md` | contradiction, step |
+| [2026-11-28-l1-review-orchestrator.md](2026-11-28-l1-review-orchestrator.md) | `docs/playbooks/review-orchestrator.md` | step, contradiction, enforcement |
+| [2026-11-28-l1-merge-readme.md](2026-11-28-l1-merge-readme.md) | `README.md` | none |
+| [2026-11-28-l1-merge-0004-the-hook-contract.md](2026-11-28-l1-merge-0004-the-hook-contract.md) | `docs/decisions/0004-the-hook-contract.md` | none |
+| [2026-11-28-l1-merge-parts.md](2026-11-28-l1-merge-parts.md) | `docs/parts.md` | none |
+| [2026-11-28-l1-readme-limits.md](2026-11-28-l1-readme-limits.md) | `README.md` | contradiction |
+| [2026-11-29-g2-merge-readme.md](2026-11-29-g2-merge-readme.md) | `README.md` | none |
+| [2026-11-29-g2-merge-0004-the-hook-contract.md](2026-11-29-g2-merge-0004-the-hook-contract.md) | `docs/decisions/0004-the-hook-contract.md` | none |

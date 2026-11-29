@@ -1,0 +1,20 @@
+about: The instruction review of changed guidance pages. It writes one record per page and nothing else. The instruction review prints it.
+tier: driver
+cap: no
+page: docs/playbooks/instruction-review.md#the-template
+closes: Instruction review complete
+writes: <record paths>
+carries: <pages>
+diff: yes
+input pages: paths
+input record paths: record paths
+input base commit: commit
+input date: date
+---
+Tier: driver
+
+Run an instruction review, as docs/playbooks/instruction-review.md says from its step 3 to the end of its section "The record", on these guidance pages: <pages>
+Your working folder holds them as the author left them. The change, git diff <base commit> with those pages, is in the file .dispatch/change.diff there. Read each page beside the files loaded with it: AGENTS.md, INDEX.md and the pages they link to.
+Write one record per page, at these paths in the same order: <record paths>. Use <date> as each record's date.
+Edit nothing else.
+Reply with each record's path and its count of findings per class, then the line: Instruction review complete

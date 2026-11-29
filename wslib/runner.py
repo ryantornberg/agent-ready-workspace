@@ -44,6 +44,11 @@ See docs/decisions/0004-the-hook-contract.md.
 `ws.py with-secrets NAME ... -- PROGRAM ...` starts one program with the named values from the secrets file in its
 environment, and refuses a shell, env, printenv or a program that runs another as that program (wslib/secrets.py).
 
+`ws.py dispatch TEMPLATE` starts one fresh agent session from a template file and records it (wslib/dispatch.py);
+`ws.py review round` runs a review's pre-pass and dispatches the dimensions its range calls for, and `ws.py review
+status` prints the branch's review sessions against its cap (wslib/review.py). A session start with WS_DISPATCH set,
+which a dispatch sets, skips the hooks that read the handoff markers, so no author's note reaches a critic.
+
 `ws.py handoff NOTE` writes the marker for the branch checked out, in the working copy's git folder, where an
 agent may not write itself; `--done` clears it, and with neither it lists the markers.
 
@@ -602,6 +607,8 @@ def command_session(root, args):
         hooks = partlib.load_hooks(root, args.event, manifest)
         stream = getattr(sys.stdin, "buffer", sys.stdin)
         found, tool, _ = events.read_call(root, args.event, stream.read(), args.tool)
+        if os.environ.get("WS_DISPATCH"):   # a session ws.py dispatch started: no author's handoff note reaches it
+            hooks = [part for part in hooks if "handoffs" not in getattr(part.module, "NEEDS", ())]
         notes = []
         if args.event == "session-end" and any(e.get("use") == "lease" for e in manifest["parts"]):
             for event in found:
@@ -743,6 +750,8 @@ def command_after_edit(root, args):
         hooks = partlib.load_hooks(root, args.event, manifest)
         stream = getattr(sys.stdin, "buffer", sys.stdin)
         found, tool, _ = events.read_call(root, args.event, stream.read(), args.tool)
+        if os.environ.get("WS_DISPATCH"):   # a session ws.py dispatch started: no author's handoff note reaches it
+            hooks = [part for part in hooks if "handoffs" not in getattr(part.module, "NEEDS", ())]
         notes = []
         for event in found:
             if any("index" in getattr(part.module, "NEEDS", ()) for part in hooks):
@@ -985,6 +994,25 @@ def command_merge(root, args):
         raise partlib.PartError(str(error))
 
 
+def command_dispatch(root, args):
+    """Start one fresh session from a template file, and record it (wslib/dispatch.py)."""
+    from . import dispatch as dispatches
+    try:
+        return dispatches.command(root, args)
+    except dispatches.DispatchError as error:
+        raise partlib.PartError(f"dispatch: {error}")
+
+
+def command_review(root, args):
+    """A review round, the branch's sessions against its cap, or a raise of the cap (wslib/review.py)."""
+    from . import dispatch as dispatches
+    from . import review as reviews
+    try:
+        return reviews.command(root, args)
+    except dispatches.DispatchError as error:
+        raise partlib.PartError(f"review: {error}")
+
+
 def command_with_secrets(root, args):
     """Run one program with named values from the secrets file in its environment only (wslib/secrets.py)."""
     from . import secrets
@@ -1058,6 +1086,37 @@ def main(argv=None):
     handoff.add_argument("note", nargs="?", help="the handoff note to name in the marker for the branch checked out")
     handoff.add_argument("--done", nargs="?", const="", metavar="BRANCH",
                          help="clear the marker for BRANCH, or for the branch checked out")
+    dispatch = commands.add_parser("dispatch", help="start one fresh agent session from a template file in "
+                                                    "wslib/templates/, and record it")
+    dispatch.add_argument("template", help="the template's name, such as review-dimension")
+    dispatch.add_argument("--tier", required=True, choices=("driver", "worker", "mechanical"),
+                          help="the tier it runs at; never below the tier its template names")
+    dispatch.add_argument("--input", action="append", default=[], metavar="NAME=VALUE",
+                          help="one placeholder's value, checked against its type; once per placeholder")
+    dispatch.add_argument("--tool", default="claude-code", help="the agent tool to start (default claude-code)")
+    dispatch.add_argument("--whole-branch", action="store_true", help="this session is the tip's whole-branch pass")
+    dispatch.add_argument("--repository", metavar="src/REPO",
+                          help="the repository pinned under src/ whose commits the inputs name (default: this one)")
+    dispatch.add_argument("--branch", help="record and count the session under this branch, such as pr-61 for "
+                                           "someone else's pull request (default: the branch checked out)")
+    review = commands.add_parser("review", help="a review round, its sessions against the cap, and the cap")
+    reviews = review.add_subparsers(dest="review_command", required=True)
+    round_ = reviews.add_parser("round", help="the pre-pass, then one session per dimension the range calls for")
+    round_.add_argument("--request", required=True, metavar="FILE", help="a file holding the request, word for word")
+    round_.add_argument("--plan", default="none", help="the hand-off plan's path, or none")
+    round_.add_argument("--reuse", default="none", metavar="FILE", help="a file holding the author's reuse line, or none")
+    round_.add_argument("--path", default="other", choices=("fix", "other"), help="the path the change came by")
+    round_.add_argument("--base", help="the base commit (default: the merge base with origin/main)")
+    round_.add_argument("--delta-from", metavar="COMMIT", help="a delta round, from this reviewed commit")
+    round_.add_argument("--earlier", action="append", metavar="DIMENSION",
+                        help="a dimension with a finding from an earlier round; once per dimension")
+    round_.add_argument("--fixed", metavar="FILE#N,N", help="the findings rows marked fixed, for the re-check")
+    round_.add_argument("--dry-run", action="store_true", help="print the round's sessions and why; start none")
+    status = reviews.add_parser("status", help="the branch's review sessions against its cap")
+    status.add_argument("--branch", help="another branch than the one checked out")
+    raise_cap = reviews.add_parser("cap", help="raise the cap of review sessions for one branch; a person runs it")
+    raise_cap.add_argument("count", type=int)
+    raise_cap.add_argument("--branch", help="another branch than the one checked out")
     secrets = commands.add_parser("with-secrets", help="run one program with named values from the secrets file "
                                                        "in its environment only: NAME [NAME ...] -- PROGRAM ...")
     secrets.add_argument("rest", nargs=argparse.REMAINDER, metavar="NAME ... -- PROGRAM ...")
@@ -1080,7 +1139,8 @@ def main(argv=None):
     try:
         return {"list": command_list, "selftest": command_selftest, "check": command_check, "baseline": command_baseline,
                 "hook": command_hook, "ledger": command_ledger, "rules": command_rules, "pins": command_pins,
-                "merge": command_merge, "handoff": command_handoff,
+                "merge": command_merge, "handoff": command_handoff, "dispatch": command_dispatch,
+                "review": command_review,
                 "with-secrets": command_with_secrets, "kit": command_kit, "adopt": command_kit,
                 "upgrade": command_kit, "drift": command_kit}[args.command](root, args)
     except (partlib.PartError, NotADirectoryError, RuntimeError) as error:
