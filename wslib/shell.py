@@ -7,6 +7,14 @@ their decisions stay as recorded: `flatten`, `segments`, `git_calls`, `calls` an
 `WRAPPERS` and `SHELLS`. It follows separators, new lines, subshells, `sh -c`, `eval` and common wrappers, and
 skips heredoc bodies and quoted text.
 
+**The one rule** (M4 slice G2, decision 0022) is the second layer's: `unresolved(command, aliases=None,
+hosts=("github.com",))` gives why the shell may run the command otherwise than any guard can read it,
+or None. The parser marks each word literal or not (`Word.literal`, `Word.why`), and a command is unresolved when a
+word that decides what runs, or what it acts on, is not literal; when a line changes what a later word means (an
+alias, `hash`, a trap); or when the parser cannot read the line as the shells do. Every shell guard but
+`no_stage_all` refuses it. Its lists live here: NEVER_RUN, INTERPRETERS, JUDGED, VAR_SETTERS and
+GIT_ARGS_READ_BY_NONE. No variable is literal: the parser reads no variable's value (Q121).
+
 **The second layer** is `analyze(command, aliases=None, hosts=("github.com",))`. It parses the line as a shell
 does: quotes, escapes, `$(...)` and backticks (also inside double quotes), heredocs, `( )` subshells, `{ }`
 groups, `if`/`while`/`for`/`case`, pipelines and `&&`/`||` chains. It returns one dict per simple command found
@@ -16,8 +24,8 @@ so a guard learns everything it decides on without parsing again:
     program         basename of the program word after wrappers and assignments (".exe" dropped); None for a
                     command that is only redirections. A program word that is a variable is kept as written.
     args            the argument words after the program, quotes removed. A variable or substitution keeps its
-                    spelling: "$B", "$(git branch --show-current)".
-    dynamic_args    indexes into args of words that hold a variable or substitution. Message bodies are left out.
+                    spelling: "$B", "$(git branch --show-current)", whatever the line set it to (decision 0022).
+    dynamic_args    indexes into args of words that are not literal. Message bodies are left out.
     message_args    indexes into args of message bodies: git commit/tag/merge -m -F --message --file, and gh
                     --body --title --body-file (and their kin) on the commands that take a message.
     env             {NAME: value or None}: assignments on the command (X=Y cmd, env X=Y cmd, sudo X=Y cmd) and
@@ -25,15 +33,20 @@ so a guard learns everything it decides on without parsing again:
     env_dynamic     the names in env whose value holds a variable or substitution.
     env_cleared     True under env -i.
     wrappers        how the command was reached, outermost first: "sudo", "env", "timeout", "xargs",
-                    "find -exec", "sh -c", "eval", "git rebase --exec", ...
+                    "find -exec", "sh -c", "eval", "git rebase --exec", "ws.py with-secrets", ... A reading of a
+                    program the parser does not read is labelled so: "uv may run", "flock text",
+                    "script standard input", "`$X` may be git".
     in_substitution True inside $(...), backticks or <(...).
     in_subshell     True inside ( ) or a substitution.
-    unresolved      None, or why no guard can know what runs: the program word is a variable or substitution,
-                    text is piped into a shell, or eval / sh -c / env -S runs text that holds a variable.
+    unresolved      None, or why no guard can know what runs: a word that decides what runs or what it acts on is
+                    not literal, text is piped into a shell, or eval / sh -c / env -S runs text that holds a
+                    variable. A line-level reason comes as a call of its own, with program None.
     runtime_args    None, "xargs" or "find -exec": arguments are supplied at run time.
     cwd             the folder the command runs in, relative to the session's folder ("." when unchanged), or
                     None when it cannot be known.
     cwd_unresolved  why cwd is None.
+    cd_computed     True when a cd or pushd earlier in this shell named a folder that is not literal; a relative
+                    write is then unresolved.
     cd_folders      when cwd is None, the folder each cd or pushd earlier in this shell named, as written, so a
                     guard can tell where a relative write after a cd the parser cannot follow may land; [] when
                     cwd is known.
@@ -317,7 +330,7 @@ WRAPPER_OPTIONS = {
     "nocorrect": ("", ()),
     "noglob": ("", ()),
     "caffeinate": ("wt", ()),
-    "xargs": ("adEILnPsel", ("arg-file", "delimiter", "eof", "replace", "max-lines", "max-args", "max-procs",
+    "xargs": ("adEIJLnPRS", ("arg-file", "delimiter", "eof", "replace", "max-lines", "max-args", "max-procs",
                              "max-chars", "process-slot-var")),
 }
 _ENV_OPTIONS = {"-u": "unset", "--unset": "unset", "-C": "chdir", "--chdir": "chdir", "-S": "split",
@@ -345,16 +358,76 @@ GH_API_VALUES = ("-X", "--method", "-f", "--raw-field", "-F", "--field", "-H", "
                  "-t", "--template", "--hostname", "--cache", "-p", "--preview")
 
 
-class Word:
-    """One shell word: its text with quotes removed, whether it holds a variable or substitution, and the command
-    lists of the substitutions inside it."""
-    __slots__ = ("text", "dynamic", "quoted", "subs", "head")
+# -- the one rule: which words are literal (M4 slice G2; decision 0022) ---------------------------------------------
 
-    def __init__(self, text="", dynamic=False, quoted=False, subs=None, head=""):
+HIDDEN = "\0"            # a quoted, escaped or expanded piece of a word, in the skeleton _read_word builds
+# Braces the shell expands: a comma or a range inside, so HEAD@{1}, stash@{0} and find's {} stay literal.
+BRACES = re.compile(r"\{[^{}]*(?:,|\.\.)[^{}]*\}")
+GLOB = re.compile(r"[*?]|\[[^\]]+\]")
+# zsh's extended glob: x# and x## repeat, ^x negates, x~y excludes. A ~ that starts the word, or follows the = or
+# : of an assignment, is the home folder, which the guards place themselves.
+EXTENDED = re.compile(r"(?<=.)#|\^|(?<=[^=:])~")
+EQUALS = re.compile(r"=[\w./-]")           # zsh's =name: the path of the program called name
+ASSIGNMENT = re.compile(r"[A-Za-z_]\w*(?:\[[^\]]*\])?\+?=")
+ARRAY_HEAD = re.compile(r"[A-Za-z_]\w*(?:\[[^\]]*\])?\+?=")
+# The escapes in $'...' that bash and zsh read alike, as the parser reads them; any other is not literal (Q80).
+READ_ESCAPES = frozenset("\\'\"?ntr")
+# A subscript holding a substitution: bash runs it wherever it reads the text as a name or a number.
+SUBSCRIPT_RUN = re.compile(r"\[[^\]]*(?:\$\(|\$\[|`)")
+# Words inside (( )) that may make it a command or hold one (Q74).
+ARITH_WORDS = re.compile(r"[\w.'\"]\s+['\"A-Za-z_]|\$\(|`")
+
+
+def _expands(skeleton, assignment):
+    """Why the shell may expand a word whose unquoted characters are `skeleton`, or None. The value of an
+    assignment is neither globbed nor brace-expanded, in either shell."""
+    text = skeleton
+    if assignment:
+        text = skeleton[:ASSIGNMENT.match(skeleton).end()] if ASSIGNMENT.match(skeleton) else skeleton
+    if BRACES.search(text):
+        return "it holds braces the shell expands into several words"
+    if GLOB.search(text):
+        return "it holds a glob, which the shell expands into the names of files"
+    if EXTENDED.search(text):
+        return "it holds a character zsh's extended glob expands: #, ^ or ~"
+    if EQUALS.match(text):
+        return "it starts with =, which zsh expands into a program's path"
+    return None
+
+
+class Word:
+    """One shell word: its text with quotes removed, whether it is literal, and the command lists of the
+    substitutions inside it.
+
+    literal   the one rule (decision 0022): True when bash and zsh would both hand the program exactly `text`.
+    dynamic   the same fact the other way round, under the name the guards have always read: True when the word is
+              not literal. It holds, outside quotes, a variable or substitution, braces the shell expands, a glob,
+              zsh's extended glob or `=name`, a `(` zsh reads as a glob group or qualifier, or an ANSI-C escape
+              the two shells read differently. A variable's value is never read (decision 0022, Q121).
+    why       what makes it not literal, as a phrase; None when it is literal.
+    segs      its pieces, for reading a variable's value: ("t", text), ("v", name, quoted), ("s", source of a
+              $(...)) or ("x",) for anything else the shell expands.
+    assigns   the names of each ${NAME=...} or ${NAME:=...} it holds, which set a variable; () when none.
+    reread    the text with each character a backslash escaped, other than a space, escaped again, for reading the
+              word as a command line a program may run: `bar\(` hands the program `bar(`, a literal `(`, which
+              a second reading must not take for zsh's glob group. None when it is `text`."""
+    __slots__ = ("text", "dynamic", "quoted", "subs", "head", "why", "segs", "assigns", "static", "reread")
+
+    def __init__(self, text="", dynamic=False, quoted=False, subs=None, head="", why=None, segs=None, assigns=(),
+                 static=False):
         self.text, self.dynamic, self.quoted, self.subs, self.head = text, dynamic, quoted, subs or [], head
+        self.why = why or ("it holds a variable or substitution" if dynamic else None)
+        self.segs, self.assigns = segs, assigns
+        self.static = static        # not literal whatever any variable holds: a glob, braces, an escape
+        self.reread = None
 
     @property
     def literal(self):
+        return not self.dynamic
+
+    @property
+    def bare(self):
+        """Unquoted and literal: the form a keyword such as `if` or `do` has."""
         return not self.quoted and not self.dynamic
 
     @property
@@ -379,9 +452,21 @@ class _Parser:
     REDIRECTIONS = {"&>>", "<<<", "<<-", "&>", ">>", ">|", ">&", "<<", "<>", "<&", ">", "<"}
     FD = re.compile(r"\d+(?=[<>])|\{[A-Za-z_]\w*\}(?=[<>])")
 
-    def __init__(self, text, position=0, depth=0):
+    def __init__(self, text, position=0, depth=0, found=None, functions=None):
         self.s, self.i, self.depth = text, position, depth
         self.pending, self.ahead = [], None
+        # Why the line cannot be read as the shells read it, wherever in it the parser met it: shared by every
+        # parser one line makes, so the walker sees them all (the one rule's line-level reasons).
+        self.found = [] if found is None else found
+        self.functions = set() if functions is None else functions   # names the line defines as functions
+        self.cond = 0                     # inside if, a loop, case, a function body or a coproc
+
+    def _child(self, text, position=0, depth=None):
+        return _Parser(text, position, self.depth + 1 if depth is None else depth, self.found, self.functions)
+
+    def _note(self, why):
+        if why not in self.found:
+            self.found.append(why)
 
     # -- tokens --------------------------------------------------------------------------------------------------
     def peek(self):
@@ -414,10 +499,12 @@ class _Parser:
             self.i += 1
             self._read_heredocs()
             return ("nl",)
-        if c in "<>" and s.startswith("(", self.i + 1):
+        if c in "<>=" and s.startswith("(", self.i + 1):
             return ("word", self._read_word())
         if s.startswith("((", self.i):
+            start = self.i
             self.i = self._match_parens(self.i)
+            self._arithmetic(s[start:self.i])
             return ("arith",)
         fd_match = self.FD.match(s, self.i)
         start = fd_match.end() if fd_match else self.i
@@ -458,8 +545,21 @@ class _Parser:
                 lines.append(line)
             record["body"] = "\n".join(lines)
             if not record["body_quoted"]:
-                _, record["body_dynamic"], record["body_subs"] = _Parser(record["body"], 0,
-                                                                         self.depth + 1)._read_double(stop=None)
+                _, record["body_dynamic"], record["body_subs"], _ = self._child(record["body"])._read_double(
+                    stop=None)
+
+    def _arithmetic(self, text):
+        """Note a (( ... )) or $(( ... )) the parser reads as arithmetic but the shells may not: one that holds a
+        quote, which the parser may close otherwise than they do, or one that may hold a command, such as
+        ((git push) ), which the shells run as two subshells, or $(( $(git push) )), whose command the parser
+        never reads (Q74, Q80)."""
+        inner = text[3:-2] if text.startswith("$((") else text[2:-2]
+        if "'" in inner or '"' in inner:
+            self._note(f"`{text}` holds a quote inside arithmetic, which the parser may close otherwise than the "
+                       f"shells do, so it may misread the rest of the line")
+        elif not text.endswith("))") or ARITH_WORDS.search(inner):
+            self._note(f"`{text}` is read as arithmetic, but the shell may run it as a command, or run the "
+                       f"commands inside it, which the parser does not read")
 
     def _match_parens(self, start):
         """The position after the parenthesis that closes the one at start, skipping quoted text."""
@@ -484,14 +584,40 @@ class _Parser:
 
     # -- words ---------------------------------------------------------------------------------------------------
     def _read_word(self):
+        """One word, with what the one rule needs to know of it (see Word). `skeleton` holds what the shell may
+        still expand: each unquoted character as written, and HIDDEN for each quoted, escaped or expanded piece."""
         s, n = self.s, len(self.s)
         out, head, dynamic, quoted, subs, in_head = [], [], False, False, [], True
-        if s[self.i] in "<>":                          # <(...) or >(...): a process substitution
+        skeleton, segs, static, assigns = [], [], None, ()
+        escaped = set()                   # indexes into out of characters a backslash escaped, but spaces
+
+        def piece(kind, *rest):
+            if kind == "t" and segs and segs[-1][0] == "t":
+                segs[-1] = ("t", segs[-1][1] + rest[0])
+            else:
+                segs.append((kind,) + rest)
+
+        if s[self.i] in "<>=" and s.startswith("(", self.i + 1):   # <(...), >(...), zsh's =(...)
             prefix = s[self.i]
             text, more = self._substitution(self.i + 1)
-            return Word(prefix + "(" + text + ")", True, False, more)
+            return Word(prefix + "(" + text + ")", True, False, more, why="it is a process substitution",
+                        segs=[("x",)], static=True)
         while self.i < n:
             c = s[self.i]
+            if c == "(" and out and not s.startswith("()", self.i) and not (
+                    in_head and ARRAY_HEAD.fullmatch("".join(head))):
+                # zsh reads a `(` right after a word as a glob group, g(i)t, or a glob qualifier that may run
+                # code, x(e:'...':); bash reads g@(i)t as an extended glob. The parser would read a subshell.
+                end = self._match_parens(self.i)
+                group = s[self.i:end]
+                out.append(group)
+                skeleton.append(group)
+                piece("x")
+                static = static or "zsh reads its `(` as a glob group or a glob qualifier, which may run code"
+                self._note(f"`{''.join(out)}` holds a `(` right after a word, which zsh reads as a glob group or a "
+                           f"glob qualifier that may run code, where the parser reads a subshell")
+                self.i, in_head = end, False
+                continue
             if c in " \t\r\n;&|()<>":
                 break
             if c == "\\":
@@ -499,60 +625,114 @@ class _Parser:
                     self.i += 2
                     continue
                 if self.i + 1 < n:
+                    if not s[self.i + 1].isspace():
+                        escaped.add(len(out))
                     out.append(s[self.i + 1])
+                    piece("t", s[self.i + 1])
+                skeleton.append(HIDDEN)
                 quoted, in_head = True, False
                 self.i += 2
             elif c == "'":
                 end = s.find("'", self.i + 1)
                 end = n if end < 0 else end
                 out.append(s[self.i + 1:end])
+                piece("t", s[self.i + 1:end])
+                skeleton.append(HIDDEN)
                 quoted, in_head = True, False
                 self.i = end + 1
             elif c == '"':
                 self.i += 1
-                text, d, more = self._read_double(stop='"')
+                text, d, more, inner = self._read_double(stop='"')
                 out.append(text)
+                for seg in inner:
+                    piece(*seg)
+                skeleton.append(HIDDEN)
                 dynamic, quoted, in_head = dynamic or d, True, False
                 subs += more
+                assigns = assigns + tuple(seg[2] for seg in inner if seg[:2] == ("x", "assigns"))
             elif c == "$" and s.startswith("$'", self.i):
+                start = self.i
                 self.i += 2
                 buffer = []
                 while self.i < n and s[self.i] != "'":
                     if s[self.i] == "\\" and self.i + 1 < n:
-                        buffer.append({"n": "\n", "t": "\t", "r": "\r"}.get(s[self.i + 1], s[self.i + 1]))
+                        escape = s[self.i + 1]
+                        if escape in "cCM":
+                            self._note(f"`{s[start:self.i + 2]}` holds the escape `\\{escape}`, which takes the "
+                                       f"characters after it in ways the shells do not share, so the parser may "
+                                       f"misread the rest of the line")
+                        if escape not in READ_ESCAPES:
+                            static = static or (f"it holds the escape `\\{escape}` in $'...' quoting, which bash "
+                                                f"and zsh read differently")
+                        buffer.append({"n": "\n", "t": "\t", "r": "\r"}.get(escape, escape))
                         self.i += 2
                     else:
                         buffer.append(s[self.i])
                         self.i += 1
                 self.i += 1
                 out.append("".join(buffer))
+                piece("t", "".join(buffer))
+                skeleton.append(HIDDEN)
                 quoted, in_head = True, False
             elif c == "$" and s.startswith('$"', self.i):
                 self.i += 2
-                text, d, more = self._read_double(stop='"')
+                text, d, more, inner = self._read_double(stop='"')
                 out.append(text)
+                for seg in inner:
+                    piece(*seg)
+                skeleton.append(HIDDEN)
                 dynamic, quoted, in_head = dynamic or d, True, False
                 subs += more
             elif c == "$":
-                text, d, more = self._dollar()
+                text, d, more, seg = self._dollar()
                 out.append(text)
+                if d:
+                    piece(*(seg[:2] + (False,) if seg[0] == "v" else seg))
+                    skeleton.append(HIDDEN)
+                    assigns = assigns + ((seg[2],) if seg[:2] == ("x", "assigns") else ())
+                else:
+                    piece("t", text)
+                    skeleton.append(text)
                 dynamic, subs = dynamic or d, subs + more
                 in_head = in_head and not d
             elif c == "`":
                 text, more = self._backtick()
                 out.append(text)
+                piece("x")
+                skeleton.append(HIDDEN)
                 dynamic, in_head, subs = True, False, subs + more
             else:
                 out.append(c)
+                piece("t", c)
+                skeleton.append(c)
                 if in_head:
                     head.append(c)
                 self.i += 1
-        return Word("".join(out), dynamic, quoted, subs, "".join(head))
+        text, head_text = "".join(out), "".join(head)
+        if quoted and SUBSCRIPT_RUN.search("".join(seg[1] for seg in segs if seg[0] == "t")):
+            # bash reads a[...] in arithmetic, [[ -eq ]], ${a[x]}, declare -i, read, printf -v, unset or test -v,
+            # and runs a substitution inside the subscript, from text no quote stopped.
+            self._note(f"`{text}` holds a subscript with a substitution in it, which bash runs when it reads the "
+                       f"text as an arithmetic or a variable's name")
+        static = static or _expands("".join(skeleton), bool(ASSIGNMENT.match(head_text)))
+        why = static or ("it holds a variable or substitution" if dynamic else None)
+        word = Word(text, bool(why), quoted, subs, head_text, why, segs, assigns, bool(static))
+        if escaped:
+            word.reread = "".join("\\" + chunk if k in escaped else chunk for k, chunk in enumerate(out))
+        return word
 
     def _read_double(self, stop):
-        """Read double-quoted text up to stop (None: the end). Returns (text, dynamic, substitutions)."""
+        """Read double-quoted text up to stop (None: the end). Returns (text, dynamic, substitutions, segs), segs
+        as Word gives them, each variable marked quoted."""
         s, n = self.s, len(self.s)
-        out, dynamic, subs = [], False, []
+        out, dynamic, subs, segs = [], False, [], []
+
+        def piece(seg):
+            if seg[0] == "t" and segs and segs[-1][0] == "t":
+                segs[-1] = ("t", segs[-1][1] + seg[1])
+            else:
+                segs.append(seg)
+
         while self.i < n:
             c = s[self.i]
             if stop and c == stop:
@@ -564,30 +744,39 @@ class _Parser:
                     pass
                 elif following in '$`"\\':
                     out.append(following)
+                    piece(("t", following))
                 else:
                     out.append("\\" + following)
+                    piece(("t", "\\" + following))
                 self.i += 2
             elif c == "$":
-                text, d, more = self._dollar()
+                text, d, more, seg = self._dollar()
                 out.append(text)
+                piece((seg[0], seg[1], True) if seg[0] == "v" else seg if d else ("t", text))
                 dynamic, subs = dynamic or d, subs + more
             elif c == "`":
                 text, more = self._backtick()
                 out.append(text)
+                piece(("x",))
                 dynamic, subs = True, subs + more
             else:
                 out.append(c)
+                piece(("t", c))
                 self.i += 1
-        return "".join(out), dynamic, subs
+        return "".join(out), dynamic, subs, segs
 
     def _dollar(self):
+        """One $ expansion. Returns (source, dynamic, substitutions, seg): seg is ("v", NAME) for $NAME or
+        ${NAME}, ("s", inner text) for $(...), ("x", "assigns") for ${NAME=...} or ${NAME:=...}, and ("x",) for
+        any other."""
         s, n, start = self.s, len(self.s), self.i
         if s.startswith("$((", start):
             self.i = self._match_parens(start + 1)
-            return s[start:self.i], True, []
+            self._arithmetic(s[start:self.i])
+            return s[start:self.i], True, [], ("x",)
         if s.startswith("$(", start):
             text, subs = self._substitution(start + 1)
-            return "$(" + text + ")", True, subs
+            return "$(" + text + ")", True, subs, ("s", text)
         if s.startswith("${", start):
             j, depth, subs = start + 2, 1, []
             while j < n and depth:
@@ -595,8 +784,12 @@ class _Parser:
                 if c == "\\":
                     j += 2
                     continue
-                if c == "'":
-                    close = s.find("'", j + 1)
+                if c in "'\"":
+                    # bash and zsh close a quote inside ${...} by rules of their own, which differ from each
+                    # other's and from this scan's (Q80), so the rest of the line may be read otherwise.
+                    self._note(f"`{s[start:j + 1]}...` holds a quote inside ${{...}}, which the parser may close "
+                               f"otherwise than the shells do, so it may misread the rest of the line")
+                    close = s.find(c, j + 1)
                     j = n if close < 0 else close + 1
                     continue
                 if s.startswith("$(", j) and not s.startswith("$((", j):
@@ -612,17 +805,33 @@ class _Parser:
                     depth -= 1
                 j += 1
             self.i = j
-            return s[start:j], True, subs
+            source = s[start:j]
+            if re.match(r"\$\{\([^)]*e", source):
+                self._note(f"`{source}` holds zsh's (e) flag, which runs the value's substitutions as commands")
+            name = re.fullmatch(r"\$\{([A-Za-z_]\w*)\}", source)
+            if name:
+                return source, True, subs, ("v", name.group(1))
+            match = re.match(r"\$\{([A-Za-z_]\w*):?=", source)
+            if match:
+                return source, True, subs, ("x", "assigns", match.group(1))
+            return source, True, subs, ("x",)
+        flags = re.compile(r"[=+~^]+[A-Za-z_]\w*").match(s, start + 1)
+        if flags:
+            # zsh reads $=NAME, $+NAME, $~NAME and $^NAME as expansions of NAME (split, set or not, glob, rc-expand);
+            # bash reads the $ as text. Either way the word is not literal.
+            self.i = flags.end()
+            return s[start:self.i], True, [], ("x",)
         match = re.compile(r"[A-Za-z_]\w*|[0-9]|[@*#?$!\-]").match(s, start + 1)
         if match:
             self.i = match.end()
-            return s[start:self.i], True, []
+            name = match.group(0)
+            return s[start:self.i], True, [], ("v", name) if re.fullmatch(r"[A-Za-z_]\w*|\$", name) else ("x",)
         self.i += 1
-        return "$", False, []
+        return "$", False, [], ("t", "$")
 
     def _substitution(self, open_paren):
         """Parse the command list inside the parentheses that open at open_paren. Returns (source, [list])."""
-        inner = _Parser(self.s, open_paren + 1, self.depth + 1)
+        inner = self._child(self.s, open_paren + 1)
         commands = inner.parse_list(stops={")"})
         if inner.peek() == ("op", ")"):
             inner.next()
@@ -644,7 +853,7 @@ class _Parser:
                 j += 1
         source = s[self.i:j + 1]
         self.i = j + 1
-        return source, [_Parser("".join(inner), 0, self.depth + 1).parse_list()]
+        return source, [self._child("".join(inner)).parse_list()]
 
     # -- grammar -------------------------------------------------------------------------------------------------
     def parse_list(self, stops=(), stop_words=()):
@@ -659,7 +868,7 @@ class _Parser:
             if token[0] == "op" and token[1] not in ("(",):
                 self.next()                       # a stray operator: skip it
                 continue
-            if token[0] == "word" and token[1].literal and token[1].text in stop_words:
+            if token[0] == "word" and token[1].bare and token[1].text in stop_words:
                 break
             chain = self.parse_and_or(stop_words)
             separator = None
@@ -709,35 +918,51 @@ class _Parser:
             return ("subshell", body, self._redirections())
         if token[0] == "arith":
             self.next()
-            return ("simple", [], self._redirections())
+            return _node(self.cond > 0, "simple", [], self._redirections())
         words, records = [], []
         while True:
             token = self.peek()
             if token[0] == "word":
                 word = token[1]
-                if not words and word.literal and word.text in stop_words:
+                if not words and word.bare and word.text in stop_words:
                     break
-                if not words and word.literal and word.text in SKIPPED_KEYWORDS:
+                if not words and word.bare and word.text == "{":
+                    self.next()                                  # { ...; }: a group, run in this shell
+                    body = self.parse_list(stop_words={"}"})
+                    if self.peek()[0] == "word" and self.peek()[1].bare and self.peek()[1].text == "}":
+                        self.next()
+                    return _node(self.cond > 0, "brace", body, self._redirections())
+                if not words and word.bare and word.text == "coproc":
+                    self.next()                                  # coproc runs its command in the background
+                    self.cond += 1
+                    try:
+                        return self.parse_command(stop_words)
+                    finally:
+                        self.cond -= 1
+                if not words and word.bare and word.text in SKIPPED_KEYWORDS:
                     self.next()
+                    self._keyword(word.text)
                     if word.text == "time" and self.peek()[0] == "word" and self.peek()[1].text == "-p":
                         self.next()
                     continue
-                if not words and word.literal and word.text == "function":
+                if not words and word.bare and word.text == "function":
                     self.next()
-                    if self.peek()[0] == "word":
-                        self.next()
+                    fname = self.next()[1].text if self.peek()[0] == "word" else ""
+                    self.functions.add(fname)
                     if self.peek() == ("op", "("):
                         self.next()
                         if self.peek() == ("op", ")"):
                             self.next()
                     self._skip_newlines()
-                    return self.parse_command(stop_words)
-                if not words and word.literal and word.text in ("for", "select"):
-                    return ("keyword", self._words_until({"do"}), [])
-                if not words and word.literal and word.text == "case":
+                    return self._function_body(stop_words, fname)
+                if not words and word.bare and word.text in ("for", "select"):
+                    self.cond += 1                       # its done ends it
+                    return _node(True, "keyword", self._words_until({"do"}), [])
+                if not words and word.bare and word.text == "case":
                     return self._case()
-                if not words and word.literal and word.text == "[[":
-                    return ("keyword", self._words_until({"]]"}, redirections_are_words=True), [])
+                if not words and word.bare and word.text == "[[":
+                    return _node(self.cond > 0, "keyword", self._words_until({"]]"}, redirections_are_words=True),
+                                 [])
                 self.next()
                 words.append(word)
                 if word.assign and word.assign[1] == "" and not word.quoted and self.peek() == ("op", "("):
@@ -753,13 +978,30 @@ class _Parser:
                     self.next()                                  # name() { ...; }: a function definition
                     if self.peek() == ("op", ")"):
                         self.next()
+                    self.functions.add(word.text)
                     self._skip_newlines()
-                    return self.parse_command(stop_words)
+                    return self._function_body(stop_words, word.text)
             elif token[0] == "redir":
                 records.append(self.next()[1])
             else:
                 break
-        return ("simple", words, records)
+        return _node(self.cond > 0, "simple", words, records)
+
+    def _keyword(self, text):
+        """Keep count of the compound commands the line is inside, which the walk does not see: the parser flattens
+        if, while, until and a loop's do ... done into the list around them."""
+        if text in ("if", "while", "until"):
+            self.cond += 1
+        elif text in ("fi", "done"):
+            self.cond = max(0, self.cond - 1)
+
+    def _function_body(self, stop_words, name):
+        """A function's body runs only when it is called, so every command in it is conditional."""
+        self.cond += 1
+        try:
+            return _node(True, "function", name, self.parse_command(stop_words))
+        finally:
+            self.cond -= 1
 
     def _words_until(self, ends, redirections_are_words=False):
         words = [self.next()[1]]
@@ -768,7 +1010,7 @@ class _Parser:
             if token[0] == "word":
                 self.next()
                 words.append(token[1])
-                if token[1].literal and token[1].text in ends:
+                if token[1].bare and token[1].text in ends:
                     break
             elif token[0] == "redir" and redirections_are_words:
                 record = self.next()[1]
@@ -779,11 +1021,18 @@ class _Parser:
         return words
 
     def _case(self):
+        self.cond += 1
+        try:
+            return self._case_body()
+        finally:
+            self.cond -= 1
+
+    def _case_body(self):
         words = [self.next()[1]]
         while self.peek()[0] == "word":
             word = self.next()[1]
             words.append(word)
-            if word.literal and word.text == "in":
+            if word.bare and word.text == "in":
                 break
         bodies = []
         while True:
@@ -791,7 +1040,7 @@ class _Parser:
             token = self.peek()
             if token[0] == "eof":
                 break
-            if token[0] == "word" and token[1].literal and token[1].text == "esac":
+            if token[0] == "word" and token[1].bare and token[1].text == "esac":
                 self.next()
                 break
             if token == ("op", "("):
@@ -813,6 +1062,18 @@ class _Parser:
             if self.peek()[0] == "op" and self.peek()[1] in (";;", ";&", ";;&"):
                 self.next()
         return ("group", bodies, words, self._redirections())
+
+
+class _Node(tuple):
+    """A parsed command, as a tuple: ("simple", words, records), ("subshell", ...), ("keyword", ...) or ("group",
+    ...). `conditional` is True for a command inside if, while, until, a loop, case or a function body."""
+    conditional = False
+
+
+def _node(conditional, *items):
+    node = _Node(items)
+    node.conditional = conditional
+    return node
 
 
 def parse(command):
@@ -839,15 +1100,20 @@ class _Context:
     """What the shell knows at one point of the line: its folder, its exported variables, whether it is a subshell."""
 
     def __init__(self, cwd=".", cwd_reason=None, env=None, subshell=False, in_sub=False, depth=0,
-                 worktree_reason=None, cd_folders=()):
+                 worktree_reason=None, cd_folders=(), speculative=False):
         self.cwd, self.cwd_reason, self.env = cwd, cwd_reason, dict(env or {})
         self.subshell, self.in_sub, self.depth = subshell, in_sub, depth
         self.worktree_reason = worktree_reason
         self.cd_folders = list(cd_folders)      # every cd or pushd folder this shell has seen, as written
+        self.cd_computed = False                 # a cd or pushd here named a folder that is not literal
+        self.speculative = speculative           # in text read only because it may be a command
+        self.fds = {}                            # input redirections a group, subshell or exec gives this shell
+        self.written = set()                     # paths the line writes, so running one is a program it made
 
     def copy(self, **changes):
         clone = _Context(self.cwd, self.cwd_reason, self.env, self.subshell, self.in_sub, self.depth,
-                         self.worktree_reason, self.cd_folders)
+                         self.worktree_reason, self.cd_folders, self.speculative)
+        clone.fds, clone.written, clone.cd_computed = dict(self.fds), self.written, self.cd_computed
         for key, value in changes.items():
             setattr(clone, key, value)
         return clone
@@ -1722,13 +1988,13 @@ def _sed_writes(args):
 def _find_deletes(args):
     """A find that deletes what it finds writes under each folder it starts from: "." when it names none. The files
     it removes are known only when it runs, so a guard judges the folder, not a file."""
-    if not any(word.literal and word.text == "-delete" for word in args):
+    if not any(word.bare and word.text == "-delete" for word in args):
         return []
     i = 0
     while i < len(args) and args[i].text in ("-H", "-L", "-P", "-E", "-X", "-d", "-s", "-x"):
         i += 1
     starts = []
-    while i < len(args) and not (args[i].literal and (args[i].text.startswith("-") or args[i].text in ("(", "!", ","))):
+    while i < len(args) and not (args[i].bare and (args[i].text.startswith("-") or args[i].text in ("(", "!", ","))):
         starts.append(args[i])
         i += 1
     if not starts:
@@ -1754,28 +2020,203 @@ def _redirect_writes(records):
     return writes
 
 
+# -- the one rule's lists (M4 slice G2; decision 0022) -------------------------------------------------------------
+
+# Programs that never run their arguments, or the text on their standard input, as a command. Their words are not
+# read for a program a guard judges, so `grep -rn 'git push -f origin main' docs` and `echo git push` pass. A
+# program missing from this list is judged as one that may run its words (Q79 kept no list until M4). `sort` is not
+# here: --compress-program runs a program; nor are rg, ag and ack (--pre, --pager) or jobs (-x). G4's list of
+# programs that only read is a subset of this one.
+NEVER_RUN = frozenset("""
+echo printf cat ls grep egrep fgrep zgrep head tail wc cut uniq nl paste comm fold fmt rev tac column
+od hexdump xxd strings md5 md5sum shasum sha1sum sha256sum base64 seq yes true false : test [ pwd date sleep
+basename dirname realpath readlink stat file du df which type whereis cd pushd popd mkdir rmdir rm cp mv ln touch
+chmod chown tee diff cmp truncate unset export local declare typeset readonly read getopts shift exit return wait
+umask ulimit set unalias
+""".split())
+# Programs whose quoted arguments are code in another language, or a pattern: they are not parsed as a shell line.
+# What that code then runs is the interpreter limit the README states.
+INTERPRETERS = frozenset("""
+python python3 python2 py node nodejs deno bun perl ruby php lua awk gawk mawk nawk jq yq sed gsed
+""".split())
+# The programs the guards judge by name, run text, or dump the environment: a literal word naming one, after a
+# program the parser does not read, is read as that program's command.
+JUDGED = frozenset({"git", "gh", "env", "printenv", "pwsh", "powershell", "sh", "bash", "zsh", "dash", "ksh", "ash",
+                    "mksh", "fish", "csh", "tcsh", "yash", "posh", "busybox", "nu", "xonsh", "elvish", "rc", "es",
+                    "osh"}) | frozenset(WRAPPER_OPTIONS)
+# Commands that set a variable by name: one that sets a variable a shell runs text from (RUNS_TEXT_ENV) is
+# refused, and an exported value reaches the environment later commands get. No variable's value is read (Q121).
+VAR_SETTERS = frozenset({"read", "mapfile", "readarray", "declare", "typeset", "local", "export", "unset",
+                         "getopts", "eval", "let", "readonly", "source", ".", "vared", "zparseopts", "integer",
+                         "float", "private", "zstyle"})
+SETS_WITH_V = frozenset({"printf", "print", "wait"})        # each sets a variable with -v (or -p)
+SHELL_SOURCES = frozenset({"source", "."})
+# The programs the parser reads itself; past MAX_DEPTH it unwraps none of them but git and gh.
+READ = frozenset({"git", "gh", "find", "eval", "watch"}) | SHELL_PROGRAMS | frozenset(WRAPPER_OPTIONS) | SHELL_SOURCES
+CASELESS = READ | NEVER_RUN | INTERPRETERS | JUDGED | VAR_SETTERS | {"alias", "hash", "trap", "with-secrets"}
+# git subcommands whose arguments no guard reads: only their global options and subcommand decide what runs.
+GIT_ARGS_READ_BY_NONE = frozenset("""
+log show diff status blame annotate grep ls-files ls-tree rev-parse rev-list describe shortlog cat-file show-ref
+for-each-ref name-rev merge-base diff-tree diff-index diff-files whatchanged add commit version help var check-ignore
+check-attr check-mailmap check-ref-format count-objects range-diff cherry show-branch fsck verify-commit verify-tag
+""".split())
+GH_COMMANDS = GH_GROUPS | {"api", "browse", "status", "help", "version"}
+GH_TEXT_VALUES = ("-q", "--jq", "-t", "--template")     # gh's jq and template values: text, not a target
+# Options whose value is a message body, for a program the parser does not read: never read as a command.
+MESSAGE_FLAGS = ("-m", "--message", "--body", "--title", "--description", "--notes", "--comment", "--subject")
+STARTERS = ("ws.py", "launch.sh", "start.py")   # ws.py and its launchers: `with-secrets` starts the program after --
+SCRIPT_ON_STDIN = re.compile(r"-|/dev/stdin|/dev/fd/\d+|/proc/self/fd/\d+")
+SCRIPT_FD = re.compile(r"/dev/fd/(\d+)|/proc/self/fd/(\d+)")
+# Variables a shell runs text from, or reads a function from: setting one runs a command no reading shows.
+RUNS_TEXT_ENV = frozenset({"BASH_ENV", "ENV", "PS0", "PS1", "PS2", "PS3", "PS4", "PROMPT_COMMAND", "ZDOTDIR"})
+NAMES_ONLY_SETTERS = ("export", "declare", "typeset", "readonly", "local", "integer", "float", "private")
+# A word a runner fills from its input: fd's and parallel's {}, {/}, {.}, {#} and the like.
+PLACEHOLDER = re.compile(r"\{[^{}\s,]*\}")
+PYTHONS = frozenset({"python", "python3", "python2", "py"})
+
+
+def _key(text):
+    """A program word's name as the shell finds it, for matching: its last part, without .exe, in lower case, since
+    macOS and Windows find a program whatever its case."""
+    name = text.replace("\\", "/").rsplit("/", 1)[-1]
+    return (name[:-4] if name.lower().endswith(".exe") else name).lower()
+
+
+def _pattern(word):
+    """A regular expression for every text the word may become: a variable or substitution may be anything, and a
+    glob or braces stand for what they match."""
+    out = []
+    for seg in word.segs or [("t", word.text)]:
+        if seg[0] != "t":
+            out.append(".*")
+            continue
+        text, i = seg[1], 0
+        while i < len(text):
+            c = text[i]
+            if c == "*":
+                out.append(".*")
+            elif c == "?":
+                out.append(".")
+            elif c == "[" and "]" in text[i + 2:]:
+                end = text.index("]", i + 2)
+                out.append("[" + re.sub(r"\[:\w+:\]", "a-z", text[i + 1:end]).replace("\\", "\\\\").lstrip("!^")
+                           + "]" if text[i + 1:i + 2] not in "!^" else "[^" + text[i + 2:end] + "]")
+                i = end
+            elif c in "{}," and BRACES.search(text):
+                out.append({"{": "(?:", "}": ")", ",": "|"}[c])
+            else:
+                out.append(re.escape(c))
+            i += 1
+    return "".join(out)
+
+
+def may_name(word, names=JUDGED):
+    """True when a word that is not literal may become one of these programs' names, or a path to one."""
+    try:
+        rx = re.compile(_pattern(word), re.IGNORECASE | re.DOTALL)
+    except re.error:
+        return True
+    prefix = re.split(r"[*?\[{$`]", word.text, 1)[0]
+    return any(rx.fullmatch(candidate) for name in names
+               for candidate in (name, "/" + name, prefix + "/" + name, prefix + name))
+
+
+def _runs_text_env(name):
+    """True for a variable a shell runs text from, or a function definition bash imports (BASH_FUNC_*)."""
+    return name in RUNS_TEXT_ENV or name.startswith("BASH_FUNC_")
+
+
+def _filled(word, why):
+    """A word a runner fills from its input at run time, so it is not literal."""
+    return Word(word.text, True, word.quoted, word.subs, word.head, why, [("x",)], word.assigns, True)
+
+
+def _input_fd(record):
+    """The file descriptor an input redirection feeds, or None for an output one."""
+    if record["op"] not in ("<", "<<", "<<-", "<<<", "<>", "<&"):
+        return None
+    fd = record.get("fd")
+    return int(fd) if fd and fd.isdigit() else (0 if not fd else None)
+
+
+# -- what changes how the shell looks a word up (decision 0022, Q121) -------------------------------------------------
+
+def _named_otherwise(line, name):
+    """Whether the line names `name` other than in $NAME or ${NAME}, which only read it: `NAME=`, `export NAME`,
+    `read NAME`, `-vNAME`, `R=NAME`, `${NAME:=x}` and the like may set it. Part of a longer name does not count;
+    an option word such as `-d` is not a name."""
+    for match in re.finditer(re.escape(name) + r"(?!\w)", line):
+        before, after = line[:match.start()], line[match.end():match.end() + 1]
+        if before and (before[-1].isalnum() or before[-1] == "_"):
+            if re.search(r"(?:^|[^\w-])-+[A-Za-z0-9]*$", before):
+                return True                      # an option that takes the name joined to it, such as -vNAME
+            continue                             # part of a longer name
+        if re.search(r"(?:^|[\s'\"=])-+$", before):
+            continue                             # an option word: no name starts with -
+        if before.endswith("${") and after == "}" and not before[:-2].endswith(("$", "\\")):
+            continue
+        if before.endswith("$") and not before[:-1].endswith(("$", "\\")):
+            continue
+        return True
+    return False
+
+
+# The variable the shell finds a program by, and zsh's array tied to it: a line that sets either may make a program
+# word such as `git` run a file the line planted (Q121).
+PATH_NAMES = frozenset({"PATH", "path"})
+
+
+def _changes_lookups(line):
+    """Why a line changes the folder a later cd enters, as a list: CDPATH, cdable_vars or auto_cd. A PATH the line
+    sets is found by the walk (_Walker.sets_path)."""
+    found = []
+    if re.search(r"(?i)(?<!\w)cdpath(?!\w)", line):
+        found.append("it names CDPATH, which changes the folder a later cd enters, and no reading of the words "
+                     "shows which")
+    flat = line.lower().replace("_", "")
+    if "cdablevars" in flat or "autocd" in flat:
+        found.append("it names cdable_vars or auto_cd, which make cd read a variable's value or run a folder's name "
+                     "as a cd, and no reading of the words shows which")
+    return found
+
+
 # -- walking -----------------------------------------------------------------------------------------------------
 
 class _Walker:
-    def __init__(self, aliases, hosts):
+    def __init__(self, aliases, hosts, found=None, functions=None):
         self.aliases, self.hosts, self.out = aliases, tuple(hosts), []
+        self.found = [] if found is None else found        # the parser's line-level reasons, and the walk's
+        self.functions = set() if functions is None else functions
+        self.home_named = False                  # the line may set HOME, so a ~ is not the home folder
+        self.sets_path = False                   # the line sets PATH, so a program word may run another file
+
+    def parser(self, text, depth):
+        return _Parser(text, 0, depth, self.found, self.functions)
+
+    def note(self, why):
+        if why not in self.found:
+            self.found.append(why)
 
     def walk_list(self, items, ctx, via, line_start):
         for index, (chain, separator) in enumerate(items):
-            scope = ctx.copy() if separator == "&" else ctx
-            self.walk_chain(chain, scope, via, line_start and index == 0)
+            if separator == "&":                 # a background job: what it sets may not reach this shell
+                self.walk_chain(chain, ctx.copy(), via, line_start and index == 0)
+            else:
+                self.walk_chain(chain, ctx, via, line_start and index == 0)
 
     def walk_chain(self, chain, ctx, via, first_of_line):
         pipelines, ops = chain
         scoped = False
         for k, pipeline in enumerate(pipelines):
+            conditional = k > 0                  # after && or ||: an assignment there makes its name not literal
             if scoped and ops[k - 1] != "&&":
                 ctx.unknown_folder("a cd earlier in the line may not have run")
             target = self._cd_target(pipeline)
             if target is not False:
-                self.walk_command(pipeline[0], ctx, via, piped_in=False)
+                self.walk_command(pipeline[0], ctx, via, piped_in=False, conditional=conditional)
                 if target is not None:
                     ctx.cd_folders.append(target.text)
+                    ctx.cd_computed = ctx.cd_computed or self._resolve(target, ctx).dynamic
                 leading = (k == 0 and not ctx.subshell and (first_of_line or (ops and ops[0] == "&&")))
                 if not leading:
                     ctx.cwd, ctx.cwd_reason = None, ("a cd inside a subshell" if ctx.subshell else
@@ -1790,10 +2231,30 @@ class _Walker:
                         ctx.cwd_reason = ctx.cwd_reason or "the folder cannot be known"
                     scoped = not first_of_line
                 continue
+            if len(pipeline) == 1:
+                self.walk_command(pipeline[0], ctx, via, piped_in=False, conditional=conditional)
+                continue
             for j, command in enumerate(pipeline):
-                self.walk_command(command, ctx if len(pipeline) == 1 else ctx.copy(), via, piped_in=j > 0)
+                # Each runs in a subshell in bash; zsh runs the last in this shell. Either way what it sets may
+                # or may not reach this shell.
+                self.walk_command(command, ctx.copy(), via, piped_in=j > 0, conditional=True,
+                                  stdin=self._known_output(pipeline[j - 1], ctx) if j > 0 else None)
         if scoped:
             ctx.unknown_folder("a cd earlier in the line may not have run")
+
+    def _known_output(self, command, ctx):
+        """The text a command prints, when the line holds it: echo or printf of literal words."""
+        if command[0] != "simple":
+            return None
+        words = [self._resolve(word, ctx) for word in command[1]]
+        while words and words[0].assign:
+            words = words[1:]
+        if not words or not all(word.literal for word in words) or _key(words[0].text) not in ("echo", "printf"):
+            return None
+        args = [word.text for word in words[1:]]
+        if _key(words[0].text) == "printf":
+            return "\n".join(arg.replace("\\n", "\n") for arg in args)
+        return " ".join(arg for arg in args if not re.fullmatch(r"-[neE]+", arg)).replace("\\n", "\n")
 
     @staticmethod
     def _cd_target(pipeline):
@@ -1803,17 +2264,17 @@ class _Walker:
         words = [w for w in pipeline[0][1]]
         while words and words[0].assign:
             words = words[1:]
-        if words and words[0].literal and words[0].text in ("builtin", "command"):
+        if words and words[0].bare and words[0].text in ("builtin", "command"):
             words = words[1:]
-        if not words or not words[0].literal or words[0].text not in ("cd", "pushd", "popd", "chdir"):
+        if not words or not words[0].bare or words[0].text not in ("cd", "pushd", "popd", "chdir"):
             return False
         if words[0].text == "popd":
             return None
-        operands = [w for w in words[1:] if not (w.literal and re.fullmatch(r"-[LPe@]+|--", w.text))]
+        operands = [w for w in words[1:] if not (w.bare and re.fullmatch(r"-[LPe@]+|--", w.text))]
         if not operands:
             return None if words[0].text == "pushd" else _literal("~")
         word = operands[0]
-        if word.literal and (word.text == "-" or re.fullmatch(r"[+-]\d+", word.text)):
+        if word.bare and (word.text == "-" or re.fullmatch(r"[+-]\d+", word.text)):
             return None
         return word
 
@@ -1829,42 +2290,108 @@ class _Walker:
             for commands in record["body_subs"]:
                 self.walk_list(commands, ctx.copy(subshell=True, in_sub=True), via, False)
 
-    def walk_command(self, command, ctx, via, piped_in):
+    def walk_command(self, command, ctx, via, piped_in, conditional=False, stdin=None):
         kind = command[0]
+        conditional = conditional or getattr(command, "conditional", False)
         if kind == "subshell":
-            self.walk_list(command[1], ctx.copy(subshell=True), via, False)
+            inner = ctx.copy(subshell=True)
+            inner.fds.update(self._fds(command[2]))
+            self.walk_list(command[1], inner, via, False)
+            self._redirect_only(command[2], ctx, via)
+        elif kind == "function":
+            # Its body is read where it is defined, as commands that may run.
+            self.walk_command(command[2], ctx, via, piped_in=False, conditional=True)
+        elif kind == "brace":                    # { ...; } runs in this shell, its redirections around it
+            saved = dict(ctx.fds)
+            ctx.fds.update(self._fds(command[2]))
+            self.walk_list(command[1], ctx, via, False)
+            ctx.fds = saved
             self._redirect_only(command[2], ctx, via)
         elif kind == "keyword":
             self.walk_subs(command[1], ctx, via)
+
         elif kind == "group":
             self.walk_subs(command[2], ctx, via)
             for body in command[1]:
                 self.walk_list(body, ctx, via, False)
             self._redirect_only(command[3], ctx, via)
         else:
-            self.simple(command[1], command[2], ctx, via, piped_in)
+            self.simple(command[1], command[2], ctx, via, piped_in, conditional, stdin)
+
+    @staticmethod
+    def _fds(records):
+        """{fd: record} for the input redirections among records, the last for each fd winning."""
+        found = {}
+        for record in records:
+            fd = _input_fd(record)
+            if fd is not None:
+                found[fd] = record
+        return found
+
+    def _remember(self, entry, ctx):
+        for write in entry["writes"]:
+            if not write.get("dynamic") and write["path"]:
+                ctx.written.add(_compose(entry.get("cwd") or ".", write["path"]) or write["path"])
 
     def _redirect_only(self, records, ctx, via):
         self.walk_records(records, ctx, via)
+        records = self._resolve_records(records, ctx)
         writes, reads = _redirect_writes(records), _redirect_reads(records)
         if writes or reads:
-            self.out.append(self._dict(None, [], {}, ctx, via, writes=writes, reads=reads))
+            entry = self._dict(None, [], {}, ctx, via, writes=writes, reads=reads)
+            self.out.append(entry)
+            self._judge_paths(entry)
 
-    def simple(self, words, records, ctx, via, piped_in):
+    # -- words as the guards judge them ---------------------------------------------------------------------------
+    def _resolve(self, word, ctx):
+        """The word as the guards judge it. No variable's value is read (decision 0022, Q121). A ~ that starts the
+        word, or follows the = or : of an assignment, is the home folder the guards place, unless the line may set
+        HOME; then it is not literal, and neither is ~+, ~- or ~NAME."""
+        if word is None or word.dynamic:
+            return word
+        if re.search(r"(?:^|[=:])~[^/\s=:]", word.head or ""):
+            # ~+ and ~- read PWD and OLDPWD; ~NAME is a user's home or a zsh named folder, which a variable
+            # holding a path makes, as ~G after G=$PWD/.git.
+            return Word(word.text, True, word.quoted, word.subs, word.head, "it starts with ~+, ~- or ~NAME, which "
+                        "name a folder from a variable or the shell's own table", word.segs, word.assigns, True)
+        if self.home_named and re.search(r"(?:^|[=:])~", word.head or ""):
+            return Word(word.text, True, word.quoted, word.subs, word.head,
+                        "it holds ~, the home folder, and the line may set HOME", word.segs, word.assigns, True)
+        return word
+
+    def _resolve_records(self, records, ctx):
+        return [dict(record, target=self._resolve(record["target"], ctx))
+                if record["target"] is not None and record["op"] not in ("<<", "<<-") else record
+                for record in records]
+
+    def simple(self, words, records, ctx, via, piped_in, conditional=False, stdin=None):
         self.walk_subs(words, ctx, via)
         self.walk_records(records, ctx, via)
+        resolved = [self._resolve(word, ctx) for word in words]
+        records = self._resolve_records(records, ctx)
         own, i = {}, 0
-        while i < len(words) and words[i].assign:
-            name, value = words[i].assign
-            own[name] = (value, words[i].dynamic)
+        while i < len(resolved) and resolved[i].assign:
+            name, value = resolved[i].assign
+            own[name] = (value, resolved[i].dynamic)
             i += 1
         writes, reads = _redirect_writes(records), _redirect_reads(records)
-        if i == len(words):
+        if PATH_NAMES & (set(own) | {name for word in words for name in word.assigns}):
+            self.sets_path = True
+        bad = next((name for name in own if _runs_text_env(name)), None)
+        if bad is not None:
+            entry = self._dict(None, [], own, ctx, via, writes=writes, reads=reads,
+                               unresolved=f"it sets {bad}, from which a shell runs text no reading shows")
+            self.out.append(entry)
+            return
+        if i == len(resolved):
             ctx.env.update(own)               # NAME=value alone: it stays for the rest of this shell
             if writes or reads:
-                self.out.append(self._dict(None, [], own, ctx, via, writes=writes, reads=reads))
+                entry = self._dict(None, [], own, ctx, via, writes=writes, reads=reads)
+                self.out.append(entry)
+                self._judge_paths(entry)
             return
-        self.dispatch(words[i:], own, writes, records, ctx, via, piped_in, None, ctx.cwd, ctx.cwd_reason, False)
+        self.dispatch(resolved[i:], own, writes, records, ctx, via, piped_in, None, ctx.cwd, ctx.cwd_reason, False,
+                      stdin)
 
     def _dict(self, program, args, own, ctx, via, writes=(), cwd=None, cwd_reason=None, cleared=False,
               unresolved=None, runtime=None, use_ctx_cwd=True, reads=()):
@@ -1881,13 +2408,62 @@ class _Walker:
             "unresolved": unresolved, "runtime_args": runtime,
             "cwd": ctx.cwd if use_ctx_cwd else cwd, "cwd_unresolved": ctx.cwd_reason if use_ctx_cwd else cwd_reason,
             "cd_folders": list(ctx.cd_folders) if (ctx.cwd if use_ctx_cwd else cwd) is None else [],
+            "cd_computed": ctx.cd_computed,
             "writes": list(writes), "reads": list(reads), "config_writes": [],
             "config_env": sorted({k for k in CONFIG_ENV if k in env} | ({"HOME"} if cleared else set())),
             "ssh_env": sorted(k for k in SSH_ENV if env.get(k) is not None),
             "git": None, "gh": None,
         }
 
-    def dispatch(self, words, own, writes, records, ctx, via, piped_in, runtime, cwd, cwd_reason, cleared):
+    # -- deciding words --------------------------------------------------------------------------------------------
+    @staticmethod
+    def _judge_paths(entry):
+        """A write's or a read's path decides what a command acts on: one that is not literal is unresolved."""
+        if entry["unresolved"]:
+            return
+        if entry.get("cd_computed"):
+            # A relative write lands in the folder a cd to a word that is not literal entered (Q121).
+            for item in entry["writes"]:
+                path = item["path"] or ""
+                if not item.get("dynamic") and path and not _absolute(path) and not path.startswith(("<(", ">(", "=(")):
+                    entry["unresolved"] = (f"it writes to `{path}` in the folder a cd to a word that is not literal "
+                                           f"entered, so no guard can tell which file it is")
+                    return
+        for kind, items in (("writes to", entry["writes"]), ("reads", entry["reads"])):
+            for item in items:
+                if item.get("dynamic") and not item["path"].startswith(("<(", ">(", "=(")):
+                    entry["unresolved"] = (f"it {kind} `{item['path']}`, which is not literal, so no guard can tell "
+                                           f"which file it is")
+                    return
+
+    @staticmethod
+    def _judge_args(entry, args):
+        """For git and gh, the subcommand and each argument a guard reads decide what runs: one that is not literal
+        makes the call unresolved. Message bodies, and the arguments of git's read-only subcommands, do not."""
+        if entry["unresolved"] or not (entry["git"] or entry["gh"]):
+            return
+        skip = set(entry["message_args"])
+        if entry["git"]:
+            facts = entry["git"]
+            if facts["subcommand"] in GIT_ARGS_READ_BY_NONE and not facts["alias"]:
+                skip |= set(range(len(facts["globals"]) + 1, len(args)))
+        else:
+            for k, word in enumerate(args):
+                name = word.text.split("=")[0]
+                if name in GH_TEXT_VALUES:
+                    skip.add(k if "=" in word.text else k + 1)
+        for k, word in enumerate(args):
+            if word.dynamic and k not in skip:
+                hint = "; quote it, or write the value itself"
+                if entry["git"] and entry["git"]["subcommand"] == "push":
+                    hint = "; to push the current branch, write it as `git push -u origin HEAD`"
+                entry["unresolved"] = (f"its word `{word.text}` decides what {entry['program']} does, and is not "
+                                       f"literal: {word.why}{hint}")
+                return
+
+    # -- one command -----------------------------------------------------------------------------------------------
+    def dispatch(self, words, own, writes, records, ctx, via, piped_in, runtime, cwd, cwd_reason, cleared,
+                 stdin=None):
         first = words[0]
         args = words[1:]
         env = {} if cleared else dict(ctx.env)
@@ -1906,54 +2482,150 @@ class _Walker:
                                                "guarded": guarded_key(key)})
             entry.update(extra)
             self.out.append(entry)
+            self._judge_paths(entry)
             return entry
 
         if first.dynamic:
-            return emit(first.text, "the program is a variable or substitution")
+            if ctx.speculative and not may_name(first):
+                # Text read only because it may be a command: a program word that cannot become a judged
+                # program's name refuses nothing by itself; the words after it are judged as git's and gh's.
+                entry = emit(first.text)
+                self._may_be_judged([first] + args, -1, own, ctx, via, cwd, cwd_reason, cleared)
+                return entry
+            return emit(first.text, f"the program word `{first.text}` is not literal: {first.why}")
         name = first.text.rsplit("/", 1)[-1]
         if name.lower().endswith(".exe"):
             name = name[:-4]
+        if name.lower() in CASELESS:
+            name = name.lower()
         deep = ctx.depth >= MAX_DEPTH
+        if deep and name in READ - {"git", "gh"}:
+            return emit(name, f"the line nests shells, eval or sh -c text {MAX_DEPTH} deep, and the parser does not "
+                              f"read `{first.text}` there")
+        bad = next((n for n in own if _runs_text_env(n)), None)
+        if bad is not None:
+            return emit(name, f"it sets {bad}, from which a shell runs text no reading shows")
+        if "/" in first.text and (_compose(cwd or ".", first.text) or first.text) in ctx.written:
+            return emit(name, f"it runs `{first.text}`, a file the line itself wrote, whose program no reading shows")
 
+        line = self._changes_words(name, args, ctx, via, cwd, cwd_reason, own, writes)
+        if line:
+            return emit(name, line)
+        child = self._with_secrets(words) if name not in WRAPPER_OPTIONS or deep else None   # wrappers first
+        if child is not None:
+            names, inner = child
+            bad = next((word for word in names + inner[:1] if word.dynamic), None)
+            if bad is not None:
+                return emit(name, f"`ws.py with-secrets` is given `{bad.text}`, which is not literal: {bad.why}")
+            # The program it starts gets each NAME from the secrets file, a value no guard sees.
+            secret_env = dict(own)
+            secret_env.update({word.text: ("", True) for word in names})
+            self.dispatch(inner, secret_env, [], [], ctx.copy(depth=ctx.depth + 1), via + ["ws.py with-secrets"],
+                          False, runtime, cwd, cwd_reason, cleared)
+            secrets_child = True
+        else:
+            secrets_child = False
+
+        if name == "exec" and not args:
+            ctx.fds.update(self._fds(records))   # exec 3<<< '...': the shell keeps the redirection
         if name in WRAPPER_OPTIONS and not deep:
             unwrapped = self._unwrap(name, args)
+            bad = next((word for word in args if word.dynamic), None) if unwrapped is None else None
+            if bad is not None and name != "command":       # command -v $p looks a name up and runs nothing
+                return emit(name, f"`{bad.text}` is one of {name}'s own words and is not literal ({bad.why}), so no "
+                                  f"guard can tell which program runs")
             if unwrapped is not None:
                 inner, extra, unset, clear, chdir, split = unwrapped
+                own_words = args[:len(args) - len(inner)]
+                bad = next((word for word in own_words if word.dynamic and not (word.assign and name in (
+                    "env", "sudo") and ASSIGNMENT.match(word.head or ""))), None)
+                if bad is not None:
+                    return emit(name, f"`{bad.text}` is one of {name}'s own words and is not literal ({bad.why}), "
+                                      f"so no guard can tell which program runs")
                 own2 = dict(own)
                 own2.update(extra)
+                if PATH_NAMES & (set(extra) | set(unset)):
+                    self.sets_path = True        # env PATH=. git, env -u PATH
                 for variable in unset:
                     own2[variable] = None
                 if chdir is not None:
                     cwd, cwd_reason = ((None, "env -C names a variable or substitution") if chdir[1]
                                        else (_compose(cwd, chdir[0]), cwd_reason))
-                label = name
                 if split is not None:
                     text = split[0] + " " + " ".join(shlex.quote(w.text) for w in inner)
                     return self._run_text(text, split[1] or any(w.dynamic for w in inner), name + " -S", words,
                                           own, writes, ctx, via, cwd, cwd_reason, reads)
+                if name == "sudo" and inner and self._sudo_shell(own_words):
+                    # sudo -s and -i join the words into a line their shell runs, as eval does.
+                    return self._run_text(" ".join(w.text for w in inner), any(w.dynamic for w in inner),
+                                          "sudo -s", words, own, writes, ctx, via, cwd, cwd_reason, reads)
+                bad = next((n for n in extra if _runs_text_env(n)), None)
+                if bad is not None:
+                    return emit(name, f"it sets {bad}, from which a shell runs text no reading shows")
+                if name == "xargs" and inner:
+                    marks = self._replace_strings(own_words)
+                    inner = [_filled(w, "xargs puts its input there") if any(m in w.text for m in marks) else w
+                             for w in inner]
                 if inner:
                     if clear:
                         own2 = dict(extra)
-                    return self.dispatch(inner, own2, writes, records, ctx, via + [label], piped_in,
-                                         "xargs" if name == "xargs" else runtime, cwd, cwd_reason, cleared or clear)
+                    return self.dispatch(inner, own2, writes, records, ctx, via + [name], piped_in,
+                                         "xargs" if name == "xargs" else runtime, cwd, cwd_reason, cleared or clear,
+                                         stdin)
                 own, cleared = own2, cleared or clear
                 env = {} if cleared else dict(ctx.env)
                 env.update(own)
+        if name == "jobs" and not deep and any(w.text == "-x" for w in args):
+            k = next(k for k, w in enumerate(args) if w.text == "-x")
+            if k + 1 < len(args):                # jobs -x runs its words, with job ids replaced
+                return self.dispatch(args[k + 1:], own, writes, records, ctx, via + ["jobs -x"], piped_in, runtime,
+                                     cwd, cwd_reason, cleared, stdin)
         if name == "eval" and not deep:
             dynamic = any(w.dynamic for w in args)
             text = " ".join(w.text for w in args)
-            return self._run_text(text, dynamic, "eval", words, own, writes, ctx, via, cwd, cwd_reason, reads)
+            self._run_text(text, dynamic, "eval", words, own, writes, ctx, via, cwd, cwd_reason, reads)
+            return None
         if name == "watch" and not deep:
-            _, operands = _scan(args, "nd", ("interval", "differences"))
-            rest = [w for _, w in operands]
-            if rest:
-                return self._run_text(" ".join(w.text for w in rest), any(w.dynamic for w in rest), "watch",
-                                      words, own, writes, ctx, via, cwd, cwd_reason, reads)
-        if name in SHELL_PROGRAMS and not deep:
-            return self._shell(name, args, own, writes, records, ctx, via, piped_in, emit, cwd, cwd_reason)
-        if name in ("export", "declare", "typeset", "readonly", "local") and not ctx.in_sub:
-            for word in args:
-                if word.assign:
+            return self._watch(words, own, writes, records, ctx, via, runtime, cwd, cwd_reason, cleared, reads, emit)
+        if (name in SHELL_PROGRAMS or name in SHELL_SOURCES) and not deep:
+            return self._shell(name, args, own, writes, records, ctx, via, piped_in, emit, cwd, cwd_reason, stdin)
+        if name in VAR_SETTERS or (name in SETS_WITH_V and any(
+                re.fullmatch(r"-\w*[vp]\w*", w.text) for w in args if w.bare)):
+            # The name a setter sets decides what it acts on: one that is not literal may be PATH, HOME or any
+            # other the shell reads, so the command is unresolved. A setter of a variable a shell runs text from
+            # is refused; an exported value goes into the environment later commands get.
+            def computed(word):
+                return emit(name, f"`{word.text}` names the variable {name} sets, and is not literal ({word.why}), "
+                                  f"so it may set PATH, HOME or another variable the shell reads")
+            names = args
+            printing = name in NAMES_ONLY_SETTERS and any(w.bare and re.fullmatch(r"[-+]\w*p\w*", w.text)
+                                                          for w in args)   # declare -p PATH only prints
+            if name in SETS_WITH_V:            # printf -v NAME, print -v NAME, wait -p NAME
+                at = next(k for k, w in enumerate(args) if w.bare and re.fullmatch(r"-\w*[vp]\w*", w.text))
+                target = args[at + 1].text if re.fullmatch(r"-\w*[vp]", args[at].text) and at + 1 < len(
+                    args) else re.sub(r"^-\w*?[vp]", "", args[at].text)
+                if re.fullmatch(r"-\w*[vp]", args[at].text) and at + 1 < len(args) and args[at + 1].dynamic:
+                    return computed(args[at + 1])
+                if re.match(r"[A-Za-z_]\w*", target or "") and re.match(r"[A-Za-z_]\w*", target).group(0) in \
+                        PATH_NAMES:
+                    self.sets_path = True
+                names = []
+            if name == "getopts":              # getopts OPTSTRING NAME [ARG ...]: only NAME is set
+                operands = [w for w in args if not (w.bare and w.text.startswith("-"))]
+                names = operands[1:2]
+            for k, word in enumerate(names):
+                if name in ("read", "mapfile", "readarray") and k and names[k - 1].bare and re.fullmatch(
+                        r"-[dptnNuiOsCc]", names[k - 1].text):
+                    continue                     # an option's value, such as read -d $'\0'
+                if word.dynamic and not word.assign:
+                    return computed(word)
+                head = word.assign[0] if word.assign else (word.text.split("=")[0] if "=" in word.text else None)
+                named = head or (None if word.bare and word.text.startswith("-") else word.text)
+                if (named in PATH_NAMES or (word.assign and word.assign[1] in PATH_NAMES)) and not printing:
+                    self.sets_path = True        # it sets PATH, or a nameref to it
+                if head and _runs_text_env(head):
+                    return emit(name, f"it sets {head}, from which a shell runs text no reading shows")
+                if word.assign and name in NAMES_ONLY_SETTERS and not ctx.in_sub:
                     ctx.env[word.assign[0]] = (word.assign[1], word.dynamic)
         if name == "unset":
             for word in args:
@@ -1962,11 +2634,13 @@ class _Walker:
         if name == "find" and not deep:
             entry = emit("find")
             entry["writes"] = list(writes) + _find_deletes(args)
+            self._judge_paths(entry)
             self._find(args, own, writes, ctx, via, cwd, cwd_reason, cleared)
             return entry
 
         entry = emit(name)
         entry["writes"] = list(writes) + _program_writes(name, args)
+        self._judge_paths(entry)
         if name == "git":
             facts, config_writes, file_writes, nested, messages = _git(args, env, cwd, cwd_reason, ctx,
                                                                        self.aliases)
@@ -1987,17 +2661,210 @@ class _Walker:
             entry["gh"] = facts
             entry["message_args"] = messages
         entry["dynamic_args"] = [k for k in entry["dynamic_args"] if k not in entry["message_args"]]
+        self._judge_paths(entry)
+        self._judge_args(entry, args)
+        self._remember(entry, ctx)
+        if name not in READ and name not in NEVER_RUN and name not in self.functions and not secrets_child:
+            self._readings(name, args, own, records, ctx, via, cwd, cwd_reason, cleared, piped_in, stdin)
         return entry
+
+    # -- lines that change what a word means (rows F30, F31) ---------------------------------------------------
+    def _changes_words(self, name, args, ctx, via, cwd, cwd_reason, own, writes):
+        """Why a command changes what a literal word later runs or names, or None: an alias, a global alias, a
+        named folder (hash -d), a command-hash entry (hash NAME=PATH) or a trap. A trap's text is also read."""
+        operands = [w for w in args if not (w.bare and w.text.startswith("-"))]
+        if name == "alias" and any("=" in w.text for w in operands):
+            return ("it defines an alias, which changes what a word later in the line runs, and no reading of the "
+                    "words shows that")
+        if name == "hash" and (any("=" in w.text for w in operands) or any(
+                w.bare and re.fullmatch(r"-\w*d\w*", w.text) for w in args)):
+            return ("it sets a named folder or a command-hash entry, which changes what a word later in the line "
+                    "names or runs")
+        if name == "trap":
+            words = [w for w in args if not (w.bare and w.text in ("--", "-p", "-l"))]
+            if len(words) >= 2 and words[0].text not in ("-", ""):
+                self._run_text(words[0].text, words[0].dynamic, "trap", [_literal("trap")] + args, own, writes, ctx,
+                               via, cwd, cwd_reason)
+                return ("it sets a trap, whose text runs later, when a signal or the shell's exit comes, which no "
+                        "reading of the line's order shows")
+        return None
+
+    # -- ws.py with-secrets (Q53) ----------------------------------------------------------------------------------
+    @staticmethod
+    def _replace_strings(own_words):
+        """The strings xargs replaces with its input: -I, -J, -i, --replace."""
+        marks, k = set(), 0
+        while k < len(own_words):
+            text = own_words[k].text
+            if text in ("-I", "-J") and k + 1 < len(own_words):
+                marks.add(own_words[k + 1].text)
+                k += 1
+            elif text.startswith(("-I", "-J")) and len(text) > 2:
+                marks.add(text[2:])
+            elif text.startswith("-i") or text.startswith("--replace"):
+                marks.add(text.split("=", 1)[1] if "=" in text else (text[2:] if text.startswith("-i") and
+                                                                      len(text) > 2 else "{}"))
+            k += 1
+        return {m for m in marks if m}
+
+    @staticmethod
+    def _with_secrets(words):
+        """(NAME words, program words) when the command is `ws.py with-secrets NAME ... -- PROGRAM`: ws.py or its
+        launcher is the program, or the script a Python or a shell runs; else None."""
+        key, at = _key(words[0].text), None
+        if key in STARTERS:
+            at = 0
+        elif key in PYTHONS or key in SHELL_PROGRAMS:
+            k = 1
+            while k < len(words) and words[k].text.startswith("-"):
+                if words[k].text in ("-c", "-m") or (key in SHELL_PROGRAMS and "c" in words[k].text[1:]):
+                    return None              # code or a module, not a script
+                k += 2 if key in PYTHONS and words[k].text in ("-X", "-W") else 1
+            if k < len(words) and not words[k].dynamic and _key(words[k].text) in STARTERS:
+                at = k
+        if at is None:
+            return None
+        rest = words[at + 1:]
+        if rest and not rest[0].dynamic and _key(rest[0].text) in STARTERS:
+            rest = rest[1:]                      # the launcher's ws.py
+        start = next((k for k, word in enumerate(rest) if word.text == "with-secrets"), None)
+        if start is None:
+            return None
+        rest = rest[start + 1:]
+        end = next((k for k, word in enumerate(rest) if word.text == "--"), None)
+        if end is None or end + 1 >= len(rest):
+            return None
+        return rest[:end], rest[end + 1:]
+
+    @staticmethod
+    def _sudo_shell(own_words):
+        for word in own_words:
+            text = word.text
+            if text in ("--shell", "--login"):
+                return True
+            if text.startswith("-") and not text.startswith("--"):
+                for flag in text[1:]:
+                    if flag in "si":
+                        return True
+                    if flag in WRAPPER_OPTIONS["sudo"][0]:
+                        break
+        return False
+
+    def _watch(self, words, own, writes, records, ctx, via, runtime, cwd, cwd_reason, cleared, reads, emit):
+        """watch's own options end at its first operand (row F19). With -x it runs its words; else it joins them
+        into a line `sh -c` runs."""
+        args, i, exec_mode = words[1:], 0, False
+        while i < len(args):
+            text = args[i].text
+            if args[i].dynamic:
+                return emit("watch", f"`{text}` is one of watch's own words and is not literal ({args[i].why})")
+            if text == "--":
+                i += 1
+                break
+            if not text.startswith("-") or text == "-":
+                break
+            if text.startswith("--"):
+                option = text.split("=")[0]
+                exec_mode = exec_mode or option == "--exec"
+                if option in ("--interval", "--equexit") and "=" not in text:
+                    i += 1
+            else:
+                for position, flag in enumerate(text[1:]):
+                    exec_mode = exec_mode or flag == "x"
+                    if flag in "nq":
+                        if position == len(text) - 2:
+                            i += 1
+                        break
+            i += 1
+        rest = args[i:]
+        if not rest:
+            return emit("watch")
+        if exec_mode:
+            return self.dispatch(rest, own, writes, records, ctx, via + ["watch -x"], False, runtime, cwd,
+                                 cwd_reason, cleared)
+        return self._run_text(" ".join(w.text for w in rest), any(w.dynamic for w in rest), "watch", words, own,
+                              writes, ctx, via, cwd, cwd_reason, reads)
+
+    # -- readings of a program the parser does not read ---------------------------------------------------------
+    def _readings(self, name, args, own, records, ctx, via, cwd, cwd_reason, cleared, piped_in, stdin):
+        """A program the parser does not read may run its words. Each reading is judged as a command of its own,
+        and the line is refused when any is (the one rule's readings)."""
+        args = [_filled(w, f"{name} may put its input there") if not w.dynamic and PLACEHOLDER.search(w.text)
+                else w for w in args]
+        messages = set()
+        for k, word in enumerate(args):
+            option = word.text.split("=")[0]
+            if option in MESSAGE_FLAGS and not word.dynamic:
+                messages.add(k if "=" in word.text else k + 1)
+        fed = piped_in or stdin is not None or any(
+            record["op"] in ("<", "<<", "<<-", "<<<", "<&", "<>") for record in records)
+        inner = ctx.copy(depth=ctx.depth + 1)
+        # A literal word naming a program a guard judges is read as that program's command (row F28). When the
+        # program is fed standard input, it may add that input to the command's words (row F34).
+        for k, word in enumerate(args):
+            if k in messages or word.dynamic or _key(word.text) not in JUDGED:
+                continue
+            before = len(self.out)
+            self.dispatch(args[k:], dict(own), [], [], inner.copy(), via + [f"{name} may run"], False, None, cwd,
+                          cwd_reason, cleared)
+            if fed:
+                for entry in self.out[before:]:
+                    entry["unresolved"] = entry["unresolved"] or (
+                        f"{name} is fed standard input, which it may add to the words of the `{word.text}` it runs")
+        # A word that is not literal may become git or gh: the words after it are judged as theirs.
+        self._may_be_judged(args, None, own, inner, via, cwd, cwd_reason, cleared, messages)
+        if name in INTERPRETERS:
+            return
+        # Text that may be a command is judged as one: each quoted or non-literal argument, and known text on its
+        # standard input.
+        for k, word in enumerate(args):
+            if k in messages or not (word.quoted or any(seg[0] == "v" for seg in word.segs or ())):
+                continue
+            text = word.reread or word.text  # a backslash's literal character stays literal in the reading
+            self._speculate(text, f"{name} text", inner, via, cwd, cwd_reason)
+            option = re.match(r"-{1,2}[\w-]+=", text)
+            if option and word.text.split("=")[0] not in MESSAGE_FLAGS:   # --pager='...' as --pager '...'
+                self._speculate(text[option.end():], f"{name} text", inner, via, cwd, cwd_reason)
+        if stdin is not None:
+            self._speculate(stdin, f"{name} standard input", inner, via, cwd, cwd_reason)
+        for record in records:
+            if record["op"] in ("<<", "<<-") and record["body"] is not None and not record["body_dynamic"]:
+                self._speculate(record["body"], f"{name} standard input", inner, via, cwd, cwd_reason)
+            elif record["op"] == "<<<" and record["target"] is not None:
+                self._speculate(record["target"].text, f"{name} standard input", inner, via, cwd, cwd_reason)
+
+    def _may_be_judged(self, args, only, own, ctx, via, cwd, cwd_reason, cleared, messages=()):
+        """For each word that is not literal (or only the word at `only`), judge the words after it as git's and as
+        gh's. A reading with no words after it runs nothing; a gh reading whose next word is literal and no gh
+        command of gh's own is gh's error, not a command."""
+        for k, word in enumerate(args):
+            if (only is not None and k != only + 1) or (only is None and (not word.dynamic or k in messages)):
+                continue
+            if not may_name(word, ("git", "gh")):
+                continue
+            rest = args[k + 1:]
+            if not rest:
+                continue
+            for judged in ("git", "gh"):
+                nxt = rest[0]
+                if judged == "gh" and nxt.literal and not nxt.text.startswith("-") and nxt.text not in GH_COMMANDS:
+                    continue
+                self.dispatch([_literal(judged)] + rest, dict(own), [], [], ctx.copy(),
+                              via + [f"`{word.text}` may be {judged}"], False, None, cwd, cwd_reason, cleared)
+
+    def _speculate(self, text, label, ctx, via, cwd, cwd_reason):
+        inner = ctx.copy(depth=ctx.depth + 1, cwd=cwd, cwd_reason=cwd_reason, speculative=True, subshell=False)
+        self.walk_list(self.parser(text, inner.depth).parse_list(), inner, via + [label], True)
 
     def _nested(self, text, dynamic, label, ctx, via):
         before = len(self.out)
-        self.walk_list(_Parser(text, 0, ctx.depth).parse_list(), ctx.copy(subshell=False), via + [label], True)
+        self.walk_list(self.parser(text, ctx.depth).parse_list(), ctx.copy(subshell=False), via + [label], True)
         if dynamic:
             for entry in self.out[before:]:
                 entry["unresolved"] = entry["unresolved"] or f"{label} runs text that holds a variable or substitution"
 
     def _run_text(self, text, dynamic, label, words, own, writes, ctx, via, cwd, cwd_reason, reads=()):
-        """eval, sh -c, env -S, watch: the text is a command line of its own."""
+        """eval, sh -c, env -S, watch, sudo -s, a trap: the text is a command line of its own."""
         inner = ctx.copy(depth=ctx.depth + 1, cwd=cwd, cwd_reason=cwd_reason)
         inner.env = dict(ctx.env)
         inner.env.update(own)
@@ -2005,29 +2872,36 @@ class _Walker:
             inner = ctx                       # eval runs in this shell: its cd and exports stay
             inner.depth += 1
         before = len(self.out)
-        self.walk_list(_Parser(text, 0, inner.depth).parse_list(), inner if label == "eval" else
+        self.walk_list(self.parser(text, inner.depth).parse_list(), inner if label == "eval" else
                        inner.copy(subshell=False), via + [label], label != "eval")
         if label == "eval":
             inner.depth -= 1
         if dynamic:
-            reason = f"{label} runs text that holds a variable or substitution"
+            reason = f"{label} runs text that holds a variable or substitution, or another word that is not literal"
             for entry in self.out[before:]:
                 entry["unresolved"] = entry["unresolved"] or reason
             if len(self.out) == before:
-                entry = self._dict(words[0].text.rsplit("/", 1)[-1], words[1:], own, ctx, via, writes, cwd,
+                entry = self._dict(_key(words[0].text), words[1:], own, ctx, via, writes, cwd,
                                    cwd_reason, unresolved=reason, use_ctx_cwd=False)
                 self.out.append(entry)
         if writes or reads:
-            self.out.append(self._dict(None, [], own, ctx, via, writes=writes, cwd=cwd, cwd_reason=cwd_reason,
-                                       use_ctx_cwd=False, reads=reads))
+            entry = self._dict(None, [], own, ctx, via, writes=writes, cwd=cwd, cwd_reason=cwd_reason,
+                               use_ctx_cwd=False, reads=reads)
+            self.out.append(entry)
+            self._judge_paths(entry)
         return None
 
-    def _shell(self, name, args, own, writes, records, ctx, via, piped_in, emit, cwd, cwd_reason):
+    def _shell(self, name, args, own, writes, records, ctx, via, piped_in, emit, cwd, cwd_reason, stdin=None):
+        """A shell, or `source` and `.`, which run a script in this shell. Its own words decide what runs; its
+        script operand of standard input or a process substitution is read as the text it holds (row F33)."""
         i, has_c, reads_stdin = 0, False, False
-        while i < len(args):
+        while i < len(args) and name not in SHELL_SOURCES:
             text = args[i].text
+            if args[i].dynamic and not text.startswith(("<(", "=(")):   # it may be an option or the script
+                return emit(name, f"`{text}` is one of {name}'s own words and is not literal ({args[i].why}), so no "
+                                  f"guard can tell what it runs")
             if text in ("--", "-"):
-                i += 1
+                i += 1 if text == "--" else 0
                 break
             if text in ("-o", "+o", "-O", "+O", "--rcfile", "--init-file"):
                 i += 2
@@ -2041,32 +2915,66 @@ class _Walker:
                 i += 1
                 continue
             break
+        if name in SHELL_SOURCES and args and args[0].text == "--":
+            i = 1
         reads = _redirect_reads(records)
         if has_c:
             if i < len(args):
                 return self._run_text(args[i].text, args[i].dynamic, name + " -c", [_literal(name)] + args, own,
                                       writes, ctx, via, cwd, cwd_reason, reads)
             return emit(name)
-        if i < len(args) and not reads_stdin:
-            return emit(name)                  # a script: out of reach, and said so
-        for record in records:
-            if record["op"] in ("<<", "<<-") and record["body"] is not None:
-                return self._run_text(record["body"], record["body_dynamic"],
-                                      name + " <<", [_literal(name)] + args, own, writes, ctx, via, cwd, cwd_reason,
-                                      reads)
-            if record["op"] == "<<<" and record["target"] is not None:
-                return self._run_text(record["target"].text, record["target"].dynamic, name + " <<<",
-                                      [_literal(name)] + args, own, writes, ctx, via, cwd, cwd_reason, reads)
-            if record["op"] == "<":
-                return emit(name)              # a script read from a file
-        if piped_in:
-            return emit(name, "text is piped into a shell")
-        return emit(name)
+        script = args[i] if i < len(args) and not reads_stdin else None
+        fd = 0
+        if script is not None:
+            if script.text.startswith(("<(", "=(")) and script.subs:
+                return self._script_text(self._substituted_text(script, ctx), name, script.text[:2] + "...)", args,
+                                         own, writes, ctx, via, cwd, cwd_reason, reads, emit)
+            if script.dynamic:
+                return emit(name, f"{name}'s script `{script.text}` is not literal: {script.why}")
+            if not SCRIPT_ON_STDIN.fullmatch(script.text):
+                return emit(name)              # a script: out of reach, and said so
+            match = SCRIPT_FD.fullmatch(script.text)
+            fd = int(match.group(1) or match.group(2)) if match else 0
+        # The script comes from file descriptor fd: the line's last redirection of it on this command, else one a
+        # group, a subshell or an earlier exec gave this shell (row F33).
+        record = self._fds(records).get(fd) or ctx.fds.get(fd)
+        if record is None:
+            if fd != 0:
+                return emit(name, f"{name} reads its script from file descriptor {fd}, which no guard can read")
+            if piped_in:                       # text piped into a shell stays unresolved, known or not
+                return emit(name, "text is piped into a shell")
+            return emit(name)
+        if record["op"] in ("<<", "<<-") and record["body"] is not None:
+            return self._run_text(record["body"], record["body_dynamic"], name + " <<", [_literal(name)] + args,
+                                  own, writes, ctx, via, cwd, cwd_reason, reads)
+        if record["op"] == "<<<" and record["target"] is not None:
+            return self._run_text(record["target"].text, record["target"].dynamic, name + " <<<",
+                                  [_literal(name)] + args, own, writes, ctx, via, cwd, cwd_reason, reads)
+        target = record.get("target")
+        if record["op"] in ("<", "<>") and target is not None and target.text.startswith(("<(", "=(")):
+            return self._script_text(self._substituted_text(target, ctx), name, "< " + target.text[:2] + "...)",
+                                     args, own, writes, ctx, via, cwd, cwd_reason, reads, emit)
+        if record["op"] in ("<", "<>") and target is not None and not target.dynamic:
+            return emit(name)                  # a script read from a file
+        return emit(name, f"{name} reads its script from file descriptor {fd}, which no guard can read")
+
+    def _script_text(self, text, name, label, args, own, writes, ctx, via, cwd, cwd_reason, reads, emit):
+        if text is None:
+            return emit(name, f"{name} runs a script that is another command's output, which no guard reads")
+        return self._run_text(text, False, f"{name} {label}", [_literal(name)] + args, own, writes, ctx, via, cwd,
+                              cwd_reason, reads)
+
+    def _substituted_text(self, word, ctx):
+        """The text a process substitution prints, when it is one echo or printf of literal words."""
+        lists = word.subs[0] if word.subs else []
+        if len(lists) != 1 or len(lists[0][0][0]) != 1 or len(lists[0][0][0][0]) != 1:
+            return None
+        return self._known_output(lists[0][0][0][0][0], ctx)
 
     def _find(self, args, own, writes, ctx, via, cwd, cwd_reason, cleared):
         i = 0
         while i < len(args):
-            if args[i].literal and args[i].text in ("-exec", "-execdir", "-ok", "-okdir"):
+            if args[i].bare and args[i].text in ("-exec", "-execdir", "-ok", "-okdir"):
                 label = "find " + args[i].text
                 j, segment = i + 1, []
                 while j < len(args):
@@ -2077,6 +2985,7 @@ class _Walker:
                     j += 1
                 if segment:
                     supplied = any("{}" in w.text for w in segment)
+                    segment = [_filled(w, "find puts each file there") if "{}" in w.text else w for w in segment]
                     inner_cwd, inner_reason = cwd, cwd_reason
                     if args[i].text in ("-execdir", "-okdir"):
                         inner_cwd, inner_reason = None, "find -execdir runs in each file's folder"
@@ -2099,6 +3008,10 @@ class _Walker:
                 break
             if name in ("env", "sudo") and word.assign:
                 extra[word.assign[0]] = (word.assign[1], word.dynamic)
+                i += 1
+                continue
+            if name == "env" and "=" in text and not text.startswith("-"):
+                extra[text.split("=", 1)[0]] = (text.split("=", 1)[1], word.dynamic)   # env takes any NAME=
                 i += 1
                 continue
             if name == "env" and text == "-":
@@ -2167,9 +3080,29 @@ def analyze(command, aliases=None, hosts=("github.com",)):
     aliases: git's configured aliases {name: expansion}, read by the caller; None when not known.
     hosts: the gh hosts that count as known; any other is unresolved."""
     walker = _Walker(aliases, hosts)
+    walker.home_named = _named_otherwise(command or "", "HOME")
     try:
-        walker.walk_list(parse(command or ""), _Context(), [], True)
+        walker.walk_list(walker.parser(command or "", 0).parse_list(), _Context(), [], True)
     except RecursionError:
         walker.out = [walker._dict(None, [], {}, _Context(), [],
                                    unresolved="the command line nests too deeply to read")]
+    if walker.sets_path:
+        walker.note("it sets PATH, which changes which program a name such as git runs, and no reading of the "
+                    "words shows which")
+    for why in _changes_lookups(command or ""):
+        walker.note(why)
+    for why in walker.found:
+        walker.out.append(walker._dict(None, [], {}, _Context(), [], unresolved=why))
     return walker.out
+
+
+def unresolved(command, aliases=None, hosts=("github.com",)):
+    """The one rule, for every shell guard (decision 0022): why the shell may run the command otherwise than any
+    guard can read it, or None. It is unresolved when a word that decides what runs, or what it acts on, is not
+    literal; when a line changes what a later word means; or when the parser cannot read the line as the shells
+    do. Each such call is also in analyze()'s output with its "unresolved" reason, so a guard that judges every
+    call refuses it there too."""
+    for call in analyze(command, aliases, hosts):
+        if call["unresolved"]:
+            return call["unresolved"]
+    return None

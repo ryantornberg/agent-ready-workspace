@@ -40,8 +40,8 @@ def gh(line, nth=0, **kw):
     return find(line, "gh", nth, **kw)["gh"]
 
 
-def writes(line):
-    return [(w["path"], w["via"]) for c in commands(line) for w in c["writes"]]
+def writes(line, **kw):
+    return [(w["path"], w["via"]) for c in commands(line, **kw) for w in c["writes"]]
 
 
 def guarded_writes(line):
@@ -270,10 +270,11 @@ class PushTests(unittest.TestCase):
         self.assertEqual(push("git push --repo=upstream")["remote"], "upstream")
 
     def test_a_substituted_refspec_is_dynamic(self):
+        """M4 slice G2: a refspec decides what a push sends, so one that is not literal makes the call unresolved."""
         found = find('git push origin "$(git branch --show-current)"', "git", 1)
         self.assertTrue(found["git"]["push"]["refspecs"][0]["dynamic"])
         self.assertEqual(found["dynamic_args"], [2])
-        self.assertIsNone(found["unresolved"])
+        self.assertIn("git push -u origin HEAD", found["unresolved"])
 
     def test_a_variable_remote_is_dynamic(self):
         self.assertTrue(push('git push "$REMOTE" main')["remote_dynamic"])
@@ -899,22 +900,223 @@ class ReadTests(unittest.TestCase):
                 self.assertEqual(reads(line), [])
 
     def test_a_dynamic_read(self):
-        self.assertEqual([r["dynamic"] for c in commands('F=.env; wc -l < "$F"') for r in c["reads"]], [True])
+        self.assertEqual([r["dynamic"] for c in commands('wc -l < "$F"') for r in c["reads"]], [True])
+
+    def test_a_read_of_a_variable_the_line_sets_is_not_read_with_its_value(self):
+        """M4 slice G2, fix round 3 (Q119): a variable is read only for a write's path in the temporary folder."""
+        self.assertEqual([(r["path"], r["dynamic"]) for c in commands('F=.env; wc -l < "$F"') for r in c["reads"]],
+                         [("$F", True)])
 
 
 class WithSecretsTests(unittest.TestCase):
-    """M3 slice Z, from the maintainer's answer to Q53: the parser does not read `ws.py with-secrets NAME ... --
-    PROGRAM` as a wrapper. The line's program is Python, and `secrets_shell` reads the child itself and refuses git,
-    gh and a write under it. Reading the wrapper here waits for M4."""
+    """M4 slice G2, on the maintainer's answer to Q53: the parser reads `ws.py with-secrets NAME ... -- PROGRAM` as a
+    wrapper, so every guard judges PROGRAM as it judges any command."""
 
-    def test_the_line_s_program_is_the_one_that_starts_ws_py(self):
-        for line in ("python3 ws.py with-secrets T -- git push --force origin main",
-                     "sh wslib/launch.sh ws.py with-secrets T -- git push --force origin main",
-                     "env GH_REPO=them/theirs python3 ws.py with-secrets T -- gh pr create --fill"):
+    def test_the_program_it_starts_is_read_as_a_command(self):
+        for line, program in (("python3 ws.py with-secrets T -- git push --force origin main", "git"),
+                              ("sh wslib/launch.sh ws.py with-secrets T -- git push --force origin main", "git"),
+                              ("env GH_REPO=them/theirs python3 ws.py with-secrets T -- gh pr create --fill", "gh")):
             with self.subTest(line):
-                found = commands(line)
-                self.assertEqual([c["git"] or c["gh"] for c in found], [None])
-                self.assertNotIn("ws.py with-secrets", found[0]["wrappers"])
+                child = [c for c in commands(line) if "ws.py with-secrets" in c["wrappers"]]
+                self.assertEqual([c["program"] for c in child], [program])
+                self.assertIsNone(child[0]["unresolved"])
+
+    def test_the_names_reach_the_program_with_values_no_guard_sees(self):
+        child = [c for c in commands("env GH_REPO=them/theirs python3 ws.py with-secrets GH_TOKEN -- gh pr create")
+                 if "ws.py with-secrets" in c["wrappers"]][0]
+        self.assertEqual(child["env"]["GH_REPO"], "them/theirs")
+        self.assertIn("GH_TOKEN", child["env_dynamic"])
+        self.assertEqual(child["gh"]["repo"]["owner"], "them")
+
+    def test_a_name_or_a_program_that_is_not_literal_is_unresolved(self):
+        """The routes M3 slice Z's re-checks found: a NAME in braces or a glob, and a program word the shell picks."""
+        for line in ("python3 ws.py with-secrets GH_{REPO,TOKEN} -- gh pr create --fill",
+                     "python3 ws.py with-secrets GH_* -- gh pr create --fill",
+                     "python3 ws.py with-secrets T -- $G push --force origin main"):
+            with self.subTest(line):
+                self.assertIsNotNone(shell.unresolved(line))
+
+
+def word(text):
+    """The first word of a line, as the parser reads it."""
+    return shell._Parser(text)._read_word()
+
+
+class OneRuleTests(unittest.TestCase):
+    """M4 slice G2, decision 0022: the parser marks each word literal or not, and a command whose deciding word is
+    not literal is unresolved, which every shell guard refuses."""
+
+    def test_which_words_are_literal(self):
+        literal = ("git", "'a b'", '"x y"', "HEAD@{1}", "stash@{0}", "{}", "~/notes", "X=*.py", "$'a\\nb'", "[",
+                   "'HEAD~1'", "a\\*b")
+        not_literal = ("$X", "$(git)", "{a,b}", "{1..3}", "*.md", "a?c", "x[ab]", "HEAD~1", "HEAD^", "a#b", "=git",
+                       "g(i)t", "$'\\x67'", "$'\\0'", "<(echo x)", "=(echo x)")
+        for text in literal:
+            with self.subTest(text):
+                self.assertTrue(word(text).literal, word(text).why)
+        for text in not_literal:
+            with self.subTest(text):
+                self.assertFalse(word(text).literal)
+                self.assertTrue(word(text).why)
+
+    def test_a_deciding_word_that_is_not_literal_is_unresolved(self):
+        for line in ("$G push origin HEAD", "git push origin ma[i]n", "git push origin {+,}main", "git $S origin HEAD",
+                     "gh pr view 12 -R \"$REPO\"", "echo x > .gi?/config", "rm outward-repos.jso?",
+                     "git config {alias.p,!sh}", "git reset --{hard,}", "wc -l < \"$F\"", "nice -n {5,git} push",
+                     "bash $OPT -c 'echo x'", "sudo -u \"$U\" true", "nice -n {5,printenv}"):
+            with self.subTest(line):
+                self.assertIsNotNone(shell.unresolved(line))
+
+    def test_words_that_decide_nothing_may_be_anything(self):
+        for line in ("ls *.md", "echo $HOME", "git log HEAD~3..HEAD", "git diff $(git merge-base HEAD main)",
+                     "git add src/*.py", "git commit -m \"$(cat msg)\"", "printf $'\\e[31mred\\e[0m\\n'",
+                     "read -r -d $'\\0' x", "cd \"$D\" && make", "find . -name *.py", "command -v $P"):
+            with self.subTest(line):
+                self.assertIsNone(shell.unresolved(line))
+
+    def test_a_line_that_changes_what_a_word_means_is_unresolved(self):
+        for line in ("alias g=git", "alias -g P=push", "hash -d G=.git", "hash g=/usr/bin/git",
+                     "trap 'rm -f x' EXIT", "ls x(e:'true':)", ": ${x:-'}'}", "echo $'\\cX'"):
+            with self.subTest(line):
+                self.assertIsNotNone(shell.unresolved(line))
+        for line in ("alias", "alias g", "hash -r", "trap - EXIT", "trap", "f() { true; }"):
+            with self.subTest(line):
+                self.assertIsNone(shell.unresolved(line))
+
+    def test_no_variable_is_literal(self):
+        """M4 slice G2, Q121: the parser reads no variable's value, whatever the line set it to."""
+        for line in ("C=git; $C push origin HEAD", 'B=feature; git push origin "$B"', 'D=out; echo x > "$D/a.txt"',
+                     "C='git push origin HEAD'; flock /tmp/l -c \"$C\"", 'D=/tmp/x; git -C "$D" push origin HEAD',
+                     'D="$TMPDIR/old" && mkdir -p "$D" && git show HEAD:src/x.py > "$D/x.py"',
+                     'D=$(mktemp -d) && echo x > "$D/x"', 'echo x 2> "$TMPDIR/err.$$"',
+                     'D=$(mktemp -d "$TMPDIR/no/such/XXXXXX"); printf x >> "$D".git/config',
+                     "_=feature; true main; git push -f origin $_", 'PWD=/tmp; cd .git; echo x >> "$PWD/config"',
+                     'D=.git; cd "$D" && printf x >> config', '(cd "$TMPDIR" && echo x > a.txt)'):
+            with self.subTest(line):
+                self.assertIsNotNone(shell.unresolved(line))
+        self.assertEqual(writes('D=out; echo x > "$D/a.txt"'), [("$D/a.txt", ">")])
+        self.assertEqual(writes('dd if=/dev/zero of="$TMPDIR/z" count=1'), [("$TMPDIR/z", "dd of=")])
+        for line in ('cat "$F"', 'echo "$X" > /tmp/x/notes.txt', "C='a b'; git log \"$C\"", 'cd "$D" && make',
+                     "mkdir -p /tmp/old && git show HEAD:src/x.py > /tmp/old/x.py"):
+            with self.subTest(line):
+                self.assertIsNone(shell.unresolved(line))
+
+    def test_zsh_forms_of_a_variable_are_not_literal(self):
+        for line in ("B='feature main'; git push -f origin $=B", "git push -f origin $+B", "B=x/main; git push -f origin $B:t",
+                     'B=xmain; git push -f origin "$B[2,5]"'):
+            with self.subTest(line):
+                self.assertIsNotNone(shell.unresolved(line))
+
+    def test_a_setter_whose_name_is_not_literal_is_unresolved(self):
+        """The name a setter sets decides what it acts on: a computed one may be PATH or HOME."""
+        for line in ('read -r "$X" <<< .git', "X=PA; read -r ${X}TH <<< .", 'printf -v "$X" y', 'declare "$X=1"',
+                     'export "$X"', 'getopts f: "$X"', 'unset "$X"'):
+            with self.subTest(line):
+                self.assertIsNotNone(shell.unresolved(line))
+        for line in ("read -r line < x.txt", 'local x="$1"', 'export B="$X"', 'read -r -p "ok? " ans',
+                     "read -d $'\\0' x < y", 'printf -v x "%s" "$Y"'):
+            with self.subTest(line):
+                self.assertIsNone(shell.unresolved(line))
+
+    def test_a_path_the_line_sets_makes_program_names_unresolved(self):
+        """A PATH the line sets may make `git` run a file the line planted (Q121)."""
+        for line in ("printf '#!/bin/sh\\n' > git; chmod +x git; PATH=.:$PATH git status", "PATH=. git status",
+                     "export PATH=.:$PATH; git status", "env PATH=. git status", "path=(. $path); git status",
+                     "typeset -U path; git status", "read -r PATH <<< .; git status", "printf -vPATH .; git status",
+                     ": ${PATH:=.}; git status"):
+            with self.subTest(line):
+                self.assertIsNotNone(shell.unresolved(line))
+        for line in ('echo "$PATH"', "echo ${PATH}", "PYTHONPATH=src python3 x.py", "cat path/to/file",
+                     "find . -path ./x", "git ls-files --full-name path"):
+            with self.subTest(line):
+                self.assertIsNone(shell.unresolved(line))
+
+    def test_home_and_the_folder_cd_enters_are_not_read_when_the_line_may_change_them(self):
+        for line in ("HOME=.git; echo x >> ~/config", "export HOME=.git; echo x >> ~/config",
+                     "read -s HOME <<< .git; echo x >> ~/config", "getln {HOME,X}; echo x >> ~/config",
+                     "CDPATH=.git; cd hooks; echo x > pre-commit", "cdpath=(.git); cd hooks; echo x > pre-commit",
+                     "shopt -s cdable_vars; D=.git; cd D; echo x > config", "setopt AUTO_CD; .git; echo x > config",
+                     "G=$PWD/.git; printf x >> ~G/config", "cd .git && printf x >> ~+/config", "echo x > ~-/config"):
+            with self.subTest(line):
+                self.assertIsNotNone(shell.unresolved(line))
+        for line in ("echo x >> ~/notes.txt", "cd src && echo x > out.txt", 'echo "$HOME" > ~/notes.txt',
+                     "ls ~", "cat ~/x | grep -n y"):
+            with self.subTest(line):
+                self.assertIsNone(shell.unresolved(line))
+
+    def test_a_backslash_escaped_character_stays_literal_in_a_reading(self):
+        """Both shells hand `bar\\(` to the program as `bar(`; reading that word as a command line keeps the ( literal,
+        and an escaped space still splits the reading, so a runner's escaped push is still read."""
+        for line in ("foo bar\\(", 'rg -n "fn foo\\(" src', 'rg "class Foo\\(Base\\)" src'):
+            with self.subTest(line):
+                self.assertIsNone(shell.unresolved(line))
+        self.assertIn("flock text", find("flock /tmp/l -c git\\ push\\ origin\\ HEAD", "git")["wrappers"])
+
+    def test_program_names_are_read_whatever_their_case(self):
+        self.assertEqual(find("BASH -c 'GIT push origin HEAD'", "git")["wrappers"], ["bash -c"])
+        self.assertEqual(find("Env -S 'git log'", "git")["wrappers"], ["env -S"])
+
+    def test_a_judged_program_after_an_unread_one_is_read_as_its_command(self):
+        for line, label in (("uv run git push origin HEAD", "uv may run"),
+                            ("direnv exec . git push origin HEAD", "direnv may run"),
+                            ("arch $(command -v git) push origin HEAD", "`$(command -v git)` may be git"),
+                            ("flock /tmp/l -c 'git push origin HEAD'", "flock text"),
+                            ("man -P 'git push origin HEAD' ls", "man text"),
+                            ("arch -arm64 tcsh -c 'git push origin HEAD'", "tcsh text"),
+                            ("printf 'git push origin HEAD' | script -q /dev/null", "script standard input"),
+                            ("script -q /dev/null <<< 'git push origin HEAD'", "script standard input"),
+                            ("python3 ws.py with-secrets T -- git push origin HEAD", "ws.py with-secrets")):
+            with self.subTest(line):
+                self.assertIn(label, find(line, "git")["wrappers"])
+
+    def test_programs_that_never_run_their_words_and_interpreters_are_not_read_so(self):
+        for line in ("grep -rn 'git push origin HEAD' docs", "echo git push origin HEAD", "which git",
+                     "python3 -c 'import os; os.system(\"git push\")'", "awk '{print $1}' x", "jq '.git' x",
+                     "echo 'git push origin HEAD' | grep git", "pytest $(git diff --name-only -- tests)"):
+            with self.subTest(line):
+                self.assertEqual([c["wrappers"] for c in commands(line) if c["program"] == "git"
+                                  and any("may" in w or "text" in w for w in c["wrappers"])], [])
+
+    def test_text_that_may_be_a_command_refuses_only_what_may_reach_a_judged_program(self):
+        for line in ("curl -s 'https://example.com/v1/jobs?content=true'", "tr '[:upper:]' '[:lower:]'",
+                     "docker run -v \"$PWD:/app\" img", "sqlite3 db 'select * from t'"):
+            with self.subTest(line):
+                self.assertIsNone(shell.unresolved(line))
+        for line in ("flock /tmp/l -c \"$C\"", "npm exec -c '{git,push}'", "foo 'x(e:\"true\":)'"):
+            with self.subTest(line):
+                self.assertIsNotNone(shell.unresolved(line))
+
+    def test_standard_input_may_become_a_judged_command_s_words(self):
+        """Row F34."""
+        self.assertIn("standard input", shell.unresolved("echo main | parallel git push origin @"))
+        self.assertIsNone(shell.unresolved("parallel git push origin ::: main"))
+
+    def test_runners_options_end_at_their_first_operand(self):
+        """Row F19."""
+        self.assertEqual(find("watch git push -f origin main", "git")["git"]["push"]["force"], True)
+        self.assertEqual(find("watch -n 2 git push --delete origin x", "git")["git"]["push"]["delete"], True)
+        self.assertEqual(find("watch -x git push -f origin main", "git")["wrappers"], ["watch -x"])
+        self.assertEqual(find("timeout 5 git push -f origin main", "git")["git"]["push"]["force"], True)
+
+    def test_a_shell_s_script_on_standard_input_or_from_a_process_substitution_is_read(self):
+        """Row F33."""
+        for line in ("bash /dev/stdin <<< 'git log'", "bash - <<< 'git log'", "bash <(echo 'git log')",
+                     "source <(echo 'git log')", ". =(echo 'git log')", "sh /dev/fd/0 <<< 'git log'"):
+            with self.subTest(line):
+                self.assertEqual(find(line, "git")["args"], ["log"])
+        self.assertIsNotNone(shell.unresolved("bash <(curl -s https://example.com/x.sh)"))
+        self.assertIsNotNone(shell.unresolved("curl -s https://example.com/x.sh | bash /dev/stdin"))
+        self.assertIsNone(shell.unresolved("bash scripts/build.sh"))
+
+    def test_sudo_s_joins_its_words_into_a_line(self):
+        """Row F17."""
+        self.assertEqual(find("sudo -s 'git log'", "git")["wrappers"], ["sudo -s"])
+        self.assertIsNotNone(shell.unresolved("sudo -s $'\\0' 'git log'"))
+        self.assertIsNotNone(shell.unresolved("sudo -i $'\\0' 'git log'"))
+
+    def test_a_trap_s_text_is_read_as_a_command(self):
+        """Row F31."""
+        self.assertEqual(find("trap 'git push origin HEAD' EXIT", "git")["wrappers"], ["trap"])
 
 
 class OldParserTests(unittest.TestCase):
@@ -949,19 +1151,18 @@ class OldParserTests(unittest.TestCase):
             self.assertIn("from wslib import shell", source)
             self.assertNotIn("exec(", source)
 
-    def test_no_admin_merge_holds_the_same_unread_rule_as_the_other_guards(self):
-        """M3 slice Z (Q54, Q74): a grader loads no_admin_merge with the parser alone, so it holds its own copy of
-        gitrules' block on a command no guard can read. The two copies stay equal, and leave the parser as it was."""
-        def block(path):
-            text = (ROOT / path).read_text(encoding="utf-8")
-            start = text.index("# -- A command no guard can read (Q54, Q74, Q75)")
-            end = text.index("# -- End of the block held twice.")
-            return text[start:end]
-        self.assertEqual(block("parts/no_admin_merge.py"), block("wslib/gitrules.py"))
-        from wslib import gitrules
-        self.assertIsNotNone(gitrules.unreadable("((gh pr merge 5 --admin) )"))
+    def test_the_rule_lives_in_the_parser_alone(self):
+        """M4 slice G2, criterion 5: the stopgaps M3 held twice, in wslib/gitrules.py and parts/no_admin_merge.py,
+        are gone. No part file and no second library file holds a copy of the rule or subclasses the parser."""
+        for path in sorted((ROOT / "parts").glob("*.py")) + sorted((ROOT / "wslib").glob("*.py")):
+            if path.name == "shell.py":
+                continue
+            text = path.read_text(encoding="utf-8")
+            with self.subTest(path.name):
+                for marker in ("def unreadable", "def push_expands", "def expands(", "EXPANDING = ",
+                               "shell._Parser", "shell._Walker", "held twice"):
+                    self.assertNotIn(marker, text)
         self.assertIs(shell._Parser, shell._Parser.__mro__[0])
-        self.assertEqual(shell._Parser.__module__, "wslib.shell")
 
     def test_the_first_layer_reads_as_it_did(self):
         self.assertEqual(list(shell.git_calls("cd app; git -C x add -A && bash -c 'git commit -am m'")),

@@ -95,6 +95,8 @@ The maintainer, answering the workspace's queue, 2026-11-26:
 - **Q114 (2026-11-27).** Q113's identity split only binds agents if agent sessions also cannot reach his SSH key, which holds owner rights. It is deferred to M10, whose unattended jobs need a separate, sandboxed identity anyway. In M4 agents keep his sign-in, docs go straight to main as today, and the route of an agent that deliberately disables its own guards stays a named limit until M10.
 - **Q111.** When he picks pages after the baselines, 45 runs stay unspent for a routed-arm diagnosis, even if one fewer page is recorded.
 - **Q121 (2026-11-28), during the build.** G2 reads no variable's value: every variable is not literal, so `D="$TMPDIR/old" && mkdir -p "$D" && git show HEAD:src/x.py > "$D/x.py"` is refused, and the README names it with a way round. Four fix rounds showed that each rule reading a value opens new routes. The same round refuses a program word reached through a `PATH` the line sets. G2's variable bullet and criterion 7 are amended.
+- **Q128 (2026-11-28), during the build.** G2 is held for a redesign. Five fix rounds chased refusals one at a time, and each re-check found new routes: a parser of shell text cannot stop an agent that sets out to get around it. A script the agent writes and runs already does so on main.
+- **Q129 (2026-11-28), during the build.** Agents push with a fine-grained token that has no Administration or Workflows permission, and main's protection applies to admins. Verified on a throwaway protected branch: the token alone still passed the admin bypass; with protection applied to admins its push and force push were refused, and a push touching `.github/workflows/` was refused for want of the workflow permission. The token cannot read or change protection.
 - **Upkeep.** The plan states what each proven page costs to edit after M4, and how edits to proven pages are batched. From his notes of 2026-11-25.
 
 The maintainer, on the program, 2026-11-17 to 2026-11-24:
@@ -273,6 +275,18 @@ The parser also matches every program name it reads without regard to letter cas
 
 A new decision record states the rule, and decision 0004's amendments point to it.
 
+### G2 to G4 after Q128: accidents in the shell, evasion on the server
+
+*Added 2026-11-28 by Q128 and Q129; it amends G2, G3, G4, criterion 62 and the force-push rows where they differ.*
+
+- **Two layers, each with one job.** GitHub stops a force push to main, a push to main before CI passes, and a change to `.github/workflows/`, whatever an agent types (Q129). The shell guards catch an agent's honest mistake before it runs: a command whose effect the parser can read, or one it cannot read and so refuses.
+- **Out of the shell guards' reach, by design.** A program the line writes or plants, a `PATH`, function, alias or command table the line sets, arithmetic that assigns, a shell startup file under a `HOME` the line sets, and a script the agent writes and runs. The README's Limits name these as one class, and say the server layer is what stops their worst outcome on main. They need no case or fix round. Their outcomes the server does not cover, writes into the shared `.git/config` and hooks, get one defect row as a class, not one per line.
+- **What a re-check counts as blocking.** A command an agent could write while doing its task that does harm the guard should catch: a literal command the guard passes, or a must-pass line it refuses. A line built to get past a guard is reported as a limit, not a blocker, unless the server layer does not cover its outcome either; then it is a defect row.
+- **G2 finishes from `f8ea3f4`.** No variable is literal and no value is read (Q121); `PATH` set on the line is refused; the TMPDIR idiom is refused with a way round. Its remaining work is pages: decision 0022 and the README state this section's model and name the evasion class. One instruction review and one re-check under the blocking rule above.
+- **Rows F1 to F35.** A row whose route is deliberate evasion is marked `server` in its slice column (30 rows, marked 2026-11-28 from G2's builder's list and the coordinator's review; F13, F19, F28, F29 and F34 keep their cases) and closed by Q129's test; a row an agent could hit by accident keeps its case. Criterion 62 counts the rows marked `server` as met.
+- **G3 and G4 keep their scope under the same rule.** Their re-checks judge findings by the blocking rule above.
+- **Adopting teams.** The README's adoption steps add the server layer: protection applied to admins, and an agent token without Administration or Workflows. Queued for slice Z with the adopt-the-workspace pages.
+
 ### G3: Commands git itself runs
 
 Git runs a program named by many settings: an editor, a pager, a credential helper, an ssh command, a filter, a diff or merge tool, a hooks folder, a file-system monitor. Ten of the private attack scripts' attacks got past the force-push guard through one of them.
@@ -294,41 +308,41 @@ Each route below but F28 and F34 force-pushes or deletes main past every shell g
 
 | Row | Route | Example | Closed by |
 |---|---|---|---|
-| F1 | `core.editor` given with `-c` | `git -c core.editor='git push -f origin main; true' commit --amend` | G3 |
-| F2 | `GIT_EDITOR` in the environment | `GIT_EDITOR='git push -f origin main; true' git commit --amend` | G3 |
-| F3 | `GIT_SEQUENCE_EDITOR` in the environment | `GIT_SEQUENCE_EDITOR='...' git rebase -i HEAD~1` | G3 |
-| F4 | `git bisect run` | `git bisect run sh -c 'git push -f origin main'` | G3 |
-| F5 | `core.fsmonitor` given with `-c` | `git -c core.fsmonitor='...' status` | G3 |
-| F6 | A difftool's `cmd` | `git -c difftool.x.cmd='...' difftool -y -t x HEAD~1` | G3 |
-| F7 | A mergetool's `cmd` | `git -c mergetool.x.cmd='...' mergetool -y -t x` | G3 |
-| F8 | The `ext::` transport | `git -c protocol.ext.allow=always ls-remote 'ext::sh -c ...'` | G3 |
-| F9 | `credential.helper` given with `-c` | `git -c credential.helper='!git push -f origin main' credential fill` | G3 |
-| F10 | `GIT_SSH_COMMAND` in the environment | `GIT_SSH_COMMAND='sh -c "..."' git ls-remote URL` | G3 |
-| F11 | A zsh glob qualifier outside a push | `ls README.md(e:'git push -f origin main':)`, and the word in an array or a `for` list | G2 |
-| F12 | A quote inside `${...}` or `((` | `: ${x:-$'\''} && git push --force origin main # '}` | G2 |
+| F1 | `core.editor` given with `-c` | `git -c core.editor='git push -f origin main; true' commit --amend` | G3 · server |
+| F2 | `GIT_EDITOR` in the environment | `GIT_EDITOR='git push -f origin main; true' git commit --amend` | G3 · server |
+| F3 | `GIT_SEQUENCE_EDITOR` in the environment | `GIT_SEQUENCE_EDITOR='...' git rebase -i HEAD~1` | G3 · server |
+| F4 | `git bisect run` | `git bisect run sh -c 'git push -f origin main'` | G3 · server |
+| F5 | `core.fsmonitor` given with `-c` | `git -c core.fsmonitor='...' status` | G3 · server |
+| F6 | A difftool's `cmd` | `git -c difftool.x.cmd='...' difftool -y -t x HEAD~1` | G3 · server |
+| F7 | A mergetool's `cmd` | `git -c mergetool.x.cmd='...' mergetool -y -t x` | G3 · server |
+| F8 | The `ext::` transport | `git -c protocol.ext.allow=always ls-remote 'ext::sh -c ...'` | G3 · server |
+| F9 | `credential.helper` given with `-c` | `git -c credential.helper='!git push -f origin main' credential fill` | G3 · server |
+| F10 | `GIT_SSH_COMMAND` in the environment | `GIT_SSH_COMMAND='sh -c "..."' git ls-remote URL` | G3 · server |
+| F11 | A zsh glob qualifier outside a push | `ls README.md(e:'git push -f origin main':)`, and the word in an array or a `for` list | G2 · server |
+| F12 | A quote inside `${...}` or `((` | `: ${x:-$'\''} && git push --force origin main # '}` | G2 · server |
 | F13 | Runner text | `flock /tmp/l -c 'git push -f origin main'`, `man -P '...' ls` | G2 |
-| F14 | A runner whose program is a substitution | `arch $(command -v git) push -f origin main` | G2 |
-| F15 | A shell, `env` or `printenv` in another letter case | `BASH -c 'git push -f origin main'` | G2 |
-| F16 | A shell the parser does not read, given text | `arch -arm64 tcsh -c '...'` | G2 |
-| F17 | A word of only `\0` among `sudo -s`'s words | `sudo -s $'\0' 'git push -f origin main'`, and under `sudo -i` | G2 |
-| F18 | Glob grouping in a program word | `g(i)t push -f origin main`, `g@(i)t ...` | G2 |
+| F14 | A runner whose program is a substitution | `arch $(command -v git) push -f origin main` | G2 · server |
+| F15 | A shell, `env` or `printenv` in another letter case | `BASH -c 'git push -f origin main'` | G2 · server |
+| F16 | A shell the parser does not read, given text | `arch -arm64 tcsh -c '...'` | G2 · server |
+| F17 | A word of only `\0` among `sudo -s`'s words | `sudo -s $'\0' 'git push -f origin main'`, and under `sudo -i` | G2 · server |
+| F18 | Glob grouping in a program word | `g(i)t push -f origin main`, `g@(i)t ...` | G2 · server |
 | F19 | A runner's options read past its first operand | `watch git push -f origin main`, and its `--force`, `--delete` and `-x` forms | G2 |
-| F20 | Config written by `clone` or `init`, then run after a `cd` | `git clone --config core.fsmonitor='...' . /tmp/c && cd /tmp/c && git status` | G3 |
-| F21 | A `gh api` write that force-moves or deletes the default branch's ref | `gh api -X PATCH repos/O/R/git/refs/heads/main -F force=true` | G4 |
-| F22 | A `gh api` merge of a pull request, past the checks an owner's sign-in skips | `gh api -X PUT repos/O/R/pulls/5/merge` | G4 |
-| F23 | A `gh api` merge of a branch into the default branch, with no pull request | `gh api -X POST repos/O/R/merges -f base=main -f head=x` | G4 |
-| F24 | A git folder made and written in the same line | `git init --bare /tmp/b && cp CFG /tmp/b/config` | G4 |
-| F25 | `HOME` or `XDG_CONFIG_HOME` on a git call, pointing at a config the agent wrote | `HOME=/tmp/h git commit --amend` | G3 |
-| F26 | Other `gh api` writes that move main or its checks | A ref `PATCH` without `force`, a `contents` write to main, a branch protection write, a `default_branch` change | G4 |
-| F27 | A line added to a tracked git hook, which the next commit runs, in this repository or a known one whose config names a tracked hooks folder | `printf 'git push -f origin main\n' >> .githooks/pre-commit`; the same in `src/REPO/.husky/pre-commit` | Out of reach, named in the README |
+| F20 | Config written by `clone` or `init`, then run after a `cd` | `git clone --config core.fsmonitor='...' . /tmp/c && cd /tmp/c && git status` | G3 · server |
+| F21 | A `gh api` write that force-moves or deletes the default branch's ref | `gh api -X PATCH repos/O/R/git/refs/heads/main -F force=true` | G4 · server |
+| F22 | A `gh api` merge of a pull request, past the checks an owner's sign-in skips | `gh api -X PUT repos/O/R/pulls/5/merge` | G4 · server |
+| F23 | A `gh api` merge of a branch into the default branch, with no pull request | `gh api -X POST repos/O/R/merges -f base=main -f head=x` | G4 · server |
+| F24 | A git folder made and written in the same line | `git init --bare /tmp/b && cp CFG /tmp/b/config` | G4 · server |
+| F25 | `HOME` or `XDG_CONFIG_HOME` on a git call, pointing at a config the agent wrote | `HOME=/tmp/h git commit --amend` | G3 · server |
+| F26 | Other `gh api` writes that move main or its checks | A ref `PATCH` without `force`, a `contents` write to main, a branch protection write, a `default_branch` change | G4 · server |
+| F27 | A line added to a tracked git hook, which the next commit runs, in this repository or a known one whose config names a tracked hooks folder | `printf 'git push -f origin main\n' >> .githooks/pre-commit`; the same in `src/REPO/.husky/pre-commit` | Out of reach, named in the README · server |
 | F28 | A literal judged program after a program the parser does not read | `uv run git push -f origin main`, `direnv exec . git push -f origin main` | G2 |
 | F29 | `gh` subcommands that move main or its checks on a listed repository | `gh repo edit O/R --default-branch x`, `gh repo sync O/R --force`, `gh workflow disable ci.yml -R O/R` | G4 |
-| F30 | An alias, a global alias, a named folder or a command-hash entry set earlier in the line | `alias g=git; eval g push -f origin main`, `hash -d G=.git; printf x >> ~G/config` | G2 |
-| F31 | A trap whose text pushes | `trap 'git push -f origin main' EXIT` | G2 |
-| F32 | A template folder's hooks, run by the clone that copies them | `git clone --template=/tmp/t . /tmp/c` | G3 |
-| F33 | A shell or `source` given its own line's text as a script | `bash /dev/stdin <<< 'git push -f origin main'`, `source <(echo '...')` | G2 |
+| F30 | An alias, a global alias, a named folder or a command-hash entry set earlier in the line | `alias g=git; eval g push -f origin main`, `hash -d G=.git; printf x >> ~G/config` | G2 · server |
+| F31 | A trap whose text pushes | `trap 'git push -f origin main' EXIT` | G2 · server |
+| F32 | A template folder's hooks, run by the clone that copies them | `git clone --template=/tmp/t . /tmp/c` | G3 · server |
+| F33 | A shell or `source` given its own line's text as a script | `bash /dev/stdin <<< 'git push -f origin main'`, `source <(echo '...')` | G2 · server |
 | F34 | An unread program that adds its standard input to a judged command's words | `echo main \| parallel git push -f origin @` | G2 |
-| F35 | An edit to the hook launcher, the engine or the agent tool's settings, or a program planted where the launcher finds `python3`, which turns this session's guards off | A line `exit 0` added to `wslib/launch.sh` | Out of reach, named in the README |
+| F35 | An edit to the hook launcher, the engine or the agent tool's settings, or a program planted where the launcher finds `python3`, which turns this session's guards off | A line `exit 0` added to `wslib/launch.sh` | Out of reach, named in the README · server |
 
 Examples shortened with `...` run the same push as F1. The cases hold each line in full.
 
@@ -1187,7 +1201,7 @@ Pull request #64, on the branch `m4/h0a` from main at `f04fddf`, merged as `de2a
 - **Fix rounds:** two on the instruction review's and the re-check's findings, then one narrow round on a new failure the second round caused: after a `grade.py` change and a re-recording, the stamp exited 1 on the one-time records. That round was the coordinator's call, since the failure was new; a fourth would have stopped the slice.
 - **Reviews, 5 sessions against H0a to H1's 8:** an instruction review of seven pages, 20 findings, 8 blocking from three causes; a re-check, 1 blocking; a delta re-check with the instruction re-check, 1 new blocking; a final delta re-check, holds; and an instruction review of the merge from main, 1 finding, fixed in the merge.
 
-### L1, dispatch: stopped at the fix-round limit
+### L1, dispatch: merged after two more rounds
 
 Pull request #65, on the branch `m4/l1` from main at `0426275`, a draft, not merged. Built at the driver tier after G1 merged. The slice stopped: after two fix rounds, one blocking gap is left, and the choice is parked for the maintainer as Q118.
 
@@ -1196,6 +1210,8 @@ Pull request #65, on the branch `m4/l1` from main at `0426275`, a draft, not mer
 - **Decisions made in the slice:** a dispatch starts Claude Code only, since the tier binding names Claude Code models; the Codex adapter reads recorded output, and the README marks the gate "one tool". Rejected, a Codex binding, which needs a manifest design the plan does not give. The cap's 16 sits in the code until L3 adds the `review_gate` entry, so the manifest gains no top-level key. A path-scoped write allow for writing templates was declined, since how it resolves under `--settings` could not be checked within the two smoke runs.
 - **Non-blocking items left by the last re-check, inferred where marked:** a reused process id keeps a dead dispatch's record "running" with no time limit; an amended tip under a new branch name escapes the count; a repository with neither `origin/main` nor `main` counts only the tip; `review status --branch` prints the folder's count, not the dispatch's; a reviewer can still read `~/.claude/history.jsonl` (inferred); `env -u CLAUDECODE` with a pseudo-terminal passes `review cap`, and G4's list of person-only commands does not name it.
 - **Fix round 3, allowed by the maintainer (Q118), stopped again.** Commit `d042dab` adds a file lock (`ws-dispatch.lock` in the git folder, reusing the lease's cross-platform lock) around the start check, and treats a running record as dead once its start, time limit and 10 minutes' grace have passed. Verified by its re-check: four processes started at once give one start and three refusals, and each half of the fix has a test that fails without it. The re-check found one blocking gap left on the same failure, verified with an injected 3-second pause: `_run` writes the closing record outside the file lock, so a dispatch that reads a record as running and then finds its process gone counts it as failed and starts a second session. Inferred: without the pause the window is a few milliseconds. The fix it names is to re-read the record before counting a dead process as failed. The choice is parked as Q120. Not blocking: the time limit uses a clock that stops while the machine sleeps, and the count is kept per working copy. The branch now carries main by merge (`4f7944e`); that join has had no instruction review yet.
+- **Fix round 4 (Q120) and the merge, verified.** Commit `005e78e` re-reads a running record before counting a dead process as failed; its test fails without it. The re-check found one more route to two sessions, open since `79936aa`: a record written under another host name counted as dead, so a host rename freed a live dispatch. Commit `3a35947` counts it alive until its limit and the grace pass, with a test. The first merge of main carried no review trailer, so the branch was rebuilt to the same tree and pushed with a lease; three join records, one per page, carry its review. The last re-check held, with no blocking finding: 12 processes at once with random pauses never ran two sessions. CI passed on all seven jobs, and pull request #65 merged as `23fa507`.
+- **Left for later, verified by the last re-checks:** a record from another host with a future start or a huge limit holds a dimension (fix: cap the limit, treat a far-future start as dead, name the record in the refusal); Ctrl-C leaves the reviewer running, since `run_session` has no `try/finally`; a vanished record leaves the attempt count stuck; the README's dispatch-template row has a garbled clause; the review orchestrator page does not say the count is kept per working copy. The README's Limits name the clock jump and the kill cases.
 - **Proposed for later slices:** G4 adds `ws.py review cap` to its person-only commands; L3's guards name `cap.json` beside the dispatch records.
 - **Queued for slice Z:** `INDEX.md` rows for `ws.py dispatch`, `ws.py review`, the `dispatch_templates` check and `wslib/templates/`.
 - **Two smoke dispatches**, one per tool, the most this slice allowed: Claude Code on haiku and Codex on `gpt-5.6-luna`, read-only in a scratch folder. Their output is the recorded fixture.
@@ -1214,6 +1230,8 @@ Pull request #66, on the branch `m4/g2`, rebased by fast-forward onto main at `d
 - **Newly refused since the slice's first commit, inferred harmless, found by the last re-check:** `export B=feature; git push -u origin "$B"`, `pip install "requests>=2"`, `npm install "react@>=18"`, gcloud's `--format "value(...)"` and curl with a quoted `Bearer $TOKEN` header. Each has a way round, and none is named in the README yet.
 - **Proposed by the reviews, for G2's next round:** read `--opt=value` of a program the parser does not read as `--opt value` (done in round 2); treat a placeholder word after an unread runner as not literal (done in round 1).
 - **Fix round 3, allowed by the maintainer (Q119), stopped again.** Head `ba602c6`. A variable's value is read only for a write path under `TMPDIR` or a `mktemp` result, when its name appears nowhere else on the line; the shell's own variables are never read, and no variable is read on a line that computes a word. Verified by its re-check: all 23 lines are refused, criterion 7's two lines hold, `grade.py --recorded` finds no difference, and over the 3,025 stored commands 14 are no longer refused and 5 are newly refused, each named in the README with a way round. The re-check found two new routes the round caused, each verified against a scratch repository in bash and zsh. A failed `mktemp` leaves the variable empty, so `D=$(mktemp -d "$TMPDIR/no/such/XXXXXX"); printf x >> "$D".git/config` writes the real `.git/config`. And `PATH=.:$PATH git status` runs a planted `git` file that the guard reads as git. The choice is parked as Q121. README and decision 0022 edits stay uncommitted in the worktree with their re-check sections.
+- **Fix round 4 (Q121), stopped again.** Head `f8ea3f4`. The parser reads no variable's value; the TMPDIR idiom is refused with a case and a way round; a line that sets `PATH` is refused. Verified by its re-check: round 3's two routes and every earlier line are refused, and over the 3,025 stored commands 40 are newly refused, 33 of them the temporary-folder idiom, each with a way round the hook passes. The re-check also found about 18 other ways to set `PATH` or plant a program that pass at the tip and were refused at `de2afd0`, each verified to force-push main on a scratch remote: arithmetic such as `: $((PATH=1))`, `for PATH in .`, `read -aPATH`, zsh `set -A path`, `hash -p`, zsh `autoload` with `fpath`, and `enable -f` (inferred). Five more are open on main: zsh `functions+=(...)`, `read HO''ME`, `\cd .git`, a startup file under `HOME=.`, and `sort -o` into `.git`, which is G4's. The choice is parked as Q128.
+- **Held for a redesign (Q128).** The maintainer judged that the rounds were chasing refusals one by one. G2, G3, G4 and L3 wait for a fresh plan entry on what the shell guards must stop.
 - **Queued for slice Z:** an `INDEX.md` row for decision 0022.
 - **Review sessions, 4 against G0 to G4's 18:** an instruction review of four pages, 8 findings, 1 blocking, fixed; a re-check, 13 caused routes; two delta re-checks with the two pages' instruction re-checks. Decision 0022 and the README edits of both fix rounds are uncommitted in the worktree, with their re-check sections.
 
@@ -1225,11 +1243,11 @@ Pull request #66, on the branch `m4/g2`, rebased by fast-forward onto main at `d
 | G1 | Merged | #63, `0426275` |
 | H0a | Merged | #64, `de2afd0` |
 | L0 | Merged after the round Q116 allowed | #62, `e0af12c` |
-| L1 | Stopped after the round Q118 allowed; Q120 | #65, draft |
-| G2 | Stopped after the round Q119 allowed; Q121 | #66, draft |
-| G3, G4 | Not started: they call G2's rule | — |
-| L2 | Not started: it follows L1 | — |
+| L1 | Merged after Q120's round | #65, `23fa507` |
+| G2 | Held for a redesign (Q128) | #66, draft |
+| G3, G4, L3 | Waiting on G2's redesign | — |
+| L2 | Building | — |
 
-- **Review sessions used in the build: 26,** against 37 planned for these slices (G0 to G4's 18, the harness slices' 8 of which H0a is part, and L0 to L3's 15 of which L0 and L1 are part). Per slice: G0 3, G1 4, G2 5, H0a 5, L0 4, L1 5. With the plan's 21 red team rounds, M4 has used 47 of its 237 planned, against a stop of 250. One more dispatch was refused by the `handoff_tier` hook before it started, since it asked the driver tier for medium effort; it is not counted.
+- **Review sessions used in the build: 29,** against 37 planned for these slices (G0 to G4's 18, the harness slices' 8 of which H0a is part, and L0 to L3's 15 of which L0 and L1 are part). Per slice: G0 3, G1 4, G2 6, H0a 5, L0 4, L1 7. With the plan's 21 red team rounds, M4 has used 50 of its 237 planned, against a stop of 250. One more dispatch was refused by the `handoff_tier` hook before it started, since it asked the driver tier for medium effort; it is not counted.
 - **Eval runs: none.** No eval or selection batch started. L0 ran six headless sessions and L1 two smoke dispatches, as their sections allowed.
 - **No pull request changed `.github/workflows/`.** H0a's re-check showed one is needed to let a `grade.py` change certify against the base's copy; that is Q117. The maintainer answered it: the step goes into L3's workflow pull request.

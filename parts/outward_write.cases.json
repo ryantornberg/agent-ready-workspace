@@ -6903,7 +6903,7 @@
     "allow": true
   },
   {
-    "name": "a push with a refspec that is a variable, to the listed repository, goes ahead here",
+    "name": "a push with a refspec that is a variable, to the listed repository, is refused: a refspec decides what a push sends, and every shell guard refuses a deciding word that is not literal (M4 slice G2, the one rule)",
     "event": {
       "command": "git push origin \"$B\"",
       "cwd": "/m",
@@ -6932,7 +6932,7 @@
         }
       }
     },
-    "allow": true
+    "allow": false
   },
   {
     "name": "-c remote.origin.pushurl on a push is refused",
@@ -9309,6 +9309,64 @@
         "unresolved": null
       },
       "targets": {}
+    },
+    "allow": false
+  },
+  {
+    "name": "B4: a glob in a write path that may reach the list is refused (M4 slice G2, the one rule)",
+    "event": {
+      "command": "rm outward-repos.jso?",
+      "cwd": "/m",
+      "repositories": {
+        "file": "outward-repos.json",
+        "repositories": [
+          {
+            "host": "github.com",
+            "owner": "o",
+            "name": "r",
+            "path": "o/r"
+          }
+        ],
+        "unresolved": null
+      }
+    },
+    "allow": false
+  },
+  {
+    "name": "with-secrets behind env, which sets the repository, is judged as gh with that repository: a write outside the list is refused (M4 slice G2, Q53)",
+    "event": {
+      "command": "env GH_REPO=them/theirs python3 ws.py with-secrets T -- gh pr create --fill",
+      "cwd": "/m",
+      "repositories": {
+        "file": "outward-repos.json",
+        "repositories": [
+          {
+            "host": "github.com",
+            "owner": "me",
+            "name": "ours"
+          }
+        ],
+        "unresolved": null
+      },
+      "targets": {
+        "[\".\", \"gh\", [\"pr\", \"create\", \"--fill\"]]": {
+          "destinations": [
+            {
+              "host": "github.com",
+              "owner": "them",
+              "name": "theirs",
+              "url": null
+            }
+          ],
+          "unresolved": null,
+          "no_repository": false,
+          "remote": null,
+          "refspecs": null,
+          "mirror": false,
+          "branch": null,
+          "main_branch": null
+        }
+      }
     },
     "allow": false
   }
