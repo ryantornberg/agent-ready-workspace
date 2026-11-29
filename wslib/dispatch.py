@@ -525,9 +525,22 @@ def raise_cap(root, branch, value):
     return path
 
 
+def _path(root, record):
+    return folder(root, record["branch"]) / f"{record['tip'][:12]}-{slug(record['label'])}-{record['attempt']}.json"
+
+
+def _reread(root, record):
+    """The record as its file holds it now, or as it was read when the file cannot be read again."""
+    try:
+        found = json.loads(_path(root, record).read_text(encoding="utf-8"))
+    except (OSError, ValueError, KeyError, TypeError):
+        return record
+    return found if isinstance(found, dict) else record
+
+
 def _write(root, record):
     """Write the record whole, through a file beside it, so a reader never sees half of one."""
-    path = folder(root, record["branch"]) / f"{record['tip'][:12]}-{slug(record['label'])}-{record['attempt']}.json"
+    path = _path(root, record)
     with LOCK:
         path.parent.mkdir(parents=True, exist_ok=True)
         part = path.with_name(path.name + ".part")
@@ -669,6 +682,9 @@ def _start(root, template, name, tier, model, effort, adapter, values, prompt, b
     here = [r for r in earlier if r.get("tip") == tip and r.get("label") == label]
     if any(running(r) for r in here):
         raise DispatchError(f"{label} at {tip[:12]} has a session running now; wait for it to end")
+    # A dispatch writes its last record before its process ends. So a record read as running, whose process was dead
+    # at the check just above, is read again now: it may have been closed between the first read and that check.
+    here = [_reread(root, r) if r.get("outcome") == "running" else r for r in here]
     if any(r.get("outcome") == CLOSED for r in here):
         raise DispatchError(f"{label} already has a closed reply at {tip[:12]}: one session per dimension per tip. "
                             f"A new tip gets a new session")

@@ -61,18 +61,22 @@ sys.path.insert(0, sys.argv[1])
 from tests.test_dispatch import StandIn
 from wslib import dispatch as d
 root, raw, folder, start, branch = sys.argv[2], json.loads(sys.argv[3]), sys.argv[4], float(sys.argv[5]), sys.argv[6]
-read = d.all_records
+reading, asking, session = (float(value) for value in sys.argv[7:10])   # seconds of each pause, and the session's
+read, alive = d.all_records, d.alive
 def slow(*args, **kw):
     found = read(*args, **kw)
-    time.sleep(1)
+    time.sleep(reading)
     return found
-d.all_records = slow
+def late(owner):
+    time.sleep(asking)
+    return alive(owner)
+d.all_records, d.alive = slow, late
 while time.time() < start:
     pass
 try:
     record = d.dispatch(root, "review-dimension", "driver", raw, branch=branch or None,
-                        adapter=StandIn(folder, reply="Dimension complete: code", sleep=2))
-    print("started:", record["outcome"])
+                        adapter=StandIn(folder, reply="Dimension complete: code", sleep=session))
+    print("started:", record["outcome"], "attempt", record["attempt"])
 except d.DispatchError as error:
     print("refused:", error)
 '''
@@ -388,16 +392,30 @@ class OnePerTipTests(Workspace):
     def test_two_dispatch_processes_started_at_once_run_one_session_at_the_tip(self):
         # Each process reads the records slowly, so without a file lock around the start checks both pass them. One
         # names another branch, as for someone else's pull request.
+        self.race([(0, "", 1, 0, 2), (0, "pr-61", 1, 0, 2)])
+
+    def test_a_record_closed_between_the_read_and_the_check_of_its_process_is_closed(self):
+        # The first dispatch runs a one-second session. The second starts half a second later and waits four seconds
+        # between reading the first's running record and asking whether its process is alive, as a scheduler might:
+        # by then the first has closed its record and ended.
+        said = self.race([(0, "", 0, 0, 1), (0.5, "", 0, 4, 0)])
+        self.assertIn("already has a closed reply", said[0])
+
+    def race(self, children):
+        """Start one dispatch process per (delay, branch, read pause, liveness pause, session seconds); check that
+        exactly one session ran, and return what each said, the refusal first."""
         child = self.scratch / "child.py"
         child.write_text(RACE_CHILD, encoding="utf-8")
         start = time.time() + 3
         processes = [subprocess.Popen([sys.executable, str(child), str(ROOT), str(self.root), json.dumps(self.inputs()),
-                                       tempfile.mkdtemp(dir=self.scratch), str(start), branch],
+                                       tempfile.mkdtemp(dir=self.scratch), str(start + delay), branch,
+                                       str(reading), str(asking), str(session)],
                                       stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
-                     for branch in ("", "pr-61")]
+                     for delay, branch, reading, asking, session in children]
         said = sorted(p.communicate(timeout=120)[0].strip().splitlines()[-1] for p in processes)
         self.assertEqual([line.split(":")[0] for line in said], ["refused", "started"], said)
         self.assertEqual(len([r for r in d.all_records(self.root) if r.get("label") == "code"]), 1)
+        return said
 
     def test_another_branch_name_neither_frees_the_dimension_nor_resets_the_count(self):
         self.dispatch()
