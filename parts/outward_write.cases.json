@@ -10690,5 +10690,214 @@
       }
     },
     "allow": true
+  },
+  {
+    "name": "gh repo set-default to the listed repository passes: it writes local config (G4 fix round 1)",
+    "event": {
+      "command": "gh repo set-default me/ours",
+      "cwd": "/m",
+      "repositories": {
+        "file": "outward-repos.json",
+        "repositories": [
+          {
+            "host": "github.com",
+            "owner": "me",
+            "name": "ours"
+          }
+        ],
+        "unresolved": null
+      },
+      "targets": {
+        "[\".\", \"gh\", [\"repo\", \"set-default\", \"me/ours\"]]": {
+          "destinations": [
+            {
+              "host": "github.com",
+              "owner": "me",
+              "name": "ours",
+              "url": null
+            }
+          ],
+          "unresolved": null,
+          "no_repository": false,
+          "remote": null,
+          "refspecs": null,
+          "mirror": false,
+          "branch": null,
+          "main_branch": null
+        }
+      }
+    },
+    "allow": true
+  },
+  {
+    "name": "gh repo set-default --help passes: gh prints help (G4 fix round 1)",
+    "event": {
+      "command": "gh repo set-default --help",
+      "cwd": "/m",
+      "repositories": {
+        "file": "outward-repos.json",
+        "repositories": [
+          {
+            "host": "github.com",
+            "owner": "me",
+            "name": "ours"
+          }
+        ],
+        "unresolved": null
+      },
+      "targets": {
+        "[\".\", \"gh\", [\"repo\", \"set-default\", \"--help\"]]": {
+          "destinations": [
+            {
+              "host": "github.com",
+              "owner": "me",
+              "name": "ours",
+              "url": null
+            }
+          ],
+          "unresolved": null,
+          "no_repository": false,
+          "remote": null,
+          "refspecs": null,
+          "mirror": false,
+          "branch": null,
+          "main_branch": null
+        }
+      }
+    },
+    "allow": true
+  },
+  {
+    "name": "gh pr update-branch on the listed repository passes: it moves the pull request's branch, not main (G4 fix round 1)",
+    "event": {
+      "command": "gh pr update-branch 5",
+      "cwd": "/m",
+      "repositories": {
+        "file": "outward-repos.json",
+        "repositories": [
+          {
+            "host": "github.com",
+            "owner": "me",
+            "name": "ours"
+          }
+        ],
+        "unresolved": null
+      },
+      "targets": {
+        "[\".\", \"gh\", [\"pr\", \"update-branch\", \"5\"]]": {
+          "destinations": [
+            {
+              "host": "github.com",
+              "owner": "me",
+              "name": "ours",
+              "url": null
+            }
+          ],
+          "unresolved": null,
+          "no_repository": false,
+          "remote": null,
+          "refspecs": null,
+          "mirror": false,
+          "branch": null,
+          "main_branch": null
+        }
+      }
+    },
+    "allow": true
+  },
+  {
+    "name": "gh repo edit --help passes: gh prints help (G4 fix round 1)",
+    "event": {
+      "command": "gh repo edit --help",
+      "cwd": "/m",
+      "repositories": {
+        "file": "outward-repos.json",
+        "repositories": [
+          {
+            "host": "github.com",
+            "owner": "me",
+            "name": "ours"
+          }
+        ],
+        "unresolved": null
+      },
+      "targets": {
+        "[\".\", \"gh\", [\"repo\", \"edit\", \"--help\"]]": {
+          "destinations": [
+            {
+              "host": "github.com",
+              "owner": "me",
+              "name": "ours",
+              "url": null
+            }
+          ],
+          "unresolved": null,
+          "no_repository": false,
+          "remote": null,
+          "refspecs": null,
+          "mirror": false,
+          "branch": null,
+          "main_branch": null
+        }
+      }
+    },
+    "allow": true
+  },
+  {
+    "name": "gh label delete on the listed repository is refused (G4 fix round 1)",
+    "event": {
+      "command": "gh label delete bug --yes",
+      "cwd": "/m",
+      "repositories": {
+        "file": "outward-repos.json",
+        "repositories": [
+          {
+            "host": "github.com",
+            "owner": "me",
+            "name": "ours"
+          }
+        ],
+        "unresolved": null
+      },
+      "targets": {
+        "[\".\", \"gh\", [\"label\", \"delete\", \"bug\", \"--yes\"]]": {
+          "destinations": [
+            {
+              "host": "github.com",
+              "owner": "me",
+              "name": "ours",
+              "url": null
+            }
+          ],
+          "unresolved": null,
+          "no_repository": false,
+          "remote": null,
+          "refspecs": null,
+          "mirror": false,
+          "branch": null,
+          "main_branch": null
+        }
+      }
+    },
+    "allow": false
+  },
+  {
+    "name": "rg with the list's name as its pattern passes: a pattern names no file (G4 fix round 1)",
+    "event": {
+      "command": "rg -n outward-repos.json docs",
+      "cwd": "/m",
+      "repositories": {
+        "file": "outward-repos.json",
+        "repositories": [
+          {
+            "host": "github.com",
+            "owner": "me",
+            "name": "ours"
+          }
+        ],
+        "unresolved": null
+      }
+    },
+    "allow": true
   }
 ]

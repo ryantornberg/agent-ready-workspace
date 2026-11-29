@@ -49,6 +49,35 @@ class Repositories(unittest.TestCase):
         return fact.get("kind"), fact.get("top")
 
 
+class OperandTests(Repositories):
+    """G4 fix round 1: one operand of `git checkout X` or `git reset X` in the main copy, placed as git reads it."""
+
+    def test_a_file_a_branch_and_neither(self):
+        (self.main / "README.md").write_text("x\n", encoding="utf-8")
+        (self.main / "docs").mkdir()
+        (self.main / "docs" / "README.md").write_text("x\n", encoding="utf-8")
+        git(self.main, "branch", "topic")
+        git(self.main, "branch", "both")
+        (self.main / "both").write_text("a file and a branch\n", encoding="utf-8")
+        for command, operand, kind in (("git checkout README.md", "README.md", "path"),
+                                       ("git checkout docs/README.md", "docs/README.md", "path"),
+                                       ("git checkout topic", "topic", "revision"),
+                                       ("git checkout both", "both", "revision"),     # git prefers the branch
+                                       ("git checkout nosuch", "nosuch", "neither"),
+                                       ("git reset HEAD", "HEAD", "revision"),
+                                       ("git reset README.md", "README.md", "path")):
+            with self.subTest(command):
+                self.assertEqual(self.facts(command, self.main)["."]["operands"], {operand: kind})
+
+    def test_only_the_main_copy_is_asked(self):
+        (self.linked / "README.md").write_text("x\n", encoding="utf-8")
+        self.assertNotIn("operands", self.facts("git checkout README.md", self.linked)["."])
+        self.assertNotIn("operands", self.facts("git checkout -- README.md", self.main)["."])
+
+    def test_an_operand_that_looks_like_an_option_is_not_run(self):
+        self.assertEqual(shellfacts.operand_kind(self.main, "--output=/tmp/x"), "neither")
+
+
 class KindTests(Repositories):
     def test_the_session_folder_alone(self):
         self.assertEqual(self.kind("git reset --hard", self.main, "."), ("main", self.main.as_posix()))

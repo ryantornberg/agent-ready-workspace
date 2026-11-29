@@ -185,8 +185,10 @@ DEVICES = {"/dev/null", "/dev/stdout", "/dev/stderr", "/dev/tty"}
 # under $GIT_DIR, or the git folder git prints, such as `$(git rev-parse --git-path hooks)/pre-commit`. `$GIT_DIR`
 # alone, as an echo of the variable prints it, and `$(git rev-parse HEAD)`, a commit, name no path inside one.
 GIT_FOLDER_NAME = re.compile(r"\.git(?:/|$)|GIT_(?:COMMON_)?DIR\}?/|--git-path|--(?:absolute-)?git-dir|--git-common-dir")
-# Option values that only leave files out, such as tar's and rsync's --exclude=.git, name no file a program writes.
+# Option values that only leave files out, such as tar's and rsync's --exclude=.git, name no file a program writes;
+# nor do fd's -E and tree's -I (G4 fix round 1).
 EXCLUDES = re.compile(r"^--exclude[\w-]*$")
+SHORT_EXCLUDES = {"fd": ("-E",), "fdfind": ("-E",), "tree": ("-I",)}
 JUDGED_ELSEWHERE = {"git", "gh"}      # their writes are judged by what git or gh does, not by the words they name
 
 
@@ -201,21 +203,28 @@ def reader(call):
 
 def named(call):
     """[(piece, dynamic)]: each argument word of a call, and the value after `=` or a short option, for the readers'
-    rule (M4 slice G4). Nothing for a reader, git or gh, or a command with no program. A message body and an
-    --exclude value are left out."""
+    rule (M4 slice G4). Nothing for a reader, git or gh, or a command with no program. A message body, an exclude
+    value, and the pattern or script of grep, rg, sed, awk and their kin (`shell.pattern_index`) are left out: a
+    pattern names no file, so `rg -n ".git/config" docs` passes (fix round 1)."""
     program = (call.get("program") or "").lower()
     if not program or program in JUDGED_ELSEWHERE or reader(call):
         return []
     args = list(call.get("args") or ())
     skip = set(call.get("message_args") or ())
+    pattern = shell.pattern_index(program, args)
+    if pattern is not None:
+        skip.add(pattern)
+    short = SHORT_EXCLUDES.get(program, ())
     dynamic = set(call.get("dynamic_args") or ())
     found = []
     for index, word in enumerate(args):
         if index in skip:
             continue
-        if EXCLUDES.match(word):
+        if EXCLUDES.match(word) or word in short:
             skip.add(index + 1)               # its value is the next word
             continue
+        if any(word.startswith(option) for option in short):
+            continue                          # the value written on, as -E.git
         if EXCLUDES.match(word.split("=", 1)[0]):
             continue
         pieces = [word] + word.split("=")[1:]

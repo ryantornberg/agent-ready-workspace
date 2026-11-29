@@ -102,7 +102,11 @@ so a guard learns everything it decides on without parsing again:
                     store and a plain stash), "rebase", "cherry-pick", and from M4 slice G4 "checkout-index" (-f
                     or -a), "update-ref of the stash" (refs/stash, or --stdin), "update-ref of a branch" (HEAD, a
                     branch, any ref but a tag, a note or a remote ref), "restore of paths", "checkout of paths"
-                    (paths after `--` or after a tree-ish) and "rm of paths" (not a dry run). A unique prefix of a
+                    (paths after `--` or after a tree-ish, one operand no branch can be named, or --ours,
+                    --theirs or --patch) and "rm of paths" (not a dry run, nor --cached). From G4's fix round 1:
+                    "restore --staged of the whole tree", "rm --cached of the whole tree", "reset of the whole
+                    index" (a reset with no path, or the whole tree), and "checkout of one operand" and "reset of one
+                    operand", whose operand, which may be a revision or a path, is in "operand". A unique prefix of a
                     long option is read as git reads it; one that names two options leaves the call unresolved.
     pull_rebase     True for a pull that rebases (-r, --rebase, -c pull.rebase).
     tracking        True for -t/--track, -u/--set-upstream(-to), push -u.
@@ -1436,8 +1440,8 @@ def _git(args, env, cwd, cwd_reason, ctx, aliases):
     message indexes)."""
     facts = {"subcommand": None, "args": [], "builtin": False, "alias": None, "unresolved": None, "globals": [],
              "config": [], "folder": None, "folder_unresolved": None, "cwd": cwd, "git_dir": None,
-             "work_tree": None, "action": None, "discard": [], "pull_rebase": False, "tracking": False,
-             "remote": None, "push": None}
+             "work_tree": None, "action": None, "discard": [], "operand": None, "pull_rebase": False,
+             "tracking": False, "remote": None, "push": None}
     config_writes, file_writes, nested, messages = [], [], [], []
     folder, folder_reason = cwd, cwd_reason
     git_dir = work_tree = None
@@ -1656,19 +1660,51 @@ def _git(args, env, cwd, cwd_reason, ctx, aliases):
         staged_only = {"-S", "--staged"} & set(names) and not {"-W", "--worktree"} & set(names)
         if whole and not (subcommand == "restore" and staged_only):
             discard.append("whole-tree " + subcommand)
-    # Paths, not the whole tree (M4 slice G4): a restore of any path, a checkout that names paths after `--` or after
-    # a tree-ish, or one operand no branch can be named, and a git rm, each rewrite or remove files, or the index, the
-    # main working copy shares. Any other checkout of one operand with no `--` is read as a branch, as git reads it
-    # when a branch of that name exists.
-    if subcommand == "restore" and (operands or any(name.startswith("--pathspec-from") for name in names)):
-        discard.append("restore of paths")
-    if subcommand == "checkout" and (_after_separator(rest) or len(operands) > 1 or any(
-            name.startswith("--pathspec-from") for name in names) or (
-            len(operands) == 1 and not ({"-b", "-B", "--orphan"} & set(names)) and _not_a_branch(operands[0][1].text))):
-        discard.append("checkout of paths")
-    if subcommand == "rm" and not ({"-n", "--dry-run"} & set(names)) and (
-            operands or any(name.startswith("--pathspec-from") for name in names)):
-        discard.append("rm of paths")
+    # Paths, not the whole tree (M4 slice G4). A restore of the working tree, a checkout that names paths, and a git rm
+    # of the working tree each rewrite or remove files the main working copy shares. A restore --staged, a git rm
+    # --cached and a reset of named paths touch only those paths in the index, which is how a commit is narrowed, so
+    # they pass; their whole-index forms, and a reset that names no path, empty or move what another session staged.
+    # One operand of a checkout or a reset with no `--` may be a revision or a path: the parser reports it as
+    # "operand", and the guard asks the `working_copies` fact which it is (fix round 1 of G4).
+    from_file = any(name.startswith("--pathspec-from") for name in names)
+    whole_paths = any(_whole_tree(word.text) for _, word in operands) or from_file
+    staged_only = bool({"-S", "--staged"} & set(names)) and not {"-W", "--worktree"} & set(names)
+    separated = _after_separator(rest)
+    if subcommand == "restore" and (operands or from_file):
+        if not staged_only:
+            discard.append("restore of paths")
+        elif whole_paths:
+            discard.append("restore --staged of the whole tree")
+    if subcommand == "checkout":
+        if separated or len(operands) > 1 or from_file or (
+                operands and {"--ours", "--theirs", "-p", "--patch"} & set(names)):
+            discard.append("checkout of paths")
+        elif len(operands) == 1 and not ({"-b", "-B", "--orphan", "-t", "--track", "--detach"} & set(names)):
+            text = operands[0][1].text
+            if _not_a_branch(text):
+                discard.append("checkout of paths")
+            elif text not in ("-", "@"):
+                facts["operand"] = text
+                discard.append("checkout of one operand")
+    if subcommand == "rm" and not ({"-n", "--dry-run"} & set(names)) and (operands or from_file):
+        if "--cached" not in names:
+            discard.append("rm of paths")
+        elif whole_paths:
+            discard.append("rm --cached of the whole tree")
+    if subcommand == "reset" and not {"--hard", "--keep", "--merge", "-p", "--patch"} & set(names):
+        texts = [word.text for word in rest]
+        cut = texts.index("--") if "--" in texts else None
+        before = [word for index, word in operands if cut is None or index < cut]
+        paths = [word for index, word in operands if cut is not None and index > cut]
+        if cut is None and len(before) > 1:
+            paths = before[1:]
+        if from_file or any(_whole_tree(word.text) for word in paths + (before if cut is None else [])):
+            discard.append("reset of the whole index")
+        elif cut is None and len(before) == 1:
+            facts["operand"] = before[0].text
+            discard.append("reset of one operand")
+        elif not paths:
+            discard.append("reset of the whole index")
     if subcommand == "stash" and facts["action"] in STASH_WRITES:
         discard.append("stash write")
     if subcommand in ("rebase", "cherry-pick"):
@@ -2181,6 +2217,28 @@ READERS = frozenset("""
 cat ls grep egrep fgrep zgrep head tail wc cut nl comm fold rev tac column od hexdump strings md5 md5sum shasum
 sha1sum sha256sum test [ pwd basename dirname realpath readlink stat du df which type whereis cd pushd popd diff cmp
 """.split())
+# Programs whose first operand is a pattern or a script, not a file, unless an option gives one (-e, -f and kin).
+PATTERN_FIRST = frozenset({"grep", "egrep", "fgrep", "zgrep", "rg", "ag", "ack", "sed", "gsed", "awk", "gawk",
+                           "mawk", "nawk"})
+PATTERN_OPTIONS = ("--regexp", "--file", "--expression", "--source")
+
+
+def pattern_index(program, args):
+    """The index in args of the word a pattern-first program reads as its pattern or script, or None: its first word
+    that is not an option, unless -e, -f or a long option gives the pattern, when every operand is a file. Shared by
+    `secrets_shell` and the readers' rule in wslib/gitrules.py (M4 slice G4, fix round 1)."""
+    if (program or "").lower() not in PATTERN_FIRST:
+        return None
+    for word in args:
+        if word == "--":
+            break
+        if word.startswith("--") and word.split("=")[0] in PATTERN_OPTIONS:
+            return None
+        if word in ("-e", "-f") or re.match(r"^-[A-Za-z0-9]*[ef]", word) and not word.startswith("--"):
+            return None
+    return next((index for index, word in enumerate(args) if not word.startswith("-")), None)
+
+
 FIND_ACTIONS = frozenset({"-delete", "-exec", "-execdir", "-ok", "-okdir", "-fprint", "-fprint0", "-fprintf", "-fls"})
 # Programs whose quoted arguments are code in another language, or a pattern: they are not parsed as a shell line.
 # What that code then runs is the interpreter limit the README states.

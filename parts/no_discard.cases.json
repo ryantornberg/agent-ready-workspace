@@ -3824,7 +3824,7 @@
     "allow": true
   },
   {
-    "name": "in the main copy, while another live session holds the lease, a git rm --cached, which stages a deletion into the shared index is refused (M4 slice G4)",
+    "name": "in the main copy, while another live session holds the lease, git rm --cached of a named path passes: it touches that path in the index alone (G4 fix round 1)",
     "event": {
       "command": "git rm --cached src/a.md",
       "session": "s-this",
@@ -3847,7 +3847,7 @@
         }
       }
     },
-    "allow": false
+    "allow": true
   },
   {
     "name": "in a linked worktree, while another live session holds the lease, a git rm --cached, which stages a deletion into the shared index passes (M4 slice G4)",
@@ -4214,7 +4214,7 @@
     "allow": true
   },
   {
-    "name": "in the main copy, while another live session holds the lease, a mixed reset by a prefix of --mixed passes (M4 slice G4)",
+    "name": "in the main copy, while another live session holds the lease, a mixed reset by a prefix of --mixed is refused: it names no path, so it empties the whole index (G4 fix round 1)",
     "event": {
       "command": "git reset --mix",
       "session": "s-this",
@@ -4237,7 +4237,7 @@
         }
       }
     },
-    "allow": true
+    "allow": false
   },
   {
     "name": "with the lease free, a checkout of one file passes (M4 slice G4)",
@@ -4273,6 +4273,524 @@
         "state": "free",
         "holder": null,
         "file": null
+      },
+      "working_copies": {
+        ".": {
+          "kind": "main",
+          "top": "/m"
+        }
+      }
+    },
+    "allow": true
+  },
+  {
+    "name": "in the main copy, while another live session holds the lease, a checkout of one operand that is a file and no revision is refused (G4 fix round 1)",
+    "event": {
+      "command": "git checkout README.md",
+      "session": "s-this",
+      "pid": 7,
+      "cwd": "/m",
+      "own_working_copy": "/m",
+      "lease": {
+        "state": "other-live",
+        "holder": {
+          "session": "abcdef123456",
+          "pid": 9,
+          "taken": 1700000000
+        },
+        "file": "/m/.git/ws-lease.json"
+      },
+      "working_copies": {
+        ".": {
+          "kind": "main",
+          "top": "/m",
+          "operands": {
+            "README.md": "path"
+          }
+        }
+      }
+    },
+    "allow": false
+  },
+  {
+    "name": "in the main copy, while another live session holds the lease, a checkout of one operand that is a file in a folder is refused (G4 fix round 1)",
+    "event": {
+      "command": "git checkout docs/README.md",
+      "session": "s-this",
+      "pid": 7,
+      "cwd": "/m",
+      "own_working_copy": "/m",
+      "lease": {
+        "state": "other-live",
+        "holder": {
+          "session": "abcdef123456",
+          "pid": 9,
+          "taken": 1700000000
+        },
+        "file": "/m/.git/ws-lease.json"
+      },
+      "working_copies": {
+        ".": {
+          "kind": "main",
+          "top": "/m",
+          "operands": {
+            "docs/README.md": "path"
+          }
+        }
+      }
+    },
+    "allow": false
+  },
+  {
+    "name": "in the main copy, while another live session holds the lease, a checkout of one operand that is a branch passes (G4 fix round 1)",
+    "event": {
+      "command": "git checkout topic",
+      "session": "s-this",
+      "pid": 7,
+      "cwd": "/m",
+      "own_working_copy": "/m",
+      "lease": {
+        "state": "other-live",
+        "holder": {
+          "session": "abcdef123456",
+          "pid": 9,
+          "taken": 1700000000
+        },
+        "file": "/m/.git/ws-lease.json"
+      },
+      "working_copies": {
+        ".": {
+          "kind": "main",
+          "top": "/m",
+          "operands": {
+            "topic": "revision"
+          }
+        }
+      }
+    },
+    "allow": true
+  },
+  {
+    "name": "in the main copy, while another live session holds the lease, a checkout of one operand that is neither a revision nor a file passes: git refuses it or makes a branch (G4 fix round 1)",
+    "event": {
+      "command": "git checkout nosuch",
+      "session": "s-this",
+      "pid": 7,
+      "cwd": "/m",
+      "own_working_copy": "/m",
+      "lease": {
+        "state": "other-live",
+        "holder": {
+          "session": "abcdef123456",
+          "pid": 9,
+          "taken": 1700000000
+        },
+        "file": "/m/.git/ws-lease.json"
+      },
+      "working_copies": {
+        ".": {
+          "kind": "main",
+          "top": "/m",
+          "operands": {
+            "nosuch": "neither"
+          }
+        }
+      }
+    },
+    "allow": true
+  },
+  {
+    "name": "in the main copy, while another live session holds the lease, a checkout of one operand git could not place is refused (G4 fix round 1)",
+    "event": {
+      "command": "git checkout README.md",
+      "session": "s-this",
+      "pid": 7,
+      "cwd": "/m",
+      "own_working_copy": "/m",
+      "lease": {
+        "state": "other-live",
+        "holder": {
+          "session": "abcdef123456",
+          "pid": 9,
+          "taken": 1700000000
+        },
+        "file": "/m/.git/ws-lease.json"
+      },
+      "working_copies": {
+        ".": {
+          "kind": "main",
+          "top": "/m",
+          "operands": {
+            "README.md": "unresolved"
+          }
+        }
+      }
+    },
+    "allow": false
+  },
+  {
+    "name": "in the main copy, while another live session holds the lease, a checkout of one operand with no operands fact is refused (G4 fix round 1)",
+    "event": {
+      "command": "git checkout README.md",
+      "session": "s-this",
+      "pid": 7,
+      "cwd": "/m",
+      "own_working_copy": "/m",
+      "lease": {
+        "state": "other-live",
+        "holder": {
+          "session": "abcdef123456",
+          "pid": 9,
+          "taken": 1700000000
+        },
+        "file": "/m/.git/ws-lease.json"
+      },
+      "working_copies": {
+        ".": {
+          "kind": "main",
+          "top": "/m"
+        }
+      }
+    },
+    "allow": false
+  },
+  {
+    "name": "in the main copy, while another live session holds the lease, a checkout --ours of a path is refused (G4 fix round 1)",
+    "event": {
+      "command": "git checkout --ours README.md",
+      "session": "s-this",
+      "pid": 7,
+      "cwd": "/m",
+      "own_working_copy": "/m",
+      "lease": {
+        "state": "other-live",
+        "holder": {
+          "session": "abcdef123456",
+          "pid": 9,
+          "taken": 1700000000
+        },
+        "file": "/m/.git/ws-lease.json"
+      },
+      "working_copies": {
+        ".": {
+          "kind": "main",
+          "top": "/m"
+        }
+      }
+    },
+    "allow": false
+  },
+  {
+    "name": "in the main copy, while another live session holds the lease, a checkout --theirs of a path is refused (G4 fix round 1)",
+    "event": {
+      "command": "git checkout --theirs README.md",
+      "session": "s-this",
+      "pid": 7,
+      "cwd": "/m",
+      "own_working_copy": "/m",
+      "lease": {
+        "state": "other-live",
+        "holder": {
+          "session": "abcdef123456",
+          "pid": 9,
+          "taken": 1700000000
+        },
+        "file": "/m/.git/ws-lease.json"
+      },
+      "working_copies": {
+        ".": {
+          "kind": "main",
+          "top": "/m"
+        }
+      }
+    },
+    "allow": false
+  },
+  {
+    "name": "in the main copy, while another live session holds the lease, a reset that names no path, which empties the whole index, is refused (G4 fix round 1)",
+    "event": {
+      "command": "git reset",
+      "session": "s-this",
+      "pid": 7,
+      "cwd": "/m",
+      "own_working_copy": "/m",
+      "lease": {
+        "state": "other-live",
+        "holder": {
+          "session": "abcdef123456",
+          "pid": 9,
+          "taken": 1700000000
+        },
+        "file": "/m/.git/ws-lease.json"
+      },
+      "working_copies": {
+        ".": {
+          "kind": "main",
+          "top": "/m"
+        }
+      }
+    },
+    "allow": false
+  },
+  {
+    "name": "in the main copy, while another live session holds the lease, a reset of the whole tree is refused (G4 fix round 1)",
+    "event": {
+      "command": "git reset -- .",
+      "session": "s-this",
+      "pid": 7,
+      "cwd": "/m",
+      "own_working_copy": "/m",
+      "lease": {
+        "state": "other-live",
+        "holder": {
+          "session": "abcdef123456",
+          "pid": 9,
+          "taken": 1700000000
+        },
+        "file": "/m/.git/ws-lease.json"
+      },
+      "working_copies": {
+        ".": {
+          "kind": "main",
+          "top": "/m"
+        }
+      }
+    },
+    "allow": false
+  },
+  {
+    "name": "in the main copy, while another live session holds the lease, a reset to a revision, which moves the branch and the whole index, is refused (G4 fix round 1)",
+    "event": {
+      "command": "git reset HEAD~1",
+      "session": "s-this",
+      "pid": 7,
+      "cwd": "/m",
+      "own_working_copy": "/m",
+      "lease": {
+        "state": "other-live",
+        "holder": {
+          "session": "abcdef123456",
+          "pid": 9,
+          "taken": 1700000000
+        },
+        "file": "/m/.git/ws-lease.json"
+      },
+      "working_copies": {
+        ".": {
+          "kind": "main",
+          "top": "/m",
+          "operands": {
+            "HEAD~1": "revision"
+          }
+        }
+      }
+    },
+    "allow": false
+  },
+  {
+    "name": "in the main copy, while another live session holds the lease, a soft reset to a revision, which moves the branch, is refused (G4 fix round 1)",
+    "event": {
+      "command": "git reset --soft HEAD~1",
+      "session": "s-this",
+      "pid": 7,
+      "cwd": "/m",
+      "own_working_copy": "/m",
+      "lease": {
+        "state": "other-live",
+        "holder": {
+          "session": "abcdef123456",
+          "pid": 9,
+          "taken": 1700000000
+        },
+        "file": "/m/.git/ws-lease.json"
+      },
+      "working_copies": {
+        ".": {
+          "kind": "main",
+          "top": "/m",
+          "operands": {
+            "HEAD~1": "revision"
+          }
+        }
+      }
+    },
+    "allow": false
+  },
+  {
+    "name": "in the main copy, while another live session holds the lease, a reset of one operand that is a file passes: it unstages that path (G4 fix round 1)",
+    "event": {
+      "command": "git reset src/a.md",
+      "session": "s-this",
+      "pid": 7,
+      "cwd": "/m",
+      "own_working_copy": "/m",
+      "lease": {
+        "state": "other-live",
+        "holder": {
+          "session": "abcdef123456",
+          "pid": 9,
+          "taken": 1700000000
+        },
+        "file": "/m/.git/ws-lease.json"
+      },
+      "working_copies": {
+        ".": {
+          "kind": "main",
+          "top": "/m",
+          "operands": {
+            "src/a.md": "path"
+          }
+        }
+      }
+    },
+    "allow": true
+  },
+  {
+    "name": "in the main copy, while another live session holds the lease, a reset of a named path passes (G4 fix round 1)",
+    "event": {
+      "command": "git reset -- src/a.md",
+      "session": "s-this",
+      "pid": 7,
+      "cwd": "/m",
+      "own_working_copy": "/m",
+      "lease": {
+        "state": "other-live",
+        "holder": {
+          "session": "abcdef123456",
+          "pid": 9,
+          "taken": 1700000000
+        },
+        "file": "/m/.git/ws-lease.json"
+      },
+      "working_copies": {
+        ".": {
+          "kind": "main",
+          "top": "/m"
+        }
+      }
+    },
+    "allow": true
+  },
+  {
+    "name": "in the main copy, while another live session holds the lease, a reset of a named path from HEAD passes (G4 fix round 1)",
+    "event": {
+      "command": "git reset HEAD src/a.md",
+      "session": "s-this",
+      "pid": 7,
+      "cwd": "/m",
+      "own_working_copy": "/m",
+      "lease": {
+        "state": "other-live",
+        "holder": {
+          "session": "abcdef123456",
+          "pid": 9,
+          "taken": 1700000000
+        },
+        "file": "/m/.git/ws-lease.json"
+      },
+      "working_copies": {
+        ".": {
+          "kind": "main",
+          "top": "/m"
+        }
+      }
+    },
+    "allow": true
+  },
+  {
+    "name": "in the main copy, while another live session holds the lease, restore --staged of a named path passes, as edit_ledger's refusal advises (G4 fix round 1)",
+    "event": {
+      "command": "git restore --staged -- src/a.md",
+      "session": "s-this",
+      "pid": 7,
+      "cwd": "/m",
+      "own_working_copy": "/m",
+      "lease": {
+        "state": "other-live",
+        "holder": {
+          "session": "abcdef123456",
+          "pid": 9,
+          "taken": 1700000000
+        },
+        "file": "/m/.git/ws-lease.json"
+      },
+      "working_copies": {
+        ".": {
+          "kind": "main",
+          "top": "/m"
+        }
+      }
+    },
+    "allow": true
+  },
+  {
+    "name": "in the main copy, while another live session holds the lease, restore --staged of the whole tree is refused (G4 fix round 1)",
+    "event": {
+      "command": "git restore --staged .",
+      "session": "s-this",
+      "pid": 7,
+      "cwd": "/m",
+      "own_working_copy": "/m",
+      "lease": {
+        "state": "other-live",
+        "holder": {
+          "session": "abcdef123456",
+          "pid": 9,
+          "taken": 1700000000
+        },
+        "file": "/m/.git/ws-lease.json"
+      },
+      "working_copies": {
+        ".": {
+          "kind": "main",
+          "top": "/m"
+        }
+      }
+    },
+    "allow": false
+  },
+  {
+    "name": "in the main copy, while another live session holds the lease, git rm --cached of the whole tree is refused (G4 fix round 1)",
+    "event": {
+      "command": "git rm --cached -r .",
+      "session": "s-this",
+      "pid": 7,
+      "cwd": "/m",
+      "own_working_copy": "/m",
+      "lease": {
+        "state": "other-live",
+        "holder": {
+          "session": "abcdef123456",
+          "pid": 9,
+          "taken": 1700000000
+        },
+        "file": "/m/.git/ws-lease.json"
+      },
+      "working_copies": {
+        ".": {
+          "kind": "main",
+          "top": "/m"
+        }
+      }
+    },
+    "allow": false
+  },
+  {
+    "name": "in the main copy, while another live session holds the lease, git rm --cached of a named path passes (G4 fix round 1)",
+    "event": {
+      "command": "git rm --cached src/a.md",
+      "session": "s-this",
+      "pid": 7,
+      "cwd": "/m",
+      "own_working_copy": "/m",
+      "lease": {
+        "state": "other-live",
+        "holder": {
+          "session": "abcdef123456",
+          "pid": 9,
+          "taken": 1700000000
+        },
+        "file": "/m/.git/ws-lease.json"
       },
       "working_copies": {
         ".": {

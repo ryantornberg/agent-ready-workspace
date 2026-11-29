@@ -183,6 +183,17 @@ class GhTests(Repository):
         self.assertRefused("gh pr review 5 --approve", "approve")
         self.assertRefused("gh api graphql -f query='query { viewer { login } }'", "graphql")
 
+    def test_the_allow_list_on_a_listed_repository(self):
+        """M4 slice G4 and its fix round 1: by subcommand, with the facts git really gives."""
+        git(self.repo, "remote", "set-url", "origin", "https://github.com/me/ours.git")
+        for command in ("gh repo set-default me/ours", "gh repo set-default --help", "gh pr update-branch 5",
+                        "gh pr comment 5 --body x", "gh run rerun 12"):
+            with self.subTest(command):
+                self.assertPasses(command)
+        for command in ("gh pr merge 5 --merge", "gh repo edit me/ours --default-branch x", "gh label delete bug --yes"):
+            with self.subTest(command):
+                self.assertRefused(command, "-R OWNER/REPO")
+
     def test_two_remotes_and_no_default_leave_a_write_unresolved(self):
         git(self.repo, "remote", "set-url", "origin", "https://github.com/me/ours.git")
         git(self.repo, "remote", "add", "up", "https://github.com/them/theirs.git")

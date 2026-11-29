@@ -54,10 +54,6 @@ PAGE = "docs/agent-settings.md#secrets-in-the-shell"
 NAMES_ONLY = frozenset({"ls", "stat", "test", "[", "rm", "rmdir", "unlink", "touch", "mkdir", "chmod", "chown",
                         "echo", "printf", "cd", "pushd", "basename", "dirname", "realpath", "readlink", "file"})
 GIT_NAMES_ONLY = frozenset({"status", "check-ignore", "ls-files", "rm"})
-# Programs whose first operand is a pattern or a script, unless an option gives it.
-PATTERN_FIRST = frozenset({"grep", "egrep", "fgrep", "zgrep", "rg", "ag", "ack", "sed", "gsed", "awk", "gawk",
-                           "mawk", "nawk"})
-PATTERN_OPTIONS = ("--regexp", "--file", "--expression", "--source")
 FILE_MESSAGES = ("-F", "--file", "--body-file", "--notes-file")   # message options that name a file to read
 PS_VALUES = {"-o", "-O", "-p", "-q", "-u", "-U", "-g", "-G", "-t", "-C", "-k", "-F", "-M", "-N"}
 DUMPERS = frozenset({"export", "declare", "typeset"})
@@ -159,23 +155,9 @@ def _named(words, env, patterns):
 
 
 def _operands(program, args):
-    """The words a reader reads: all of them, but a pattern-first program's first operand when no option gives one."""
-    if program not in PATTERN_FIRST:
-        return list(args)
-    for word in args:
-        if word == "--":
-            break
-        if word.startswith("--") and word.split("=")[0] in PATTERN_OPTIONS:
-            return list(args)
-        if word in ("-e", "-f") or re.match(r"^-[A-Za-z0-9]*[ef]", word) and not word.startswith("--"):
-            return list(args)
-    skipped, out = False, []
-    for word in args:
-        if not skipped and not word.startswith("-"):
-            skipped = True
-            continue
-        out.append(word)
-    return out
+    """The words a reader reads: all of them, but a pattern-first program's pattern, as the parser finds it."""
+    skip = shell.pattern_index(program, args)
+    return [word for index, word in enumerate(args) if index != skip]
 
 
 def _names_a_file(args, i):

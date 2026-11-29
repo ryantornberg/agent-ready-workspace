@@ -7,7 +7,9 @@ and is refused.
 
     session          {"session", "pid", "cwd", "own_working_copy"}
     lease            {"state": "free" | "mine" | "other-live" | "other-dead" | "unknown", "holder", "file"}
-    working_copies   {folder text: {"kind": "main" | "linked" | "other", "top"} or {"unresolved": why}}
+    working_copies   {folder text: {"kind": "main" | "linked" | "other", "top"} or {"unresolved": why}}; a main
+                     copy's entry also gives "operands": {operand: "revision" | "path" | "neither" | "unresolved"}
+                     for the one operand of a `git checkout` or `git reset` with no `--` (M4 slice G4)
     targets          {target_key(call): {"destinations": [...], "no_repository": bool, "unresolved": why or None,
                                          "remote": name or None, "refspecs": [...] or None, "mirror": bool,
                                          "branch": name or None, "main_branch": name or None}}
@@ -143,7 +145,30 @@ def working_copies(root, command, cwd):
             facts[key] = _kind(base / operand, None, workspace=_common(root))
         else:
             facts[key] = _kind(base, is_git_dir, workspace=_common(root))
+    for call in shell.analyze(command):
+        git = call.get("git") or {}
+        fact = facts.get(git.get("folder"))
+        if git.get("operand") is None or not fact or fact.get("kind") != "main":
+            continue
+        folder = git["folder"]
+        base = pathlib.Path(cwd or "/") / (os.path.expanduser(folder) if folder.startswith("~") else folder)
+        fact.setdefault("operands", {})[git["operand"]] = operand_kind(base, git["operand"])
     return facts
+
+
+def operand_kind(folder, operand):
+    """What one operand of `git checkout X` or `git reset X` names in the main working copy, as git reads it:
+    "revision" when git resolves it to a commit, which git prefers, else "path" when a file or folder of that name
+    exists, else "neither"; "unresolved" when git did not answer (M4 slice G4, fix round 1)."""
+    try:
+        done = subprocess.run(["git", "-C", str(folder), "rev-parse", "--verify", "--quiet", "--end-of-options",
+                               operand + "^{commit}"], capture_output=True, env=gitcall.environment(),
+                              timeout=TIMEOUT)
+    except (subprocess.TimeoutExpired, OSError):
+        return "unresolved"
+    if done.returncode == 0:
+        return "revision"
+    return "path" if os.path.lexists(os.path.join(str(folder), operand)) else "neither"
 
 
 def _common(root):

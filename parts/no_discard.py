@@ -11,7 +11,12 @@ While it is active:
   `checkout -f`, `switch -f`, `read-tree -u --reset`, any clean that is not a dry run (clean.requireForce may be
   off), a stash write, and the rebase family (rebase, cherry-pick, a rebasing pull, anything with autostash) are
   refused. So are, from M4 slice G4, `checkout-index` with `-f` or `-a`, `update-ref` of HEAD or a branch, a
-  `restore` of any path, a `checkout` that names paths (after `--`, or after a tree-ish), and a `git rm` of paths.
+  `restore` of the working tree, a `checkout` that names paths (after `--`, after a tree-ish, or with --ours,
+  --theirs or --patch), a `git rm` of the working tree, and the whole-index forms: `restore --staged` or `rm
+  --cached` of the whole tree, and a `reset` that names no path. A `checkout` or `reset` of one operand with no `--`
+  is judged by what the operand is in the main copy, from the `working_copies` fact: a checkout of a path that is
+  no revision is refused, and so is a reset to a revision; an operand git could not place counts as both. Named
+  paths in the index alone pass, as `git restore --staged -- PATH`, `git rm --cached PATH` and `git reset -- PATH`.
   Git reads a unique prefix of a long option as the option, so the parser does, and `reset --har` is a hard
   reset; a prefix that names two options is refused as a command the guard cannot judge. The lease holder is never
   refused, since for that session the guard is not active.
@@ -48,7 +53,11 @@ SHARED = {"stash drop", "stash pop", "stash clear", "worktree prune", "update-re
 MAIN_ONLY = {"reset --hard", "reset --keep", "reset --merge", "switch --force", "checkout --force",
              "read-tree --reset -u", "clean --force", "clean", "autostash", "whole-tree checkout",
              "whole-tree restore", "stash write", "rebase", "cherry-pick", "pull --rebase", "checkout-index",
-             "update-ref of a branch", "restore of paths", "checkout of paths", "rm of paths"}
+             "update-ref of a branch", "restore of paths", "checkout of paths", "rm of paths",
+             "restore --staged of the whole tree", "rm --cached of the whole tree", "reset of the whole index"}
+# One operand that may be a revision or a path: (the form, what the operand is when it drops work, the form it is then).
+ONE_OPERAND = {"checkout of one operand": ("path", "checkout of paths"),
+               "reset of one operand": ("revision", "reset of the whole index")}
 
 
 def forms(git):
@@ -119,6 +128,11 @@ def decide(event, config):
                             f"working in, while another live agent session ({who}) is on record. Remove only "
                             f"your own worktree. See {PAGE}")
         if kind == "main":
+            for form, (drops_when, as_form) in ONE_OPERAND.items():
+                if form in found:
+                    what = (fact.get("operands") or {}).get(git.get("operand"), "unresolved")
+                    if what in (drops_when, "unresolved"):
+                        found.add(as_form)
             drops = sorted(found & MAIN_ONLY)
             if drops:
                 return (f"git {drops[0]} in the main working copy can drop the work of another live agent session "
