@@ -181,6 +181,66 @@ def _guarded(write):
 
 
 DEVICES = {"/dev/null", "/dev/stdout", "/dev/stderr", "/dev/tty"}
+# A word the shell expands that names a path in a git folder: `"$D".git/config` once $D is empty, `"$D"/.git`, a path
+# under $GIT_DIR, or the git folder git prints, such as `$(git rev-parse --git-path hooks)/pre-commit`. `$GIT_DIR`
+# alone, as an echo of the variable prints it, and `$(git rev-parse HEAD)`, a commit, name no path inside one.
+GIT_FOLDER_NAME = re.compile(r"\.git(?:/|$)|GIT_(?:COMMON_)?DIR\}?/|--git-path|--(?:absolute-)?git-dir|--git-common-dir")
+# Option values that only leave files out, such as tar's and rsync's --exclude=.git, name no file a program writes.
+EXCLUDES = re.compile(r"^--exclude[\w-]*$")
+JUDGED_ELSEWHERE = {"git", "gh"}      # their writes are judged by what git or gh does, not by the words they name
+
+
+def reader(call):
+    """True when the call's program only reads what it names: one in the parser's READERS, or `find` with no action
+    that writes or runs (M4 slice G4)."""
+    program = (call.get("program") or "").lower()
+    if program == "find":
+        return not any(word in shell.FIND_ACTIONS for word in call.get("args") or ())
+    return program in shell.READERS
+
+
+def named(call):
+    """[(piece, dynamic)]: each argument word of a call, and the value after `=` or a short option, for the readers'
+    rule (M4 slice G4). Nothing for a reader, git or gh, or a command with no program. A message body and an
+    --exclude value are left out."""
+    program = (call.get("program") or "").lower()
+    if not program or program in JUDGED_ELSEWHERE or reader(call):
+        return []
+    args = list(call.get("args") or ())
+    skip = set(call.get("message_args") or ())
+    dynamic = set(call.get("dynamic_args") or ())
+    found = []
+    for index, word in enumerate(args):
+        if index in skip:
+            continue
+        if EXCLUDES.match(word):
+            skip.add(index + 1)               # its value is the next word
+            continue
+        if EXCLUDES.match(word.split("=", 1)[0]):
+            continue
+        pieces = [word] + word.split("=")[1:]
+        if word.startswith("-") and not word.startswith("--") and len(word) > 2:
+            pieces.append(word[2:])
+        found += [(piece, index in dynamic) for piece in pieces if piece]
+    return found
+
+
+def names_git_folder(call, cwd, facts, enters):
+    """Why a call that is not a reader names a path inside a git folder, or None (M4 slice G4). A literal word is
+    placed from the call's folder and judged by its segments; a word the shell expands is judged by its text."""
+    for piece, dynamic in named(call):
+        if dynamic:
+            if GIT_FOLDER_NAME.search(piece):
+                return piece
+            continue
+        if git_segment(piece):
+            return piece
+        if piece.startswith(("-", "+")):
+            continue                          # an option or a mode such as chmod's +x, read from the folder it is in
+        placed = place(piece, cwd, call.get("cwd"), facts.home if piece.startswith("~") else None)
+        if (placed and git_segment(placed)) or (placed is None and enters is not None):
+            return piece
+    return None
 
 
 class _Facts:
@@ -235,6 +295,14 @@ def shell_refusals(event):
         # folder, a relative write here may land there.
         enters = next((folder for folder in call.get("cd_folders") or ()
                        if git_segment(folder) or GIT_FOLDER_HINTS.search(folder)), None)
+        word = names_git_folder(call, cwd, facts, enters)
+        if word is not None:
+            reasons.append(f"{program} names {word}, a path inside a git folder, and only a program that only reads, "
+                           f"such as cat, ls, grep or find with no action, may name one there: git and the "
+                           f"workspace's engine alone write it, and a hook a write leaves there runs on the next "
+                           f"commit of every session. Use git's own commands; a person changes anything else there "
+                           f"from their own terminal")
+            continue
         for write in call.get("writes") or ():
             path = write.get("path") or ""
             if path in DEVICES:

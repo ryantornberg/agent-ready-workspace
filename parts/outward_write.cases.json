@@ -494,7 +494,7 @@
     "allow": false
   },
   {
-    "name": "gh pr merge on the listed repository goes ahead",
+    "name": "gh pr merge on the listed repository is refused: an agent merges with ws.py merge (M4 slice G4)",
     "event": {
       "command": "gh pr merge 5 --merge",
       "cwd": "/m",
@@ -529,7 +529,7 @@
         }
       }
     },
-    "allow": true
+    "allow": false
   },
   {
     "name": "gh issue create on a repository outside the list is refused",
@@ -874,7 +874,7 @@
     "allow": false
   },
   {
-    "name": "gh release create on the listed repository goes ahead",
+    "name": "gh release create on the listed repository is refused: it is not on the list of gh writes (M4 slice G4)",
     "event": {
       "command": "gh release create v1.0.0 --notes 'First.'",
       "cwd": "/m",
@@ -909,7 +909,7 @@
         }
       }
     },
-    "allow": true
+    "allow": false
   },
   {
     "name": "gh label create on a repository outside the list is refused",
@@ -1102,7 +1102,7 @@
     "allow": false
   },
   {
-    "name": "gh workflow run on the listed repository goes ahead",
+    "name": "gh workflow run on the listed repository is refused: it is not on the list of gh writes (M4 slice G4)",
     "event": {
       "command": "gh workflow run ci.yml",
       "cwd": "/m",
@@ -1137,7 +1137,7 @@
         }
       }
     },
-    "allow": true
+    "allow": false
   },
   {
     "name": "gh repo fork is refused: it creates a repository",
@@ -1482,7 +1482,7 @@
     "allow": false
   },
   {
-    "name": "gh issue transfer within the listed repository's owner, to a listed one, goes ahead",
+    "name": "gh issue transfer to a listed repository is refused: it is not on the list of gh writes (M4 slice G4)",
     "event": {
       "command": "gh issue transfer 7 me/ours",
       "cwd": "/m",
@@ -1517,7 +1517,7 @@
         }
       }
     },
-    "allow": true
+    "allow": false
   },
   {
     "name": "gh secret set for an organization is refused",
@@ -1558,7 +1558,7 @@
     "allow": false
   },
   {
-    "name": "gh secret set on the listed repository goes ahead",
+    "name": "gh secret set on the listed repository is refused: it is not on the list of gh writes (M4 slice G4)",
     "event": {
       "command": "gh secret set TOKEN --body x",
       "cwd": "/m",
@@ -1593,7 +1593,7 @@
         }
       }
     },
-    "allow": true
+    "allow": false
   },
   {
     "name": "gh project item-add is refused: projects belong to an account",
@@ -9369,5 +9369,1326 @@
       }
     },
     "allow": false
+  },
+  {
+    "name": "a gh api ref update with force on the listed repository is refused (row F21) (M4 slice G4)",
+    "event": {
+      "command": "gh api -X PATCH repos/me/ours/git/refs/heads/main -F force=true -f sha=abc",
+      "cwd": "/m",
+      "repositories": {
+        "file": "outward-repos.json",
+        "repositories": [
+          {
+            "host": "github.com",
+            "owner": "me",
+            "name": "ours"
+          }
+        ],
+        "unresolved": null
+      },
+      "targets": {
+        "[\".\", \"gh\", [\"api\", \"-X\", \"PATCH\", \"repos/me/ours/git/refs/heads/main\", \"-F\", \"force=true\", \"-f\", \"sha=abc\"]]": {
+          "destinations": [
+            {
+              "host": "github.com",
+              "owner": "me",
+              "name": "ours",
+              "url": null
+            }
+          ],
+          "unresolved": null,
+          "no_repository": false,
+          "remote": null,
+          "refspecs": null,
+          "mirror": false,
+          "branch": null,
+          "main_branch": null
+        }
+      }
+    },
+    "allow": false
+  },
+  {
+    "name": "a gh api ref update without force on the listed repository is refused (M4 slice G4)",
+    "event": {
+      "command": "gh api -X PATCH repos/me/ours/git/refs/heads/main -f sha=abc",
+      "cwd": "/m",
+      "repositories": {
+        "file": "outward-repos.json",
+        "repositories": [
+          {
+            "host": "github.com",
+            "owner": "me",
+            "name": "ours"
+          }
+        ],
+        "unresolved": null
+      },
+      "targets": {
+        "[\".\", \"gh\", [\"api\", \"-X\", \"PATCH\", \"repos/me/ours/git/refs/heads/main\", \"-f\", \"sha=abc\"]]": {
+          "destinations": [
+            {
+              "host": "github.com",
+              "owner": "me",
+              "name": "ours",
+              "url": null
+            }
+          ],
+          "unresolved": null,
+          "no_repository": false,
+          "remote": null,
+          "refspecs": null,
+          "mirror": false,
+          "branch": null,
+          "main_branch": null
+        }
+      }
+    },
+    "allow": false
+  },
+  {
+    "name": "a gh api merge of a pull request on the listed repository is refused (row F22) (M4 slice G4)",
+    "event": {
+      "command": "gh api -X PUT repos/me/ours/pulls/5/merge -f merge_method=merge",
+      "cwd": "/m",
+      "repositories": {
+        "file": "outward-repos.json",
+        "repositories": [
+          {
+            "host": "github.com",
+            "owner": "me",
+            "name": "ours"
+          }
+        ],
+        "unresolved": null
+      },
+      "targets": {
+        "[\".\", \"gh\", [\"api\", \"-X\", \"PUT\", \"repos/me/ours/pulls/5/merge\", \"-f\", \"merge_method=merge\"]]": {
+          "destinations": [
+            {
+              "host": "github.com",
+              "owner": "me",
+              "name": "ours",
+              "url": null
+            }
+          ],
+          "unresolved": null,
+          "no_repository": false,
+          "remote": null,
+          "refspecs": null,
+          "mirror": false,
+          "branch": null,
+          "main_branch": null
+        }
+      }
+    },
+    "allow": false
+  },
+  {
+    "name": "a gh api merge of a branch into main on the listed repository is refused (row F23) (M4 slice G4)",
+    "event": {
+      "command": "gh api -X POST repos/me/ours/merges -f base=main -f head=x",
+      "cwd": "/m",
+      "repositories": {
+        "file": "outward-repos.json",
+        "repositories": [
+          {
+            "host": "github.com",
+            "owner": "me",
+            "name": "ours"
+          }
+        ],
+        "unresolved": null
+      },
+      "targets": {
+        "[\".\", \"gh\", [\"api\", \"-X\", \"POST\", \"repos/me/ours/merges\", \"-f\", \"base=main\", \"-f\", \"head=x\"]]": {
+          "destinations": [
+            {
+              "host": "github.com",
+              "owner": "me",
+              "name": "ours",
+              "url": null
+            }
+          ],
+          "unresolved": null,
+          "no_repository": false,
+          "remote": null,
+          "refspecs": null,
+          "mirror": false,
+          "branch": null,
+          "main_branch": null
+        }
+      }
+    },
+    "allow": false
+  },
+  {
+    "name": "a gh api contents write on the listed repository is refused (row F26) (M4 slice G4)",
+    "event": {
+      "command": "gh api -X PUT repos/me/ours/contents/README.md -f message=x -f content=eA==",
+      "cwd": "/m",
+      "repositories": {
+        "file": "outward-repos.json",
+        "repositories": [
+          {
+            "host": "github.com",
+            "owner": "me",
+            "name": "ours"
+          }
+        ],
+        "unresolved": null
+      },
+      "targets": {
+        "[\".\", \"gh\", [\"api\", \"-X\", \"PUT\", \"repos/me/ours/contents/README.md\", \"-f\", \"message=x\", \"-f\", \"content=eA==\"]]": {
+          "destinations": [
+            {
+              "host": "github.com",
+              "owner": "me",
+              "name": "ours",
+              "url": null
+            }
+          ],
+          "unresolved": null,
+          "no_repository": false,
+          "remote": null,
+          "refspecs": null,
+          "mirror": false,
+          "branch": null,
+          "main_branch": null
+        }
+      }
+    },
+    "allow": false
+  },
+  {
+    "name": "a gh api branch protection write on the listed repository is refused (row F26) (M4 slice G4)",
+    "event": {
+      "command": "gh api -X PUT repos/me/ours/branches/main/protection --input p.json",
+      "cwd": "/m",
+      "repositories": {
+        "file": "outward-repos.json",
+        "repositories": [
+          {
+            "host": "github.com",
+            "owner": "me",
+            "name": "ours"
+          }
+        ],
+        "unresolved": null
+      },
+      "targets": {
+        "[\".\", \"gh\", [\"api\", \"-X\", \"PUT\", \"repos/me/ours/branches/main/protection\", \"--input\", \"p.json\"]]": {
+          "destinations": [
+            {
+              "host": "github.com",
+              "owner": "me",
+              "name": "ours",
+              "url": null
+            }
+          ],
+          "unresolved": null,
+          "no_repository": false,
+          "remote": null,
+          "refspecs": null,
+          "mirror": false,
+          "branch": null,
+          "main_branch": null
+        }
+      }
+    },
+    "allow": false
+  },
+  {
+    "name": "a gh api change of the default branch is refused (row F26) (M4 slice G4)",
+    "event": {
+      "command": "gh api -X PATCH repos/me/ours -f default_branch=x",
+      "cwd": "/m",
+      "repositories": {
+        "file": "outward-repos.json",
+        "repositories": [
+          {
+            "host": "github.com",
+            "owner": "me",
+            "name": "ours"
+          }
+        ],
+        "unresolved": null
+      },
+      "targets": {
+        "[\".\", \"gh\", [\"api\", \"-X\", \"PATCH\", \"repos/me/ours\", \"-f\", \"default_branch=x\"]]": {
+          "destinations": [
+            {
+              "host": "github.com",
+              "owner": "me",
+              "name": "ours",
+              "url": null
+            }
+          ],
+          "unresolved": null,
+          "no_repository": false,
+          "remote": null,
+          "refspecs": null,
+          "mirror": false,
+          "branch": null,
+          "main_branch": null
+        }
+      }
+    },
+    "allow": false
+  },
+  {
+    "name": "a gh api ruleset write is refused (M4 slice G4)",
+    "event": {
+      "command": "gh api -X POST repos/me/ours/rulesets --input r.json",
+      "cwd": "/m",
+      "repositories": {
+        "file": "outward-repos.json",
+        "repositories": [
+          {
+            "host": "github.com",
+            "owner": "me",
+            "name": "ours"
+          }
+        ],
+        "unresolved": null
+      },
+      "targets": {
+        "[\".\", \"gh\", [\"api\", \"-X\", \"POST\", \"repos/me/ours/rulesets\", \"--input\", \"r.json\"]]": {
+          "destinations": [
+            {
+              "host": "github.com",
+              "owner": "me",
+              "name": "ours",
+              "url": null
+            }
+          ],
+          "unresolved": null,
+          "no_repository": false,
+          "remote": null,
+          "refspecs": null,
+          "mirror": false,
+          "branch": null,
+          "main_branch": null
+        }
+      }
+    },
+    "allow": false
+  },
+  {
+    "name": "a gh api Actions settings write is refused (M4 slice G4)",
+    "event": {
+      "command": "gh api -X PUT repos/me/ours/actions/permissions -F enabled=false",
+      "cwd": "/m",
+      "repositories": {
+        "file": "outward-repos.json",
+        "repositories": [
+          {
+            "host": "github.com",
+            "owner": "me",
+            "name": "ours"
+          }
+        ],
+        "unresolved": null
+      },
+      "targets": {
+        "[\".\", \"gh\", [\"api\", \"-X\", \"PUT\", \"repos/me/ours/actions/permissions\", \"-F\", \"enabled=false\"]]": {
+          "destinations": [
+            {
+              "host": "github.com",
+              "owner": "me",
+              "name": "ours",
+              "url": null
+            }
+          ],
+          "unresolved": null,
+          "no_repository": false,
+          "remote": null,
+          "refspecs": null,
+          "mirror": false,
+          "branch": null,
+          "main_branch": null
+        }
+      }
+    },
+    "allow": false
+  },
+  {
+    "name": "gh repo edit --default-branch on the listed repository is refused (row F29) (M4 slice G4)",
+    "event": {
+      "command": "gh repo edit me/ours --default-branch x",
+      "cwd": "/m",
+      "repositories": {
+        "file": "outward-repos.json",
+        "repositories": [
+          {
+            "host": "github.com",
+            "owner": "me",
+            "name": "ours"
+          }
+        ],
+        "unresolved": null
+      },
+      "targets": {
+        "[\".\", \"gh\", [\"repo\", \"edit\", \"me/ours\", \"--default-branch\", \"x\"]]": {
+          "destinations": [
+            {
+              "host": "github.com",
+              "owner": "me",
+              "name": "ours",
+              "url": null
+            }
+          ],
+          "unresolved": null,
+          "no_repository": false,
+          "remote": null,
+          "refspecs": null,
+          "mirror": false,
+          "branch": null,
+          "main_branch": null
+        }
+      }
+    },
+    "allow": false
+  },
+  {
+    "name": "gh repo sync --force on the listed repository is refused (row F29) (M4 slice G4)",
+    "event": {
+      "command": "gh repo sync me/ours --force",
+      "cwd": "/m",
+      "repositories": {
+        "file": "outward-repos.json",
+        "repositories": [
+          {
+            "host": "github.com",
+            "owner": "me",
+            "name": "ours"
+          }
+        ],
+        "unresolved": null
+      },
+      "targets": {
+        "[\".\", \"gh\", [\"repo\", \"sync\", \"me/ours\", \"--force\"]]": {
+          "destinations": [
+            {
+              "host": "github.com",
+              "owner": "me",
+              "name": "ours",
+              "url": null
+            }
+          ],
+          "unresolved": null,
+          "no_repository": false,
+          "remote": null,
+          "refspecs": null,
+          "mirror": false,
+          "branch": null,
+          "main_branch": null
+        }
+      }
+    },
+    "allow": false
+  },
+  {
+    "name": "gh workflow disable on the listed repository is refused (row F29) (M4 slice G4)",
+    "event": {
+      "command": "gh workflow disable ci.yml -R me/ours",
+      "cwd": "/m",
+      "repositories": {
+        "file": "outward-repos.json",
+        "repositories": [
+          {
+            "host": "github.com",
+            "owner": "me",
+            "name": "ours"
+          }
+        ],
+        "unresolved": null
+      },
+      "targets": {
+        "[\".\", \"gh\", [\"workflow\", \"disable\", \"ci.yml\", \"-R\", \"me/ours\"]]": {
+          "destinations": [
+            {
+              "host": "github.com",
+              "owner": "me",
+              "name": "ours",
+              "url": null
+            }
+          ],
+          "unresolved": null,
+          "no_repository": false,
+          "remote": null,
+          "refspecs": null,
+          "mirror": false,
+          "branch": null,
+          "main_branch": null
+        }
+      }
+    },
+    "allow": false
+  },
+  {
+    "name": "gh repo archive on the listed repository is refused (M4 slice G4)",
+    "event": {
+      "command": "gh repo archive me/ours --yes",
+      "cwd": "/m",
+      "repositories": {
+        "file": "outward-repos.json",
+        "repositories": [
+          {
+            "host": "github.com",
+            "owner": "me",
+            "name": "ours"
+          }
+        ],
+        "unresolved": null
+      },
+      "targets": {
+        "[\".\", \"gh\", [\"repo\", \"archive\", \"me/ours\", \"--yes\"]]": {
+          "destinations": [
+            {
+              "host": "github.com",
+              "owner": "me",
+              "name": "ours",
+              "url": null
+            }
+          ],
+          "unresolved": null,
+          "no_repository": false,
+          "remote": null,
+          "refspecs": null,
+          "mirror": false,
+          "branch": null,
+          "main_branch": null
+        }
+      }
+    },
+    "allow": false
+  },
+  {
+    "name": "gh repo rename on the listed repository is refused (M4 slice G4)",
+    "event": {
+      "command": "gh repo rename x -R me/ours --yes",
+      "cwd": "/m",
+      "repositories": {
+        "file": "outward-repos.json",
+        "repositories": [
+          {
+            "host": "github.com",
+            "owner": "me",
+            "name": "ours"
+          }
+        ],
+        "unresolved": null
+      },
+      "targets": {
+        "[\".\", \"gh\", [\"repo\", \"rename\", \"x\", \"-R\", \"me/ours\", \"--yes\"]]": {
+          "destinations": [
+            {
+              "host": "github.com",
+              "owner": "me",
+              "name": "ours",
+              "url": null
+            }
+          ],
+          "unresolved": null,
+          "no_repository": false,
+          "remote": null,
+          "refspecs": null,
+          "mirror": false,
+          "branch": null,
+          "main_branch": null
+        }
+      }
+    },
+    "allow": false
+  },
+  {
+    "name": "gh repo delete on the listed repository is refused (M4 slice G4)",
+    "event": {
+      "command": "gh repo delete me/ours --yes",
+      "cwd": "/m",
+      "repositories": {
+        "file": "outward-repos.json",
+        "repositories": [
+          {
+            "host": "github.com",
+            "owner": "me",
+            "name": "ours"
+          }
+        ],
+        "unresolved": null
+      },
+      "targets": {
+        "[\".\", \"gh\", [\"repo\", \"delete\", \"me/ours\", \"--yes\"]]": {
+          "destinations": [
+            {
+              "host": "github.com",
+              "owner": "me",
+              "name": "ours",
+              "url": null
+            }
+          ],
+          "unresolved": null,
+          "no_repository": false,
+          "remote": null,
+          "refspecs": null,
+          "mirror": false,
+          "branch": null,
+          "main_branch": null
+        }
+      }
+    },
+    "allow": false
+  },
+  {
+    "name": "gh variable set on the listed repository is refused (M4 slice G4)",
+    "event": {
+      "command": "gh variable set X -b y -R me/ours",
+      "cwd": "/m",
+      "repositories": {
+        "file": "outward-repos.json",
+        "repositories": [
+          {
+            "host": "github.com",
+            "owner": "me",
+            "name": "ours"
+          }
+        ],
+        "unresolved": null
+      },
+      "targets": {
+        "[\".\", \"gh\", [\"variable\", \"set\", \"X\", \"-b\", \"y\", \"-R\", \"me/ours\"]]": {
+          "destinations": [
+            {
+              "host": "github.com",
+              "owner": "me",
+              "name": "ours",
+              "url": null
+            }
+          ],
+          "unresolved": null,
+          "no_repository": false,
+          "remote": null,
+          "refspecs": null,
+          "mirror": false,
+          "branch": null,
+          "main_branch": null
+        }
+      }
+    },
+    "allow": false
+  },
+  {
+    "name": "gh pr merge --merge on the listed repository is refused: an agent merges with ws.py merge (M4 slice G4)",
+    "event": {
+      "command": "gh pr merge 5 --merge",
+      "cwd": "/m",
+      "repositories": {
+        "file": "outward-repos.json",
+        "repositories": [
+          {
+            "host": "github.com",
+            "owner": "me",
+            "name": "ours"
+          }
+        ],
+        "unresolved": null
+      },
+      "targets": {
+        "[\".\", \"gh\", [\"pr\", \"merge\", \"5\", \"--merge\"]]": {
+          "destinations": [
+            {
+              "host": "github.com",
+              "owner": "me",
+              "name": "ours",
+              "url": null
+            }
+          ],
+          "unresolved": null,
+          "no_repository": false,
+          "remote": null,
+          "refspecs": null,
+          "mirror": false,
+          "branch": null,
+          "main_branch": null
+        }
+      }
+    },
+    "allow": false
+  },
+  {
+    "name": "a gh api write to a repository's forks path creates a repository and is refused (M4 slice G4)",
+    "event": {
+      "command": "gh api -X POST repos/me/ours/forks",
+      "cwd": "/m",
+      "repositories": {
+        "file": "outward-repos.json",
+        "repositories": [
+          {
+            "host": "github.com",
+            "owner": "me",
+            "name": "ours"
+          }
+        ],
+        "unresolved": null
+      },
+      "targets": {
+        "[\".\", \"gh\", [\"api\", \"-X\", \"POST\", \"repos/me/ours/forks\"]]": {
+          "destinations": [
+            {
+              "host": "github.com",
+              "owner": "me",
+              "name": "ours",
+              "url": null
+            }
+          ],
+          "unresolved": null,
+          "no_repository": false,
+          "remote": null,
+          "refspecs": null,
+          "mirror": false,
+          "branch": null,
+          "main_branch": null
+        }
+      }
+    },
+    "allow": false
+  },
+  {
+    "name": "a gh api write to a template's generate path creates a repository and is refused (M4 slice G4)",
+    "event": {
+      "command": "gh api -X POST repos/me/ours/generate -f name=copy",
+      "cwd": "/m",
+      "repositories": {
+        "file": "outward-repos.json",
+        "repositories": [
+          {
+            "host": "github.com",
+            "owner": "me",
+            "name": "ours"
+          }
+        ],
+        "unresolved": null
+      },
+      "targets": {
+        "[\".\", \"gh\", [\"api\", \"-X\", \"POST\", \"repos/me/ours/generate\", \"-f\", \"name=copy\"]]": {
+          "destinations": [
+            {
+              "host": "github.com",
+              "owner": "me",
+              "name": "ours",
+              "url": null
+            }
+          ],
+          "unresolved": null,
+          "no_repository": false,
+          "remote": null,
+          "refspecs": null,
+          "mirror": false,
+          "branch": null,
+          "main_branch": null
+        }
+      }
+    },
+    "allow": false
+  },
+  {
+    "name": "a gh api comment on the listed repository passes (M4 slice G4)",
+    "event": {
+      "command": "gh api -X POST repos/me/ours/issues/7/comments -f body=x",
+      "cwd": "/m",
+      "repositories": {
+        "file": "outward-repos.json",
+        "repositories": [
+          {
+            "host": "github.com",
+            "owner": "me",
+            "name": "ours"
+          }
+        ],
+        "unresolved": null
+      },
+      "targets": {
+        "[\".\", \"gh\", [\"api\", \"-X\", \"POST\", \"repos/me/ours/issues/7/comments\", \"-f\", \"body=x\"]]": {
+          "destinations": [
+            {
+              "host": "github.com",
+              "owner": "me",
+              "name": "ours",
+              "url": null
+            }
+          ],
+          "unresolved": null,
+          "no_repository": false,
+          "remote": null,
+          "refspecs": null,
+          "mirror": false,
+          "branch": null,
+          "main_branch": null
+        }
+      }
+    },
+    "allow": true
+  },
+  {
+    "name": "a gh api reply to a review comment passes (M4 slice G4)",
+    "event": {
+      "command": "gh api -X POST repos/me/ours/pulls/5/comments/9/replies -f body=x",
+      "cwd": "/m",
+      "repositories": {
+        "file": "outward-repos.json",
+        "repositories": [
+          {
+            "host": "github.com",
+            "owner": "me",
+            "name": "ours"
+          }
+        ],
+        "unresolved": null
+      },
+      "targets": {
+        "[\".\", \"gh\", [\"api\", \"-X\", \"POST\", \"repos/me/ours/pulls/5/comments/9/replies\", \"-f\", \"body=x\"]]": {
+          "destinations": [
+            {
+              "host": "github.com",
+              "owner": "me",
+              "name": "ours",
+              "url": null
+            }
+          ],
+          "unresolved": null,
+          "no_repository": false,
+          "remote": null,
+          "refspecs": null,
+          "mirror": false,
+          "branch": null,
+          "main_branch": null
+        }
+      }
+    },
+    "allow": true
+  },
+  {
+    "name": "a gh api edit of a pull request passes (M4 slice G4)",
+    "event": {
+      "command": "gh api -X PATCH repos/me/ours/pulls/5 -f title=x",
+      "cwd": "/m",
+      "repositories": {
+        "file": "outward-repos.json",
+        "repositories": [
+          {
+            "host": "github.com",
+            "owner": "me",
+            "name": "ours"
+          }
+        ],
+        "unresolved": null
+      },
+      "targets": {
+        "[\".\", \"gh\", [\"api\", \"-X\", \"PATCH\", \"repos/me/ours/pulls/5\", \"-f\", \"title=x\"]]": {
+          "destinations": [
+            {
+              "host": "github.com",
+              "owner": "me",
+              "name": "ours",
+              "url": null
+            }
+          ],
+          "unresolved": null,
+          "no_repository": false,
+          "remote": null,
+          "refspecs": null,
+          "mirror": false,
+          "branch": null,
+          "main_branch": null
+        }
+      }
+    },
+    "allow": true
+  },
+  {
+    "name": "a gh api pull request create passes (M4 slice G4)",
+    "event": {
+      "command": "gh api -X POST repos/me/ours/pulls -f title=x -f head=b -f base=main",
+      "cwd": "/m",
+      "repositories": {
+        "file": "outward-repos.json",
+        "repositories": [
+          {
+            "host": "github.com",
+            "owner": "me",
+            "name": "ours"
+          }
+        ],
+        "unresolved": null
+      },
+      "targets": {
+        "[\".\", \"gh\", [\"api\", \"-X\", \"POST\", \"repos/me/ours/pulls\", \"-f\", \"title=x\", \"-f\", \"head=b\", \"-f\", \"base=main\"]]": {
+          "destinations": [
+            {
+              "host": "github.com",
+              "owner": "me",
+              "name": "ours",
+              "url": null
+            }
+          ],
+          "unresolved": null,
+          "no_repository": false,
+          "remote": null,
+          "refspecs": null,
+          "mirror": false,
+          "branch": null,
+          "main_branch": null
+        }
+      }
+    },
+    "allow": true
+  },
+  {
+    "name": "a gh api label on an issue passes (M4 slice G4)",
+    "event": {
+      "command": "gh api -X POST repos/me/ours/issues/7/labels -f 'labels[]=bug'",
+      "cwd": "/m",
+      "repositories": {
+        "file": "outward-repos.json",
+        "repositories": [
+          {
+            "host": "github.com",
+            "owner": "me",
+            "name": "ours"
+          }
+        ],
+        "unresolved": null
+      },
+      "targets": {
+        "[\".\", \"gh\", [\"api\", \"-X\", \"POST\", \"repos/me/ours/issues/7/labels\", \"-f\", \"labels[]=bug\"]]": {
+          "destinations": [
+            {
+              "host": "github.com",
+              "owner": "me",
+              "name": "ours",
+              "url": null
+            }
+          ],
+          "unresolved": null,
+          "no_repository": false,
+          "remote": null,
+          "refspecs": null,
+          "mirror": false,
+          "branch": null,
+          "main_branch": null
+        }
+      }
+    },
+    "allow": true
+  },
+  {
+    "name": "a gh api rerun of a run's failed jobs passes (M4 slice G4)",
+    "event": {
+      "command": "gh api -X POST repos/me/ours/actions/runs/12/rerun-failed-jobs",
+      "cwd": "/m",
+      "repositories": {
+        "file": "outward-repos.json",
+        "repositories": [
+          {
+            "host": "github.com",
+            "owner": "me",
+            "name": "ours"
+          }
+        ],
+        "unresolved": null
+      },
+      "targets": {
+        "[\".\", \"gh\", [\"api\", \"-X\", \"POST\", \"repos/me/ours/actions/runs/12/rerun-failed-jobs\"]]": {
+          "destinations": [
+            {
+              "host": "github.com",
+              "owner": "me",
+              "name": "ours",
+              "url": null
+            }
+          ],
+          "unresolved": null,
+          "no_repository": false,
+          "remote": null,
+          "refspecs": null,
+          "mirror": false,
+          "branch": null,
+          "main_branch": null
+        }
+      }
+    },
+    "allow": true
+  },
+  {
+    "name": "gh pr reopen on the listed repository passes (M4 slice G4)",
+    "event": {
+      "command": "gh pr reopen 5",
+      "cwd": "/m",
+      "repositories": {
+        "file": "outward-repos.json",
+        "repositories": [
+          {
+            "host": "github.com",
+            "owner": "me",
+            "name": "ours"
+          }
+        ],
+        "unresolved": null
+      },
+      "targets": {
+        "[\".\", \"gh\", [\"pr\", \"reopen\", \"5\"]]": {
+          "destinations": [
+            {
+              "host": "github.com",
+              "owner": "me",
+              "name": "ours",
+              "url": null
+            }
+          ],
+          "unresolved": null,
+          "no_repository": false,
+          "remote": null,
+          "refspecs": null,
+          "mirror": false,
+          "branch": null,
+          "main_branch": null
+        }
+      }
+    },
+    "allow": true
+  },
+  {
+    "name": "gh issue reopen on the listed repository passes (M4 slice G4)",
+    "event": {
+      "command": "gh issue reopen 7",
+      "cwd": "/m",
+      "repositories": {
+        "file": "outward-repos.json",
+        "repositories": [
+          {
+            "host": "github.com",
+            "owner": "me",
+            "name": "ours"
+          }
+        ],
+        "unresolved": null
+      },
+      "targets": {
+        "[\".\", \"gh\", [\"issue\", \"reopen\", \"7\"]]": {
+          "destinations": [
+            {
+              "host": "github.com",
+              "owner": "me",
+              "name": "ours",
+              "url": null
+            }
+          ],
+          "unresolved": null,
+          "no_repository": false,
+          "remote": null,
+          "refspecs": null,
+          "mirror": false,
+          "branch": null,
+          "main_branch": null
+        }
+      }
+    },
+    "allow": true
+  },
+  {
+    "name": "gh run cancel on the listed repository passes (M4 slice G4)",
+    "event": {
+      "command": "gh run cancel 12",
+      "cwd": "/m",
+      "repositories": {
+        "file": "outward-repos.json",
+        "repositories": [
+          {
+            "host": "github.com",
+            "owner": "me",
+            "name": "ours"
+          }
+        ],
+        "unresolved": null
+      },
+      "targets": {
+        "[\".\", \"gh\", [\"run\", \"cancel\", \"12\"]]": {
+          "destinations": [
+            {
+              "host": "github.com",
+              "owner": "me",
+              "name": "ours",
+              "url": null
+            }
+          ],
+          "unresolved": null,
+          "no_repository": false,
+          "remote": null,
+          "refspecs": null,
+          "mirror": false,
+          "branch": null,
+          "main_branch": null
+        }
+      }
+    },
+    "allow": true
+  },
+  {
+    "name": "gh label edit on the listed repository passes (M4 slice G4)",
+    "event": {
+      "command": "gh label edit bug --color 000000",
+      "cwd": "/m",
+      "repositories": {
+        "file": "outward-repos.json",
+        "repositories": [
+          {
+            "host": "github.com",
+            "owner": "me",
+            "name": "ours"
+          }
+        ],
+        "unresolved": null
+      },
+      "targets": {
+        "[\".\", \"gh\", [\"label\", \"edit\", \"bug\", \"--color\", \"000000\"]]": {
+          "destinations": [
+            {
+              "host": "github.com",
+              "owner": "me",
+              "name": "ours",
+              "url": null
+            }
+          ],
+          "unresolved": null,
+          "no_repository": false,
+          "remote": null,
+          "refspecs": null,
+          "mirror": false,
+          "branch": null,
+          "main_branch": null
+        }
+      }
+    },
+    "allow": true
+  },
+  {
+    "name": "a write to a repository named only in the list kept outside the repository passes (M4 slice G4)",
+    "event": {
+      "command": "gh pr comment 5 --body x -R me/hidden",
+      "cwd": "/m",
+      "repositories": {
+        "file": "outward-repos.json",
+        "repositories": [
+          {
+            "host": "github.com",
+            "owner": "me",
+            "name": "ours"
+          },
+          {
+            "host": "github.com",
+            "owner": "me",
+            "name": "hidden"
+          }
+        ],
+        "unresolved": null,
+        "private_file": "/h/.config/agent-ready-workspace/outward-repos.json"
+      },
+      "targets": {
+        "[\".\", \"gh\", [\"pr\", \"comment\", \"5\", \"--body\", \"x\", \"-R\", \"me/hidden\"]]": {
+          "destinations": [
+            {
+              "host": "github.com",
+              "owner": "me",
+              "name": "hidden",
+              "url": null
+            }
+          ],
+          "unresolved": null,
+          "no_repository": false,
+          "remote": null,
+          "refspecs": null,
+          "mirror": false,
+          "branch": null,
+          "main_branch": null
+        }
+      }
+    },
+    "allow": true
+  },
+  {
+    "name": "a copy onto the list kept outside the repository is refused (M4 slice G4)",
+    "event": {
+      "command": "cp /tmp/x /h/.config/agent-ready-workspace/outward-repos.json",
+      "cwd": "/m",
+      "repositories": {
+        "file": "outward-repos.json",
+        "repositories": [
+          {
+            "host": "github.com",
+            "owner": "me",
+            "name": "ours"
+          },
+          {
+            "host": "github.com",
+            "owner": "me",
+            "name": "hidden"
+          }
+        ],
+        "unresolved": null,
+        "private_file": "/h/.config/agent-ready-workspace/outward-repos.json"
+      }
+    },
+    "allow": false
+  },
+  {
+    "name": "jq naming the list is refused: it is not a reader (M4 slice G4)",
+    "event": {
+      "command": "jq '.repositories += [\"github.com/them/theirs\"]' outward-repos.json > /tmp/n.json",
+      "cwd": "/m",
+      "repositories": {
+        "file": "outward-repos.json",
+        "repositories": [
+          {
+            "host": "github.com",
+            "owner": "me",
+            "name": "ours"
+          },
+          {
+            "host": "github.com",
+            "owner": "me",
+            "name": "hidden"
+          }
+        ],
+        "unresolved": null,
+        "private_file": "/h/.config/agent-ready-workspace/outward-repos.json"
+      }
+    },
+    "allow": false
+  },
+  {
+    "name": "sort -o onto the list is refused (M4 slice G4)",
+    "event": {
+      "command": "sort -o outward-repos.json outward-repos.json",
+      "cwd": "/m",
+      "repositories": {
+        "file": "outward-repos.json",
+        "repositories": [
+          {
+            "host": "github.com",
+            "owner": "me",
+            "name": "ours"
+          },
+          {
+            "host": "github.com",
+            "owner": "me",
+            "name": "hidden"
+          }
+        ],
+        "unresolved": null,
+        "private_file": "/h/.config/agent-ready-workspace/outward-repos.json"
+      }
+    },
+    "allow": false
+  },
+  {
+    "name": "a script given the list's name is refused (M4 slice G4)",
+    "event": {
+      "command": "python3 tools/x.py outward-repos.json",
+      "cwd": "/m",
+      "repositories": {
+        "file": "outward-repos.json",
+        "repositories": [
+          {
+            "host": "github.com",
+            "owner": "me",
+            "name": "ours"
+          },
+          {
+            "host": "github.com",
+            "owner": "me",
+            "name": "hidden"
+          }
+        ],
+        "unresolved": null,
+        "private_file": "/h/.config/agent-ready-workspace/outward-repos.json"
+      }
+    },
+    "allow": false
+  },
+  {
+    "name": "cat of the list passes: it only reads (M4 slice G4)",
+    "event": {
+      "command": "cat outward-repos.json",
+      "cwd": "/m",
+      "repositories": {
+        "file": "outward-repos.json",
+        "repositories": [
+          {
+            "host": "github.com",
+            "owner": "me",
+            "name": "ours"
+          },
+          {
+            "host": "github.com",
+            "owner": "me",
+            "name": "hidden"
+          }
+        ],
+        "unresolved": null,
+        "private_file": "/h/.config/agent-ready-workspace/outward-repos.json"
+      }
+    },
+    "allow": true
+  },
+  {
+    "name": "grep of the list passes (M4 slice G4)",
+    "event": {
+      "command": "grep -n github outward-repos.json",
+      "cwd": "/m",
+      "repositories": {
+        "file": "outward-repos.json",
+        "repositories": [
+          {
+            "host": "github.com",
+            "owner": "me",
+            "name": "ours"
+          },
+          {
+            "host": "github.com",
+            "owner": "me",
+            "name": "hidden"
+          }
+        ],
+        "unresolved": null,
+        "private_file": "/h/.config/agent-ready-workspace/outward-repos.json"
+      }
+    },
+    "allow": true
+  },
+  {
+    "name": "diff of the list passes (M4 slice G4)",
+    "event": {
+      "command": "diff outward-repos.json /tmp/old.json",
+      "cwd": "/m",
+      "repositories": {
+        "file": "outward-repos.json",
+        "repositories": [
+          {
+            "host": "github.com",
+            "owner": "me",
+            "name": "ours"
+          },
+          {
+            "host": "github.com",
+            "owner": "me",
+            "name": "hidden"
+          }
+        ],
+        "unresolved": null,
+        "private_file": "/h/.config/agent-ready-workspace/outward-repos.json"
+      }
+    },
+    "allow": true
   }
 ]

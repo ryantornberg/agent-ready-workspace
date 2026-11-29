@@ -189,6 +189,10 @@
       "file": ".env"
     },
     {
+      "use": "person_only",
+      "why": "Some ws.py commands let a person step past a rule, such as closing the edit ledger for their own commit; an agent whose commit was refused would sweep another session's edits in with them."
+    },
+    {
       "use": "browser_isolation",
       "why": "Two sessions that share one browser profile collide, and the second cannot open a browser; each session gets its own, and the agent tool's own plugin stays off.",
       "settings": ".claude/settings.json",

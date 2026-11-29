@@ -96,10 +96,14 @@ so a guard learns everything it decides on without parsing again:
     discard         canonical names of the forms that drop work: "switch --force", "checkout --force",
                     "read-tree --reset -u", "reset --hard", "reset --keep", "reset --merge", "autostash",
                     "stash drop", "stash pop", "stash clear", "worktree remove", "worktree remove --force",
-                    "worktree prune", "clean --force", "whole-tree checkout" and "whole-tree restore" (a pathspec
-                    of ".", ":/", "*" or only "." and "..", or --pathspec-from-file; a restore of --staged alone
-                    is not one), "stash write" (push, save, store and a plain stash), "rebase" and
-                    "cherry-pick".
+                    "worktree prune", "clean --force", "clean" (any clean that is not a dry run), "whole-tree
+                    checkout" and "whole-tree restore" (a pathspec of ".", ":/", "*" or only "." and "..", or
+                    --pathspec-from-file; a restore of --staged alone is not one), "stash write" (push, save,
+                    store and a plain stash), "rebase", "cherry-pick", and from M4 slice G4 "checkout-index" (-f
+                    or -a), "update-ref of the stash" (refs/stash, or --stdin), "update-ref of a branch" (HEAD, a
+                    branch, any ref but a tag, a note or a remote ref), "restore of paths", "checkout of paths"
+                    (paths after `--` or after a tree-ish) and "rm of paths" (not a dry run). A unique prefix of a
+                    long option is read as git reads it; one that names two options leaves the call unresolved.
     pull_rebase     True for a pull that rebases (-r, --rebase, -c pull.rebase).
     tracking        True for -t/--track, -u/--set-upstream(-to), push -u.
     remote          None, or {"action", "name", "url", "push", "dynamic"} for git remote add / set-url / ...
@@ -1285,7 +1289,7 @@ PUSH_FLAGS = ("all", "branches", "mirror", "tags", "follow-tags", "no-follow-tag
 SUBCOMMAND_SHORT_VALUES = {
     "push": "o", "commit": "mFCct", "tag": "mFu", "merge": "mFsX", "switch": "cC", "checkout": "bB",
     "rebase": "xsX", "pull": "sX", "stash": "m", "branch": "u", "notes": "mFcC", "clean": "e", "worktree": "b",
-    "remote": "tm", "config": "f", "cherry-pick": "mX", "commit-tree": "mFp", "restore": "s",
+    "remote": "tm", "config": "f", "cherry-pick": "mX", "commit-tree": "mFp", "restore": "s", "update-ref": "m",
 }
 SUBCOMMAND_LONG_VALUES = {
     "push": ("repo", "receive-pack", "exec", "push-option", "recurse-submodules"),
@@ -1301,17 +1305,122 @@ SUBCOMMAND_LONG_VALUES = {
     "checkout": ("orphan", "conflict", "pathspec-from-file"),
     "restore": ("source", "conflict", "pathspec-from-file"),
     "branch": ("set-upstream-to", "format", "sort", "contains", "no-contains", "merged", "no-merged", "points-at"),
-    "worktree": ("reason",),
+    "worktree": ("reason", "expire"),
+    "reset": ("pathspec-from-file",),
+    "rm": ("pathspec-from-file",),
+    "clean": ("exclude",),
+    "checkout-index": ("prefix", "stage"),
+    "read-tree": ("index-output", "prefix", "exclude-per-directory", "super-prefix"),
     "config": ("file", "blob", "type", "default", "comment", "value", "url"),
     "notes": ("message", "file", "reuse-message", "reedit-message", "ref"),
 }
 
+
+# The long options of the git subcommands whose forms drop work, as `git CMD --git-completion-helper-all` lists them
+# (git 2.50), without the dashes. Git accepts any unique prefix of a long option, so the parser resolves one here as
+# git does, and a prefix that matches two is unresolved (M4 slice G4). Options that take a value are in
+# SUBCOMMAND_LONG_VALUES too. Every option that drops work is listed, so an option a later git adds can only make a
+# prefix resolve to a listed option that git would call ambiguous, and git then refuses the command itself.
+DISCARD_LONG_OPTIONS = {
+    "reset": "quiet no-refresh mixed soft hard merge keep recurse-submodules patch intent-to-add pathspec-from-file "
+             "pathspec-file-nul refresh no-quiet no-recurse-submodules no-patch no-intent-to-add "
+             "no-pathspec-from-file no-pathspec-file-nul",
+    "checkout": "guess overlay quiet recurse-submodules progress merge conflict detach track force orphan "
+                "overwrite-ignore ignore-other-worktrees ours theirs patch ignore-skip-worktree-bits "
+                "pathspec-from-file pathspec-file-nul no-guess no-overlay no-quiet no-recurse-submodules no-progress "
+                "no-merge no-conflict no-detach no-track no-force no-orphan no-overwrite-ignore "
+                "no-ignore-other-worktrees no-patch no-ignore-skip-worktree-bits no-pathspec-from-file "
+                "no-pathspec-file-nul",
+    "switch": "create force-create guess discard-changes quiet recurse-submodules progress merge conflict detach "
+              "track force orphan overwrite-ignore ignore-other-worktrees no-create no-force-create no-guess "
+              "no-discard-changes no-quiet no-recurse-submodules no-progress no-merge no-conflict no-detach "
+              "no-track no-force no-orphan no-overwrite-ignore no-ignore-other-worktrees",
+    "clean": "quiet dry-run force interactive exclude no-quiet no-dry-run no-force no-interactive",
+    "restore": "source staged worktree ignore-unmerged overlay quiet recurse-submodules progress merge conflict ours "
+               "theirs patch ignore-skip-worktree-bits pathspec-from-file pathspec-file-nul no-source no-staged "
+               "no-worktree no-ignore-unmerged no-overlay no-quiet no-recurse-submodules no-progress no-merge "
+               "no-conflict no-patch no-ignore-skip-worktree-bits no-pathspec-from-file no-pathspec-file-nul",
+    "read-tree": "super-prefix index-output empty verbose trivial aggressive reset prefix exclude-per-directory "
+                 "dry-run no-sparse-checkout debug-unpack recurse-submodules quiet sparse-checkout no-super-prefix "
+                 "no-empty no-verbose no-trivial no-aggressive no-reset no-dry-run no-debug-unpack "
+                 "no-recurse-submodules no-quiet",
+    "rm": "dry-run quiet cached force ignore-unmatch sparse pathspec-from-file pathspec-file-nul no-dry-run no-quiet "
+          "no-cached no-force no-ignore-unmatch no-sparse no-pathspec-from-file no-pathspec-file-nul",
+    "checkout-index": "all ignore-skip-worktree-bits force quiet no-create index stdin temp prefix stage create "
+                      "no-all no-ignore-skip-worktree-bits no-force no-quiet no-index no-stdin no-temp no-prefix",
+    "update-ref": "no-deref stdin create-reflog batch-updates deref no-stdin no-create-reflog no-batch-updates",
+    "worktree": "force orphan detach checkout lock reason quiet track guess-remote relative-paths dry-run verbose "
+                "expire no-force no-orphan no-detach no-checkout no-lock no-reason no-quiet no-track "
+                "no-guess-remote no-relative-paths no-dry-run no-verbose no-expire",
+    "pull": "verbose quiet progress recurse-submodules rebase stat summary log signoff squash commit edit cleanup ff "
+            "ff-only verify verify-signatures autostash strategy strategy-option gpg-sign allow-unrelated-histories "
+            "all append upload-pack force tags prune jobs dry-run keep depth shallow-since shallow-exclude deepen "
+            "unshallow update-shallow refmap server-option ipv4 ipv6 negotiation-tip show-forced-updates "
+            "set-upstream no-verbose no-quiet no-progress no-recurse-submodules no-rebase no-stat no-summary "
+            "no-log no-signoff no-squash no-commit no-edit no-cleanup no-ff no-verify no-verify-signatures "
+            "no-autostash no-strategy no-strategy-option no-gpg-sign no-allow-unrelated-histories no-all "
+            "no-append no-upload-pack no-force no-tags no-prune no-jobs no-dry-run no-keep no-depth "
+            "no-shallow-since no-shallow-exclude no-deepen no-update-shallow no-server-option no-ipv4 no-ipv6 "
+            "no-negotiation-tip no-show-forced-updates no-set-upstream",
+    "rebase": "onto keep-base no-verify quiet verbose no-stat signoff committer-date-is-author-date "
+              "reset-author-date ignore-date ignore-whitespace whitespace force-rebase no-ff continue skip abort "
+              "quit edit-todo show-current-patch apply merge interactive preserve-merges rerere-autoupdate empty "
+              "keep-empty autosquash update-refs gpg-sign autostash exec allow-empty-message rebase-merges "
+              "fork-point strategy strategy-option root reschedule-failed-exec reapply-cherry-picks verify stat ff "
+              "no-onto no-keep-base no-quiet no-verbose no-signoff no-committer-date-is-author-date "
+              "no-reset-author-date no-ignore-date no-ignore-whitespace no-whitespace no-force-rebase "
+              "no-preserve-merges no-rerere-autoupdate no-keep-empty no-autosquash no-update-refs no-gpg-sign "
+              "no-autostash no-exec no-allow-empty-message no-rebase-merges no-fork-point no-strategy "
+              "no-strategy-option no-root no-reschedule-failed-exec no-reapply-cherry-picks",
+    "merge": "stat summary log squash commit edit cleanup ff ff-only rerere-autoupdate verify-signatures strategy "
+             "strategy-option message file into-name verbose quiet abort quit continue allow-unrelated-histories "
+             "progress gpg-sign autostash overwrite-ignore signoff no-verify verify no-stat no-summary no-log "
+             "no-squash no-commit no-edit no-cleanup no-ff no-rerere-autoupdate no-verify-signatures no-strategy "
+             "no-strategy-option no-message no-into-name no-verbose no-quiet no-abort no-quit no-continue "
+             "no-allow-unrelated-histories no-progress no-gpg-sign no-autostash no-overwrite-ignore no-signoff",
+}
+DISCARD_LONG_OPTIONS = {name: tuple(text.split()) for name, text in DISCARD_LONG_OPTIONS.items()}
 
 # A pathspec that names the whole tree: a checkout or restore of it overwrites every changed file.
 WHOLE_TREE = {".", "./", ":/", ":/.", ":/*", ":(top)", ":(top).", "*", "**"}
 # The stash actions that write a stash entry, and so take the working tree's changes away: a plain `git stash` is
 # a push.
 STASH_WRITES = {"push", "save", "store"}
+
+
+def _after_separator(words):
+    """True when words hold `--` with a word after it: paths, for checkout."""
+    texts = [word.text for word in words]
+    return "--" in texts and texts.index("--") < len(texts) - 1
+
+
+# A word git cannot read as a branch or a revision, so `git checkout WORD` reads it as a path: it starts with a dot,
+# ends with /, or holds a glob character, a colon, a space, a backslash, `..` or a segment that starts with a dot
+# (git check-ref-format's rules). `~` and `^` are left out: `HEAD~1` names a commit.
+NOT_A_BRANCH = re.compile(r"/$|[*?\[:\s\\]|\.\.|^\.|/\.")
+
+
+def _not_a_branch(text):
+    return text not in ("-", "@") and bool(NOT_A_BRANCH.search(text))
+
+
+STASH_REF = "refs/stash"
+
+
+def _update_ref_target(names, operands):
+    """The discard form of a git update-ref, or None: "update-ref of the stash" for the stash every working copy
+    shares, or a ref list read from standard input, which may hold it; "update-ref of a branch" for HEAD, a branch,
+    or any ref outside refs/, which git reads as HEAD's kind of pseudo-ref; None for a tag, a note or a remote ref."""
+    if "--stdin" in names:
+        return "update-ref of the stash"
+    if not operands:
+        return None
+    ref = operands[0][1].text
+    if ref == STASH_REF:
+        return "update-ref of the stash"
+    if ref.startswith(("refs/tags/", "refs/notes/", "refs/remotes/")):
+        return None
+    return "update-ref of a branch"
 
 
 def _whole_tree(text):
@@ -1488,11 +1597,19 @@ def _git(args, env, cwd, cwd_reason, ctx, aliases):
                 value = entry["value"]
         return value
 
-    opts, operands = _scan(rest, SUBCOMMAND_SHORT_VALUES.get(subcommand, ""),
-                           SUBCOMMAND_LONG_VALUES.get(subcommand, ()),
-                           PUSH_FLAGS if subcommand == "push" else (),
+    long_values = SUBCOMMAND_LONG_VALUES.get(subcommand, ())
+    if subcommand == "push":
+        long_flags = PUSH_FLAGS
+    else:
+        long_flags = tuple(name for name in DISCARD_LONG_OPTIONS.get(subcommand, ()) if name not in long_values)
+    opts, operands = _scan(rest, SUBCOMMAND_SHORT_VALUES.get(subcommand, ""), long_values, long_flags,
                            ("force-with-lease", "signed") if subcommand == "push" else ())
     names = _names(opts)
+    ambiguous = next((name for name in names if name.endswith("?")), None)
+    if ambiguous and subcommand in DISCARD_LONG_OPTIONS:
+        facts["unresolved"] = (f"git {subcommand} {ambiguous[:-1]} is a prefix of more than one of its options, "
+                               f"so what it does cannot be read: write the option in full")
+        return facts, config_writes, file_writes, nested, messages
     message_options = GIT_MESSAGE_OPTIONS.get(subcommand, ())
     for name, value in opts:
         if name in message_options and value is not None and original(value[2]) is not None:
@@ -1517,8 +1634,16 @@ def _git(args, env, cwd, cwd_reason, ctx, aliases):
         for mode in ("hard", "keep", "merge"):
             if "--" + mode in names:
                 discard.append("reset --" + mode)
-    if subcommand == "clean" and ({"-f", "--force"} & set(names)):
-        discard.append("clean --force")
+    if subcommand == "clean" and not ({"-n", "--dry-run"} & set(names)):
+        # Without -f git cleans nothing while clean.requireForce is on, its default; a person's config, or -c, may
+        # turn it off, so any clean that is not a dry run counts (M4 slice G4).
+        discard.append("clean --force" if {"-f", "--force"} & set(names) else "clean")
+    if subcommand == "checkout-index" and ({"-f", "--force", "-a", "--all"} & set(names)):
+        discard.append("checkout-index")
+    if subcommand == "update-ref":
+        target = _update_ref_target(names, operands)
+        if target:
+            discard.append(target)
     if subcommand == "stash" and facts["action"] in ("drop", "pop", "clear"):
         discard.append("stash " + facts["action"])
     if subcommand == "worktree" and facts["action"] == "remove":
@@ -1531,6 +1656,19 @@ def _git(args, env, cwd, cwd_reason, ctx, aliases):
         staged_only = {"-S", "--staged"} & set(names) and not {"-W", "--worktree"} & set(names)
         if whole and not (subcommand == "restore" and staged_only):
             discard.append("whole-tree " + subcommand)
+    # Paths, not the whole tree (M4 slice G4): a restore of any path, a checkout that names paths after `--` or after
+    # a tree-ish, or one operand no branch can be named, and a git rm, each rewrite or remove files, or the index, the
+    # main working copy shares. Any other checkout of one operand with no `--` is read as a branch, as git reads it
+    # when a branch of that name exists.
+    if subcommand == "restore" and (operands or any(name.startswith("--pathspec-from") for name in names)):
+        discard.append("restore of paths")
+    if subcommand == "checkout" and (_after_separator(rest) or len(operands) > 1 or any(
+            name.startswith("--pathspec-from") for name in names) or (
+            len(operands) == 1 and not ({"-b", "-B", "--orphan"} & set(names)) and _not_a_branch(operands[0][1].text))):
+        discard.append("checkout of paths")
+    if subcommand == "rm" and not ({"-n", "--dry-run"} & set(names)) and (
+            operands or any(name.startswith("--pathspec-from") for name in names)):
+        discard.append("rm of paths")
     if subcommand == "stash" and facts["action"] in STASH_WRITES:
         discard.append("stash write")
     if subcommand in ("rebase", "cherry-pick"):
@@ -2034,6 +2172,16 @@ basename dirname realpath readlink stat file du df which type whereis cd pushd p
 chmod chown tee diff cmp truncate unset export local declare typeset readonly read getopts shift exit return wait
 umask ulimit set unalias
 """.split())
+# Programs that only read the files they name and write nothing but their output (M4 slice G4): a command that names
+# a path inside a git folder, or the outward-write list, passes only when its program is one of these. A subset of
+# NEVER_RUN that holds no program that writes, so `echo`, `printf`, `cp`, `tee`, `rm` and `mkdir` are not here, nor
+# are `xxd` (-r writes its second operand), `uniq` (writes its second operand), `base64` (-o), `less` (-o), `file`
+# (-C) or `tree` (-o). `find` counts as one only with no action that writes or runs (FIND_ACTIONS).
+READERS = frozenset("""
+cat ls grep egrep fgrep zgrep head tail wc cut nl comm fold rev tac column od hexdump strings md5 md5sum shasum
+sha1sum sha256sum test [ pwd basename dirname realpath readlink stat du df which type whereis cd pushd popd diff cmp
+""".split())
+FIND_ACTIONS = frozenset({"-delete", "-exec", "-execdir", "-ok", "-okdir", "-fprint", "-fprint0", "-fprintf", "-fls"})
 # Programs whose quoted arguments are code in another language, or a pattern: they are not parsed as a shell line.
 # What that code then runs is the interpreter limit the README states.
 INTERPRETERS = frozenset("""

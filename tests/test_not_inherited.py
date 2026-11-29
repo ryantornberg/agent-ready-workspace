@@ -58,6 +58,7 @@ GUARDS = {
     "outward_write": ("before-shell", "outward_write: a gh write to a repository outside the list is refused"),
     "secrets_shell": ("before-shell", "secrets_shell: a read of the secrets file is refused"),
     "review_gate": ("before-shell", "review_gate: a resume of an agent session is refused"),
+    "person_only": ("before-shell", "person_only: an agent's ws.py ledger --close is refused"),
 }
 # The guards whose code reads a variable by name get a second call that reaches that code: git_folder_shell judges
 # ~/.gitconfig through HOME, and outward_write takes gh's repository from GH_REPO when the command names none.
@@ -92,6 +93,7 @@ VARIABLES = {
     "CLAUDE_PROJECT_DIR": "Claude Code's wiring: the path of the launcher",
     "CLAUDE_PID": "the lease: Claude Code's process",
     "WS_DENY_LIST": "deny_list: where the private list is",
+    "WS_OUTWARD_LIST": "outward_write and outward_list: where the outward-write list kept outside the repository is",
     "WS_SECRETS_FILE": "with-secrets and secrets_shell: where the secrets file is",
     "HOME": "git's global config, the deny list's default path, and the guards' reading of config",
     "XDG_CONFIG_HOME": "git's global config, as the guards read it",
@@ -111,7 +113,7 @@ VARIABLES = {
     "SYSTEMROOT": "Windows itself, which Python needs to start",
     "LANG": "the locale",
     "WS_DISPATCH": "the session-start runner: set by ws.py dispatch, it skips the handoff loader",
-    "CLAUDECODE": "ws.py review cap: set in Claude Code's shell, so the command refuses an agent",
+    "CLAUDECODE": "ws.py review cap and ledger --close: set in Claude Code's shell, so the command refuses an agent",
 }
 # Variables with which a guard still refuses, for a reason other than its own. (guard or "*", variable): why.
 FAILS_CLOSED = {

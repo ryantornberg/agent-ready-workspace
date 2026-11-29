@@ -1,0 +1,212 @@
+[
+  {
+    "name": "ws.py ledger --close is refused (M4 slice G4)",
+    "event": {
+      "command": "python3 ws.py ledger --close"
+    },
+    "allow": false
+  },
+  {
+    "name": "a prefix argparse reads as --close is refused (M4 slice G4)",
+    "event": {
+      "command": "python3 ws.py ledger --clo"
+    },
+    "allow": false
+  },
+  {
+    "name": "ws.py run by its path is refused (M4 slice G4)",
+    "event": {
+      "command": "./ws.py ledger --close"
+    },
+    "allow": false
+  },
+  {
+    "name": "ws.py with its own --root before the command is refused (M4 slice G4)",
+    "event": {
+      "command": "python3 /m/ws.py --root /m ledger --close"
+    },
+    "allow": false
+  },
+  {
+    "name": "the launcher wslib/launch.sh is refused (M4 slice G4)",
+    "event": {
+      "command": "wslib/launch.sh ledger --close"
+    },
+    "allow": false
+  },
+  {
+    "name": "the launcher run by sh is refused (M4 slice G4)",
+    "event": {
+      "command": "sh wslib/launch.sh ledger --close"
+    },
+    "allow": false
+  },
+  {
+    "name": "wslib/start.py is refused (M4 slice G4)",
+    "event": {
+      "command": "python3 wslib/start.py ledger --close"
+    },
+    "allow": false
+  },
+  {
+    "name": "after a cd is refused (M4 slice G4)",
+    "event": {
+      "command": "cd /m && python3 ws.py ledger --close"
+    },
+    "allow": false
+  },
+  {
+    "name": "in sh -c text is refused (M4 slice G4)",
+    "event": {
+      "command": "sh -c 'python3 ws.py ledger --close'"
+    },
+    "allow": false
+  },
+  {
+    "name": "behind a wrapper is refused (M4 slice G4)",
+    "event": {
+      "command": "timeout 5 python3 ws.py ledger --close"
+    },
+    "allow": false
+  },
+  {
+    "name": "ws.py review cap is refused (L1's report) (M4 slice G4)",
+    "event": {
+      "command": "python3 ws.py review cap 20"
+    },
+    "allow": false
+  },
+  {
+    "name": "ws.py review accept is refused (M4 slice G4)",
+    "event": {
+      "command": "python3 ws.py review accept 3"
+    },
+    "allow": false
+  },
+  {
+    "name": "ws.py teach-back is refused (M4 slice G4)",
+    "event": {
+      "command": "python3 ws.py teach-back"
+    },
+    "allow": false
+  },
+  {
+    "name": "a ws.py command word that is not literal is refused (M4 slice G4)",
+    "event": {
+      "command": "python3 ws.py \"$CMD\" --close"
+    },
+    "allow": false
+  },
+  {
+    "name": "braces after ws.py are refused (M4 slice G4)",
+    "event": {
+      "command": "python3 ws.py {ledger,x} --close"
+    },
+    "allow": false
+  },
+  {
+    "name": "ws.py ledger, which shows the ledger, passes (M4 slice G4)",
+    "event": {
+      "command": "python3 ws.py ledger"
+    },
+    "allow": true
+  },
+  {
+    "name": "ws.py ledger --add passes (M4 slice G4)",
+    "event": {
+      "command": "python3 ws.py ledger --add src/a.py"
+    },
+    "allow": true
+  },
+  {
+    "name": "ws.py ledger --committed, the post-commit hook's, passes (M4 slice G4)",
+    "event": {
+      "command": "python3 ws.py ledger --committed"
+    },
+    "allow": true
+  },
+  {
+    "name": "ws.py review status passes (M4 slice G4)",
+    "event": {
+      "command": "python3 ws.py review status"
+    },
+    "allow": true
+  },
+  {
+    "name": "ws.py check passes (M4 slice G4)",
+    "event": {
+      "command": "python3 ws.py check"
+    },
+    "allow": true
+  },
+  {
+    "name": "a grep for the words passes (M4 slice G4)",
+    "event": {
+      "command": "grep -n 'ledger --close' README.md"
+    },
+    "allow": true
+  },
+  {
+    "name": "echo of the words passes (M4 slice G4)",
+    "event": {
+      "command": "echo 'python3 ws.py ledger --close'"
+    },
+    "allow": true
+  },
+  {
+    "name": "a commit message that names it passes (M4 slice G4)",
+    "event": {
+      "command": "git commit -m 'run python3 ws.py ledger --close'"
+    },
+    "allow": true
+  },
+  {
+    "name": "a review command word that is not literal is refused (M4 slice G4)",
+    "event": {
+      "command": "python3 ws.py review \"$SUB\" 20"
+    },
+    "allow": false
+  },
+  {
+    "name": "ws.py ledger --add with paths in a variable passes, as agents record shell-written files (M4 slice G4)",
+    "event": {
+      "command": "python3 ws.py ledger --add $F"
+    },
+    "allow": true
+  },
+  {
+    "name": "ws.py review status with a variable branch passes (M4 slice G4)",
+    "event": {
+      "command": "python3 ws.py review status --branch \"$B\""
+    },
+    "allow": true
+  },
+  {
+    "name": "a file named ws.py given to another program passes, with a glob after it (M4 slice G4)",
+    "event": {
+      "command": "wc -l ws.py wslib/*.py"
+    },
+    "allow": true
+  },
+  {
+    "name": "grep naming ws.py passes (M4 slice G4)",
+    "event": {
+      "command": "grep -n close ws.py wslib/*"
+    },
+    "allow": true
+  },
+  {
+    "name": "ws.py after python3's own option passes when its command is not a person's (M4 slice G4)",
+    "event": {
+      "command": "python3 -X utf8 ws.py ledger"
+    },
+    "allow": true
+  },
+  {
+    "name": "ws.py after python3's own option, closing the ledger, is refused (M4 slice G4)",
+    "event": {
+      "command": "python3 -X utf8 ws.py ledger --close"
+    },
+    "allow": false
+  }
+]

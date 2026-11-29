@@ -407,18 +407,20 @@ def status(root, branch=None, out=print):
 AGENT_MARKERS = ("CLAUDECODE", dispatches.ENVIRONMENT)   # set in an agent tool's shell, and in a dispatched session
 
 
-def not_a_person(stdin, environ):
-    """Why the caller is not a person at a terminal, or None. A person raises a branch's cap from a terminal; an agent
-    tool's shell has no terminal on standard input, and Claude Code and a dispatch mark their sessions."""
+def not_a_person(stdin, environ, what="raises the cap"):
+    """Why the caller is not a person at a terminal, or None. A person runs a person's command, such as raising a
+    branch's cap or closing the edit ledger, from a terminal; an agent tool's shell has no terminal on standard
+    input, and Claude Code and a dispatch mark their sessions. The `person_only` hook refuses the same commands
+    before they run (M4 slice G4)."""
     marked = [name for name in AGENT_MARKERS if environ.get(name)]
     if marked:
-        return f"{marked[0]} is set, so this runs in an agent's session; a person raises the cap from a terminal"
+        return f"{marked[0]} is set, so this runs in an agent's session; a person {what} from a terminal"
     try:
         terminal = stdin.isatty()
     except (AttributeError, ValueError, OSError):
         terminal = False
     if not terminal:
-        return "standard input is not a terminal; a person raises the cap from a terminal"
+        return f"standard input is not a terminal; a person {what} from a terminal"
     return None
 
 

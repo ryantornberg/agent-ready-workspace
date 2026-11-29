@@ -8,11 +8,16 @@ so a person working with one session sees no change. A lease that cannot be read
 While it is active:
 
 - In the main working copy: hard reset, `reset --keep` and `--merge`, a whole-tree checkout or restore,
-  `checkout -f`, `switch -f`, `read-tree -u --reset`, a forced clean, a stash write, and the rebase family
-  (rebase, cherry-pick, a rebasing pull, anything with autostash) are refused. The lease holder is never
+  `checkout -f`, `switch -f`, `read-tree -u --reset`, any clean that is not a dry run (clean.requireForce may be
+  off), a stash write, and the rebase family (rebase, cherry-pick, a rebasing pull, anything with autostash) are
+  refused. So are, from M4 slice G4, `checkout-index` with `-f` or `-a`, `update-ref` of HEAD or a branch, a
+  `restore` of any path, a `checkout` that names paths (after `--`, or after a tree-ish), and a `git rm` of paths.
+  Git reads a unique prefix of a long option as the option, so the parser does, and `reset --har` is a hard
+  reset; a prefix that names two options is refused as a command the guard cannot judge. The lease holder is never
   refused, since for that session the guard is not active.
-- From any working copy: `stash drop`, `pop` and `clear`, which reach the stash every worktree shares,
-  `worktree prune`, and `worktree remove --force` of a worktree the session is not in.
+- From any working copy: `stash drop`, `pop` and `clear`, and `update-ref` of `refs/stash` or with `--stdin`,
+  which reach the stash every worktree shares, `worktree prune`, and `worktree remove --force` of a worktree the
+  session is not in.
 - In a linked worktree, every other form passes.
 - A command the guard cannot resolve is refused: a program or subcommand that is a variable, a git subcommand
   that is neither built in nor an alias at hook time, an alias that runs a shell command, arguments supplied at
@@ -39,10 +44,11 @@ NEEDS = ("session", "lease", "working_copies", "aliases")
 PAGE = "docs/decisions/0005-concurrent-sessions-and-the-edit-ledger.md"
 
 QUIET = ("free", "mine", "other-dead")
-SHARED = {"stash drop", "stash pop", "stash clear", "worktree prune"}
+SHARED = {"stash drop", "stash pop", "stash clear", "worktree prune", "update-ref of the stash"}
 MAIN_ONLY = {"reset --hard", "reset --keep", "reset --merge", "switch --force", "checkout --force",
-             "read-tree --reset -u", "clean --force", "autostash", "whole-tree checkout", "whole-tree restore",
-             "stash write", "rebase", "cherry-pick", "pull --rebase"}
+             "read-tree --reset -u", "clean --force", "clean", "autostash", "whole-tree checkout",
+             "whole-tree restore", "stash write", "rebase", "cherry-pick", "pull --rebase", "checkout-index",
+             "update-ref of a branch", "restore of paths", "checkout of paths", "rm of paths"}
 
 
 def forms(git):

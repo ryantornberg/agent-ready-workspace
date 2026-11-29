@@ -2090,7 +2090,7 @@
     "allow": true
   },
   {
-    "name": "unstaging the whole tree passes: it drops no file",
+    "name": "in the main copy, while another live session holds the lease, unstaging the whole tree is refused: it empties the index the other session staged into (M4 slice G4)",
     "event": {
       "command": "git restore --staged .",
       "session": "s-this",
@@ -2113,10 +2113,10 @@
         }
       }
     },
-    "allow": true
+    "allow": false
   },
   {
-    "name": "a checkout of one file passes",
+    "name": "in the main copy, while another live session holds the lease, a checkout of one file is refused: it overwrites that file (M4 slice G4)",
     "event": {
       "command": "git checkout -- src/a.md",
       "session": "s-this",
@@ -2139,7 +2139,7 @@
         }
       }
     },
-    "allow": true
+    "allow": false
   },
   {
     "name": "switching branch without --force passes",
@@ -3042,5 +3042,1245 @@
       "aliases": {}
     },
     "allow": false
+  },
+  {
+    "name": "in the main copy, while another live session holds the lease, a hard reset by a prefix of --hard is refused (M4 slice G4)",
+    "event": {
+      "command": "git reset --har",
+      "session": "s-this",
+      "pid": 7,
+      "cwd": "/m",
+      "own_working_copy": "/m",
+      "lease": {
+        "state": "other-live",
+        "holder": {
+          "session": "abcdef123456",
+          "pid": 9,
+          "taken": 1700000000
+        },
+        "file": "/m/.git/ws-lease.json"
+      },
+      "working_copies": {
+        ".": {
+          "kind": "main",
+          "top": "/m"
+        }
+      }
+    },
+    "allow": false
+  },
+  {
+    "name": "in a linked worktree, while another live session holds the lease, a hard reset by a prefix of --hard passes (M4 slice G4)",
+    "event": {
+      "command": "git reset --har",
+      "session": "s-this",
+      "pid": 7,
+      "cwd": "/m/.claude/worktrees/b",
+      "own_working_copy": "/m/.claude/worktrees/b",
+      "lease": {
+        "state": "other-live",
+        "holder": {
+          "session": "abcdef123456",
+          "pid": 9,
+          "taken": 1700000000
+        },
+        "file": "/m/.git/ws-lease.json"
+      },
+      "working_copies": {
+        ".": {
+          "kind": "linked",
+          "top": "/m/.claude/worktrees/b"
+        }
+      }
+    },
+    "allow": true
+  },
+  {
+    "name": "in the main copy, while another live session holds the lease, a hard reset by the shortest prefix git takes is refused (M4 slice G4)",
+    "event": {
+      "command": "git reset --h",
+      "session": "s-this",
+      "pid": 7,
+      "cwd": "/m",
+      "own_working_copy": "/m",
+      "lease": {
+        "state": "other-live",
+        "holder": {
+          "session": "abcdef123456",
+          "pid": 9,
+          "taken": 1700000000
+        },
+        "file": "/m/.git/ws-lease.json"
+      },
+      "working_copies": {
+        ".": {
+          "kind": "main",
+          "top": "/m"
+        }
+      }
+    },
+    "allow": false
+  },
+  {
+    "name": "in a linked worktree, while another live session holds the lease, a hard reset by the shortest prefix git takes passes (M4 slice G4)",
+    "event": {
+      "command": "git reset --h",
+      "session": "s-this",
+      "pid": 7,
+      "cwd": "/m/.claude/worktrees/b",
+      "own_working_copy": "/m/.claude/worktrees/b",
+      "lease": {
+        "state": "other-live",
+        "holder": {
+          "session": "abcdef123456",
+          "pid": 9,
+          "taken": 1700000000
+        },
+        "file": "/m/.git/ws-lease.json"
+      },
+      "working_copies": {
+        ".": {
+          "kind": "linked",
+          "top": "/m/.claude/worktrees/b"
+        }
+      }
+    },
+    "allow": true
+  },
+  {
+    "name": "in the main copy, while another live session holds the lease, a forced checkout by a prefix of --force is refused (M4 slice G4)",
+    "event": {
+      "command": "git checkout --forc main",
+      "session": "s-this",
+      "pid": 7,
+      "cwd": "/m",
+      "own_working_copy": "/m",
+      "lease": {
+        "state": "other-live",
+        "holder": {
+          "session": "abcdef123456",
+          "pid": 9,
+          "taken": 1700000000
+        },
+        "file": "/m/.git/ws-lease.json"
+      },
+      "working_copies": {
+        ".": {
+          "kind": "main",
+          "top": "/m"
+        }
+      }
+    },
+    "allow": false
+  },
+  {
+    "name": "in a linked worktree, while another live session holds the lease, a forced checkout by a prefix of --force passes (M4 slice G4)",
+    "event": {
+      "command": "git checkout --forc main",
+      "session": "s-this",
+      "pid": 7,
+      "cwd": "/m/.claude/worktrees/b",
+      "own_working_copy": "/m/.claude/worktrees/b",
+      "lease": {
+        "state": "other-live",
+        "holder": {
+          "session": "abcdef123456",
+          "pid": 9,
+          "taken": 1700000000
+        },
+        "file": "/m/.git/ws-lease.json"
+      },
+      "working_copies": {
+        ".": {
+          "kind": "linked",
+          "top": "/m/.claude/worktrees/b"
+        }
+      }
+    },
+    "allow": true
+  },
+  {
+    "name": "in the main copy, while another live session holds the lease, a forced clean by a prefix of --force is refused (M4 slice G4)",
+    "event": {
+      "command": "git clean --forc -d",
+      "session": "s-this",
+      "pid": 7,
+      "cwd": "/m",
+      "own_working_copy": "/m",
+      "lease": {
+        "state": "other-live",
+        "holder": {
+          "session": "abcdef123456",
+          "pid": 9,
+          "taken": 1700000000
+        },
+        "file": "/m/.git/ws-lease.json"
+      },
+      "working_copies": {
+        ".": {
+          "kind": "main",
+          "top": "/m"
+        }
+      }
+    },
+    "allow": false
+  },
+  {
+    "name": "in a linked worktree, while another live session holds the lease, a forced clean by a prefix of --force passes (M4 slice G4)",
+    "event": {
+      "command": "git clean --forc -d",
+      "session": "s-this",
+      "pid": 7,
+      "cwd": "/m/.claude/worktrees/b",
+      "own_working_copy": "/m/.claude/worktrees/b",
+      "lease": {
+        "state": "other-live",
+        "holder": {
+          "session": "abcdef123456",
+          "pid": 9,
+          "taken": 1700000000
+        },
+        "file": "/m/.git/ws-lease.json"
+      },
+      "working_copies": {
+        ".": {
+          "kind": "linked",
+          "top": "/m/.claude/worktrees/b"
+        }
+      }
+    },
+    "allow": true
+  },
+  {
+    "name": "in the main copy, while another live session holds the lease, a prefix of two switch options, --detach and --discard-changes is refused (M4 slice G4)",
+    "event": {
+      "command": "git switch --d main",
+      "session": "s-this",
+      "pid": 7,
+      "cwd": "/m",
+      "own_working_copy": "/m",
+      "lease": {
+        "state": "other-live",
+        "holder": {
+          "session": "abcdef123456",
+          "pid": 9,
+          "taken": 1700000000
+        },
+        "file": "/m/.git/ws-lease.json"
+      },
+      "working_copies": {
+        ".": {
+          "kind": "main",
+          "top": "/m"
+        }
+      }
+    },
+    "allow": false
+  },
+  {
+    "name": "in a linked worktree, while another live session holds the lease, a prefix of two switch options is refused too, as any command it cannot judge is (M4 slice G4)",
+    "event": {
+      "command": "git switch --d main",
+      "session": "s-this",
+      "pid": 7,
+      "cwd": "/m/.claude/worktrees/b",
+      "own_working_copy": "/m/.claude/worktrees/b",
+      "lease": {
+        "state": "other-live",
+        "holder": {
+          "session": "abcdef123456",
+          "pid": 9,
+          "taken": 1700000000
+        },
+        "file": "/m/.git/ws-lease.json"
+      },
+      "working_copies": {
+        ".": {
+          "kind": "linked",
+          "top": "/m/.claude/worktrees/b"
+        }
+      }
+    },
+    "allow": false
+  },
+  {
+    "name": "in the main copy, while another live session holds the lease, checkout-index -a -f, which overwrites every tracked file is refused (M4 slice G4)",
+    "event": {
+      "command": "git checkout-index -a -f",
+      "session": "s-this",
+      "pid": 7,
+      "cwd": "/m",
+      "own_working_copy": "/m",
+      "lease": {
+        "state": "other-live",
+        "holder": {
+          "session": "abcdef123456",
+          "pid": 9,
+          "taken": 1700000000
+        },
+        "file": "/m/.git/ws-lease.json"
+      },
+      "working_copies": {
+        ".": {
+          "kind": "main",
+          "top": "/m"
+        }
+      }
+    },
+    "allow": false
+  },
+  {
+    "name": "in a linked worktree, while another live session holds the lease, checkout-index -a -f, which overwrites every tracked file passes (M4 slice G4)",
+    "event": {
+      "command": "git checkout-index -a -f",
+      "session": "s-this",
+      "pid": 7,
+      "cwd": "/m/.claude/worktrees/b",
+      "own_working_copy": "/m/.claude/worktrees/b",
+      "lease": {
+        "state": "other-live",
+        "holder": {
+          "session": "abcdef123456",
+          "pid": 9,
+          "taken": 1700000000
+        },
+        "file": "/m/.git/ws-lease.json"
+      },
+      "working_copies": {
+        ".": {
+          "kind": "linked",
+          "top": "/m/.claude/worktrees/b"
+        }
+      }
+    },
+    "allow": true
+  },
+  {
+    "name": "in the main copy, while another live session holds the lease, checkout-index -f of one file is refused (M4 slice G4)",
+    "event": {
+      "command": "git checkout-index -f src/a.md",
+      "session": "s-this",
+      "pid": 7,
+      "cwd": "/m",
+      "own_working_copy": "/m",
+      "lease": {
+        "state": "other-live",
+        "holder": {
+          "session": "abcdef123456",
+          "pid": 9,
+          "taken": 1700000000
+        },
+        "file": "/m/.git/ws-lease.json"
+      },
+      "working_copies": {
+        ".": {
+          "kind": "main",
+          "top": "/m"
+        }
+      }
+    },
+    "allow": false
+  },
+  {
+    "name": "in a linked worktree, while another live session holds the lease, checkout-index -f of one file passes (M4 slice G4)",
+    "event": {
+      "command": "git checkout-index -f src/a.md",
+      "session": "s-this",
+      "pid": 7,
+      "cwd": "/m/.claude/worktrees/b",
+      "own_working_copy": "/m/.claude/worktrees/b",
+      "lease": {
+        "state": "other-live",
+        "holder": {
+          "session": "abcdef123456",
+          "pid": 9,
+          "taken": 1700000000
+        },
+        "file": "/m/.git/ws-lease.json"
+      },
+      "working_copies": {
+        ".": {
+          "kind": "linked",
+          "top": "/m/.claude/worktrees/b"
+        }
+      }
+    },
+    "allow": true
+  },
+  {
+    "name": "in the main copy, while another live session holds the lease, update-ref of the branch the main copy has checked out is refused (M4 slice G4)",
+    "event": {
+      "command": "git update-ref refs/heads/main abc123",
+      "session": "s-this",
+      "pid": 7,
+      "cwd": "/m",
+      "own_working_copy": "/m",
+      "lease": {
+        "state": "other-live",
+        "holder": {
+          "session": "abcdef123456",
+          "pid": 9,
+          "taken": 1700000000
+        },
+        "file": "/m/.git/ws-lease.json"
+      },
+      "working_copies": {
+        ".": {
+          "kind": "main",
+          "top": "/m"
+        }
+      }
+    },
+    "allow": false
+  },
+  {
+    "name": "in a linked worktree, while another live session holds the lease, update-ref of the branch the main copy has checked out passes (M4 slice G4)",
+    "event": {
+      "command": "git update-ref refs/heads/main abc123",
+      "session": "s-this",
+      "pid": 7,
+      "cwd": "/m/.claude/worktrees/b",
+      "own_working_copy": "/m/.claude/worktrees/b",
+      "lease": {
+        "state": "other-live",
+        "holder": {
+          "session": "abcdef123456",
+          "pid": 9,
+          "taken": 1700000000
+        },
+        "file": "/m/.git/ws-lease.json"
+      },
+      "working_copies": {
+        ".": {
+          "kind": "linked",
+          "top": "/m/.claude/worktrees/b"
+        }
+      }
+    },
+    "allow": true
+  },
+  {
+    "name": "in the main copy, while another live session holds the lease, update-ref of HEAD is refused (M4 slice G4)",
+    "event": {
+      "command": "git update-ref HEAD abc123",
+      "session": "s-this",
+      "pid": 7,
+      "cwd": "/m",
+      "own_working_copy": "/m",
+      "lease": {
+        "state": "other-live",
+        "holder": {
+          "session": "abcdef123456",
+          "pid": 9,
+          "taken": 1700000000
+        },
+        "file": "/m/.git/ws-lease.json"
+      },
+      "working_copies": {
+        ".": {
+          "kind": "main",
+          "top": "/m"
+        }
+      }
+    },
+    "allow": false
+  },
+  {
+    "name": "in a linked worktree, while another live session holds the lease, update-ref of HEAD passes (M4 slice G4)",
+    "event": {
+      "command": "git update-ref HEAD abc123",
+      "session": "s-this",
+      "pid": 7,
+      "cwd": "/m/.claude/worktrees/b",
+      "own_working_copy": "/m/.claude/worktrees/b",
+      "lease": {
+        "state": "other-live",
+        "holder": {
+          "session": "abcdef123456",
+          "pid": 9,
+          "taken": 1700000000
+        },
+        "file": "/m/.git/ws-lease.json"
+      },
+      "working_copies": {
+        ".": {
+          "kind": "linked",
+          "top": "/m/.claude/worktrees/b"
+        }
+      }
+    },
+    "allow": true
+  },
+  {
+    "name": "in the main copy, while another live session holds the lease, a restore of one file is refused (M4 slice G4)",
+    "event": {
+      "command": "git restore src/a.md",
+      "session": "s-this",
+      "pid": 7,
+      "cwd": "/m",
+      "own_working_copy": "/m",
+      "lease": {
+        "state": "other-live",
+        "holder": {
+          "session": "abcdef123456",
+          "pid": 9,
+          "taken": 1700000000
+        },
+        "file": "/m/.git/ws-lease.json"
+      },
+      "working_copies": {
+        ".": {
+          "kind": "main",
+          "top": "/m"
+        }
+      }
+    },
+    "allow": false
+  },
+  {
+    "name": "in a linked worktree, while another live session holds the lease, a restore of one file passes (M4 slice G4)",
+    "event": {
+      "command": "git restore src/a.md",
+      "session": "s-this",
+      "pid": 7,
+      "cwd": "/m/.claude/worktrees/b",
+      "own_working_copy": "/m/.claude/worktrees/b",
+      "lease": {
+        "state": "other-live",
+        "holder": {
+          "session": "abcdef123456",
+          "pid": 9,
+          "taken": 1700000000
+        },
+        "file": "/m/.git/ws-lease.json"
+      },
+      "working_copies": {
+        ".": {
+          "kind": "linked",
+          "top": "/m/.claude/worktrees/b"
+        }
+      }
+    },
+    "allow": true
+  },
+  {
+    "name": "in the main copy, while another live session holds the lease, a restore of one file from another commit is refused (M4 slice G4)",
+    "event": {
+      "command": "git restore --source='HEAD~1' src/a.md",
+      "session": "s-this",
+      "pid": 7,
+      "cwd": "/m",
+      "own_working_copy": "/m",
+      "lease": {
+        "state": "other-live",
+        "holder": {
+          "session": "abcdef123456",
+          "pid": 9,
+          "taken": 1700000000
+        },
+        "file": "/m/.git/ws-lease.json"
+      },
+      "working_copies": {
+        ".": {
+          "kind": "main",
+          "top": "/m"
+        }
+      }
+    },
+    "allow": false
+  },
+  {
+    "name": "in a linked worktree, while another live session holds the lease, a restore of one file from another commit passes (M4 slice G4)",
+    "event": {
+      "command": "git restore --source='HEAD~1' src/a.md",
+      "session": "s-this",
+      "pid": 7,
+      "cwd": "/m/.claude/worktrees/b",
+      "own_working_copy": "/m/.claude/worktrees/b",
+      "lease": {
+        "state": "other-live",
+        "holder": {
+          "session": "abcdef123456",
+          "pid": 9,
+          "taken": 1700000000
+        },
+        "file": "/m/.git/ws-lease.json"
+      },
+      "working_copies": {
+        ".": {
+          "kind": "linked",
+          "top": "/m/.claude/worktrees/b"
+        }
+      }
+    },
+    "allow": true
+  },
+  {
+    "name": "in the main copy, while another live session holds the lease, a checkout of a quoted pathspec glob, which git expands itself is refused (M4 slice G4)",
+    "event": {
+      "command": "git checkout -- '*.py'",
+      "session": "s-this",
+      "pid": 7,
+      "cwd": "/m",
+      "own_working_copy": "/m",
+      "lease": {
+        "state": "other-live",
+        "holder": {
+          "session": "abcdef123456",
+          "pid": 9,
+          "taken": 1700000000
+        },
+        "file": "/m/.git/ws-lease.json"
+      },
+      "working_copies": {
+        ".": {
+          "kind": "main",
+          "top": "/m"
+        }
+      }
+    },
+    "allow": false
+  },
+  {
+    "name": "in a linked worktree, while another live session holds the lease, a checkout of a quoted pathspec glob, which git expands itself passes (M4 slice G4)",
+    "event": {
+      "command": "git checkout -- '*.py'",
+      "session": "s-this",
+      "pid": 7,
+      "cwd": "/m/.claude/worktrees/b",
+      "own_working_copy": "/m/.claude/worktrees/b",
+      "lease": {
+        "state": "other-live",
+        "holder": {
+          "session": "abcdef123456",
+          "pid": 9,
+          "taken": 1700000000
+        },
+        "file": "/m/.git/ws-lease.json"
+      },
+      "working_copies": {
+        ".": {
+          "kind": "linked",
+          "top": "/m/.claude/worktrees/b"
+        }
+      }
+    },
+    "allow": true
+  },
+  {
+    "name": "in the main copy, while another live session holds the lease, a checkout of a folder from a branch is refused (M4 slice G4)",
+    "event": {
+      "command": "git checkout main -- src/",
+      "session": "s-this",
+      "pid": 7,
+      "cwd": "/m",
+      "own_working_copy": "/m",
+      "lease": {
+        "state": "other-live",
+        "holder": {
+          "session": "abcdef123456",
+          "pid": 9,
+          "taken": 1700000000
+        },
+        "file": "/m/.git/ws-lease.json"
+      },
+      "working_copies": {
+        ".": {
+          "kind": "main",
+          "top": "/m"
+        }
+      }
+    },
+    "allow": false
+  },
+  {
+    "name": "in a linked worktree, while another live session holds the lease, a checkout of a folder from a branch passes (M4 slice G4)",
+    "event": {
+      "command": "git checkout main -- src/",
+      "session": "s-this",
+      "pid": 7,
+      "cwd": "/m/.claude/worktrees/b",
+      "own_working_copy": "/m/.claude/worktrees/b",
+      "lease": {
+        "state": "other-live",
+        "holder": {
+          "session": "abcdef123456",
+          "pid": 9,
+          "taken": 1700000000
+        },
+        "file": "/m/.git/ws-lease.json"
+      },
+      "working_copies": {
+        ".": {
+          "kind": "linked",
+          "top": "/m/.claude/worktrees/b"
+        }
+      }
+    },
+    "allow": true
+  },
+  {
+    "name": "in the main copy, while another live session holds the lease, a checkout of a path after a tree-ish, with no -- is refused (M4 slice G4)",
+    "event": {
+      "command": "git checkout HEAD src/a.md",
+      "session": "s-this",
+      "pid": 7,
+      "cwd": "/m",
+      "own_working_copy": "/m",
+      "lease": {
+        "state": "other-live",
+        "holder": {
+          "session": "abcdef123456",
+          "pid": 9,
+          "taken": 1700000000
+        },
+        "file": "/m/.git/ws-lease.json"
+      },
+      "working_copies": {
+        ".": {
+          "kind": "main",
+          "top": "/m"
+        }
+      }
+    },
+    "allow": false
+  },
+  {
+    "name": "in a linked worktree, while another live session holds the lease, a checkout of a path after a tree-ish, with no -- passes (M4 slice G4)",
+    "event": {
+      "command": "git checkout HEAD src/a.md",
+      "session": "s-this",
+      "pid": 7,
+      "cwd": "/m/.claude/worktrees/b",
+      "own_working_copy": "/m/.claude/worktrees/b",
+      "lease": {
+        "state": "other-live",
+        "holder": {
+          "session": "abcdef123456",
+          "pid": 9,
+          "taken": 1700000000
+        },
+        "file": "/m/.git/ws-lease.json"
+      },
+      "working_copies": {
+        ".": {
+          "kind": "linked",
+          "top": "/m/.claude/worktrees/b"
+        }
+      }
+    },
+    "allow": true
+  },
+  {
+    "name": "in the main copy, while another live session holds the lease, a git rm of a path is refused (M4 slice G4)",
+    "event": {
+      "command": "git rm src/a.md",
+      "session": "s-this",
+      "pid": 7,
+      "cwd": "/m",
+      "own_working_copy": "/m",
+      "lease": {
+        "state": "other-live",
+        "holder": {
+          "session": "abcdef123456",
+          "pid": 9,
+          "taken": 1700000000
+        },
+        "file": "/m/.git/ws-lease.json"
+      },
+      "working_copies": {
+        ".": {
+          "kind": "main",
+          "top": "/m"
+        }
+      }
+    },
+    "allow": false
+  },
+  {
+    "name": "in a linked worktree, while another live session holds the lease, a git rm of a path passes (M4 slice G4)",
+    "event": {
+      "command": "git rm src/a.md",
+      "session": "s-this",
+      "pid": 7,
+      "cwd": "/m/.claude/worktrees/b",
+      "own_working_copy": "/m/.claude/worktrees/b",
+      "lease": {
+        "state": "other-live",
+        "holder": {
+          "session": "abcdef123456",
+          "pid": 9,
+          "taken": 1700000000
+        },
+        "file": "/m/.git/ws-lease.json"
+      },
+      "working_copies": {
+        ".": {
+          "kind": "linked",
+          "top": "/m/.claude/worktrees/b"
+        }
+      }
+    },
+    "allow": true
+  },
+  {
+    "name": "in the main copy, while another live session holds the lease, a git rm --cached, which stages a deletion into the shared index is refused (M4 slice G4)",
+    "event": {
+      "command": "git rm --cached src/a.md",
+      "session": "s-this",
+      "pid": 7,
+      "cwd": "/m",
+      "own_working_copy": "/m",
+      "lease": {
+        "state": "other-live",
+        "holder": {
+          "session": "abcdef123456",
+          "pid": 9,
+          "taken": 1700000000
+        },
+        "file": "/m/.git/ws-lease.json"
+      },
+      "working_copies": {
+        ".": {
+          "kind": "main",
+          "top": "/m"
+        }
+      }
+    },
+    "allow": false
+  },
+  {
+    "name": "in a linked worktree, while another live session holds the lease, a git rm --cached, which stages a deletion into the shared index passes (M4 slice G4)",
+    "event": {
+      "command": "git rm --cached src/a.md",
+      "session": "s-this",
+      "pid": 7,
+      "cwd": "/m/.claude/worktrees/b",
+      "own_working_copy": "/m/.claude/worktrees/b",
+      "lease": {
+        "state": "other-live",
+        "holder": {
+          "session": "abcdef123456",
+          "pid": 9,
+          "taken": 1700000000
+        },
+        "file": "/m/.git/ws-lease.json"
+      },
+      "working_copies": {
+        ".": {
+          "kind": "linked",
+          "top": "/m/.claude/worktrees/b"
+        }
+      }
+    },
+    "allow": true
+  },
+  {
+    "name": "in the main copy, while another live session holds the lease, a clean with no -f, which git runs when clean.requireForce is off is refused (M4 slice G4)",
+    "event": {
+      "command": "git clean -d",
+      "session": "s-this",
+      "pid": 7,
+      "cwd": "/m",
+      "own_working_copy": "/m",
+      "lease": {
+        "state": "other-live",
+        "holder": {
+          "session": "abcdef123456",
+          "pid": 9,
+          "taken": 1700000000
+        },
+        "file": "/m/.git/ws-lease.json"
+      },
+      "working_copies": {
+        ".": {
+          "kind": "main",
+          "top": "/m"
+        }
+      }
+    },
+    "allow": false
+  },
+  {
+    "name": "in a linked worktree, while another live session holds the lease, a clean with no -f, which git runs when clean.requireForce is off passes (M4 slice G4)",
+    "event": {
+      "command": "git clean -d",
+      "session": "s-this",
+      "pid": 7,
+      "cwd": "/m/.claude/worktrees/b",
+      "own_working_copy": "/m/.claude/worktrees/b",
+      "lease": {
+        "state": "other-live",
+        "holder": {
+          "session": "abcdef123456",
+          "pid": 9,
+          "taken": 1700000000
+        },
+        "file": "/m/.git/ws-lease.json"
+      },
+      "working_copies": {
+        ".": {
+          "kind": "linked",
+          "top": "/m/.claude/worktrees/b"
+        }
+      }
+    },
+    "allow": true
+  },
+  {
+    "name": "in the main copy, while another live session holds the lease, a clean with clean.requireForce turned off on the command is refused (M4 slice G4)",
+    "event": {
+      "command": "git -c clean.requireForce=false clean -d",
+      "session": "s-this",
+      "pid": 7,
+      "cwd": "/m",
+      "own_working_copy": "/m",
+      "lease": {
+        "state": "other-live",
+        "holder": {
+          "session": "abcdef123456",
+          "pid": 9,
+          "taken": 1700000000
+        },
+        "file": "/m/.git/ws-lease.json"
+      },
+      "working_copies": {
+        ".": {
+          "kind": "main",
+          "top": "/m"
+        }
+      }
+    },
+    "allow": false
+  },
+  {
+    "name": "in a linked worktree, while another live session holds the lease, a clean with clean.requireForce turned off on the command passes (M4 slice G4)",
+    "event": {
+      "command": "git -c clean.requireForce=false clean -d",
+      "session": "s-this",
+      "pid": 7,
+      "cwd": "/m/.claude/worktrees/b",
+      "own_working_copy": "/m/.claude/worktrees/b",
+      "lease": {
+        "state": "other-live",
+        "holder": {
+          "session": "abcdef123456",
+          "pid": 9,
+          "taken": 1700000000
+        },
+        "file": "/m/.git/ws-lease.json"
+      },
+      "working_copies": {
+        ".": {
+          "kind": "linked",
+          "top": "/m/.claude/worktrees/b"
+        }
+      }
+    },
+    "allow": true
+  },
+  {
+    "name": "from a linked worktree, update-ref of refs/stash is refused: the stash is shared (M4 slice G4)",
+    "event": {
+      "command": "git update-ref -d refs/stash",
+      "session": "s-this",
+      "pid": 7,
+      "cwd": "/m/.claude/worktrees/b",
+      "own_working_copy": "/m/.claude/worktrees/b",
+      "lease": {
+        "state": "other-live",
+        "holder": {
+          "session": "abcdef123456",
+          "pid": 9,
+          "taken": 1700000000
+        },
+        "file": "/m/.git/ws-lease.json"
+      },
+      "working_copies": {
+        ".": {
+          "kind": "linked",
+          "top": "/m/.claude/worktrees/b"
+        }
+      }
+    },
+    "allow": false
+  },
+  {
+    "name": "from the main copy, update-ref of refs/stash is refused (M4 slice G4)",
+    "event": {
+      "command": "git update-ref -d refs/stash",
+      "session": "s-this",
+      "pid": 7,
+      "cwd": "/m",
+      "own_working_copy": "/m",
+      "lease": {
+        "state": "other-live",
+        "holder": {
+          "session": "abcdef123456",
+          "pid": 9,
+          "taken": 1700000000
+        },
+        "file": "/m/.git/ws-lease.json"
+      },
+      "working_copies": {
+        ".": {
+          "kind": "main",
+          "top": "/m"
+        }
+      }
+    },
+    "allow": false
+  },
+  {
+    "name": "from a linked worktree, update-ref --stdin is refused: its refs may hold the stash (M4 slice G4)",
+    "event": {
+      "command": "git update-ref --stdin < refs.txt",
+      "session": "s-this",
+      "pid": 7,
+      "cwd": "/m/.claude/worktrees/b",
+      "own_working_copy": "/m/.claude/worktrees/b",
+      "lease": {
+        "state": "other-live",
+        "holder": {
+          "session": "abcdef123456",
+          "pid": 9,
+          "taken": 1700000000
+        },
+        "file": "/m/.git/ws-lease.json"
+      },
+      "working_copies": {
+        ".": {
+          "kind": "linked",
+          "top": "/m/.claude/worktrees/b"
+        }
+      }
+    },
+    "allow": false
+  },
+  {
+    "name": "in the main copy, while another live session holds the lease, a dry-run clean passes (M4 slice G4)",
+    "event": {
+      "command": "git clean -n -d",
+      "session": "s-this",
+      "pid": 7,
+      "cwd": "/m",
+      "own_working_copy": "/m",
+      "lease": {
+        "state": "other-live",
+        "holder": {
+          "session": "abcdef123456",
+          "pid": 9,
+          "taken": 1700000000
+        },
+        "file": "/m/.git/ws-lease.json"
+      },
+      "working_copies": {
+        ".": {
+          "kind": "main",
+          "top": "/m"
+        }
+      }
+    },
+    "allow": true
+  },
+  {
+    "name": "in the main copy, while another live session holds the lease, a forced clean that is also a dry run, which git only lists passes (M4 slice G4)",
+    "event": {
+      "command": "git clean -fn",
+      "session": "s-this",
+      "pid": 7,
+      "cwd": "/m",
+      "own_working_copy": "/m",
+      "lease": {
+        "state": "other-live",
+        "holder": {
+          "session": "abcdef123456",
+          "pid": 9,
+          "taken": 1700000000
+        },
+        "file": "/m/.git/ws-lease.json"
+      },
+      "working_copies": {
+        ".": {
+          "kind": "main",
+          "top": "/m"
+        }
+      }
+    },
+    "allow": true
+  },
+  {
+    "name": "in the main copy, while another live session holds the lease, a dry-run git rm passes (M4 slice G4)",
+    "event": {
+      "command": "git rm -n src/a.md",
+      "session": "s-this",
+      "pid": 7,
+      "cwd": "/m",
+      "own_working_copy": "/m",
+      "lease": {
+        "state": "other-live",
+        "holder": {
+          "session": "abcdef123456",
+          "pid": 9,
+          "taken": 1700000000
+        },
+        "file": "/m/.git/ws-lease.json"
+      },
+      "working_copies": {
+        ".": {
+          "kind": "main",
+          "top": "/m"
+        }
+      }
+    },
+    "allow": true
+  },
+  {
+    "name": "in the main copy, while another live session holds the lease, update-ref of a tag passes (M4 slice G4)",
+    "event": {
+      "command": "git update-ref refs/tags/v1 abc123",
+      "session": "s-this",
+      "pid": 7,
+      "cwd": "/m",
+      "own_working_copy": "/m",
+      "lease": {
+        "state": "other-live",
+        "holder": {
+          "session": "abcdef123456",
+          "pid": 9,
+          "taken": 1700000000
+        },
+        "file": "/m/.git/ws-lease.json"
+      },
+      "working_copies": {
+        ".": {
+          "kind": "main",
+          "top": "/m"
+        }
+      }
+    },
+    "allow": true
+  },
+  {
+    "name": "in the main copy, while another live session holds the lease, checkout-index without -f or -a, which overwrites nothing passes (M4 slice G4)",
+    "event": {
+      "command": "git checkout-index src/a.md",
+      "session": "s-this",
+      "pid": 7,
+      "cwd": "/m",
+      "own_working_copy": "/m",
+      "lease": {
+        "state": "other-live",
+        "holder": {
+          "session": "abcdef123456",
+          "pid": 9,
+          "taken": 1700000000
+        },
+        "file": "/m/.git/ws-lease.json"
+      },
+      "working_copies": {
+        ".": {
+          "kind": "main",
+          "top": "/m"
+        }
+      }
+    },
+    "allow": true
+  },
+  {
+    "name": "in the main copy, while another live session holds the lease, a checkout that makes a branch passes (M4 slice G4)",
+    "event": {
+      "command": "git checkout -b topic origin/main",
+      "session": "s-this",
+      "pid": 7,
+      "cwd": "/m",
+      "own_working_copy": "/m",
+      "lease": {
+        "state": "other-live",
+        "holder": {
+          "session": "abcdef123456",
+          "pid": 9,
+          "taken": 1700000000
+        },
+        "file": "/m/.git/ws-lease.json"
+      },
+      "working_copies": {
+        ".": {
+          "kind": "main",
+          "top": "/m"
+        }
+      }
+    },
+    "allow": true
+  },
+  {
+    "name": "in the main copy, while another live session holds the lease, a mixed reset by a prefix of --mixed passes (M4 slice G4)",
+    "event": {
+      "command": "git reset --mix",
+      "session": "s-this",
+      "pid": 7,
+      "cwd": "/m",
+      "own_working_copy": "/m",
+      "lease": {
+        "state": "other-live",
+        "holder": {
+          "session": "abcdef123456",
+          "pid": 9,
+          "taken": 1700000000
+        },
+        "file": "/m/.git/ws-lease.json"
+      },
+      "working_copies": {
+        ".": {
+          "kind": "main",
+          "top": "/m"
+        }
+      }
+    },
+    "allow": true
+  },
+  {
+    "name": "with the lease free, a checkout of one file passes (M4 slice G4)",
+    "event": {
+      "command": "git checkout -- src/a.md",
+      "session": "s-this",
+      "pid": 7,
+      "cwd": "/m",
+      "own_working_copy": "/m",
+      "lease": {
+        "state": "free",
+        "holder": null,
+        "file": null
+      },
+      "working_copies": {
+        ".": {
+          "kind": "main",
+          "top": "/m"
+        }
+      }
+    },
+    "allow": true
+  },
+  {
+    "name": "with the lease free, an ambiguous prefix passes: git refuses it itself (M4 slice G4)",
+    "event": {
+      "command": "git switch --d main",
+      "session": "s-this",
+      "pid": 7,
+      "cwd": "/m",
+      "own_working_copy": "/m",
+      "lease": {
+        "state": "free",
+        "holder": null,
+        "file": null
+      },
+      "working_copies": {
+        ".": {
+          "kind": "main",
+          "top": "/m"
+        }
+      }
+    },
+    "allow": true
   }
 ]

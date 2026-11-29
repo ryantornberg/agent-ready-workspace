@@ -847,6 +847,10 @@ def _command_hook(root, args):
     if args.event == "before-edit" and any("git_config" in getattr(part.module, "NEEDS", ()) for part in hooks):
         config = shellfacts.git_config(root)        # one git call for the whole tool call
         found = [dict(event, git_config=config) for event in found]
+    if args.event == "before-edit" and any("repositories" in getattr(part.module, "NEEDS", ()) for part in hooks):
+        config = next(part.config for part in hooks if "repositories" in getattr(part.module, "NEEDS", ()))
+        listed = shellfacts.repositories(root, config.get("list", "outward-repos.json"))
+        found = [dict(event, repositories=listed) for event in found]
     if args.event == "before-shell":
         found = [shell_event(root, event, hooks, tool, cwd) for event in found]
     # The lease is taken only for an edit every other hook allows, so a refused edit takes no lease.
@@ -917,6 +921,10 @@ def command_ledger(root, args):
         ledgers.remove(folder, ledgers.committed(root))
         return 0
     if args.close:
+        from . import review as reviews
+        refused = reviews.not_a_person(sys.stdin, os.environ, "closes the edit ledger")
+        if refused:
+            raise partlib.PartError(refused)
         ledgers.remove(folder, ledgers.read(folder) or ())   # empties it, and so deletes it
     paths = ledgers.read(folder)
     if paths is None:
