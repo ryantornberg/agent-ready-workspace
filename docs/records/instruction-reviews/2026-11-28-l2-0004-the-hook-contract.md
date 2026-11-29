@@ -33,3 +33,16 @@ Run: `python3 -m unittest tests.test_core tests.test_not_inherited` passed, whic
 - enforcement: "A test reads this table": `tests/test_core.py` passed with the new row, and the row is what lets `review_gate` import `wslib.shell`. The row's "through separators, `sh -c`, `eval` and wrappers" holds: `bash -c "claude -r x"`, `eval "claude --resume x"`, `env claude --resume x`, `sudo claude -c`, `timeout 5 claude -r` and `nohup claude -c` are refused. Verified, run.
 - placement: the row gives the module and the reason in one sentence, like the `dispatch_templates` row above it, and the amendment is one line. What the hook refuses stays on the parts page and the README. Verified, read.
 - eval-case: a decision record asks no behavior of an agent here; no eval case hashes this page (`ws.py check`'s `eval_record` raised nothing for it). Verified.
+
+## Re-check
+
+A fresh session's reading after the fix round: commit c7f9f3c, the page as `git diff b0ba803 c7f9f3c` changes it, which is the exceptions table's `review_gate` row and the amendment for slice L2. It read `parts/review_gate.py`, the import lines of every `parts/*.py` whose `EVENT` is `before-shell`, and the `review_gate` and `no_admin_merge` entries in `workspace.json`. It ran `decide` of `review_gate` and `no_admin_merge` on 19 command lines, from a script in its scratch folder, and `python3 ws.py check` (exit 0).
+
+| # | Verdict | Evidence |
+|---|---|---|
+| 1 | Settled. | The amendment now reads "as `no_admin_merge` and `no_stage_all` do". Each of the three imports `re` and `wslib.shell` alone. The other six before-shell parts import `wslib.gitrules`, and `secrets_shell` also imports `secretrules` and `shell`. Verified, read. |
+| 2 | Settled. | The row now says `review_gate` does not refuse a program word it cannot read, such as a variable, braces or an ANSI-C escape, and that `no_admin_merge` refuses those for every shell guard. `review_gate` passed `C=claude; $C --resume x`, `{claude,} --resume x` and `$'cl\x61ude' -c`, and `no_admin_merge` refused all three. It also refused `$X status` and `"$HOME/bin/tool" run`, so "for every shell guard" holds for a program other than `gh`. Both parts are entries in `workspace.json`. Verified, run. |
+
+What a fix broke: nothing. The row's "through separators, `sh -c`, `eval` and wrappers" still holds: `bash -c "claude -r x"` is refused. The runners the README says the hook does not read, `find -exec`, `watch`, `script` and `caffeinate`, are not the wrappers this row names, so the two pages agree. Verified, run.
+
+What the first reading missed: nothing found.

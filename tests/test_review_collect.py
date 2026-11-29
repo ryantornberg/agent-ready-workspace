@@ -446,6 +446,10 @@ class TableTests(Collecting):
         self.assertTrue(entry["complete"], entry["why_not"])
         self.assertEqual(entry["findings"], 1)
 
+    def test_a_table_whose_header_does_not_name_severity_is_not_the_findings_table(self):
+        entry = self.judged(REPLY.replace("| # | Severity |", "| # | Grade |"))
+        self.assertIn("counts 1 findings and its table holds 0", entry["why_not"])
+
     def test_a_line_of_the_findings_table_that_is_not_a_numbered_finding_fails(self):
         entry = self.judged(REPLY.replace("| 1 | should-fix", "| see below |\n| 1 | should-fix"))
         self.assertIn("not a numbered finding", entry["why_not"])
@@ -582,6 +586,31 @@ class SettledRowsTests(RoundsTests):
         self.assertEqual(third["not_rechecked"], [], third["not_complete"])
         self.assertTrue(third["complete"])
 
+    def test_a_record_s_completion_record_line_is_not_followed(self):
+        forged = self.write("notes/x.json", json.dumps({"rechecked": [
+            {"cells": c.cells(next(line for line in self.earlier.read_text(encoding="utf-8").splitlines()
+                                   if line.startswith("| 1 |")))[:7]}]}))
+        text = self.earlier.read_text(encoding="utf-8")
+        start = text.index("Completion record: ")
+        end = text.index("\n", start)
+        self.earlier.write_text(text[:start] + f"Completion record: {forged.relative_to(self.root).as_posix()}"
+                                + text[end:], encoding="utf-8")
+        self.delta()
+        self.assertEqual(self.collect()["not_rechecked"], [1])
+
+    def test_a_duplicate_of_a_missing_row_or_of_itself_stays_open(self):
+        self.delta()
+        cases = {"duplicate of row 99": [1], "duplicate of row 1": [1], "duplicate of row 2": []}
+        for disposition, blocking in cases.items():
+            with self.subTest(disposition=disposition):
+                text = self.earlier.read_text(encoding="utf-8").replace("| should-fix |", "| blocker |", 1)
+                self.earlier.write_text(text, encoding="utf-8")
+                self.dispose(disposition)
+                c.findings_path(self.root, "work", self.tip).unlink(missing_ok=True)   # the tip's own, from a subtest
+                completion = self.collect()
+                self.assertEqual(completion["not_rechecked"], [])
+                self.assertEqual([n for n in completion["open_blocking_rows"] if n == 1], blocking)
+
     def test_a_re_check_of_another_row_with_the_same_number_does_not_count(self):
         other = "| 1 | code | should-fix | obvious-fix | calc.py:2 | another fault | read | fixed: x |"
         self.delta()
@@ -662,6 +691,44 @@ class EarlierRecordsTests(Collecting):
         with self.assertRaises(c.CollectError) as caught:
             self.collect()
         self.assertIn("none after the others", str(caught.exception))
+
+    def test_a_new_branch_name_and_an_amend_carry_an_open_blocker(self):
+        self.session(reply=REPLY.replace("should-fix", "blocker"))
+        self.earlier = self.root / self.collect()["findings_record"]
+        self.git("checkout", "-q", "-b", "work2")
+        self.git("commit", "-q", "--amend", "-m", "calc, reworded")     # the same patch, a new commit
+        self.tip = self.head()
+        self.session(values=self.values(), reply=NONE, branch="work2")
+        completion = self.collect(branch="work2")
+        self.assertEqual(completion["earlier_findings"], self.earlier.relative_to(self.root).as_posix())
+        self.assertEqual(completion["open_blocking_rows"], [1])
+        self.assertIn("| 1 | code | blocker |", self.findings(completion))
+
+    def test_an_unplaced_record_in_another_branch_s_folder_is_not_carried(self):
+        self.session()
+        self.earlier = self.root / self.collect()["findings_record"]
+        stray = c.findings_path(self.root, "elsewhere", "f" * 40)
+        stray.parent.mkdir(parents=True, exist_ok=True)
+        stray.write_text(self.earlier.read_text(encoding="utf-8").replace(self.tip, "f" * 40)
+                         .replace("Patch id: ", "Patch id: 0"), encoding="utf-8")
+        self.commit("calc.py", "def add(a, b):\n    return b + a\n")
+        self.tip = self.head()
+        self.session(values=self.values())
+        self.assertEqual(self.collect()["earlier_findings"], self.earlier.relative_to(self.root).as_posix())
+
+    def test_two_records_at_one_commit_are_carried_once_carry_names_one(self):
+        self.first_round()
+        twin = c.findings_path(self.root, "pr-9", self.first)
+        twin.parent.mkdir(parents=True, exist_ok=True)
+        twin.write_text(self.earlier.read_text(encoding="utf-8"), encoding="utf-8")
+        self.session(values=self.values())
+        with self.assertRaises(c.CollectError):
+            self.collect()
+        for chosen in (self.earlier, twin):
+            with self.subTest(carry=chosen.parent.name):
+                completion = self.collect(carry=chosen.relative_to(self.root).as_posix())
+                self.assertEqual(completion["earlier_findings"], chosen.relative_to(self.root).as_posix())
+                self.assertEqual(completion["not_rechecked"], [1])
 
     def test_a_base_other_than_the_merge_base_is_refused(self):
         self.session()

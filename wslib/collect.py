@@ -325,8 +325,9 @@ def _span(root, base, tip):
 
 def _found(root, branch, tip, base, span):
     """The findings records an earlier round of this branch may have left: in any branch's folder, each at a commit
-    after the merge base, as the cap counts sessions; and in the branch's own folder, each at a commit the tip's
-    history does not reach, such as one a rebase replaced."""
+    after the merge base, as the cap counts sessions; and in any branch's folder, each at a commit the tip's history
+    does not reach, such as one a rebase or an amend replaced. Such a record is "optional" when it sits in another
+    branch's folder: placed by its patch id it is carried, and left unplaced it belongs to another branch's work."""
     own = dispatches.slug(branch)
     found = []
     for path in sorted((pathlib.Path(root) / FINDINGS).glob("*/*.md")):
@@ -335,8 +336,8 @@ def _found(root, branch, tip, base, span):
             continue
         if info["tip"] in span:
             info["at"] = info["tip"]
-        elif path.parent.name == own and not ancestor(root, info["tip"], base):
-            info["at"] = None
+        elif not ancestor(root, info["tip"], base):
+            info["at"], info["optional"] = None, path.parent.name != own
         else:
             continue
         found.append(info)
@@ -355,6 +356,7 @@ def previous(root, branch, tip, base, carry=None):
         for info in found:
             if info["at"] is None and info["patch"] not in (None, "none"):
                 info["at"] = patches.get(info["patch"])
+        found = [info for info in found if info["at"] or not info.get("optional")]
     named = lambda info: info["path"].relative_to(root).as_posix()     # noqa: E731
     by_path = {named(info): info for info in found}
     if carry:
@@ -373,7 +375,8 @@ def previous(root, branch, tip, base, carry=None):
     while step is not None and step not in chain:
         chain.append(step)
         step = by_path.get(step["carries"]) if step["carries"] else None
-    left = [info for info in found if info not in chain]
+    reviewed = {info["tip"] for info in chain}
+    left = [info for info in found if info not in chain and not (carry and info["tip"] in reviewed)]
     if left:
         raise CollectError(f"the findings record{'s' if len(left) > 1 else ''} "
                            f"{', '.join(named(info) for info in left)} review{'' if len(left) > 1 else 's'} an "
@@ -388,11 +391,13 @@ SETTLED = re.compile(r"^(open|declined\b.*|deferred\b.*|duplicate of row \d+\b.*
 
 def rechecked_before(root, chain):
     """The rows an earlier re-check confirmed or reopened, by their content, read from the completion records the
-    collector wrote, never from a disposition's text."""
+    collector wrote, never from a disposition's text. Each record's completion record is found by its folder and its
+    tip, as the collector writes it, never by the record's own Completion record line."""
     done = set()
     for info in chain:
+        place = pathlib.Path(root) / COMPLETIONS / info["path"].parent.name / f"{info['tip'][:12]}.json"
         try:
-            record = json.loads((pathlib.Path(root) / (info["completion"] or "")).read_text(encoding="utf-8"))
+            record = json.loads(place.read_text(encoding="utf-8"))
         except (OSError, ValueError):
             continue
         for item in record.get("rechecked") or []:
@@ -401,11 +406,24 @@ def rechecked_before(root, chain):
     return done
 
 
-def needs_recheck(row, settled):
-    """True for a carried row a re-check must read: any disposition but open, declined, deferred or a duplicate,
-    on a row no earlier re-check confirmed or reopened."""
+def state(row, numbers, settled=()):
+    """A carried row's state: "open"; "settled", by a disposition of declined, deferred or a duplicate of another
+    row the record holds, or by an earlier re-check that confirmed or reopened it; or "re-check" for any other
+    disposition. A duplicate of a row that is missing, or of itself, is open."""
     disposition = " ".join(row[7].replace("`", "").replace("*", "").split()).lower()
-    return not SETTLED.match(disposition) and tuple(row[:7]) not in settled
+    duplicate = re.match(r"duplicate of row (\d+)\b", disposition)
+    if duplicate and (duplicate.group(1) == row[0] or duplicate.group(1) not in numbers):
+        return "open"
+    if disposition == "open":
+        return "open"
+    if SETTLED.match(disposition) or tuple(row[:7]) in settled:
+        return "settled"
+    return "re-check"
+
+
+def needs_recheck(row, settled, numbers=None):
+    """True for a carried row a re-check must read: see `state`."""
+    return state(row, numbers if numbers is not None else {row[0]}, settled) == "re-check"
 
 
 def _escape(text):
@@ -506,7 +524,7 @@ def collect(root, base=None, tip=None, branch=None, adapters=None, home=None, ou
     rows_out, rechecked, not_rechecked = [], [], []
     reopened, annotated = [], set()
     for row in carried:
-        if needs_recheck(row, settled):
+        if needs_recheck(row, settled, {r[0] for r in carried}):
             hit = covered.get(tuple(row[:7]))
             if hit is None:
                 not_rechecked.append(int(row[0]))
@@ -538,6 +556,9 @@ def collect(root, base=None, tip=None, branch=None, adapters=None, home=None, ou
             if row[0] not in annotated and kept.get(tuple(row[:7]), "open") != "open":
                 row[7] = kept[tuple(row[:7])]
 
+    every = {row[0] for row in rows_out}
+    open_blocking = [int(row[0]) for row in rows_out
+                     if _plain(row[2]) == "blocker" and state(row, every, settled) == "open"]
     started = sum(len(attempts) for attempts in labels.values())
     retried = sum(1 for attempts in labels.values() for record, _ in attempts if (record.get("attempt") or 1) > 1)
     not_complete = [e["label"] for e in dimensions if not e["complete"]]
@@ -562,7 +583,8 @@ def collect(root, base=None, tip=None, branch=None, adapters=None, home=None, ou
         "whole_branch_pass": whole,
         "dimensions": [{k: v for k, v in e.items() if k not in ("dimension", "base")} for e in dimensions],
         "earlier_findings": earlier["path"].relative_to(root).as_posix() if earlier else None,
-        "rechecked": rechecked, "not_rechecked": not_rechecked, "skipped": skipped,
+        "rechecked": rechecked, "not_rechecked": not_rechecked, "open_blocking_rows": open_blocking,
+        "skipped": skipped,
         "findings_record": path_findings.relative_to(root).as_posix(),
     }
     _write(root, completion_path(root, branch, tip), json.dumps(completion, indent=1, ensure_ascii=False) + "\n")

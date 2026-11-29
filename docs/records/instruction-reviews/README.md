@@ -366,3 +366,4 @@ A class is counted from a record's findings, leaving out a finding the author de
 | [2026-11-28-l2-parts.md](2026-11-28-l2-parts.md) | `docs/parts.md` | none |
 | [2026-11-28-l2-0004-the-hook-contract.md](2026-11-28-l2-0004-the-hook-contract.md) | `docs/decisions/0004-the-hook-contract.md` | contradiction |
 | [2026-11-28-l2-readme.md](2026-11-28-l2-readme.md) | `README.md` | enforcement |
+| [2026-11-28-l2-templates.md](2026-11-28-l2-templates.md) | `docs/templates/README.md` | contradiction |
