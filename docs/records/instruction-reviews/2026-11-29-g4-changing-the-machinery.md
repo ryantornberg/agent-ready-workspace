@@ -32,3 +32,15 @@ Run: the full before-shell chain, `python3 ws.py hook before-shell --tool claude
 - trigger: the **In short** line and the steps are unchanged, and the rule sits in "Rules" beside the other merge rules. Verified, read.
 - placement: the merge rule belongs on this page, which steps 5 and 6 and the merge paragraphs already hold; the hook's own scope stays in the README and decision 0004, linked from here. Verified, read.
 - eval-case: the page is `proof: unproven` with `prove-by: M4`, and the sentence names a hook's behavior with a case, not an agent's judgment. The row's new tag names a case that exists and refuses `gh pr merge 5 --merge`. Verified, read and run.
+
+## Re-check 1
+
+A fresh session at the driver tier re-checked the page on 2026-11-29, at 2aafe43, where the edit this record reviewed is committed: the page as `git diff d6f2562 2aafe43 -- docs/changing-the-machinery.md` changes it, the one row of "Rules", judged by the blocking rule of the plan's section "G2 to G4 after Q128". Code read at 2aafe43: `parts/outward_write.py` (`ALLOWED`, `_gh_read`, `_asks_help`) and the case the row's tag names. Run: the full before-shell chain on the merge lines below with the lease free and held, and the five suites, each exit 0; the README's record, Re-check 2, gives the details.
+
+| # | Verdict | Evidence |
+|---|---|---|
+| 1 | Settled. | The committed row says "`outward_write` refuses every other merge an agent makes through `gh`, a plain `gh pr merge --merge` included". The full chain refuses `gh pr merge 71 --merge` and passes `python3 ws.py merge 71`. The tag's case, "gh pr merge --merge on the listed repository is refused: an agent merges with ws.py merge (M4 slice G4)", is in `parts/outward_write.cases.json` and passes in `python3 ws.py selftest`. Verified, run. |
+
+What a fix broke: nothing found. The round's fix C narrows when `-h` counts as help, which only adds refusals of `gh pr merge`, such as `gh pr merge 71 --body -h`, so "refuses every other merge" stays true. `gh pr merge --help` and `gh pr merge 71 --help` still pass, and print help only. Verified, run.
+
+What the first reading missed: nothing found.
