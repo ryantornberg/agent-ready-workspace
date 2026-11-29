@@ -364,6 +364,10 @@
       "why": "A claim recorded because it was plausible, not because it was checked, is how a confident wrong answer gets merged; a fix record marks each claim in its report verified or inferred, so a reader knows which ones to trust."
     },
     {
+      "use": "dispatch_templates",
+      "why": "A critic handed the author's reasoning tends to confirm it, so ws.py dispatch sends only a template file's text with its placeholders filled; a page that prints the template differently would teach a person or another tool a brief the dispatch never sends."
+    },
+    {
       "use": "plan_budgets",
       "why": "A plan nobody can read in one sitting is approved unread: a Key points block over 200 words, or a table cell over 60, buries what the approver must know. Only draft plans are read, since approved ones are frozen."
     },

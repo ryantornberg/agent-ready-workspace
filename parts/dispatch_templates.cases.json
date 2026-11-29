@@ -1,0 +1,128 @@
+[
+  {
+    "name": "a page that prints its template word for word passes",
+    "files": {
+      "wslib/templates/x.txt": "tier: driver\ncap: no\npage: docs/playbooks/x.md#the-template\ncloses: Done\ninput thing: path\n---\nTier: driver\n\nRead <thing>.\nReply, then the line: Done",
+      "docs/playbooks/x.md": "# X\n\nPurpose.\n\n## The template\n\n```text\nTier: driver\n\nRead <thing>.\nReply, then the line: Done\n```\n"
+    },
+    "expect": []
+  },
+  {
+    "name": "a page whose printed template differs from its file fails",
+    "files": {
+      "wslib/templates/x.txt": "tier: driver\ncap: no\npage: docs/playbooks/x.md#the-template\ncloses: Done\ninput thing: path\n---\nTier: driver\n\nRead <thing>.\nReply, then the line: Done",
+      "docs/playbooks/x.md": "# X\n\nPurpose.\n\n## The template\n\n```text\nTier: driver\n\nRead <thing> closely.\nReply, then the line: Done\n```\n"
+    },
+    "expect": [
+      "prints the template wslib/templates/x.txt with a difference at its line 3"
+    ]
+  },
+  {
+    "name": "a file whose page has no block under that heading fails",
+    "files": {
+      "wslib/templates/x.txt": "tier: driver\ncap: no\npage: docs/playbooks/x.md#the-template\ncloses: Done\ninput thing: path\n---\nTier: driver\n\nRead <thing>.\nReply, then the line: Done",
+      "docs/playbooks/x.md": "# X\n\n## The template\n\nNone here.\n"
+    },
+    "expect": [
+      "no ```text block sits under that heading"
+    ]
+  },
+  {
+    "name": "a file naming a page that is missing fails",
+    "files": {
+      "wslib/templates/x.txt": "tier: driver\ncap: no\npage: docs/playbooks/x.md#the-template\ncloses: Done\ninput thing: path\n---\nTier: driver\n\nRead <thing>.\nReply, then the line: Done"
+    },
+    "expect": [
+      "names the page docs/playbooks/x.md, which cannot be read"
+    ]
+  },
+  {
+    "name": "a playbook that prints a dispatch template no file names fails",
+    "files": {
+      "docs/playbooks/y.md": "# X\n\nPurpose.\n\n## The template\n\n```text\nTier: driver\n\nRead <thing>.\nReply, then the line: Done\n```\n"
+    },
+    "expect": [
+      "prints a dispatch template under #the-template that no file"
+    ]
+  },
+  {
+    "name": "a text block that is not a dispatch template is left alone",
+    "files": {
+      "docs/playbooks/y.md": "# X\n\nPurpose.\n\n## The template\n\n```text\ngit status\n```\n"
+    },
+    "expect": []
+  },
+  {
+    "name": "a template that uses a placeholder it does not declare fails",
+    "files": {
+      "wslib/templates/x.txt": "tier: driver\ncap: no\npage: docs/playbooks/x.md#the-template\ncloses: Done\ninput thing: path\n---\nTier: driver\n\nRead <thing> and <other>.\nReply, then the line: Done",
+      "docs/playbooks/x.md": "# X\n\nPurpose.\n\n## The template\n\n```text\nTier: driver\n\nRead <thing> and <other>.\nReply, then the line: Done\n```\n"
+    },
+    "expect": [
+      "the text uses <other>, which no input declares"
+    ]
+  },
+  {
+    "name": "a template whose first line names another tier fails",
+    "files": {
+      "wslib/templates/x.txt": "tier: driver\ncap: no\npage: docs/playbooks/x.md#the-template\ncloses: Done\ninput thing: path\n---\nTier: worker\n\nRead <thing>.\nReply, then the line: Done",
+      "docs/playbooks/x.md": "# X\n\nPurpose.\n\n## The template\n\n```text\nTier: worker\n\nRead <thing>.\nReply, then the line: Done\n```\n"
+    },
+    "expect": [
+      "the text's first line is"
+    ]
+  },
+  {
+    "name": "a template with no page line needs no page",
+    "files": {
+      "wslib/templates/x.txt": "tier: driver\ncap: no\ncloses: Done\ninput thing: path\n---\nTier: driver\n\nRead <thing>.\nReply, then the line: Done"
+    },
+    "expect": []
+  },
+  {
+    "name": "a second heading of the same name is told apart by its anchor",
+    "files": {
+      "wslib/templates/x.txt": "tier: driver\ncap: no\npage: docs/playbooks/x.md#the-template-1\ncloses: Done\ninput thing: path\n---\nTier: driver\n\nRead <thing>.\nReply, then the line: Done",
+      "docs/playbooks/x.md": "# X\n\n## The template\n\n```text\nnot this\n```\n\n## The template\n\n```text\nTier: driver\n\nRead <thing>.\nReply, then the line: Done\n```\n"
+    },
+    "expect": []
+  },
+  {
+    "name": "a comment inside another code block is not a heading",
+    "files": {
+      "wslib/templates/x.txt": "tier: driver\ncap: no\npage: docs/playbooks/x.md#the-template\ncloses: Done\ninput thing: path\n---\nTier: driver\n\nRead <thing>.\nReply, then the line: Done",
+      "docs/playbooks/x.md": "# X\n\n## The template\n\n```bash\n# a comment\nls\n```\n\n```text\nTier: driver\n\nRead <thing>.\nReply, then the line: Done\n```\n"
+    },
+    "expect": []
+  },
+  {
+    "name": "a second block under the heading that differs fails",
+    "files": {
+      "wslib/templates/x.txt": "tier: driver\ncap: no\npage: docs/playbooks/x.md#the-template\ncloses: Done\ninput thing: path\n---\nTier: driver\n\nRead <thing>.\nReply, then the line: Done",
+      "docs/playbooks/x.md": "# X\n\n## The template\n\n```text\nTier: driver\n\nRead <thing>.\nReply, then the line: Done\n```\n\n```text\nTier: driver\n\nSkim <thing>.\nReply, then the line: Done\n```\n"
+    },
+    "expect": [
+      "prints the template wslib/templates/x.txt with a difference at its line 3"
+    ]
+  },
+  {
+    "name": "a trailing space the file does not have fails",
+    "files": {
+      "wslib/templates/x.txt": "tier: driver\ncap: no\npage: docs/playbooks/x.md#the-template\ncloses: Done\ninput thing: path\n---\nTier: driver\n\nRead <thing>.\nReply, then the line: Done",
+      "docs/playbooks/x.md": "# X\n\n## The template\n\n```text\nTier: driver\n\nRead <thing>. \nReply, then the line: Done\n```\n"
+    },
+    "expect": [
+      "prints the template wslib/templates/x.txt with a difference at its line 3"
+    ]
+  },
+  {
+    "name": "an indented line the file does not indent fails",
+    "files": {
+      "wslib/templates/x.txt": "tier: driver\ncap: no\npage: docs/playbooks/x.md#the-template\ncloses: Done\ninput thing: path\n---\nTier: driver\n\nRead <thing>.\nReply, then the line: Done",
+      "docs/playbooks/x.md": "# X\n\n## The template\n\n```text\nTier: driver\n\n  Read <thing>.\nReply, then the line: Done\n```\n"
+    },
+    "expect": [
+      "prints the template wslib/templates/x.txt with a difference at its line 3"
+    ]
+  }
+]

@@ -2,7 +2,7 @@
 kind: playbook
 proof: unproven
 prove-by: M4
-last-reviewed: 2026-11-21
+last-reviewed: 2026-11-28
 ---
 
 # The instruction review
@@ -29,12 +29,12 @@ Anything else needs a review. When in doubt, review. For the first three reasons
 ## Steps
 
 1. **Finish the change first.** The review reads the pages as they will be committed.
-2. **Hand the review to a fresh session at the driver tier.** Its prompt starts `Tier: driver`, as [orchestration](../orchestration.md#handing-work-off) requires. Give it the changed pages, the diff, and the paths of the files loaded beside them: the contract, the index, and the pages they link to. Never give it your reasoning or what you expect it to find.
+2. **Hand the review to a fresh session at the driver tier.** Start it with `python3 ws.py dispatch instruction-review --tier driver`, giving each placeholder of [the template](#the-template) as an `--input`, such as `--input "pages=docs/a.md,docs/b.md"`. The session gets the changed pages as you left them, the diff from the base commit, and the paths of the files loaded beside them: the contract, the index, and the pages they link to. It gets nothing else: never your reasoning or what you expect it to find. It may write only the records it is given, and the dispatch copies them back to your working copy. Its folder holds the commit checked out, with the pages copied in as you left them, and nothing else you have not committed: commit the code a page describes first, or the reviewer judges the page against the old code. It has no shell and no web access, so a source on the web, under a `## References` heading, is marked inferred and not opened. The dispatch also writes its own record under `docs/records/reviews/dispatches/`, which the edit ledger holds: commit it with the review's record in step 6.
 3. **The reviewer runs the six checks** below on each page, verifies each finding before recording it, marks its [severity](#severity), and writes one record per page, with `open` in every Disposition cell. Where a page has a `## References` heading, the reviewer opens each source and checks that it says what the page credits it for. It edits nothing else.
 4. **Settle every finding.** Verify it yourself. Fix the ones that are plainly right. For one that needs a decision, write your recommendation and ask the person who owns it. Write the outcome in the finding's Disposition cell, in one of the forms under "The record". Never lower a finding's severity mark. When the plan you work under allows no more fix rounds, a non-blocking finding still open goes to the record's "Known defects" section. A blocking finding still open then is never a known defect: name it in your report to the plan's owner, who decides.
 5. **Index the record.** Add its row to [the index](../records/instruction-reviews/README.md): the record, the pages it covers, and the classes it found.
 6. **Commit the record with the pages,** as [procedure endings](../procedure-endings.md#the-commit) says, and name it in the message: `Instructions-review: docs/records/instruction-reviews/<record>.md`. Give one trailer line per record.
-7. **Stop** when every finding has a disposition and the commit check passes, then push and report as [procedure endings](../procedure-endings.md) says. When a plan asks for a re-check after its fix round, a fresh session writes it in the same record's "Re-check" section. Any other later change to the page in substance gets a review and a record of its own.
+7. **Stop** when every finding has a disposition and the commit check passes, then push and report as [procedure endings](../procedure-endings.md) says. When a plan asks for a re-check after its fix round, a fresh session writes it in the same record's "Re-check" section: start it with `python3 ws.py dispatch instruction-recheck --tier TIER`, using [the re-check template](#the-re-check-template). The tier is `driver` when the commit changes a gate, which is a check, a hook, a grader, CI or the commit hook, and `worker` otherwise, as [orchestration](../orchestration.md#fresh-context-for-critics) says for a re-check. Any other later change to the page in substance gets a review and a record of its own.
 
 ## The six checks
 
@@ -79,6 +79,35 @@ Two more sections are added when they apply:
 
 The reviewer writes `open` in each Disposition cell. The author replaces it with one of: `fixed`, `queued for <where>`, `deferred to <slice or milestone>`, `known defect, for <milestone or the docs audit>`, or `declined`, each with its reason. A declined finding is not counted in the index.
 
+## The template
+
+The file `wslib/templates/instruction-review.txt` holds it. `<pages>` and `<record paths>` are lists of paths, in the same order, one record per page. `<base commit>` is the commit the change starts from, such as the branch's merge base with main.
+
+```text
+Tier: driver
+
+Run an instruction review, as docs/playbooks/instruction-review.md says from its step 3 to the end of its section "The record", on these guidance pages: <pages>
+Your working folder holds them as the author left them. The change, git diff <base commit> with those pages, is in the file .dispatch/change.diff there. Read each page beside the files loaded with it: AGENTS.md, INDEX.md and the pages they link to.
+Write one record per page, at these paths in the same order: <record paths>. Use <date> as each record's date.
+Edit nothing else.
+Reply with each record's path and its count of findings per class, then the line: Instruction review complete
+```
+
+## The re-check template
+
+The file `wslib/templates/instruction-recheck.txt` holds it. `<tier>` is `worker` or `driver`. `<record paths>` names the records the first review wrote.
+
+```text
+Tier: <tier>
+
+Re-check these guidance pages after a fix round: <pages>
+Their records: <record paths>
+Your working folder holds the pages as the author left them. The change, git diff <base commit> with those pages, is in the file .dispatch/change.diff there.
+In each record, write the section "Re-check" as docs/playbooks/instruction-review.md says under "The record": a verdict on each finding, then what a fix broke and what the first reading missed.
+Edit nothing else.
+Reply with each record's path and its count of verdicts, then the line: Re-check complete
+```
+
 ## Where it is checked
 
 The `review_trailer` check judges each commit by its own message, paths and files. A trailer must name a record that the same commit adds or changes and whose `covers:` line lists every guidance page the commit leaves in place, or give a listed reason. A deleted page needs a trailer, but no record covers it.
@@ -111,5 +140,6 @@ A plan may instead stop on blocking findings: one that survives the fix round, a
 | A skip reason is used only when it applies; for the first three, the check reads the reason, not the change. | `prose` |
 | The reason `as the kit wrote it` passes only when every guidance page the commit leaves in place, other than those a named record covers, is as the commit's lock holds it. | `review_trailer#as the kit wrote it fails a page that differs from the lock`, `review_trailer#an upgrade's commit may name a record for the README row it corrects beside the kit's reason` |
 | A fresh session at the driver tier runs the review, without the author's reasoning. | `prose` |
+| This page prints each template file word for word, so the brief a person reads is the one `ws.py dispatch` sends. | `dispatch_templates#a page whose printed template differs from its file fails` |
 | The author settles every finding before the commit. | `prose` |
 | The reviewer marks each finding blocking or not, and the author never lowers the mark. | `prose` |

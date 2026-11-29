@@ -18,6 +18,9 @@
     python3 ws.py handoff NOTE               # mark NOTE as this branch's handoff note, shown at the next session start
     python3 ws.py handoff --done             # clear this branch's handoff marker (--done BRANCH: another branch's)
     python3 ws.py handoff                    # list this working copy's handoff markers, pending or merged
+    python3 ws.py dispatch TEMPLATE --tier TIER --input NAME=VALUE ...   # one fresh session from a template file
+    python3 ws.py review round --request FILE   # the pre-pass, then a session per dimension the range calls for
+    python3 ws.py review status              # the branch's review sessions against its cap
     python3 ws.py with-secrets NAME -- PROGRAM ...   # run PROGRAM with NAME from the secrets file, in its environment only
     python3 ws.py kit                        # the kit manifest: each file with its class and hash, and the proof states
     python3 ws.py adopt PATH                 # make an instance of this kit in PATH, an empty folder

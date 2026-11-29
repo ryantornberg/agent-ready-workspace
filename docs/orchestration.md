@@ -2,7 +2,7 @@
 kind: how-to
 proof: unproven
 prove-by: M4
-last-reviewed: 2026-11-21
+last-reviewed: 2026-11-28
 ---
 
 # Orchestration: tiers, models and delegation
@@ -76,9 +76,13 @@ Delegate when the reading is wide and the answer is short. Keep the work when it
 
 A reviewer or a red team never shares the author's session. It gets the artifact and the sources, never the author's conclusions. A critic who is handed the author's reasoning tends to confirm it.
 
+`python3 ws.py dispatch` holds this for each recurring brief: a review dimension, the re-check, architecture review, the red team, the instruction review and its re-check, and the teach-back grader. It sends a fresh session the text of a template file with only its typed placeholders filled, at the binding's model and effort for its tier. The session starts in a clean worktree at the tip, with project settings only and no handoff note, and with its edit tools off, unless its template writes a record. See [the round](playbooks/review-orchestrator.md#the-round).
+
+Review is driver work, with two exceptions that run at the worker tier. Reuse and docs drift are advisory: their findings never block, so they run at the worker tier whatever the change touches. A re-check after a fix round, of a code review's findings or of an instruction review's records, runs at the worker tier too, and at the driver tier when the range changes a gate. A pull request's code review starts at most the cap of review sessions the manifest sets, 16 by default, as [the review orchestrator](playbooks/review-orchestrator.md#the-round) says.
+
 ## Limits
 
-- **An attended review loop** runs while it converges. It ends on a round that only finishes earlier work. It has no fixed round count.
+- **An attended review loop** runs while it converges. It ends on a round that only finishes earlier work. It has no fixed round count. One exception: a pull request's code review that reaches its cap of review sessions stops there for the person, converged or not.
 - **An unattended run** stops after the fix rounds its plan allows, and after three when the plan sets no limit. It then freezes and reports; nothing is published or merged.
 
 ## What enforces this
@@ -91,6 +95,8 @@ A reviewer or a red team never shares the author's session. It gets the artifact
 | One helper per job: never chain helpers on tightly coupled work, and never redo work a helper returned. | `prose` |
 | Checking your own work stays in the main session; it is never delegated. | `prose` |
 | A reviewer or red team works in a fresh session, without the author's conclusions. | `prose` |
+| A page prints each dispatch template word for word, so the brief a person reads is the one `ws.py dispatch` sends. | `dispatch_templates#a page whose printed template differs from its file fails` |
+| Review is driver work, but reuse, docs drift and a re-check of a range that changes no gate run at the worker tier. | `prose` |
 | An unattended run stops after the fix rounds its plan allows, or three when it sets none, then freezes and reports. | `prose` |
 
 

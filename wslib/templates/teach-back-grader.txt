@@ -1,0 +1,20 @@
+about: The grader of a person's teach-back: it grades their explanation against the change and asks follow-up questions only where the explanation has gaps. Teach-back, slice L5, prints it.
+tier: driver
+cap: no
+closes: Teach-back graded
+diff: yes
+input explanation: text file
+input plan: path or none
+input base commit: commit
+input tip commit: commit
+---
+Tier: driver
+
+Grade a person's explanation of a change against the change itself.
+Your working folder holds the code at the tip. The change, git diff <base commit>..<tip commit>, is in the file .dispatch/change.diff there.
+The plan: <plan>. Where there is one, grade against its section "Decisions made without asking" too.
+The explanation, word for word: <explanation>
+For each decision the change or the plan makes, say whether the explanation covers it, misses it or gets it wrong, with the evidence.
+Ask a follow-up question only where the explanation has a gap, at most one per gap.
+Edit nothing.
+Reply with a table | # | Decision | Covered, missed or wrong | Evidence |, then your questions, numbered, or the line No questions. Then the line: Teach-back graded

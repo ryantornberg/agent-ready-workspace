@@ -2,14 +2,14 @@
 kind: playbook
 proof: unproven
 prove-by: M6
-last-reviewed: 2026-11-23
+last-reviewed: 2026-11-28
 ---
 
 # The review orchestrator
 
 How an agent reviews a branch or a pull request along several dimensions, each in a fresh session, and records one table of findings. For the agent running the review.
 
-**In short:** pin the tip, run the build and lint at the tip and at the merge base, then send one fresh driver-tier session per review dimension a fixed prompt. Collect the findings into one table, record it, and report. The orchestrator never fixes or settles a finding, and posts nothing without the person's yes. Its machinery is planned for M4, so today every step is done by hand.
+**In short:** pin the tip, run the build and lint at the tip and at the merge base, then start one fresh session per review dimension the range calls for, each sent a template file's text. Collect the findings into one table, record it, and report. The orchestrator never fixes or settles a finding, and posts nothing without the person's yes. `python3 ws.py review round` runs the pre-pass and the dispatch; collecting the replies and the mark are still by hand.
 
 A person who wants the plain-words version, without the steps, reads [code review](../code-review.md).
 
@@ -35,11 +35,11 @@ Another page wins in these cases:
 
 | Piece | State |
 |---|---|
-| Dispatching each dimension to a fresh session | By hand, as [delegating](../orchestration.md#delegating) says. A dispatch script is planned for M4. |
-| Reading each reply for its completion line | By hand. M4 plans a script that reads the line from each session's transcript. |
+| Dispatching each dimension to a fresh session | `python3 ws.py review round` on your own branch, and `python3 ws.py dispatch` for one session: see [the round](#the-round). |
+| Reading each reply for its completion line | `python3 ws.py dispatch` reads each reply for its template's closing lines, and records it `closed` or `no-closed-report`. Reading the transcript itself, and judging a reply from it, is still to be built. |
 | The per-tip manifest and the findings table | By hand, in the record. M4 plans a script that writes both. |
 | The review mark, and the gate that needs it before a pull request opens | Planned for M4. Nothing marks a review today. |
-| Counting the architecture dimension complete only when its reply holds both of its closing lines | By hand, in step 7. M4 plans a check for it. |
+| Counting the architecture dimension complete only when its reply holds both of its closing lines | `python3 ws.py dispatch`: a reply that lacks either line is recorded `no-closed-report` and gets its one retry. |
 | Reading the request from a tracker; posting line comments on a pull request | Planned for M8's tracker and git-host providers. `gh` works today for GitHub. When the request sits on a tracker item, read it as [tracker operations](tracker-operations.md) says, which reaches a tracker only through a tool the session already has. |
 | Reconciling the change against the [defect register](../records/defects.md) in step 5 | By hand, as the [defect register template](../templates/defect-register.md) says. M4 plans a script for it. |
 
@@ -54,16 +54,16 @@ Another page wins in these cases:
 
    Default: an incomplete earlier review counts as none. Output: the case, and the range to review.
 3. **Get the tip into a folder.** Input: the tip. On someone else's pull request, make a review worktree at the tip, as [review in a worktree](../review-in-a-worktree.md) says. On your own branch, read the tip where you work, unless `git status --short --untracked-files=no` lists a tracked change: then make a review worktree at the tip, as [review in a worktree](../review-in-a-worktree.md#steps) says for a commit already in the repository, so the review reads the commit and not the edits. Each review worktree in this playbook is an exception to the contract's worktree rule, for the reason that page's "Why a worktree, as an exception" gives. Output: the folder that holds the tip.
-4. **Run the mechanical pre-pass.** Input: the folder at the tip, and a second review worktree at the base, made the same way. Find the repository's build, lint and format commands in its own build files, as [test first](test-first.md) does for tests. For this workspace's own machinery they are `python3 ws.py selftest`, `python3 ws.py check` and `python3 -m unittest discover -b tests`. Run them at both commits and compare. Count every new error and every new warning, wherever it shows, as the [definition of done](../definition-of-done.md) counts warnings against the base branch. Default: a repository with no build, lint or format command skips this step, and the record says so. Then remove the base worktree.
+4. **Run the mechanical pre-pass.** On your own branch, `python3 ws.py review round` runs this step, the choice of dimensions in step 5, and step 6, as [the round](#the-round) says. Do the rest of step 5 first: copy the request, reconcile the defect register and name the path. Then run the round, and go on at step 7. Otherwise, by hand. Input: the folder at the tip, and a second review worktree at the base, made the same way. Find the repository's build, lint and format commands in its own build files, as [test first](test-first.md) does for tests. For this workspace's own machinery they are `python3 ws.py selftest`, `python3 ws.py check` and `python3 -m unittest discover -b tests`. Run them at both commits and compare. Count every new error and every new warning, wherever it shows, as the [definition of done](../definition-of-done.md) counts warnings against the base branch. Default: a repository with no build, lint or format command skips this step, and the record says so. Then remove the base worktree.
    - On your own branch, a new error or a new warning stops the run. Remove any review worktree you made, commit nothing, and report each one. The author fixes them and runs this playbook again.
    - On someone else's pull request, each one becomes a finding row: kind `obvious-fix`, severity `blocker` for an error and `should-fix` for a warning.
 
    Output: the pre-pass findings, or "clean at the tip and the base".
-5. **Read the request and pick the dimensions.** Input: the range. Copy the request word for word. Take it from the hand-off plan's spec, which is its Goal, Non-goals and Success criteria; from a tracker item, read as [tracker operations](tracker-operations.md) says, when the session has a tool for the tracker (M8 plans a tracker provider that reads it); from the GitHub issue (`gh issue view NUMBER`); or from the pull request's description (`gh pr view NUMBER --json body`). Default, when there are several: the spec, then the tracker item. With none of these, use the range's commit messages, from `git log --format=%B BASE..TIP`, and say so in the record. Then reconcile the range by hand against the open rows of the [defect register](../records/defects.md), as its [template](../templates/defect-register.md) says. Name in the record each open row the range touches, or write "no open row touched". Then pick the dimensions from [the table below](#the-dimensions). Default: when you cannot tell whether a dimension's trigger holds, run it. Then name the path the change came by: `fix` when it was made under [fix a bug](fix-a-bug.md), otherwise `other`. Default: `fix` when the request is a bug report and there is no plan. Output: the request text, the list of dimensions and the path.
-6. **Dispatch one fresh session per dimension.** Input: the dimensions, the range, the folder at the tip, the request, the path, the plan's path and the author's reuse line, when there are these. Fill [the dispatch template](#the-dispatch-template) once per dimension, replacing only its placeholders, and send each to a new session at the driver tier, as the `tiers` entry of [workspace.json](../../workspace.json) sets it. Run them in parallel. On a delta round that comes before the pull request opens, also send the code dimension a second time over the whole branch, `BASE..TIP`. Output: one dispatch per dimension.
-7. **Collect the replies.** Input: the replies. A reply is complete when it ends with the line `Dimension complete: <dimension>`. An architecture reply is complete only when it also holds both closing lines that [architecture review](architecture-review.md#the-reply) asks for, `Invariants checked:` and `Big picture:`; one of them alone does not count. For each reply that is not complete, dispatch one more fresh session with the same prompt. If that one fails too, the dimension is not complete: go on with the rest, and the record and the report name it. Never write a missing review yourself. Output: the complete replies, and the list of dimensions not complete.
+5. **Read the request and pick the dimensions.** Input: the range. Copy the request word for word. Take it from the hand-off plan's spec, which is its Goal, Non-goals and Success criteria; from a tracker item, read as [tracker operations](tracker-operations.md) says, when the session has a tool for the tracker (M8 plans a tracker provider that reads it); from the GitHub issue (`gh issue view NUMBER`); or from the pull request's description (`gh pr view NUMBER --json body`). Default, when there are several: the spec, then the tracker item. With none of these, use the range's commit messages, from `git log --format=%B BASE..TIP`, and say so in the record. Then reconcile the range by hand against the open rows of the [defect register](../records/defects.md), as its [template](../templates/defect-register.md) says. Name in the record each open row the range touches, or write "no open row touched". Then pick the dimensions by [the scale rule](#a-review-scales-to-its-diff), from [the table below](#the-dimensions); the round does this itself and prints why. Default: when you cannot tell whether a dimension's trigger holds, run it. Then name the path the change came by: `fix` when it was made under [fix a bug](fix-a-bug.md), otherwise `other`. Default: `fix` when the request is a bug report and there is no plan. Output: the request text, the list of dimensions and the path.
+6. **Dispatch one fresh session per dimension.** Input: the dimensions, the range, the request, the path, the plan's path and the author's reuse line, when there are these. On your own branch, run the round, as [the round](#the-round) says. Otherwise start each with `python3 ws.py dispatch review-dimension --tier driver`, or `advisory-dimension --tier worker` for reuse and docs drift, giving each placeholder of [its template](#the-dispatch-template) as an `--input`. On someone else's pull request, add `--branch pr-NUMBER`, so its sessions are counted against that pull request's cap and not your branch's. For a pull request in a repository pinned under `src/REPO`, add `--repository src/REPO`, so the commits and the review's folder come from that repository. Each session starts at its tier's model and effort, as the `tiers` entry of [workspace.json](../../workspace.json) sets them. On a delta round, the round also starts the whole-branch pass: the code dimension once more over the whole branch, `BASE..TIP`. Output: one dispatch record per session.
+7. **Collect the replies.** Input: the replies. A reply is complete when it ends with the line `Dimension complete: <dimension>`. An architecture reply is complete only when it also holds both closing lines that [architecture review](architecture-review.md#the-reply) asks for, `Invariants checked:` and `Big picture:`; one of them alone does not count. For each reply that is not complete, dispatch one more fresh session with the same prompt: the round does it once by itself, and by hand the same `python3 ws.py dispatch` command starts the one retry. The dispatch counts a reply complete only when it holds every closing line its dimension owes: both of architecture's, and reuse's `Reuse: searched` line. A session stopped at its 30-minute limit is not complete, and the round does not retry it. If the retry fails too, the dimension is not complete: go on with the rest, and the record and the report name it. Never write a missing review yourself. Output: the complete replies, and the list of dimensions not complete.
 8. **Build one findings table.** Input: the complete replies, and the pre-pass findings from step 4. The architecture reply's alternative is never a row, as [architecture review](architecture-review.md#the-big-picture-pass) says: it goes in the report, on the `fix` path as a follow-up note for the person, and on any other path as a proposal for whoever owns the request. A finding under its symptom rule stays a row. Merge them into one table with the header `| # | Dimension | Severity | Kind | Where | Finding | Evidence | Disposition |`, writing `open` in every Disposition cell. Keep each finding's kind and severity as its reviewer set them. Default: when two dimensions report the same fault, keep one row and name both dimensions. Output: the table.
-9. **On a delta round, re-check every finding marked fixed.** Input: the rows of earlier rounds whose disposition says fixed. Send them, with the tip's folder, to one more fresh driver-tier session, using [the re-check template](#the-re-check-template). For each row it traces the failing case, names the test that guards it, and runs the search for the same fault elsewhere again. Default: on a full round, skip this step. Output: each row confirmed fixed, or reopened as a new row in the table.
+9. **On a delta round, re-check every finding marked fixed.** Input: the rows of earlier rounds whose disposition says fixed. Send them to one more fresh session, using [the re-check template](#the-re-check-template): the round starts it when you give `--fixed FILE#HEADING:N,N`: the record, the anchor of the heading its table sits under, such as `review-of-abc1234`, and the numbers of the rows marked fixed. A number must match one row in that section, or the round refuses. It runs at the worker tier, or at the driver tier when the range changes a gate: a check, a hook, a grader, CI or the commit hook. For each row it traces the failing case, names the test that guards it, and runs the search for the same fault elsewhere again. Default: on a full round, skip this step. Output: each row confirmed fixed, or reopened as a new row in the table.
 10. **Write the record and report.** Input: the table and the dimension lists. Write a heading `### Review of <tip commit>`, then a line `Range: <first commit>..<tip commit>` naming the range this round read, then a line `Patch id: <id>`, where the id is the first field of `git diff BASE..TIP | git patch-id --stable` over the whole branch, on every round, then `Dimensions complete: <list>`, and `Not complete: <list>` when step 7 left any, then the table. Where it goes:
     - When the work has a hand-off plan, append it to the plan's "Results", and commit the plan, staged by name.
     - Without a plan, it goes in your report. Nothing is committed; the author copies it into the pull request's description.
@@ -84,21 +84,57 @@ Stop when the report is written, or on someone else's pull request when step 11 
 
 ## The dimensions
 
-Every dimension runs at the driver tier, since review is driver work, as [the tiers](../orchestration.md#the-three-tiers) say. An advisory dimension's findings are never blockers.
+A blocking dimension runs at the driver tier, since review is driver work, as [the tiers](../orchestration.md#the-three-tiers) say. Reuse and docs drift are advisory: their findings are never blockers, so they run at the worker tier, whatever the range changes.
 
 | Dimension | Runs | Its reviewer follows | Advisory |
 |---|---|---|---|
-| Code | Always | The template alone | No |
-| Architecture | Always | [Architecture review](architecture-review.md), its step 4 | No |
-| Security | Always | The template alone | No |
-| Test adequacy | Always | [Test first](test-first.md)'s sections "A bug fix: the red-green proof" and "Writing a good test", read as what to check, not steps to run | No |
-| Reuse | Always | [Reuse checklist](reuse-checklist.md), its reviewer's steps 2 to 4 | Yes |
+| Code | As the scale rule says | The template alone | No |
+| Architecture | As the scale rule says | [Architecture review](architecture-review.md), its step 4 | No |
+| Security | As the scale rule says | The template alone | No |
+| Test adequacy | As the scale rule says | [Test first](test-first.md)'s sections "A bug fix: the red-green proof" and "Writing a good test", read as what to check, not steps to run | No |
+| Reuse | The range adds a file or a function | [Reuse checklist](reuse-checklist.md), its reviewer's steps 2 to 4 | Yes |
 | Accessibility and visual | The range changes a screen in `src/orders-web` | The template alone | No |
 | Contract | The range changes what a caller of `src/orders-api` sends or gets back | The template alone | No |
 | Performance | The range changes a query, a loop over many orders, or a scheduled job | The template alone | No |
 | Data repair | The range changes stored data or its shape, such as a migration or a repair script | The template alone | No |
 | Docs drift | The range changes code that a page under `docs/` or a rule page describes | [Impact analysis](impact-analysis.md), its steps 1 and 5: step 1 on the range the dispatch names, step 5 for the pages likely stale. The reviewer skips step 7's offer and step 8's return, and puts any offer in its reply. | Yes |
 | Agent instructions | The range changes a guidance page of this workspace | Not dispatched. [The instruction review](instruction-review.md) ran at each commit, and the `review_trailer` check holds that. List the records the range's `Instructions-review:` trailers name. | No |
+
+### A review scales to its diff
+
+A full round picks its dimensions from the paths the range changes:
+
+| The range changes | A full round starts |
+|---|---|
+| Guidance pages, plans or records only | Nothing. The instruction review's trailers hold guidance. |
+| Tests or eval cases only | Code and test adequacy. |
+| A pin bump under `src/` only | Code, over the pinned repository's range between the two pins. |
+| Any other [machinery](../changing-the-machinery.md#what-counts-as-machinery) path, or code under `src/`; or a range that mixes rows | Code, architecture, security and test adequacy. Reuse, when the range adds a file or a function. Docs drift and the other triggered dimensions, as their triggers say. |
+
+The review's own records, under `docs/records/reviews/`, do not count toward a row. The round reads each trigger from the paths and the lines the range adds, which is a rule of thumb: it may start a dimension a person would skip, or miss one. When you see a trigger hold that the round missed, start that dimension with `python3 ws.py dispatch`, and say so in the record.
+
+A delta round, from an earlier reviewed commit, runs less. It starts code over the delta; security, when the delta changes a gate; each dimension with a finding from an earlier round; the re-check of the rows marked fixed; and the whole-branch pass. A tip gets one whole-branch pass, and no more. On a full round, the code dimension over the whole range is that pass.
+
+### The round
+
+On your own branch, commit the work, then run:
+
+```
+python3 ws.py review round --request FILE [--base COMMIT] [--plan PATH] [--reuse FILE] [--path fix] [--delta-from COMMIT] [--earlier DIMENSION] [--fixed FILE#HEADING:N,N]
+```
+
+`FILE` holds the request from step 5, word for word; `--reuse` names a file holding the author's `Reuse:` line. The base is the merge base with `origin/main` unless `--base` names another, such as `origin/TARGET` for a branch whose pull request targets another branch. `--delta-from` names the commit an earlier complete review covered, and `--earlier` names each dimension with a finding from an earlier round, once per dimension. Add `--dry-run` to print the sessions it would start, and why, and start none. The round:
+
+1. picks the sessions by the scale rule, and prints each with its tier and why;
+2. refuses to start when they would take the branch past its cap of review sessions;
+3. runs the pre-pass of step 4 at the merge base and at the tip, each in a worktree of its own, with `python3 ws.py selftest`, `python3 ws.py check` and `python3 -m unittest discover -b tests`, and stops at a new error or warning;
+4. starts every session at once, each in a clean worktree at the tip, with project settings only and no handoff note. A reviewer has Read, Grep and Glob, and no shell and no edit tool; the change is in the file `.dispatch/change.diff` in its folder;
+5. retries once each reply with no closing line, and stops a session at 30 minutes;
+6. prints each session's outcome and the branch's count against its cap.
+
+Each session leaves a dispatch record in `docs/records/reviews/dispatches/<branch>/`, where the branch's name has each run of characters other than letters and digits made one hyphen, so `m4/l1` becomes `m4-l1`. It holds its template, tier, model, effort, inputs, prompt, reply, outcome, duration and token use. The edit ledger holds each record, so you can stage it by name: commit it with the review's record in step 10. On someone else's pull request, where nothing is committed, name the folder in your report and delete it after. A session may run 30 minutes, and a retry starts after its first session ends, so a round takes up to 60 minutes and more for the pre-pass, which is longer than a foreground command may run: run it as a background command and wait to be told it ended.
+
+A pull request's review starts at most 16 review sessions: each dimension, retry, re-check and whole-branch pass counts. The count follows the pull request's commits. It holds every session in the branch's own folder, the branch checked out or the one `--branch` names. It also holds every session recorded in any branch's folder at a commit after the tip's merge base with `origin/main`, or with `main` when there is no `origin/main`. So naming another branch does not reset the count, and a dimension at a tip gets its one session whatever branch name you give. Three cases count differently. A pull request rebased or amended, then reviewed under a new branch name, has new commits, so its count starts again. A stacked branch's count holds its parent branch's sessions too, since they sit after the same merge base. In a repository with neither `origin/main` nor `main`, only the tip's own sessions count across folders. The `review_gate` entry in the manifest will hold the number; until it does, 16 is the default. At the cap the round and `python3 ws.py dispatch` refuse and name the count. The loop then stops for the person, who ends the review or raises the cap with `python3 ws.py review cap N`, run from a terminal. On someone else's pull request, the person adds `--branch pr-NUMBER`, the name the dispatches used. `python3 ws.py review status` prints the count against the cap for the branch checked out. With `--branch` it counts that branch's folder only, so on someone else's pull request trust the count the dispatch prints when it refuses. An instruction review or a red team is a review session too, and counts toward the milestone's total, not the cap.
 
 ## The two labels on a finding
 
@@ -107,14 +143,14 @@ Every dimension runs at the driver tier, since review is driver work, as [the ti
 
 ## The dispatch template
 
-Send this, with only the angle-bracket placeholders replaced. `<guide>` is what the dimensions table names, with its steps or sections, such as `step 4 of docs/playbooks/architecture-review.md`; or `none`. `<plan>` is the hand-off plan's path, or `none`. `<path>` is `fix` or `other`, from step 5. `<reuse line>` is the author's `Reuse:` line from the [reuse checklist](reuse-checklist.md), or `none`.
+The file `wslib/templates/review-dimension.txt` holds it, for the blocking dimensions. `<guide>` is what the dimensions table names, with its steps or sections, such as `step 4 of docs/playbooks/architecture-review.md`; or `none`. `<plan>` is the hand-off plan's path, or `none`. `<path>` is `fix` or `other`, from step 5. `<request text>` and `<reuse line>` are read from files: the request from step 5, and the author's `Reuse:` line from the [reuse checklist](reuse-checklist.md), or `none`.
 
 ```text
 Tier: driver
 
 Review one dimension of a change: <dimension>.
 Use <guide> where one is named; otherwise judge the change for <dimension> alone.
-The code at the tip is in <folder>. The change is git diff <base commit>..<tip commit> there.
+Your working folder holds the code at the tip. The change, git diff <base commit>..<tip commit>, is in the file .dispatch/change.diff there.
 The request it answers, word for word: <request text>
 The plan: <plan>
 The path: <path>
@@ -125,25 +161,53 @@ Edit nothing.
 Reply with a table | # | Severity | Kind | Where | Finding | Evidence |, then any closing lines your guide asks for, then the line: Dimension complete: <dimension>
 ```
 
-## The re-check template
+## The advisory template
+
+The file `wslib/templates/advisory-dimension.txt` holds it, for reuse and docs drift, at the worker tier. Its placeholders are the dispatch template's.
 
 ```text
-Tier: driver
+Tier: worker
+
+Review one advisory dimension of a change: <dimension>.
+Use <guide>.
+Your working folder holds the code at the tip. The change, git diff <base commit>..<tip commit>, is in the file .dispatch/change.diff there.
+The request it answers, word for word: <request text>
+The plan: <plan>
+The path: <path>
+The author's reuse line: <reuse line>
+Check each finding against the code at the tip before you report it, and mark its evidence verified or inferred.
+Your findings are advisory: label each obvious-fix or decision, and should-fix or nit, never blocker.
+Edit nothing.
+Reply with a table | # | Severity | Kind | Where | Finding | Evidence |, then any closing lines your guide asks for, then the line: Dimension complete: <dimension>
+```
+
+## The re-check template
+
+The file `wslib/templates/review-recheck.txt` holds it. `<tier>` is `worker`, or `driver` when the range changes a gate. `<rows>` is read from the findings record: the rows marked fixed, by their numbers.
+
+```text
+Tier: <tier>
 
 These findings were marked fixed: <rows>
-The code at the tip is in <folder>.
+Your working folder holds the code at the tip. The change, git diff <base commit>..<tip commit>, is in the file .dispatch/change.diff there.
 For each row: trace the case that failed, name the test that now guards it, and search the code again for the same fault elsewhere.
 Edit nothing.
-Reply with one line per row: its number, confirmed or reopened, the guarding test, and the evidence, marked verified or inferred.
+Reply with one line per row: its number, confirmed or reopened, the guarding test, and the evidence, marked verified or inferred. Then the line: Re-check complete
 ```
+
+## The template files
+
+Each recurring brief is one file in `wslib/templates/`: the dispatch, advisory and re-check templates here, [architecture review's](architecture-review.md#the-template), [red team review's](red-team-review.md#the-template), [the instruction review's](instruction-review.md#the-template) and its re-check, and the teach-back grader. `python3 ws.py dispatch TEMPLATE --tier TIER --input NAME=VALUE` sends a fresh session the file's text with its placeholders filled, and nothing else. Its first line names the tier, and it never runs below the tier its file names. Each placeholder has a type: a commit, a path or a list of paths, a record path, a date, a value from a fixed set, a record's rows by number, or text read from a file. A value that does not match its type is refused, so no placeholder takes text typed on the command line. A text file's contents reach the critic as they are, so a request file holds the request, word for word, and nothing else. A page that prints a template prints its file word for word, and the `dispatch_templates` check fails one that differs.
 
 ## Rules
 
 | Rule | Enforced by |
 |---|---|
 | Each dimension's reviewer is a fresh session that gets the template word for word but for its placeholders: never the author's reasoning, a summary of the session, or hints. | `prose` |
+| A page prints each template file word for word, so the brief a person reads is the one `ws.py dispatch` sends. | `dispatch_templates#a page whose printed template differs from its file fails` |
 | Each dispatch's first line names its tier. | `handoff_tier#no tier named` |
-| Every dimension runs at the driver tier. Code, architecture, security, test adequacy and reuse always run. | `prose` |
+| A round's dimensions follow the scale rule. A blocking dimension runs at the driver tier; reuse and docs drift at the worker tier; the re-check at the worker tier, or the driver tier when the range changes a gate. | `prose` |
+| A pull request's review starts at most its cap of review sessions, 16 here; at the cap the loop stops for the person. | `prose` |
 | A dimension's reviewer edits nothing. | `prose` |
 | Until M4's gate exists, a change on the fix a bug path is reviewed here only when the person asks. | `prose` |
 | A dimension gets one retry. Never write a missing review yourself. | `prose` |

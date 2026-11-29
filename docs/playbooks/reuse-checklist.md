@@ -2,7 +2,7 @@
 kind: playbook
 proof: unproven
 prove-by: M6
-last-reviewed: 2026-11-21
+last-reviewed: 2026-11-28
 ---
 
 # Reuse checklist
@@ -14,7 +14,7 @@ How to find code that already does the job before writing new logic, and how a r
 ## When it runs
 
 - **The author's half** runs before you write new logic in code under `src/`: a new function, class, branch or literal. [Test first](test-first.md) sends you here from its first step. A one-line change that adds no logic skips it.
-- **The reviewer's half** runs as one dimension of a full review, and it is advisory: its findings never hold a change back on their own. The [review orchestrator](review-orchestrator.md) runs that review, by hand until its machinery lands in M4. There the dispatched reviewer does steps 2 to 4 of the reviewer's steps, replies in the table that page's template gives, with the pattern at the start of each Finding cell, then the closing line. It never labels a finding `blocker`, and labels every debt finding `decision`. The orchestrator and the author do the rest, as that page says. The reviewer's steps in full are for a request for a reuse review alone.
+- **The reviewer's half** runs as one dimension of a full review when the range adds a file or a function, and it is advisory: its findings never hold a change back on their own, so it runs at the worker tier. The [review orchestrator](review-orchestrator.md) runs that review, and its round starts the reviewer. There the dispatched reviewer does steps 2 to 4 of the reviewer's steps, replies in the table that page's advisory template gives, with the pattern at the start of each Finding cell, then the closing line. It never labels a finding `blocker`, and labels every debt finding `decision`. The orchestrator and the author do the rest, as that page says. The reviewer's steps in full are for a request for a reuse review alone.
 - A finding that the change breaks a decision the system rests on is not this checklist's. It belongs to [architecture review](architecture-review.md).
 - Extracting duplicates that already exist is a refactor, and a change of its own. Write it down and leave it alone in this change; when someone takes it up, it follows [safe refactor](../safe-refactor.md).
 
@@ -47,7 +47,7 @@ Stop when the line is written. It is committed with the slice's report, or carri
 ## The reviewer's steps
 
 1. **Dispatch the reviewer.** Input: the change's tip and base commits, found as step 1 of the [review orchestrator](review-orchestrator.md#steps) finds them, and the author's searched line. When this session wrote the change, send one fresh agent a prompt that starts `Tier: driver`, as [orchestration](../orchestration.md#handing-work-off) requires. It names the diff command, the searched line, and this page's reviewer's steps 2 to 4, and asks for the reply below and no edits. Never add your reasoning. When this session did not write the change, and runs at the driver tier's model and effort in the `tiers` entry of [workspace.json](../../workspace.json), it is the reviewer: go on to step 2 yourself. Default, when unsure: dispatch. Output: the dispatch, or a reviewer at step 2.
-2. **Search again.** This step is the reviewer's. Input: the diff, read with `git diff BASE..TIP`, files at the tip read with `git show TIP:PATH`, and the author's line. For each function, class, branch or literal the diff adds outside test code, run the searches in [where to search](#where-to-search). Default: when the author's line is missing, that is a finding of its own, and you search from the first row. Output: each piece of existing code the change could have used, with its path and name.
+2. **Search again.** This step is the reviewer's. Input: the diff, read with `git diff BASE..TIP`, files at the tip read with `git show TIP:PATH`, and the author's line. A reviewer the round dispatched has no shell: its folder holds the tip, `.dispatch/change.diff` holds the diff, and its Grep and Glob tools stand in for each search below, Grep for a name in place of `tools/symbols.py` and `git grep`, and Glob in place of `git ls-files`. For each function, class, branch or literal the diff adds outside test code, run the searches in [where to search](#where-to-search). Default: when the author's line is missing, that is a finding of its own, and you search from the first row. Output: each piece of existing code the change could have used, with its path and name.
 3. **Check the four debt patterns.** Input: the diff. Check each pattern in [the debt patterns](#the-debt-patterns), and write a finding only with the evidence its row requires. Output: the debt findings.
 4. **Reply.** Input: steps 2 and 3. Reply with a table `| # | Pattern | Finding | Evidence |`, where Pattern is `no searched line`, `missed helper`, `repeated logic` or a debt pattern's name, and each piece of evidence is marked verified or inferred. With no findings, the table keeps its header and the line `No findings.` follows it. End with one line: `Reuse: searched <the rows you ran>; <n> findings, <m> of them debt.` When the review orchestrator dispatched you, its template's `Dimension complete:` line follows it. Edit nothing and post nothing. Output: the reply.
 5. **Read the reply.** Input: the reply, from the dispatched reviewer or from your own step 4. If it lacks the closing line, dispatch one more fresh reviewer. If the second also lacks it, stop and report to the person that the reuse review did not complete, with both replies; nothing is committed. If this session did not write the change, report the findings to the person who asked, and stop: posting them on a pull request is an outward write, only on that person's yes, and only where the [review orchestrator's](review-orchestrator.md#steps) step 11 allows a post, on a pull request in this repository or one pinned under `src/`. On any other, give the person the findings to post. Output: the findings, when the change is yours.
@@ -74,7 +74,7 @@ The reviewer checks these. The author need not.
 | Code in `src/orders-service-v1` is never a reuse candidate. | `prose` |
 | A debt finding needs the evidence its pattern's row requires. | `prose` |
 | A debt finding is always the person's decision; a declined one names where the debt now lives. | `prose` |
-| The reviewer is a driver-tier session that did not write the change. A dispatched reviewer never gets the author's reasoning. It edits and posts nothing. | `prose` |
+| The reviewer is a session that did not write the change: at the driver tier for a reuse review asked for alone, and at the worker tier as a dimension of a full review, where its findings are advisory. A dispatched reviewer never gets the author's reasoning. It edits and posts nothing. | `prose` |
 | The dispatch's first line names its tier. | `handoff_tier#no tier named` |
 | Never post findings on someone else's pull request without the person's yes, and never on one outside this repository and the repositories it pins. | `prose` |
 | Test code is exempt from extraction. | `prose` |
