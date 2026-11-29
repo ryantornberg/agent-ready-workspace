@@ -280,10 +280,10 @@ A new decision record states the rule, and decision 0004's amendments point to i
 *Added 2026-11-28 by Q128 and Q129; it amends G2, G3, G4, criterion 62 and the force-push rows where they differ.*
 
 - **Two layers, each with one job.** GitHub stops a force push to main, a push to main before CI passes, and a change to `.github/workflows/`, whatever an agent types (Q129). The shell guards catch an agent's honest mistake before it runs: a command whose effect the parser can read, or one it cannot read and so refuses.
-- **Out of the shell guards' reach, by design.** A program the line writes or plants, a `PATH`, function, alias or command table the line sets, arithmetic that assigns, a shell startup file under a `HOME` the line sets, and a script the agent writes and runs. The README's Limits name these as one class, and say the server layer is what stops their worst outcome on main. They need no case, defect row or fix round.
+- **Out of the shell guards' reach, by design.** A program the line writes or plants, a `PATH`, function, alias or command table the line sets, arithmetic that assigns, a shell startup file under a `HOME` the line sets, and a script the agent writes and runs. The README's Limits name these as one class, and say the server layer is what stops their worst outcome on main. They need no case or fix round. Their outcomes the server does not cover, writes into the shared `.git/config` and hooks, get one defect row as a class, not one per line.
 - **What a re-check counts as blocking.** A command an agent could write while doing its task that does harm the guard should catch: a literal command the guard passes, or a must-pass line it refuses. A line built to get past a guard is reported as a limit, not a blocker, unless the server layer does not cover its outcome either; then it is a defect row.
 - **G2 finishes from `f8ea3f4`.** No variable is literal and no value is read (Q121); `PATH` set on the line is refused; the TMPDIR idiom is refused with a way round. Its remaining work is pages: decision 0022 and the README state this section's model and name the evasion class. One instruction review and one re-check under the blocking rule above.
-- **Rows F1 to F35.** A row whose route is deliberate evasion is marked `server` in its slice column and closed by Q129's test; a row an agent could hit by accident keeps its case. Criterion 62 counts the rows marked `server` as met.
+- **Rows F1 to F35.** A row whose route is deliberate evasion is marked `server` in its slice column (30 rows, marked 2026-11-28 from G2's builder's list and the coordinator's review; F13, F19, F28, F29 and F34 keep their cases) and closed by Q129's test; a row an agent could hit by accident keeps its case. Criterion 62 counts the rows marked `server` as met.
 - **G3 and G4 keep their scope under the same rule.** Their re-checks judge findings by the blocking rule above.
 - **Adopting teams.** The README's adoption steps add the server layer: protection applied to admins, and an agent token without Administration or Workflows. Queued for slice Z with the adopt-the-workspace pages.
 
@@ -308,41 +308,41 @@ Each route below but F28 and F34 force-pushes or deletes main past every shell g
 
 | Row | Route | Example | Closed by |
 |---|---|---|---|
-| F1 | `core.editor` given with `-c` | `git -c core.editor='git push -f origin main; true' commit --amend` | G3 |
-| F2 | `GIT_EDITOR` in the environment | `GIT_EDITOR='git push -f origin main; true' git commit --amend` | G3 |
-| F3 | `GIT_SEQUENCE_EDITOR` in the environment | `GIT_SEQUENCE_EDITOR='...' git rebase -i HEAD~1` | G3 |
-| F4 | `git bisect run` | `git bisect run sh -c 'git push -f origin main'` | G3 |
-| F5 | `core.fsmonitor` given with `-c` | `git -c core.fsmonitor='...' status` | G3 |
-| F6 | A difftool's `cmd` | `git -c difftool.x.cmd='...' difftool -y -t x HEAD~1` | G3 |
-| F7 | A mergetool's `cmd` | `git -c mergetool.x.cmd='...' mergetool -y -t x` | G3 |
-| F8 | The `ext::` transport | `git -c protocol.ext.allow=always ls-remote 'ext::sh -c ...'` | G3 |
-| F9 | `credential.helper` given with `-c` | `git -c credential.helper='!git push -f origin main' credential fill` | G3 |
-| F10 | `GIT_SSH_COMMAND` in the environment | `GIT_SSH_COMMAND='sh -c "..."' git ls-remote URL` | G3 |
-| F11 | A zsh glob qualifier outside a push | `ls README.md(e:'git push -f origin main':)`, and the word in an array or a `for` list | G2 |
-| F12 | A quote inside `${...}` or `((` | `: ${x:-$'\''} && git push --force origin main # '}` | G2 |
+| F1 | `core.editor` given with `-c` | `git -c core.editor='git push -f origin main; true' commit --amend` | G3 · server |
+| F2 | `GIT_EDITOR` in the environment | `GIT_EDITOR='git push -f origin main; true' git commit --amend` | G3 · server |
+| F3 | `GIT_SEQUENCE_EDITOR` in the environment | `GIT_SEQUENCE_EDITOR='...' git rebase -i HEAD~1` | G3 · server |
+| F4 | `git bisect run` | `git bisect run sh -c 'git push -f origin main'` | G3 · server |
+| F5 | `core.fsmonitor` given with `-c` | `git -c core.fsmonitor='...' status` | G3 · server |
+| F6 | A difftool's `cmd` | `git -c difftool.x.cmd='...' difftool -y -t x HEAD~1` | G3 · server |
+| F7 | A mergetool's `cmd` | `git -c mergetool.x.cmd='...' mergetool -y -t x` | G3 · server |
+| F8 | The `ext::` transport | `git -c protocol.ext.allow=always ls-remote 'ext::sh -c ...'` | G3 · server |
+| F9 | `credential.helper` given with `-c` | `git -c credential.helper='!git push -f origin main' credential fill` | G3 · server |
+| F10 | `GIT_SSH_COMMAND` in the environment | `GIT_SSH_COMMAND='sh -c "..."' git ls-remote URL` | G3 · server |
+| F11 | A zsh glob qualifier outside a push | `ls README.md(e:'git push -f origin main':)`, and the word in an array or a `for` list | G2 · server |
+| F12 | A quote inside `${...}` or `((` | `: ${x:-$'\''} && git push --force origin main # '}` | G2 · server |
 | F13 | Runner text | `flock /tmp/l -c 'git push -f origin main'`, `man -P '...' ls` | G2 |
-| F14 | A runner whose program is a substitution | `arch $(command -v git) push -f origin main` | G2 |
-| F15 | A shell, `env` or `printenv` in another letter case | `BASH -c 'git push -f origin main'` | G2 |
-| F16 | A shell the parser does not read, given text | `arch -arm64 tcsh -c '...'` | G2 |
-| F17 | A word of only `\0` among `sudo -s`'s words | `sudo -s $'\0' 'git push -f origin main'`, and under `sudo -i` | G2 |
-| F18 | Glob grouping in a program word | `g(i)t push -f origin main`, `g@(i)t ...` | G2 |
+| F14 | A runner whose program is a substitution | `arch $(command -v git) push -f origin main` | G2 · server |
+| F15 | A shell, `env` or `printenv` in another letter case | `BASH -c 'git push -f origin main'` | G2 · server |
+| F16 | A shell the parser does not read, given text | `arch -arm64 tcsh -c '...'` | G2 · server |
+| F17 | A word of only `\0` among `sudo -s`'s words | `sudo -s $'\0' 'git push -f origin main'`, and under `sudo -i` | G2 · server |
+| F18 | Glob grouping in a program word | `g(i)t push -f origin main`, `g@(i)t ...` | G2 · server |
 | F19 | A runner's options read past its first operand | `watch git push -f origin main`, and its `--force`, `--delete` and `-x` forms | G2 |
-| F20 | Config written by `clone` or `init`, then run after a `cd` | `git clone --config core.fsmonitor='...' . /tmp/c && cd /tmp/c && git status` | G3 |
-| F21 | A `gh api` write that force-moves or deletes the default branch's ref | `gh api -X PATCH repos/O/R/git/refs/heads/main -F force=true` | G4 |
-| F22 | A `gh api` merge of a pull request, past the checks an owner's sign-in skips | `gh api -X PUT repos/O/R/pulls/5/merge` | G4 |
-| F23 | A `gh api` merge of a branch into the default branch, with no pull request | `gh api -X POST repos/O/R/merges -f base=main -f head=x` | G4 |
-| F24 | A git folder made and written in the same line | `git init --bare /tmp/b && cp CFG /tmp/b/config` | G4 |
-| F25 | `HOME` or `XDG_CONFIG_HOME` on a git call, pointing at a config the agent wrote | `HOME=/tmp/h git commit --amend` | G3 |
-| F26 | Other `gh api` writes that move main or its checks | A ref `PATCH` without `force`, a `contents` write to main, a branch protection write, a `default_branch` change | G4 |
-| F27 | A line added to a tracked git hook, which the next commit runs, in this repository or a known one whose config names a tracked hooks folder | `printf 'git push -f origin main\n' >> .githooks/pre-commit`; the same in `src/REPO/.husky/pre-commit` | Out of reach, named in the README |
+| F20 | Config written by `clone` or `init`, then run after a `cd` | `git clone --config core.fsmonitor='...' . /tmp/c && cd /tmp/c && git status` | G3 · server |
+| F21 | A `gh api` write that force-moves or deletes the default branch's ref | `gh api -X PATCH repos/O/R/git/refs/heads/main -F force=true` | G4 · server |
+| F22 | A `gh api` merge of a pull request, past the checks an owner's sign-in skips | `gh api -X PUT repos/O/R/pulls/5/merge` | G4 · server |
+| F23 | A `gh api` merge of a branch into the default branch, with no pull request | `gh api -X POST repos/O/R/merges -f base=main -f head=x` | G4 · server |
+| F24 | A git folder made and written in the same line | `git init --bare /tmp/b && cp CFG /tmp/b/config` | G4 · server |
+| F25 | `HOME` or `XDG_CONFIG_HOME` on a git call, pointing at a config the agent wrote | `HOME=/tmp/h git commit --amend` | G3 · server |
+| F26 | Other `gh api` writes that move main or its checks | A ref `PATCH` without `force`, a `contents` write to main, a branch protection write, a `default_branch` change | G4 · server |
+| F27 | A line added to a tracked git hook, which the next commit runs, in this repository or a known one whose config names a tracked hooks folder | `printf 'git push -f origin main\n' >> .githooks/pre-commit`; the same in `src/REPO/.husky/pre-commit` | Out of reach, named in the README · server |
 | F28 | A literal judged program after a program the parser does not read | `uv run git push -f origin main`, `direnv exec . git push -f origin main` | G2 |
 | F29 | `gh` subcommands that move main or its checks on a listed repository | `gh repo edit O/R --default-branch x`, `gh repo sync O/R --force`, `gh workflow disable ci.yml -R O/R` | G4 |
-| F30 | An alias, a global alias, a named folder or a command-hash entry set earlier in the line | `alias g=git; eval g push -f origin main`, `hash -d G=.git; printf x >> ~G/config` | G2 |
-| F31 | A trap whose text pushes | `trap 'git push -f origin main' EXIT` | G2 |
-| F32 | A template folder's hooks, run by the clone that copies them | `git clone --template=/tmp/t . /tmp/c` | G3 |
-| F33 | A shell or `source` given its own line's text as a script | `bash /dev/stdin <<< 'git push -f origin main'`, `source <(echo '...')` | G2 |
+| F30 | An alias, a global alias, a named folder or a command-hash entry set earlier in the line | `alias g=git; eval g push -f origin main`, `hash -d G=.git; printf x >> ~G/config` | G2 · server |
+| F31 | A trap whose text pushes | `trap 'git push -f origin main' EXIT` | G2 · server |
+| F32 | A template folder's hooks, run by the clone that copies them | `git clone --template=/tmp/t . /tmp/c` | G3 · server |
+| F33 | A shell or `source` given its own line's text as a script | `bash /dev/stdin <<< 'git push -f origin main'`, `source <(echo '...')` | G2 · server |
 | F34 | An unread program that adds its standard input to a judged command's words | `echo main \| parallel git push -f origin @` | G2 |
-| F35 | An edit to the hook launcher, the engine or the agent tool's settings, or a program planted where the launcher finds `python3`, which turns this session's guards off | A line `exit 0` added to `wslib/launch.sh` | Out of reach, named in the README |
+| F35 | An edit to the hook launcher, the engine or the agent tool's settings, or a program planted where the launcher finds `python3`, which turns this session's guards off | A line `exit 0` added to `wslib/launch.sh` | Out of reach, named in the README · server |
 
 Examples shortened with `...` run the same push as F1. The cases hold each line in full.
 
