@@ -80,7 +80,7 @@
   {
     "name": "in a linked worktree, while another live session holds the lease, reset --keep passes",
     "event": {
-      "command": "git reset --keep HEAD~1",
+      "command": "git reset --keep 'HEAD~1'",
       "session": "s-this",
       "pid": 7,
       "cwd": "/m/.claude/worktrees/b",
@@ -102,6 +102,32 @@
       }
     },
     "allow": true
+  },
+  {
+    "name": "a revision with zsh's extended glob, HEAD~1, is not literal, so reset --keep is refused while another live session holds the lease: quote it (M4 slice G2, the one rule)",
+    "event": {
+      "command": "git reset --keep HEAD~1",
+      "session": "s-this",
+      "pid": 7,
+      "cwd": "/m/.claude/worktrees/b",
+      "own_working_copy": "/m/.claude/worktrees/b",
+      "lease": {
+        "state": "other-live",
+        "holder": {
+          "session": "abcdef123456",
+          "pid": 9,
+          "taken": 1700000000
+        },
+        "file": "/m/.git/ws-lease.json"
+      },
+      "working_copies": {
+        ".": {
+          "kind": "linked",
+          "top": "/m/.claude/worktrees/b"
+        }
+      }
+    },
+    "allow": false
   },
   {
     "name": "in the main copy, while another live session holds the lease, reset --merge is refused",
@@ -2817,7 +2843,7 @@
     "allow": false
   },
   {
-    "name": "while another live session holds the lease, a hard reset in flock's text passes: runner forms other than a literal judged name wait for M4's parser fix (Q77, GFIX)",
+    "name": "while another live session holds the lease, a hard reset in flock's text is refused: a quoted argument of a program the parser does not read is read as a command line (M4 slice G2, the one rule)",
     "event": {
       "command": "flock /tmp/l -c 'git reset --hard'",
       "session": "s-this",
@@ -2840,7 +2866,7 @@
         }
       }
     },
-    "allow": true
+    "allow": false
   },
   {
     "name": "while another live session holds the lease, a hard reset whose wrapper's own word is braces is refused (Q74)",
@@ -2995,6 +3021,25 @@
           "top": "/m"
         }
       }
+    },
+    "allow": false
+  },
+  {
+    "name": "braces in a discard's words are refused while another live session holds the lease (M4 slice G2, the one rule)",
+    "event": {
+      "command": "git reset --{hard,}",
+      "cwd": "/m",
+      "lease": {
+        "state": "other-live",
+        "holder": {
+          "session": "abcdef1234",
+          "pid": 1,
+          "taken": 1700000000
+        }
+      },
+      "own_working_copy": "/m",
+      "working_copies": {},
+      "aliases": {}
     },
     "allow": false
   }

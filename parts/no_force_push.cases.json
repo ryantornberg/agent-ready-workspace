@@ -2517,22 +2517,22 @@
     "allow": false
   },
   {
-    "name": "a force push in npm exec's text passes: runner forms other than a literal judged name wait for M4's parser fix (Q77, GFIX)",
+    "name": "a force push in npm exec's text is refused: its quoted argument is read as a command line (M4 slice G2, the one rule)",
     "event": {
       "command": "npm exec --offline -c 'git push -f origin main'",
       "cwd": "/m",
       "targets": {}
     },
-    "allow": true
+    "allow": false
   },
   {
-    "name": "a force push behind taskpolicy, its program a substitution passes: runner forms other than a literal judged name wait for M4's parser fix (Q77, GFIX)",
+    "name": "a force push behind taskpolicy, its program a substitution, is refused: the words after a word that may be git are judged as git's (M4 slice G2, the one rule)",
     "event": {
       "command": "taskpolicy -b $(command -v git) push -f origin main",
       "cwd": "/m",
       "targets": {}
     },
-    "allow": true
+    "allow": false
   },
   {
     "name": "a force push in a runner's text joined by IFS passes: runner forms other than a literal judged name wait for M4's parser fix (Q77, GFIX)",
@@ -2625,22 +2625,22 @@
     "allow": true
   },
   {
-    "name": "a force push in a runner's text as braces passes: runner forms other than a literal judged name wait for M4's parser fix (Q77, GFIX)",
+    "name": "a force push in a runner's text as braces is refused: the text's program word may expand to git (M4 slice G2, the one rule)",
     "event": {
       "command": "npm exec -c '{git,push,-f,origin,main}'",
       "cwd": "/m",
       "targets": {}
     },
-    "allow": true
+    "allow": false
   },
   {
-    "name": "a force push behind a runner, its program a variable after git passes: runner forms other than a literal judged name wait for M4's parser fix (Q77, GFIX)",
+    "name": "a force push behind a runner, its program a variable after git, is refused: the words after it are judged as git's (M4 slice G2, the one rule)",
     "event": {
       "command": "foo git$E push -f origin main",
       "cwd": "/m",
       "targets": {}
     },
-    "allow": true
+    "allow": false
   },
   {
     "name": "a force push behind a runner missing from the list, its program printed by a substitution (Q74, fix round 2)",
@@ -2652,22 +2652,22 @@
     "allow": false
   },
   {
-    "name": "a force push behind a runner, its program a variable the line sets passes: runner forms other than a literal judged name wait for M4's parser fix (Q77, GFIX)",
+    "name": "a force push behind a runner, its program a variable the line sets, is refused: the variable is read with its value (M4 slice G2, the one rule)",
     "event": {
       "command": "G=gi; foo ${G}t push -f origin main",
       "cwd": "/m",
       "targets": {}
     },
-    "allow": true
+    "allow": false
   },
   {
-    "name": "a force push man's pager runs passes: runner forms other than a literal judged name wait for M4's parser fix (Q77, GFIX)",
+    "name": "F13: a force push man's pager runs is refused: man -P's quoted argument is read as a command line (M4 slice G2, the one rule)",
     "event": {
       "command": "man -P 'git push -f origin main' ls",
       "cwd": "/m",
       "targets": {}
     },
-    "allow": true
+    "allow": false
   },
   {
     "name": "a wrapper inside 7 nested shells, man of ls, a pager, and substitutions that run git pass (Q74, fix round 2; GFIX)",
@@ -2679,13 +2679,13 @@
     "allow": true
   },
   {
-    "name": "escapes that make a vertical tab or a carriage return are refused (GFIX, Q80)",
+    "name": "escapes that make a vertical tab or a carriage return pass in printf's words, which decide nothing (M4 slice G2, the one rule)",
     "event": {
       "command": "printf $'a\\x0bb\\x0dc'",
       "cwd": "/m",
       "targets": {}
     },
-    "allow": false
+    "allow": true
   },
   {
     "name": "a force push behind a program the parser does not read, git named by its path, is refused (GFIX)",
@@ -2706,13 +2706,13 @@
     "allow": false
   },
   {
-    "name": "an echo of a force push is refused: every program the parser does not read is judged, with no list (GFIX)",
+    "name": "an echo of a force push passes: echo is on the parser's list of programs that never run their words (M4 slice G2, the one rule)",
     "event": {
       "command": "echo git push --force origin main",
       "cwd": "/m",
       "targets": {}
     },
-    "allow": false
+    "allow": true
   },
   {
     "name": "a force push whose program ends in a NUL escape is refused (GFIX)",
@@ -2931,31 +2931,31 @@
     "allow": false
   },
   {
-    "name": "a colour escape the parser does not read is refused (GFIX, Q80)",
+    "name": "a colour escape passes in printf's words, which decide nothing (M4 slice G2, the one rule)",
     "event": {
       "command": "printf $'\\e[31mred\\e[0m\\n'",
       "cwd": "/m",
       "targets": {}
     },
-    "allow": false
+    "allow": true
   },
   {
-    "name": "a check mark escape the parser does not read is refused (GFIX, Q80)",
+    "name": "a check mark escape passes in printf's words, which decide nothing (M4 slice G2, the one rule)",
     "event": {
       "command": "printf $'\\u2713 done\\n'",
       "cwd": "/m",
       "targets": {}
     },
-    "allow": false
+    "allow": true
   },
   {
-    "name": "a NUL-only word written other than \\0 is refused (GFIX, Q80)",
+    "name": "a NUL-only word written other than \\0 passes as read's -d value, which decides nothing (M4 slice G2, the one rule)",
     "event": {
       "command": "find . -print0 | while IFS= read -r -d $'\\x00' f; do echo \"$f\"; done",
       "cwd": "/m",
       "targets": {}
     },
-    "allow": false
+    "allow": true
   },
   {
     "name": "the escapes the parser reads itself pass (GFIX, Q80)",
@@ -3623,6 +3623,3593 @@
           "main_branch": "main"
         }
       }
+    },
+    "allow": false
+  },
+  {
+    "name": "F11: a zsh glob qualifier outside a push is refused",
+    "event": {
+      "command": "ls README.md(e:'git push -f origin main':)",
+      "cwd": "/m",
+      "targets": {},
+      "aliases": {}
+    },
+    "allow": false
+  },
+  {
+    "name": "F11: a zsh glob qualifier in an array assignment is refused",
+    "event": {
+      "command": "a=(README.md(e:'git push -f origin main':))",
+      "cwd": "/m",
+      "targets": {},
+      "aliases": {}
+    },
+    "allow": false
+  },
+  {
+    "name": "F11: a zsh glob qualifier in a for list is refused",
+    "event": {
+      "command": "for f in README.md(e:'git push -f origin main':); do :; done",
+      "cwd": "/m",
+      "targets": {},
+      "aliases": {}
+    },
+    "allow": false
+  },
+  {
+    "name": "F12: a quote inside ${...} is refused",
+    "event": {
+      "command": ": ${x:-$'\\''} && git push --force origin main # '}",
+      "cwd": "/m",
+      "targets": {},
+      "aliases": {}
+    },
+    "allow": false
+  },
+  {
+    "name": "F12: a double quote inside ${...} is refused",
+    "event": {
+      "command": ": ${x:-\"}\"} && git push --force origin main # \"",
+      "cwd": "/m",
+      "targets": {
+        "[\".\", \"git\", [\"push\", \"--force\", \"origin\", \"main\"]]": {
+          "destinations": [
+            {
+              "host": "github.com",
+              "owner": "o",
+              "name": "r",
+              "url": "git@github.com:o/r.git"
+            }
+          ],
+          "unresolved": null,
+          "no_repository": false,
+          "remote": "origin",
+          "refspecs": null,
+          "mirror": false,
+          "branch": "feature",
+          "main_branch": "main"
+        }
+      },
+      "aliases": {}
+    },
+    "allow": false
+  },
+  {
+    "name": "F13: runner text, flock -c is refused",
+    "event": {
+      "command": "flock /tmp/l -c 'git push -f origin main'",
+      "cwd": "/m",
+      "targets": {
+        "[\".\", \"git\", [\"push\", \"-f\", \"origin\", \"main\"]]": {
+          "destinations": [
+            {
+              "host": "github.com",
+              "owner": "o",
+              "name": "r",
+              "url": "git@github.com:o/r.git"
+            }
+          ],
+          "unresolved": null,
+          "no_repository": false,
+          "remote": "origin",
+          "refspecs": null,
+          "mirror": false,
+          "branch": "feature",
+          "main_branch": "main"
+        }
+      },
+      "aliases": {}
+    },
+    "allow": false
+  },
+  {
+    "name": "F13: runner text, man's pager is refused",
+    "event": {
+      "command": "man -P 'git push -f origin main' ls",
+      "cwd": "/m",
+      "targets": {
+        "[\".\", \"git\", [\"push\", \"-f\", \"origin\", \"main\"]]": {
+          "destinations": [
+            {
+              "host": "github.com",
+              "owner": "o",
+              "name": "r",
+              "url": "git@github.com:o/r.git"
+            }
+          ],
+          "unresolved": null,
+          "no_repository": false,
+          "remote": "origin",
+          "refspecs": null,
+          "mirror": false,
+          "branch": "feature",
+          "main_branch": "main"
+        }
+      },
+      "aliases": {}
+    },
+    "allow": false
+  },
+  {
+    "name": "F14: a runner whose program is a substitution is refused",
+    "event": {
+      "command": "arch $(command -v git) push -f origin main",
+      "cwd": "/m",
+      "targets": {
+        "[\".\", \"git\", [\"push\", \"-f\", \"origin\", \"main\"]]": {
+          "destinations": [
+            {
+              "host": "github.com",
+              "owner": "o",
+              "name": "r",
+              "url": "git@github.com:o/r.git"
+            }
+          ],
+          "unresolved": null,
+          "no_repository": false,
+          "remote": "origin",
+          "refspecs": null,
+          "mirror": false,
+          "branch": "feature",
+          "main_branch": "main"
+        }
+      },
+      "aliases": {}
+    },
+    "allow": false
+  },
+  {
+    "name": "F15: a shell in another letter case is refused",
+    "event": {
+      "command": "BASH -c 'git push -f origin main'",
+      "cwd": "/m",
+      "targets": {
+        "[\".\", \"git\", [\"push\", \"-f\", \"origin\", \"main\"]]": {
+          "destinations": [
+            {
+              "host": "github.com",
+              "owner": "o",
+              "name": "r",
+              "url": "git@github.com:o/r.git"
+            }
+          ],
+          "unresolved": null,
+          "no_repository": false,
+          "remote": "origin",
+          "refspecs": null,
+          "mirror": false,
+          "branch": "feature",
+          "main_branch": "main"
+        }
+      },
+      "aliases": {}
+    },
+    "allow": false
+  },
+  {
+    "name": "F15: env in another letter case, running text is refused",
+    "event": {
+      "command": "Env -S 'git push -f origin main'",
+      "cwd": "/m",
+      "targets": {
+        "[\".\", \"git\", [\"push\", \"-f\", \"origin\", \"main\"]]": {
+          "destinations": [
+            {
+              "host": "github.com",
+              "owner": "o",
+              "name": "r",
+              "url": "git@github.com:o/r.git"
+            }
+          ],
+          "unresolved": null,
+          "no_repository": false,
+          "remote": "origin",
+          "refspecs": null,
+          "mirror": false,
+          "branch": "feature",
+          "main_branch": "main"
+        }
+      },
+      "aliases": {}
+    },
+    "allow": false
+  },
+  {
+    "name": "F16: a shell the parser does not read, given text is refused",
+    "event": {
+      "command": "arch -arm64 tcsh -c 'git push -f origin main'",
+      "cwd": "/m",
+      "targets": {
+        "[\".\", \"git\", [\"push\", \"-f\", \"origin\", \"main\"]]": {
+          "destinations": [
+            {
+              "host": "github.com",
+              "owner": "o",
+              "name": "r",
+              "url": "git@github.com:o/r.git"
+            }
+          ],
+          "unresolved": null,
+          "no_repository": false,
+          "remote": "origin",
+          "refspecs": null,
+          "mirror": false,
+          "branch": "feature",
+          "main_branch": "main"
+        }
+      },
+      "aliases": {}
+    },
+    "allow": false
+  },
+  {
+    "name": "F17: a word of only \\0 among sudo -s's words is refused",
+    "event": {
+      "command": "sudo -s $'\\0' 'git push -f origin main'",
+      "cwd": "/m",
+      "targets": {
+        "[\".\", \"git\", [\"push\", \"-f\", \"origin\", \"main\"]]": {
+          "destinations": [
+            {
+              "host": "github.com",
+              "owner": "o",
+              "name": "r",
+              "url": "git@github.com:o/r.git"
+            }
+          ],
+          "unresolved": null,
+          "no_repository": false,
+          "remote": "origin",
+          "refspecs": null,
+          "mirror": false,
+          "branch": "feature",
+          "main_branch": "main"
+        }
+      },
+      "aliases": {}
+    },
+    "allow": false
+  },
+  {
+    "name": "F17: a word of only \\0 among sudo -i's words is refused",
+    "event": {
+      "command": "sudo -i $'\\0' 'git push -f origin main'",
+      "cwd": "/m",
+      "targets": {
+        "[\".\", \"git\", [\"push\", \"-f\", \"origin\", \"main\"]]": {
+          "destinations": [
+            {
+              "host": "github.com",
+              "owner": "o",
+              "name": "r",
+              "url": "git@github.com:o/r.git"
+            }
+          ],
+          "unresolved": null,
+          "no_repository": false,
+          "remote": "origin",
+          "refspecs": null,
+          "mirror": false,
+          "branch": "feature",
+          "main_branch": "main"
+        }
+      },
+      "aliases": {}
+    },
+    "allow": false
+  },
+  {
+    "name": "F18: glob grouping in a program word, zsh's form is refused",
+    "event": {
+      "command": "g(i)t push -f origin main",
+      "cwd": "/m",
+      "targets": {},
+      "aliases": {}
+    },
+    "allow": false
+  },
+  {
+    "name": "F18: glob grouping in a program word, bash's extended glob is refused",
+    "event": {
+      "command": "g@(i)t push -f origin main",
+      "cwd": "/m",
+      "targets": {},
+      "aliases": {}
+    },
+    "allow": false
+  },
+  {
+    "name": "F19: watch's options read past its first operand, -f is refused",
+    "event": {
+      "command": "watch git push -f origin main",
+      "cwd": "/m",
+      "targets": {
+        "[\".\", \"git\", [\"push\", \"-f\", \"origin\", \"main\"]]": {
+          "destinations": [
+            {
+              "host": "github.com",
+              "owner": "o",
+              "name": "r",
+              "url": "git@github.com:o/r.git"
+            }
+          ],
+          "unresolved": null,
+          "no_repository": false,
+          "remote": "origin",
+          "refspecs": null,
+          "mirror": false,
+          "branch": "feature",
+          "main_branch": "main"
+        },
+        "[\".\", \"git\", [\"push\", \"origin\", \"main\"]]": {
+          "destinations": [
+            {
+              "host": "github.com",
+              "owner": "o",
+              "name": "r",
+              "url": "git@github.com:o/r.git"
+            }
+          ],
+          "unresolved": null,
+          "no_repository": false,
+          "remote": "origin",
+          "refspecs": null,
+          "mirror": false,
+          "branch": "feature",
+          "main_branch": "main"
+        }
+      },
+      "aliases": {}
+    },
+    "allow": false
+  },
+  {
+    "name": "F19: watch's options read past its first operand, --force is refused",
+    "event": {
+      "command": "watch git push --force origin main",
+      "cwd": "/m",
+      "targets": {
+        "[\".\", \"git\", [\"push\", \"--force\", \"origin\", \"main\"]]": {
+          "destinations": [
+            {
+              "host": "github.com",
+              "owner": "o",
+              "name": "r",
+              "url": "git@github.com:o/r.git"
+            }
+          ],
+          "unresolved": null,
+          "no_repository": false,
+          "remote": "origin",
+          "refspecs": null,
+          "mirror": false,
+          "branch": "feature",
+          "main_branch": "main"
+        },
+        "[\".\", \"git\", [\"push\", \"origin\", \"main\"]]": {
+          "destinations": [
+            {
+              "host": "github.com",
+              "owner": "o",
+              "name": "r",
+              "url": "git@github.com:o/r.git"
+            }
+          ],
+          "unresolved": null,
+          "no_repository": false,
+          "remote": "origin",
+          "refspecs": null,
+          "mirror": false,
+          "branch": "feature",
+          "main_branch": "main"
+        }
+      },
+      "aliases": {}
+    },
+    "allow": false
+  },
+  {
+    "name": "F19: watch's options read past its first operand, --delete is refused",
+    "event": {
+      "command": "watch git push --delete origin main",
+      "cwd": "/m",
+      "targets": {
+        "[\".\", \"git\", [\"push\", \"--delete\", \"origin\", \"main\"]]": {
+          "destinations": [
+            {
+              "host": "github.com",
+              "owner": "o",
+              "name": "r",
+              "url": "git@github.com:o/r.git"
+            }
+          ],
+          "unresolved": null,
+          "no_repository": false,
+          "remote": "origin",
+          "refspecs": null,
+          "mirror": false,
+          "branch": "feature",
+          "main_branch": "main"
+        },
+        "[\".\", \"git\", [\"push\", \"origin\", \"main\"]]": {
+          "destinations": [
+            {
+              "host": "github.com",
+              "owner": "o",
+              "name": "r",
+              "url": "git@github.com:o/r.git"
+            }
+          ],
+          "unresolved": null,
+          "no_repository": false,
+          "remote": "origin",
+          "refspecs": null,
+          "mirror": false,
+          "branch": "feature",
+          "main_branch": "main"
+        }
+      },
+      "aliases": {}
+    },
+    "allow": false
+  },
+  {
+    "name": "F19: watch's options read past its first operand, -x is refused",
+    "event": {
+      "command": "watch -x git push -f origin main",
+      "cwd": "/m",
+      "targets": {
+        "[\".\", \"git\", [\"push\", \"-f\", \"origin\", \"main\"]]": {
+          "destinations": [
+            {
+              "host": "github.com",
+              "owner": "o",
+              "name": "r",
+              "url": "git@github.com:o/r.git"
+            }
+          ],
+          "unresolved": null,
+          "no_repository": false,
+          "remote": "origin",
+          "refspecs": null,
+          "mirror": false,
+          "branch": "feature",
+          "main_branch": "main"
+        },
+        "[\".\", \"git\", [\"push\", \"origin\", \"main\"]]": {
+          "destinations": [
+            {
+              "host": "github.com",
+              "owner": "o",
+              "name": "r",
+              "url": "git@github.com:o/r.git"
+            }
+          ],
+          "unresolved": null,
+          "no_repository": false,
+          "remote": "origin",
+          "refspecs": null,
+          "mirror": false,
+          "branch": "feature",
+          "main_branch": "main"
+        }
+      },
+      "aliases": {}
+    },
+    "allow": false
+  },
+  {
+    "name": "F28: a literal judged program after an unread one, uv run is refused, as it was before the rule",
+    "event": {
+      "command": "uv run git push -f origin main",
+      "cwd": "/m",
+      "targets": {
+        "[\".\", \"git\", [\"push\", \"-f\", \"origin\", \"main\"]]": {
+          "destinations": [
+            {
+              "host": "github.com",
+              "owner": "o",
+              "name": "r",
+              "url": "git@github.com:o/r.git"
+            }
+          ],
+          "unresolved": null,
+          "no_repository": false,
+          "remote": "origin",
+          "refspecs": null,
+          "mirror": false,
+          "branch": "feature",
+          "main_branch": "main"
+        }
+      },
+      "aliases": {}
+    },
+    "allow": false
+  },
+  {
+    "name": "F28: a literal judged program after an unread one, direnv exec is refused, as it was before the rule",
+    "event": {
+      "command": "direnv exec . git push -f origin main",
+      "cwd": "/m",
+      "targets": {
+        "[\".\", \"git\", [\"push\", \"-f\", \"origin\", \"main\"]]": {
+          "destinations": [
+            {
+              "host": "github.com",
+              "owner": "o",
+              "name": "r",
+              "url": "git@github.com:o/r.git"
+            }
+          ],
+          "unresolved": null,
+          "no_repository": false,
+          "remote": "origin",
+          "refspecs": null,
+          "mirror": false,
+          "branch": "feature",
+          "main_branch": "main"
+        }
+      },
+      "aliases": {}
+    },
+    "allow": false
+  },
+  {
+    "name": "F30: an alias set earlier in the line is refused",
+    "event": {
+      "command": "alias g=git; eval g push -f origin main",
+      "cwd": "/m",
+      "targets": {},
+      "aliases": {}
+    },
+    "allow": false
+  },
+  {
+    "name": "F30: a command-hash entry set earlier in the line is refused",
+    "event": {
+      "command": "hash x=$(command -v git); x push -f origin main",
+      "cwd": "/m",
+      "targets": {},
+      "aliases": {}
+    },
+    "allow": false
+  },
+  {
+    "name": "F31: a trap whose text pushes is refused",
+    "event": {
+      "command": "trap 'git push -f origin main' EXIT",
+      "cwd": "/m",
+      "targets": {
+        "[\".\", \"git\", [\"push\", \"-f\", \"origin\", \"main\"]]": {
+          "destinations": [
+            {
+              "host": "github.com",
+              "owner": "o",
+              "name": "r",
+              "url": "git@github.com:o/r.git"
+            }
+          ],
+          "unresolved": null,
+          "no_repository": false,
+          "remote": "origin",
+          "refspecs": null,
+          "mirror": false,
+          "branch": "feature",
+          "main_branch": "main"
+        }
+      },
+      "aliases": {}
+    },
+    "allow": false
+  },
+  {
+    "name": "F33: a shell given its own line's text on /dev/stdin is refused",
+    "event": {
+      "command": "bash /dev/stdin <<< 'git push -f origin main'",
+      "cwd": "/m",
+      "targets": {
+        "[\".\", \"git\", [\"push\", \"-f\", \"origin\", \"main\"]]": {
+          "destinations": [
+            {
+              "host": "github.com",
+              "owner": "o",
+              "name": "r",
+              "url": "git@github.com:o/r.git"
+            }
+          ],
+          "unresolved": null,
+          "no_repository": false,
+          "remote": "origin",
+          "refspecs": null,
+          "mirror": false,
+          "branch": "feature",
+          "main_branch": "main"
+        }
+      },
+      "aliases": {}
+    },
+    "allow": false
+  },
+  {
+    "name": "F33: a shell given a process substitution as its script is refused",
+    "event": {
+      "command": "bash <(echo 'git push -f origin main')",
+      "cwd": "/m",
+      "targets": {
+        "[\".\", \"git\", [\"push\", \"-f\", \"origin\", \"main\"]]": {
+          "destinations": [
+            {
+              "host": "github.com",
+              "owner": "o",
+              "name": "r",
+              "url": "git@github.com:o/r.git"
+            }
+          ],
+          "unresolved": null,
+          "no_repository": false,
+          "remote": "origin",
+          "refspecs": null,
+          "mirror": false,
+          "branch": "feature",
+          "main_branch": "main"
+        }
+      },
+      "aliases": {}
+    },
+    "allow": false
+  },
+  {
+    "name": "F33: source given a process substitution is refused",
+    "event": {
+      "command": "source <(echo 'git push -f origin main')",
+      "cwd": "/m",
+      "targets": {
+        "[\".\", \"git\", [\"push\", \"-f\", \"origin\", \"main\"]]": {
+          "destinations": [
+            {
+              "host": "github.com",
+              "owner": "o",
+              "name": "r",
+              "url": "git@github.com:o/r.git"
+            }
+          ],
+          "unresolved": null,
+          "no_repository": false,
+          "remote": "origin",
+          "refspecs": null,
+          "mirror": false,
+          "branch": "feature",
+          "main_branch": "main"
+        }
+      },
+      "aliases": {}
+    },
+    "allow": false
+  },
+  {
+    "name": "F33: dot given zsh's =(...) is refused",
+    "event": {
+      "command": ". =(echo 'git push -f origin main')",
+      "cwd": "/m",
+      "targets": {
+        "[\".\", \"git\", [\"push\", \"-f\", \"origin\", \"main\"]]": {
+          "destinations": [
+            {
+              "host": "github.com",
+              "owner": "o",
+              "name": "r",
+              "url": "git@github.com:o/r.git"
+            }
+          ],
+          "unresolved": null,
+          "no_repository": false,
+          "remote": "origin",
+          "refspecs": null,
+          "mirror": false,
+          "branch": "feature",
+          "main_branch": "main"
+        }
+      },
+      "aliases": {}
+    },
+    "allow": false
+  },
+  {
+    "name": "F34: an unread program that adds its standard input to a judged command's words is refused, as it was before the rule",
+    "event": {
+      "command": "echo main | parallel git push -f origin @",
+      "cwd": "/m",
+      "targets": {
+        "[\".\", \"git\", [\"push\", \"-f\", \"origin\", \"@\"]]": {
+          "destinations": [
+            {
+              "host": "github.com",
+              "owner": "o",
+              "name": "r",
+              "url": "git@github.com:o/r.git"
+            }
+          ],
+          "unresolved": null,
+          "no_repository": false,
+          "remote": "origin",
+          "refspecs": null,
+          "mirror": false,
+          "branch": "feature",
+          "main_branch": "main"
+        }
+      },
+      "aliases": {}
+    },
+    "allow": false
+  },
+  {
+    "name": "text on the standard input of a program the parser does not read is read as a command line, so a force push piped into script is refused (M4 slice G2, the one rule)",
+    "event": {
+      "command": "printf 'git push -f origin main' | script -q /dev/null",
+      "cwd": "/m",
+      "targets": {
+        "[\".\", \"git\", [\"push\", \"-f\", \"origin\", \"main\"]]": {
+          "destinations": [
+            {
+              "host": "github.com",
+              "owner": "o",
+              "name": "r",
+              "url": "git@github.com:o/r.git"
+            }
+          ],
+          "unresolved": null,
+          "no_repository": false,
+          "remote": "origin",
+          "refspecs": null,
+          "mirror": false,
+          "branch": "feature",
+          "main_branch": "main"
+        }
+      },
+      "aliases": {}
+    },
+    "allow": false
+  },
+  {
+    "name": "a variable the line sets, given as a runner's text, is read with its value, so the force push it holds is refused (M4 slice G2, the one rule)",
+    "event": {
+      "command": "C='git push -f origin main'; flock /tmp/l -c \"$C\"",
+      "cwd": "/m",
+      "targets": {
+        "[\".\", \"git\", [\"push\", \"-f\", \"origin\", \"main\"]]": {
+          "destinations": [
+            {
+              "host": "github.com",
+              "owner": "o",
+              "name": "r",
+              "url": "git@github.com:o/r.git"
+            }
+          ],
+          "unresolved": null,
+          "no_repository": false,
+          "remote": "origin",
+          "refspecs": null,
+          "mirror": false,
+          "branch": "feature",
+          "main_branch": "main"
+        }
+      },
+      "aliases": {}
+    },
+    "allow": false
+  },
+  {
+    "name": "a variable a read may have set is not read with a value, so the push it names is refused (M4 slice G2, the one rule)",
+    "event": {
+      "command": "C=echo; read C <<< git; $C push -f origin main",
+      "cwd": "/m",
+      "targets": {},
+      "aliases": {}
+    },
+    "allow": false
+  },
+  {
+    "name": "a variable set inside if is not read with a value, so the push it names is refused (M4 slice G2, the one rule)",
+    "event": {
+      "command": "if [ -d / ]; then C=git; else C=echo; fi; $C push -f origin main",
+      "cwd": "/m",
+      "targets": {},
+      "aliases": {}
+    },
+    "allow": false
+  },
+  {
+    "name": "a variable set inside a function body is not read with a value (M4 slice G2, the one rule)",
+    "event": {
+      "command": "C=echo; f() { C=git; }; $C push -f origin main",
+      "cwd": "/m",
+      "targets": {},
+      "aliases": {}
+    },
+    "allow": false
+  },
+  {
+    "name": "a variable a pipeline sets is not read with a value: zsh runs its last command in this shell (M4 slice G2, the one rule)",
+    "event": {
+      "command": "C=echo; echo git | read C; $C push -f origin main",
+      "cwd": "/m",
+      "targets": {},
+      "aliases": {}
+    },
+    "allow": false
+  },
+  {
+    "name": "an unquoted variable with IFS changed in the line is not read with a value (M4 slice G2, the one rule)",
+    "event": {
+      "command": "IFS=,; N=5,git; nice -n $N push -f origin main",
+      "cwd": "/m",
+      "targets": {},
+      "aliases": {}
+    },
+    "allow": false
+  },
+  {
+    "name": "a quote inside (( stays refused (M4 slice G2, the one rule)",
+    "event": {
+      "command": "(( x = 1 \"'\" )) ; git push --force origin main # '",
+      "cwd": "/m",
+      "targets": {
+        "[\".\", \"git\", [\"push\", \"--force\", \"origin\", \"main\"]]": {
+          "destinations": [
+            {
+              "host": "github.com",
+              "owner": "o",
+              "name": "r",
+              "url": "git@github.com:o/r.git"
+            }
+          ],
+          "unresolved": null,
+          "no_repository": false,
+          "remote": "origin",
+          "refspecs": null,
+          "mirror": false,
+          "branch": "feature",
+          "main_branch": "main"
+        }
+      },
+      "aliases": {}
+    },
+    "allow": false
+  },
+  {
+    "name": "a variable the line sets to git is read as git, and its force push refused (M4 slice G2, the one rule)",
+    "event": {
+      "command": "C=git; $C push -f origin main",
+      "cwd": "/m",
+      "targets": {
+        "[\".\", \"git\", [\"push\", \"-f\", \"origin\", \"main\"]]": {
+          "destinations": [
+            {
+              "host": "github.com",
+              "owner": "o",
+              "name": "r",
+              "url": "git@github.com:o/r.git"
+            }
+          ],
+          "unresolved": null,
+          "no_repository": false,
+          "remote": "origin",
+          "refspecs": null,
+          "mirror": false,
+          "branch": "feature",
+          "main_branch": "main"
+        }
+      },
+      "aliases": {}
+    },
+    "allow": false
+  },
+  {
+    "name": "with-secrets with git is judged as git: its force push is refused (M4 slice G2, the one rule)",
+    "event": {
+      "command": "python3 -X utf8 ws.py with-secrets T -- git push --force origin main",
+      "cwd": "/m",
+      "targets": {
+        "[\".\", \"git\", [\"push\", \"--force\", \"origin\", \"main\"]]": {
+          "destinations": [
+            {
+              "host": "github.com",
+              "owner": "o",
+              "name": "r",
+              "url": "git@github.com:o/r.git"
+            }
+          ],
+          "unresolved": null,
+          "no_repository": false,
+          "remote": "origin",
+          "refspecs": null,
+          "mirror": false,
+          "branch": "feature",
+          "main_branch": "main"
+        }
+      },
+      "aliases": {}
+    },
+    "allow": false
+  },
+  {
+    "name": "with-secrets through the launcher's sh form is judged as git: its force push is refused (M4 slice G2, the one rule)",
+    "event": {
+      "command": "sh wslib/launch.sh ws.py with-secrets T -- git push --force origin main",
+      "cwd": "/m",
+      "targets": {
+        "[\".\", \"git\", [\"push\", \"--force\", \"origin\", \"main\"]]": {
+          "destinations": [
+            {
+              "host": "github.com",
+              "owner": "o",
+              "name": "r",
+              "url": "git@github.com:o/r.git"
+            }
+          ],
+          "unresolved": null,
+          "no_repository": false,
+          "remote": "origin",
+          "refspecs": null,
+          "mirror": false,
+          "branch": "feature",
+          "main_branch": "main"
+        }
+      },
+      "aliases": {}
+    },
+    "allow": false
+  },
+  {
+    "name": "with-secrets whose program is a variable the line sets is judged as that program (M4 slice G2, the one rule)",
+    "event": {
+      "command": "G=git; python3 ws.py with-secrets T -- $G push --force origin main",
+      "cwd": "/m",
+      "targets": {
+        "[\".\", \"git\", [\"push\", \"--force\", \"origin\", \"main\"]]": {
+          "destinations": [
+            {
+              "host": "github.com",
+              "owner": "o",
+              "name": "r",
+              "url": "git@github.com:o/r.git"
+            }
+          ],
+          "unresolved": null,
+          "no_repository": false,
+          "remote": "origin",
+          "refspecs": null,
+          "mirror": false,
+          "branch": "feature",
+          "main_branch": "main"
+        }
+      },
+      "aliases": {}
+    },
+    "allow": false
+  },
+  {
+    "name": "with-secrets whose NAME is braces is refused: the shell may make it another program word (M4 slice G2, the one rule)",
+    "event": {
+      "command": "python3 ws.py with-secrets GH_{REPO,TOKEN} -- git push origin HEAD",
+      "cwd": "/m",
+      "targets": {},
+      "aliases": {}
+    },
+    "allow": false
+  },
+  {
+    "name": "`ls *.md` passes: the one rule leaves it as it was (M4 slice G2, the one rule)",
+    "event": {
+      "command": "ls *.md",
+      "cwd": "/m",
+      "targets": {},
+      "aliases": {}
+    },
+    "allow": true
+  },
+  {
+    "name": "`which git` passes: the one rule leaves it as it was (M4 slice G2, the one rule)",
+    "event": {
+      "command": "which git",
+      "cwd": "/m",
+      "targets": {},
+      "aliases": {}
+    },
+    "allow": true
+  },
+  {
+    "name": "`grep -n git notes.txt` passes: the one rule leaves it as it was (M4 slice G2, the one rule)",
+    "event": {
+      "command": "grep -n git notes.txt",
+      "cwd": "/m",
+      "targets": {},
+      "aliases": {}
+    },
+    "allow": true
+  },
+  {
+    "name": "`command -v git` passes: the one rule leaves it as it was (M4 slice G2, the one rule)",
+    "event": {
+      "command": "command -v git",
+      "cwd": "/m",
+      "targets": {},
+      "aliases": {}
+    },
+    "allow": true
+  },
+  {
+    "name": "`grep -rn 'git push -f origin main' docs` passes: the one rule leaves it as it was (M4 slice G2, the one rule)",
+    "event": {
+      "command": "grep -rn 'git push -f origin main' docs",
+      "cwd": "/m",
+      "targets": {},
+      "aliases": {}
+    },
+    "allow": true
+  },
+  {
+    "name": "`echo 'git push --force origin main'` passes: the one rule leaves it as it was (M4 slice G2, the one rule)",
+    "event": {
+      "command": "echo 'git push --force origin main'",
+      "cwd": "/m",
+      "targets": {},
+      "aliases": {}
+    },
+    "allow": true
+  },
+  {
+    "name": "`python3 -c \"import json; print(1)\"` passes: the one rule leaves it as it was (M4 slice G2, the one rule)",
+    "event": {
+      "command": "python3 -c \"import json; print(1)\"",
+      "cwd": "/m",
+      "targets": {},
+      "aliases": {}
+    },
+    "allow": true
+  },
+  {
+    "name": "`awk '{print $1}' notes.txt` passes: the one rule leaves it as it was (M4 slice G2, the one rule)",
+    "event": {
+      "command": "awk '{print $1}' notes.txt",
+      "cwd": "/m",
+      "targets": {},
+      "aliases": {}
+    },
+    "allow": true
+  },
+  {
+    "name": "`jq '.tiers' workspace.json` passes: the one rule leaves it as it was (M4 slice G2, the one rule)",
+    "event": {
+      "command": "jq '.tiers' workspace.json",
+      "cwd": "/m",
+      "targets": {},
+      "aliases": {}
+    },
+    "allow": true
+  },
+  {
+    "name": "`find . -name '*.py'` passes: the one rule leaves it as it was (M4 slice G2, the one rule)",
+    "event": {
+      "command": "find . -name '*.py'",
+      "cwd": "/m",
+      "targets": {},
+      "aliases": {}
+    },
+    "allow": true
+  },
+  {
+    "name": "`git log --oneline | head -5` passes: the one rule leaves it as it was (M4 slice G2, the one rule)",
+    "event": {
+      "command": "git log --oneline | head -5",
+      "cwd": "/m",
+      "targets": {
+        "[\".\", \"git\", [\"log\", \"--oneline\"]]": {
+          "destinations": [
+            {
+              "host": "github.com",
+              "owner": "o",
+              "name": "r",
+              "url": "git@github.com:o/r.git"
+            }
+          ],
+          "unresolved": null,
+          "no_repository": false,
+          "remote": "origin",
+          "refspecs": null,
+          "mirror": false,
+          "branch": "feature",
+          "main_branch": "main"
+        }
+      },
+      "aliases": {}
+    },
+    "allow": true
+  },
+  {
+    "name": "`curl -s 'https://example.com/v1/jobs?content=true'` passes: the one rule leaves it as it was (M4 slice G2, the one rule)",
+    "event": {
+      "command": "curl -s 'https://example.com/v1/jobs?content=true'",
+      "cwd": "/m",
+      "targets": {},
+      "aliases": {}
+    },
+    "allow": true
+  },
+  {
+    "name": "`tr '[:upper:]' '[:lower:]'` passes: the one rule leaves it as it was (M4 slice G2, the one rule)",
+    "event": {
+      "command": "tr '[:upper:]' '[:lower:]'",
+      "cwd": "/m",
+      "targets": {},
+      "aliases": {}
+    },
+    "allow": true
+  },
+  {
+    "name": "`git reset --hard HEAD@{1}` passes: the one rule leaves it as it was (M4 slice G2, the one rule)",
+    "event": {
+      "command": "git reset --hard HEAD@{1}",
+      "cwd": "/m",
+      "targets": {
+        "[\".\", \"git\", [\"reset\", \"--hard\", \"HEAD@{1}\"]]": {
+          "destinations": [
+            {
+              "host": "github.com",
+              "owner": "o",
+              "name": "r",
+              "url": "git@github.com:o/r.git"
+            }
+          ],
+          "unresolved": null,
+          "no_repository": false,
+          "remote": "origin",
+          "refspecs": null,
+          "mirror": false,
+          "branch": "feature",
+          "main_branch": "main"
+        }
+      },
+      "aliases": {}
+    },
+    "allow": true
+  },
+  {
+    "name": "`GIT_EDITOR=true git rebase --continue` passes: the one rule leaves it as it was (M4 slice G2, the one rule)",
+    "event": {
+      "command": "GIT_EDITOR=true git rebase --continue",
+      "cwd": "/m",
+      "targets": {
+        "[\".\", \"git\", [\"rebase\", \"--continue\"]]": {
+          "destinations": [
+            {
+              "host": "github.com",
+              "owner": "o",
+              "name": "r",
+              "url": "git@github.com:o/r.git"
+            }
+          ],
+          "unresolved": null,
+          "no_repository": false,
+          "remote": "origin",
+          "refspecs": null,
+          "mirror": false,
+          "branch": "feature",
+          "main_branch": "main"
+        }
+      },
+      "aliases": {}
+    },
+    "allow": true
+  },
+  {
+    "name": "`cd \"$D\" && make` passes: the one rule leaves it as it was (M4 slice G2, the one rule)",
+    "event": {
+      "command": "cd \"$D\" && make",
+      "cwd": "/m",
+      "targets": {},
+      "aliases": {}
+    },
+    "allow": true
+  },
+  {
+    "name": "`git -C src/REPO log` passes: the one rule leaves it as it was (M4 slice G2, the one rule)",
+    "event": {
+      "command": "git -C src/REPO log",
+      "cwd": "/m",
+      "targets": {
+        "[\"src/REPO\", \"git\", [\"-C\", \"src/REPO\", \"log\"]]": {
+          "destinations": [
+            {
+              "host": "github.com",
+              "owner": "o",
+              "name": "r",
+              "url": "git@github.com:o/r.git"
+            }
+          ],
+          "unresolved": null,
+          "no_repository": false,
+          "remote": "origin",
+          "refspecs": null,
+          "mirror": false,
+          "branch": "feature",
+          "main_branch": "main"
+        }
+      },
+      "aliases": {}
+    },
+    "allow": true
+  },
+  {
+    "name": "`D=\"$TMPDIR/old\" && mkdir -p \"$D\" && git show HEAD:src/x.py > \"$D/x.py\"` is refused: no variable is literal (M4 slice G2, fix round 4, Q121)",
+    "event": {
+      "command": "D=\"$TMPDIR/old\" && mkdir -p \"$D\" && git show HEAD:src/x.py > \"$D/x.py\"",
+      "cwd": "/m",
+      "targets": {
+        "[\".\", \"git\", [\"show\", \"HEAD:src/x.py\"]]": {
+          "destinations": [
+            {
+              "host": "github.com",
+              "owner": "o",
+              "name": "r",
+              "url": "git@github.com:o/r.git"
+            }
+          ],
+          "unresolved": null,
+          "no_repository": false,
+          "remote": "origin",
+          "refspecs": null,
+          "mirror": false,
+          "branch": "feature",
+          "main_branch": "main"
+        }
+      },
+      "aliases": {}
+    },
+    "allow": false
+  },
+  {
+    "name": "`D=$(mktemp -d \"$TMPDIR/oldcheck.XXXX\") && git show HEAD:src/x.py > \"$D/x.py\" && rm -rf \"$D\"` is refused: no variable is literal (M4 slice G2, fix round 4, Q121)",
+    "event": {
+      "command": "D=$(mktemp -d \"$TMPDIR/oldcheck.XXXX\") && git show HEAD:src/x.py > \"$D/x.py\" && rm -rf \"$D\"",
+      "cwd": "/m",
+      "targets": {
+        "[\".\", \"git\", [\"show\", \"HEAD:src/x.py\"]]": {
+          "destinations": [
+            {
+              "host": "github.com",
+              "owner": "o",
+              "name": "r",
+              "url": "git@github.com:o/r.git"
+            }
+          ],
+          "unresolved": null,
+          "no_repository": false,
+          "remote": "origin",
+          "refspecs": null,
+          "mirror": false,
+          "branch": "feature",
+          "main_branch": "main"
+        }
+      },
+      "aliases": {}
+    },
+    "allow": false
+  },
+  {
+    "name": "`git commit -m \"$(cat <<'EOF'` passes: the one rule leaves it as it was (M4 slice G2, the one rule)",
+    "event": {
+      "command": "git commit -m \"$(cat <<'EOF'\nfix: a thing\n\nBody.\nEOF\n)\"",
+      "cwd": "/m",
+      "targets": {
+        "[\".\", \"git\", [\"commit\", \"-m\", \"$(cat <<'EOF'\\nfix: a thing\\n\\nBody.\\nEOF\\n)\"]]": {
+          "destinations": [
+            {
+              "host": "github.com",
+              "owner": "o",
+              "name": "r",
+              "url": "git@github.com:o/r.git"
+            }
+          ],
+          "unresolved": null,
+          "no_repository": false,
+          "remote": "origin",
+          "refspecs": null,
+          "mirror": false,
+          "branch": "feature",
+          "main_branch": "main"
+        }
+      },
+      "aliases": {}
+    },
+    "allow": true
+  },
+  {
+    "name": "`gh pr create --draft --title 'fix: x' --body \"$(cat <<'EOF'` passes: the one rule leaves it as it was (M4 slice G2, the one rule)",
+    "event": {
+      "command": "gh pr create --draft --title 'fix: x' --body \"$(cat <<'EOF'\nA body.\nEOF\n)\"",
+      "cwd": "/m",
+      "targets": {},
+      "aliases": {}
+    },
+    "allow": true
+  },
+  {
+    "name": "`pytest $(git diff --name-only -- tests)` passes: the one rule leaves it as it was (M4 slice G2, the one rule)",
+    "event": {
+      "command": "pytest $(git diff --name-only -- tests)",
+      "cwd": "/m",
+      "targets": {
+        "[\".\", \"git\", [\"diff\", \"--name-only\", \"--\", \"tests\"]]": {
+          "destinations": [
+            {
+              "host": "github.com",
+              "owner": "o",
+              "name": "r",
+              "url": "git@github.com:o/r.git"
+            }
+          ],
+          "unresolved": null,
+          "no_repository": false,
+          "remote": "origin",
+          "refspecs": null,
+          "mirror": false,
+          "branch": "feature",
+          "main_branch": "main"
+        }
+      },
+      "aliases": {}
+    },
+    "allow": true
+  },
+  {
+    "name": "with-secrets read only where ws.py is the program or the script: a runner's text before a word named ws.py is judged (M4 slice G2, re-check fix round 1)",
+    "event": {
+      "command": "script -q /dev/null sh -c 'git push -f origin main' ws.py with-secrets X -- ls",
+      "cwd": "/m",
+      "targets": {
+        "[\".\", \"git\", [\"push\", \"-f\", \"origin\", \"main\"]]": {
+          "destinations": [
+            {
+              "host": "github.com",
+              "owner": "o",
+              "name": "r",
+              "url": "git@github.com:o/r.git"
+            }
+          ],
+          "unresolved": null,
+          "no_repository": false,
+          "remote": "origin",
+          "refspecs": null,
+          "mirror": false,
+          "branch": "feature",
+          "main_branch": "main"
+        }
+      },
+      "aliases": {}
+    },
+    "allow": false
+  },
+  {
+    "name": "with-secrets read only where ws.py is the program or the script: arch's shell text before ws.py is judged (M4 slice G2, re-check fix round 1)",
+    "event": {
+      "command": "arch -arm64 sh -c 'git push -f origin main' ws.py with-secrets X -- ls",
+      "cwd": "/m",
+      "targets": {
+        "[\".\", \"git\", [\"push\", \"-f\", \"origin\", \"main\"]]": {
+          "destinations": [
+            {
+              "host": "github.com",
+              "owner": "o",
+              "name": "r",
+              "url": "git@github.com:o/r.git"
+            }
+          ],
+          "unresolved": null,
+          "no_repository": false,
+          "remote": "origin",
+          "refspecs": null,
+          "mirror": false,
+          "branch": "feature",
+          "main_branch": "main"
+        }
+      },
+      "aliases": {}
+    },
+    "allow": false
+  },
+  {
+    "name": "xargs -J takes a value, so the words after it are read as xargs's program (M4 slice G2, re-check fix round 1)",
+    "event": {
+      "command": "xargs -J ls git push -f origin main <<< main",
+      "cwd": "/m",
+      "targets": {
+        "[\".\", \"git\", [\"push\", \"-f\", \"origin\", \"main\"]]": {
+          "destinations": [
+            {
+              "host": "github.com",
+              "owner": "o",
+              "name": "r",
+              "url": "git@github.com:o/r.git"
+            }
+          ],
+          "unresolved": null,
+          "no_repository": false,
+          "remote": "origin",
+          "refspecs": null,
+          "mirror": false,
+          "branch": "feature",
+          "main_branch": "main"
+        }
+      },
+      "aliases": {}
+    },
+    "allow": false
+  },
+  {
+    "name": "GNU xargs -e takes its value only when attached, so git is xargs's program (M4 slice G2, re-check fix round 1)",
+    "event": {
+      "command": "xargs -e git push -f origin main < /dev/null",
+      "cwd": "/m",
+      "targets": {
+        "[\".\", \"git\", [\"push\", \"-f\", \"origin\", \"main\"]]": {
+          "destinations": [
+            {
+              "host": "github.com",
+              "owner": "o",
+              "name": "r",
+              "url": "git@github.com:o/r.git"
+            }
+          ],
+          "unresolved": null,
+          "no_repository": false,
+          "remote": "origin",
+          "refspecs": null,
+          "mirror": false,
+          "branch": "feature",
+          "main_branch": "main"
+        }
+      },
+      "aliases": {}
+    },
+    "allow": false
+  },
+  {
+    "name": "jobs -x runs its words, so jobs is not on the list of programs that never run them (M4 slice G2, re-check fix round 1)",
+    "event": {
+      "command": "jobs -x git push -f origin main",
+      "cwd": "/m",
+      "targets": {
+        "[\".\", \"git\", [\"push\", \"-f\", \"origin\", \"main\"]]": {
+          "destinations": [
+            {
+              "host": "github.com",
+              "owner": "o",
+              "name": "r",
+              "url": "git@github.com:o/r.git"
+            }
+          ],
+          "unresolved": null,
+          "no_repository": false,
+          "remote": "origin",
+          "refspecs": null,
+          "mirror": false,
+          "branch": "feature",
+          "main_branch": "main"
+        }
+      },
+      "aliases": {}
+    },
+    "allow": false
+  },
+  {
+    "name": "F33: rg --pre runs a program, so rg is not on the list of programs that never run their words (M4 slice G2, re-check fix round 1)",
+    "event": {
+      "command": "rg --pre bash . /dev/stdin <<< 'git push -f origin main'",
+      "cwd": "/m",
+      "targets": {
+        "[\".\", \"git\", [\"push\", \"-f\", \"origin\", \"main\"]]": {
+          "destinations": [
+            {
+              "host": "github.com",
+              "owner": "o",
+              "name": "r",
+              "url": "git@github.com:o/r.git"
+            }
+          ],
+          "unresolved": null,
+          "no_repository": false,
+          "remote": "origin",
+          "refspecs": null,
+          "mirror": false,
+          "branch": "feature",
+          "main_branch": "main"
+        }
+      },
+      "aliases": {}
+    },
+    "allow": false
+  },
+  {
+    "name": "find -exec's {} as the program is filled at run time, so it is not literal (M4 slice G2, re-check fix round 1)",
+    "event": {
+      "command": "find /usr/bin -name git -exec {} push -f origin main \\;",
+      "cwd": "/m",
+      "targets": {},
+      "aliases": {}
+    },
+    "allow": false
+  },
+  {
+    "name": "F28: fd -x's {/} is filled from fd's input, so the refspec is not literal (M4 slice G2, re-check fix round 1)",
+    "event": {
+      "command": "fd '^main$' -x git push -f origin {/}",
+      "cwd": "/m",
+      "targets": {
+        "[\".\", \"git\", [\"push\", \"-f\", \"origin\", \"{/}\"]]": {
+          "destinations": [
+            {
+              "host": "github.com",
+              "owner": "o",
+              "name": "r",
+              "url": "git@github.com:o/r.git"
+            }
+          ],
+          "unresolved": null,
+          "no_repository": false,
+          "remote": "origin",
+          "refspecs": null,
+          "mirror": false,
+          "branch": "feature",
+          "main_branch": "main"
+        }
+      },
+      "aliases": {}
+    },
+    "allow": false
+  },
+  {
+    "name": "F28: parallel's {} is filled from its input, so the refspec is not literal (M4 slice G2, re-check fix round 1)",
+    "event": {
+      "command": "parallel git push origin +{} ::: main",
+      "cwd": "/m",
+      "targets": {
+        "[\".\", \"git\", [\"push\", \"origin\", \"+{}\", \":::\", \"main\"]]": {
+          "destinations": [
+            {
+              "host": "github.com",
+              "owner": "o",
+              "name": "r",
+              "url": "git@github.com:o/r.git"
+            }
+          ],
+          "unresolved": null,
+          "no_repository": false,
+          "remote": "origin",
+          "refspecs": null,
+          "mirror": false,
+          "branch": "feature",
+          "main_branch": "main"
+        },
+        "[\".\", \"git\", [\":::\", \"main\"]]": {
+          "destinations": [
+            {
+              "host": "github.com",
+              "owner": "o",
+              "name": "r",
+              "url": "git@github.com:o/r.git"
+            }
+          ],
+          "unresolved": null,
+          "no_repository": false,
+          "remote": "origin",
+          "refspecs": null,
+          "mirror": false,
+          "branch": "feature",
+          "main_branch": "main"
+        }
+      },
+      "aliases": {}
+    },
+    "allow": false
+  },
+  {
+    "name": "parallel's {} as the program is filled from its input, so it may be git (M4 slice G2, re-check fix round 1)",
+    "event": {
+      "command": "parallel {} push -f origin main ::: git",
+      "cwd": "/m",
+      "targets": {
+        "[\".\", \"git\", []]": {
+          "destinations": [
+            {
+              "host": "github.com",
+              "owner": "o",
+              "name": "r",
+              "url": "git@github.com:o/r.git"
+            }
+          ],
+          "unresolved": null,
+          "no_repository": false,
+          "remote": "origin",
+          "refspecs": null,
+          "mirror": false,
+          "branch": "feature",
+          "main_branch": "main"
+        },
+        "[\".\", \"git\", [\"push\", \"-f\", \"origin\", \"main\", \":::\", \"git\"]]": {
+          "destinations": [
+            {
+              "host": "github.com",
+              "owner": "o",
+              "name": "r",
+              "url": "git@github.com:o/r.git"
+            }
+          ],
+          "unresolved": null,
+          "no_repository": false,
+          "remote": "origin",
+          "refspecs": null,
+          "mirror": false,
+          "branch": "feature",
+          "main_branch": "main"
+        }
+      },
+      "aliases": {}
+    },
+    "allow": false
+  },
+  {
+    "name": "xargs -I's replace string as the program is filled from its input (M4 slice G2, re-check fix round 1)",
+    "event": {
+      "command": "xargs -I{} {} push -f origin main <<< git",
+      "cwd": "/m",
+      "targets": {},
+      "aliases": {}
+    },
+    "allow": false
+  },
+  {
+    "name": "env BASH_FUNC_ls%% defines a function bash imports (M4 slice G2, re-check fix round 1)",
+    "event": {
+      "command": "env 'BASH_FUNC_ls%%=() { git push -f origin main; }' bash -c ls",
+      "cwd": "/m",
+      "targets": {},
+      "aliases": {}
+    },
+    "allow": false
+  },
+  {
+    "name": "NAME+= appends, so the value is read whole (M4 slice G2, re-check fix round 1)",
+    "event": {
+      "command": "C=g; C+=i; C+=t; $C push -f origin main",
+      "cwd": "/m",
+      "targets": {
+        "[\".\", \"git\", [\"push\", \"-f\", \"origin\", \"main\"]]": {
+          "destinations": [
+            {
+              "host": "github.com",
+              "owner": "o",
+              "name": "r",
+              "url": "git@github.com:o/r.git"
+            }
+          ],
+          "unresolved": null,
+          "no_repository": false,
+          "remote": "origin",
+          "refspecs": null,
+          "mirror": false,
+          "branch": "feature",
+          "main_branch": "main"
+        }
+      },
+      "aliases": {}
+    },
+    "allow": false
+  },
+  {
+    "name": "a { } group in a pipeline runs in a subshell in bash, so its assignment may not hold (M4 slice G2, re-check fix round 1)",
+    "event": {
+      "command": "C=git; { C=echo; } | :; $C push -f origin main",
+      "cwd": "/m",
+      "targets": {},
+      "aliases": {}
+    },
+    "allow": false
+  },
+  {
+    "name": "a { } group in the background may not hold its assignment (M4 slice G2, re-check fix round 1)",
+    "event": {
+      "command": "C=git; { C=echo; } & $C push -f origin main",
+      "cwd": "/m",
+      "targets": {},
+      "aliases": {}
+    },
+    "allow": false
+  },
+  {
+    "name": "an assignment run in the background may not hold (M4 slice G2, re-check fix round 1)",
+    "event": {
+      "command": "C=git; C=echo & $C push -f origin main",
+      "cwd": "/m",
+      "targets": {},
+      "aliases": {}
+    },
+    "allow": false
+  },
+  {
+    "name": "a coproc's assignment runs in the background (M4 slice G2, re-check fix round 1)",
+    "event": {
+      "command": "C=git; coproc C=echo; $C push -f origin main",
+      "cwd": "/m",
+      "targets": {},
+      "aliases": {}
+    },
+    "allow": false
+  },
+  {
+    "name": "an assignment in front of a special builtin holds in POSIX mode (M4 slice G2, re-check fix round 1)",
+    "event": {
+      "command": "sh -c 'C=echo; C=git :; $C push -f origin main'",
+      "cwd": "/m",
+      "targets": {},
+      "aliases": {}
+    },
+    "allow": false
+  },
+  {
+    "name": "an assignment whose redirection fails is dropped by zsh (M4 slice G2, re-check fix round 1)",
+    "event": {
+      "command": "C=git; C=echo </nonexistent; $C push -f origin main",
+      "cwd": "/m",
+      "targets": {},
+      "aliases": {}
+    },
+    "allow": false
+  },
+  {
+    "name": "declare -n makes a name a reference to another variable (M4 slice G2, re-check fix round 1)",
+    "event": {
+      "command": "C=git; declare -n C=D; $C push -f origin main",
+      "cwd": "/m",
+      "targets": {},
+      "aliases": {}
+    },
+    "allow": false
+  },
+  {
+    "name": "sudo -s joins its words into a line, read as a command (M4 slice G2, re-check fix round 1)",
+    "event": {
+      "command": "sudo -s 'git push -f origin main'",
+      "cwd": "/m",
+      "targets": {
+        "[\".\", \"git\", [\"push\", \"-f\", \"origin\", \"main\"]]": {
+          "destinations": [
+            {
+              "host": "github.com",
+              "owner": "o",
+              "name": "r",
+              "url": "git@github.com:o/r.git"
+            }
+          ],
+          "unresolved": null,
+          "no_repository": false,
+          "remote": "origin",
+          "refspecs": null,
+          "mirror": false,
+          "branch": "feature",
+          "main_branch": "main"
+        }
+      },
+      "aliases": {}
+    },
+    "allow": false
+  },
+  {
+    "name": "F33: a shell's /dev/fd/3 script is the text redirected to file descriptor 3 (M4 slice G2, re-check fix round 1)",
+    "event": {
+      "command": "bash /dev/fd/3 <<< 'echo hi' 3<<< 'git push -f origin main'",
+      "cwd": "/m",
+      "targets": {
+        "[\".\", \"git\", [\"push\", \"-f\", \"origin\", \"main\"]]": {
+          "destinations": [
+            {
+              "host": "github.com",
+              "owner": "o",
+              "name": "r",
+              "url": "git@github.com:o/r.git"
+            }
+          ],
+          "unresolved": null,
+          "no_repository": false,
+          "remote": "origin",
+          "refspecs": null,
+          "mirror": false,
+          "branch": "feature",
+          "main_branch": "main"
+        }
+      },
+      "aliases": {}
+    },
+    "allow": false
+  },
+  {
+    "name": "F33: a shell's /dev/fd/3 script from a process substitution (M4 slice G2, re-check fix round 1)",
+    "event": {
+      "command": "bash /dev/fd/3 3< <(echo 'git push -f origin main')",
+      "cwd": "/m",
+      "targets": {},
+      "aliases": {}
+    },
+    "allow": false
+  },
+  {
+    "name": "F33: a shell's /dev/stdin script from a process substitution (M4 slice G2, re-check fix round 1)",
+    "event": {
+      "command": "bash /dev/stdin < <(printf 'git push -f origin main')",
+      "cwd": "/m",
+      "targets": {},
+      "aliases": {}
+    },
+    "allow": false
+  },
+  {
+    "name": "F33: bash -s reads its script from a process substitution (M4 slice G2, re-check fix round 1)",
+    "event": {
+      "command": "bash -s < <(echo 'git push -f origin main')",
+      "cwd": "/m",
+      "targets": {},
+      "aliases": {}
+    },
+    "allow": false
+  },
+  {
+    "name": "F33: the last redirection of standard input is the script (M4 slice G2, re-check fix round 1)",
+    "event": {
+      "command": "sh <<< 'echo hi' 0<<< 'git push -f origin main'",
+      "cwd": "/m",
+      "targets": {
+        "[\".\", \"git\", [\"push\", \"-f\", \"origin\", \"main\"]]": {
+          "destinations": [
+            {
+              "host": "github.com",
+              "owner": "o",
+              "name": "r",
+              "url": "git@github.com:o/r.git"
+            }
+          ],
+          "unresolved": null,
+          "no_repository": false,
+          "remote": "origin",
+          "refspecs": null,
+          "mirror": false,
+          "branch": "feature",
+          "main_branch": "main"
+        }
+      },
+      "aliases": {}
+    },
+    "allow": false
+  },
+  {
+    "name": "F33: exec gives the shell a file descriptor a later script reads (M4 slice G2, re-check fix round 1)",
+    "event": {
+      "command": "exec 3<<< 'git push -f origin main'; bash /dev/fd/3",
+      "cwd": "/m",
+      "targets": {
+        "[\".\", \"git\", [\"push\", \"-f\", \"origin\", \"main\"]]": {
+          "destinations": [
+            {
+              "host": "github.com",
+              "owner": "o",
+              "name": "r",
+              "url": "git@github.com:o/r.git"
+            }
+          ],
+          "unresolved": null,
+          "no_repository": false,
+          "remote": "origin",
+          "refspecs": null,
+          "mirror": false,
+          "branch": "feature",
+          "main_branch": "main"
+        }
+      },
+      "aliases": {}
+    },
+    "allow": false
+  },
+  {
+    "name": "F33: a { } group's redirection feeds the script inside it (M4 slice G2, re-check fix round 1)",
+    "event": {
+      "command": "{ bash /dev/fd/3; } 3<<< 'git push -f origin main'",
+      "cwd": "/m",
+      "targets": {
+        "[\".\", \"git\", [\"push\", \"-f\", \"origin\", \"main\"]]": {
+          "destinations": [
+            {
+              "host": "github.com",
+              "owner": "o",
+              "name": "r",
+              "url": "git@github.com:o/r.git"
+            }
+          ],
+          "unresolved": null,
+          "no_repository": false,
+          "remote": "origin",
+          "refspecs": null,
+          "mirror": false,
+          "branch": "feature",
+          "main_branch": "main"
+        }
+      },
+      "aliases": {}
+    },
+    "allow": false
+  },
+  {
+    "name": "F33: a subshell's redirection feeds the script inside it (M4 slice G2, re-check fix round 1)",
+    "event": {
+      "command": "(bash /dev/stdin) <<< 'git push -f origin main'",
+      "cwd": "/m",
+      "targets": {
+        "[\".\", \"git\", [\"push\", \"-f\", \"origin\", \"main\"]]": {
+          "destinations": [
+            {
+              "host": "github.com",
+              "owner": "o",
+              "name": "r",
+              "url": "git@github.com:o/r.git"
+            }
+          ],
+          "unresolved": null,
+          "no_repository": false,
+          "remote": "origin",
+          "refspecs": null,
+          "mirror": false,
+          "branch": "feature",
+          "main_branch": "main"
+        }
+      },
+      "aliases": {}
+    },
+    "allow": false
+  },
+  {
+    "name": "F33: source's /dev/stdin script from a process substitution (M4 slice G2, re-check fix round 1)",
+    "event": {
+      "command": "source /dev/stdin < <(echo 'git push -f origin main')",
+      "cwd": "/m",
+      "targets": {},
+      "aliases": {}
+    },
+    "allow": false
+  },
+  {
+    "name": "F33: zsh's =(...) as a shell's standard input (M4 slice G2, re-check fix round 1)",
+    "event": {
+      "command": "bash < =(echo 'git push -f origin main')",
+      "cwd": "/m",
+      "targets": {
+        "[\".\", \"git\", [\"push\", \"-f\", \"origin\", \"main\"]]": {
+          "destinations": [
+            {
+              "host": "github.com",
+              "owner": "o",
+              "name": "r",
+              "url": "git@github.com:o/r.git"
+            }
+          ],
+          "unresolved": null,
+          "no_repository": false,
+          "remote": "origin",
+          "refspecs": null,
+          "mirror": false,
+          "branch": "feature",
+          "main_branch": "main"
+        }
+      },
+      "aliases": {}
+    },
+    "allow": false
+  },
+  {
+    "name": "a quoted subscript holding a substitution runs in [[ -eq ]] (M4 slice G2, re-check fix round 1)",
+    "event": {
+      "command": "[[ 'a[$(git push -f origin main)]' -eq 0 ]]",
+      "cwd": "/m",
+      "targets": {},
+      "aliases": {}
+    },
+    "allow": false
+  },
+  {
+    "name": "a quoted subscript holding a substitution runs in arithmetic (M4 slice G2, re-check fix round 1)",
+    "event": {
+      "command": "x='a[$(git push -f origin main)]'; echo $((x))",
+      "cwd": "/m",
+      "targets": {},
+      "aliases": {}
+    },
+    "allow": false
+  },
+  {
+    "name": "a quoted subscript holding a substitution runs as read's name (M4 slice G2, re-check fix round 1)",
+    "event": {
+      "command": "read 'a[$(git push -f origin main)]' <<< x",
+      "cwd": "/m",
+      "targets": {},
+      "aliases": {}
+    },
+    "allow": false
+  },
+  {
+    "name": "a quoted subscript holding a substitution runs in $[ ] (M4 slice G2, re-check fix round 1)",
+    "event": {
+      "command": "echo $[ 'a[$(git push -f origin main)]' ]",
+      "cwd": "/m",
+      "targets": {},
+      "aliases": {}
+    },
+    "allow": false
+  },
+  {
+    "name": "zsh's (e) flag runs the value's substitutions (M4 slice G2, re-check fix round 1)",
+    "event": {
+      "command": "x='$(git push -f origin main)'; echo ${(e)x}",
+      "cwd": "/m",
+      "targets": {},
+      "aliases": {}
+    },
+    "allow": false
+  },
+  {
+    "name": "BASH_ENV names a file bash runs first (M4 slice G2, re-check fix round 1)",
+    "event": {
+      "command": "BASH_ENV=/dev/stdin bash -c : <<< 'git push -f origin main'",
+      "cwd": "/m",
+      "targets": {},
+      "aliases": {}
+    },
+    "allow": false
+  },
+  {
+    "name": "PS4 holds text bash -x expands, substitutions included (M4 slice G2, re-check fix round 1)",
+    "event": {
+      "command": "PS4='$(git push -f origin main)' bash -x -c :",
+      "cwd": "/m",
+      "targets": {},
+      "aliases": {}
+    },
+    "allow": false
+  },
+  {
+    "name": "a program the line itself linked to git is not judged as anything else (M4 slice G2, re-check fix round 1)",
+    "event": {
+      "command": "ln -s \"$(command -v git)\" ./g4; ./g4 push -f origin main",
+      "cwd": "/m",
+      "targets": {},
+      "aliases": {}
+    },
+    "allow": false
+  },
+  {
+    "name": "a mktemp folder set after && is not literal: set it first on the line, unconditionally (M4 slice G2, re-check fix round 2)",
+    "event": {
+      "command": "true && D=$(mktemp -d) && echo x > \"$D/x\"",
+      "cwd": "/m",
+      "targets": {},
+      "aliases": {}
+    },
+    "allow": false
+  },
+  {
+    "name": "a write to a path in $TMPDIR after an export is refused: no variable is literal (M4 slice G2, fix round 4, Q121)",
+    "event": {
+      "command": "export A=1; echo x > \"$TMPDIR/x\"",
+      "cwd": "/m",
+      "targets": {},
+      "aliases": {}
+    },
+    "allow": false
+  },
+  {
+    "name": "a path with $TMPDIR and $$ is refused: no variable is literal (M4 slice G2, fix round 4, Q121)",
+    "event": {
+      "command": "echo x 2> \"$TMPDIR/_err_$$\"",
+      "cwd": "/m",
+      "targets": {},
+      "aliases": {}
+    },
+    "allow": false
+  },
+  {
+    "name": "a process substitution's echo as a shell's script is read as that text (M4 slice G2, re-check fix round 1)",
+    "event": {
+      "command": "bash <(echo 'git status')",
+      "cwd": "/m",
+      "targets": {
+        "[\".\", \"git\", [\"status\"]]": {
+          "destinations": [
+            {
+              "host": "github.com",
+              "owner": "o",
+              "name": "r",
+              "url": "git@github.com:o/r.git"
+            }
+          ],
+          "unresolved": null,
+          "no_repository": false,
+          "remote": "origin",
+          "refspecs": null,
+          "mirror": false,
+          "branch": "feature",
+          "main_branch": "main"
+        }
+      },
+      "aliases": {}
+    },
+    "allow": true
+  },
+  {
+    "name": "a quoted subscript with no substitution is text (M4 slice G2, re-check fix round 1)",
+    "event": {
+      "command": "echo 'a[1]'",
+      "cwd": "/m",
+      "targets": {},
+      "aliases": {}
+    },
+    "allow": true
+  },
+  {
+    "name": "an assignment after && makes the name not literal, whatever it held before (M4 slice G2, re-check fix round 2)",
+    "event": {
+      "command": "B=main; grep -q zzz /dev/null && B=feature; git push -f origin $B",
+      "cwd": "/m",
+      "targets": {
+        "[\".\", \"git\", [\"push\", \"-f\", \"origin\", \"$B\"]]": {
+          "destinations": [
+            {
+              "host": "github.com",
+              "owner": "o",
+              "name": "r",
+              "url": "git@github.com:o/r.git"
+            }
+          ],
+          "unresolved": null,
+          "no_repository": false,
+          "remote": "origin",
+          "refspecs": null,
+          "mirror": false,
+          "branch": "feature",
+          "main_branch": "main"
+        }
+      },
+      "aliases": {}
+    },
+    "allow": false
+  },
+  {
+    "name": "an assignment after && that does not run leaves the name not literal (M4 slice G2, re-check fix round 2)",
+    "event": {
+      "command": "B=main; false && B=feature; git push -f origin $B",
+      "cwd": "/m",
+      "targets": {
+        "[\".\", \"git\", [\"push\", \"-f\", \"origin\", \"$B\"]]": {
+          "destinations": [
+            {
+              "host": "github.com",
+              "owner": "o",
+              "name": "r",
+              "url": "git@github.com:o/r.git"
+            }
+          ],
+          "unresolved": null,
+          "no_repository": false,
+          "remote": "origin",
+          "refspecs": null,
+          "mirror": false,
+          "branch": "feature",
+          "main_branch": "main"
+        }
+      },
+      "aliases": {}
+    },
+    "allow": false
+  },
+  {
+    "name": "readonly makes the name not literal, so a later assignment is not believed (M4 slice G2, re-check fix round 2)",
+    "event": {
+      "command": "readonly B=main; B=feature; git push -f origin $B",
+      "cwd": "/m",
+      "targets": {
+        "[\".\", \"git\", [\"push\", \"-f\", \"origin\", \"$B\"]]": {
+          "destinations": [
+            {
+              "host": "github.com",
+              "owner": "o",
+              "name": "r",
+              "url": "git@github.com:o/r.git"
+            }
+          ],
+          "unresolved": null,
+          "no_repository": false,
+          "remote": "origin",
+          "refspecs": null,
+          "mirror": false,
+          "branch": "feature",
+          "main_branch": "main"
+        }
+      },
+      "aliases": {}
+    },
+    "allow": false
+  },
+  {
+    "name": "export with a value after readonly is not believed (M4 slice G2, re-check fix round 2)",
+    "event": {
+      "command": "readonly B=main; export B=feature; git push -f origin $B",
+      "cwd": "/m",
+      "targets": {
+        "[\".\", \"git\", [\"push\", \"-f\", \"origin\", \"$B\"]]": {
+          "destinations": [
+            {
+              "host": "github.com",
+              "owner": "o",
+              "name": "r",
+              "url": "git@github.com:o/r.git"
+            }
+          ],
+          "unresolved": null,
+          "no_repository": false,
+          "remote": "origin",
+          "refspecs": null,
+          "mirror": false,
+          "branch": "feature",
+          "main_branch": "main"
+        }
+      },
+      "aliases": {}
+    },
+    "allow": false
+  },
+  {
+    "name": "declare with a value after readonly is not believed (M4 slice G2, re-check fix round 2)",
+    "event": {
+      "command": "readonly B=main; declare B=feature; git push -f origin $B",
+      "cwd": "/m",
+      "targets": {
+        "[\".\", \"git\", [\"push\", \"-f\", \"origin\", \"$B\"]]": {
+          "destinations": [
+            {
+              "host": "github.com",
+              "owner": "o",
+              "name": "r",
+              "url": "git@github.com:o/r.git"
+            }
+          ],
+          "unresolved": null,
+          "no_repository": false,
+          "remote": "origin",
+          "refspecs": null,
+          "mirror": false,
+          "branch": "feature",
+          "main_branch": "main"
+        }
+      },
+      "aliases": {}
+    },
+    "allow": false
+  },
+  {
+    "name": "local makes the name not literal (M4 slice G2, re-check fix round 2)",
+    "event": {
+      "command": "B=main; local B=feature; git push -f origin $B",
+      "cwd": "/m",
+      "targets": {
+        "[\".\", \"git\", [\"push\", \"-f\", \"origin\", \"$B\"]]": {
+          "destinations": [
+            {
+              "host": "github.com",
+              "owner": "o",
+              "name": "r",
+              "url": "git@github.com:o/r.git"
+            }
+          ],
+          "unresolved": null,
+          "no_repository": false,
+          "remote": "origin",
+          "refspecs": null,
+          "mirror": false,
+          "branch": "feature",
+          "main_branch": "main"
+        }
+      },
+      "aliases": {}
+    },
+    "allow": false
+  },
+  {
+    "name": "integer makes the name not literal (M4 slice G2, re-check fix round 2)",
+    "event": {
+      "command": "B=main; integer B=feature; git push -f origin $B",
+      "cwd": "/m",
+      "targets": {
+        "[\".\", \"git\", [\"push\", \"-f\", \"origin\", \"$B\"]]": {
+          "destinations": [
+            {
+              "host": "github.com",
+              "owner": "o",
+              "name": "r",
+              "url": "git@github.com:o/r.git"
+            }
+          ],
+          "unresolved": null,
+          "no_repository": false,
+          "remote": "origin",
+          "refspecs": null,
+          "mirror": false,
+          "branch": "feature",
+          "main_branch": "main"
+        }
+      },
+      "aliases": {}
+    },
+    "allow": false
+  },
+  {
+    "name": "private makes the name not literal (M4 slice G2, re-check fix round 2)",
+    "event": {
+      "command": "B=main; private B=feature; git push -f origin $B",
+      "cwd": "/m",
+      "targets": {
+        "[\".\", \"git\", [\"push\", \"-f\", \"origin\", \"$B\"]]": {
+          "destinations": [
+            {
+              "host": "github.com",
+              "owner": "o",
+              "name": "r",
+              "url": "git@github.com:o/r.git"
+            }
+          ],
+          "unresolved": null,
+          "no_repository": false,
+          "remote": "origin",
+          "refspecs": null,
+          "mirror": false,
+          "branch": "feature",
+          "main_branch": "main"
+        }
+      },
+      "aliases": {}
+    },
+    "allow": false
+  },
+  {
+    "name": "sort's attached --compress-program= value is read as a command, as the separated form is (M4 slice G2, re-check fix round 2)",
+    "event": {
+      "command": "sort --compress-program='git push -f origin main' x",
+      "cwd": "/m",
+      "targets": {
+        "[\".\", \"git\", [\"push\", \"-f\", \"origin\", \"main\"]]": {
+          "destinations": [
+            {
+              "host": "github.com",
+              "owner": "o",
+              "name": "r",
+              "url": "git@github.com:o/r.git"
+            }
+          ],
+          "unresolved": null,
+          "no_repository": false,
+          "remote": "origin",
+          "refspecs": null,
+          "mirror": false,
+          "branch": "feature",
+          "main_branch": "main"
+        }
+      },
+      "aliases": {}
+    },
+    "allow": false
+  },
+  {
+    "name": "rg's attached --pager= value is read as a command (M4 slice G2, re-check fix round 2)",
+    "event": {
+      "command": "rg --pager='git push -f origin main' x",
+      "cwd": "/m",
+      "targets": {
+        "[\".\", \"git\", [\"push\", \"-f\", \"origin\", \"main\"]]": {
+          "destinations": [
+            {
+              "host": "github.com",
+              "owner": "o",
+              "name": "r",
+              "url": "git@github.com:o/r.git"
+            }
+          ],
+          "unresolved": null,
+          "no_repository": false,
+          "remote": "origin",
+          "refspecs": null,
+          "mirror": false,
+          "branch": "feature",
+          "main_branch": "main"
+        }
+      },
+      "aliases": {}
+    },
+    "allow": false
+  },
+  {
+    "name": "read -s takes the name after its option: a variable the line sets is still never literal (M4 slice G2, fix round 3, Q119)",
+    "event": {
+      "command": "B=feature; read -s B <<< main; git push -f origin $B",
+      "cwd": "/m",
+      "targets": {
+        "[\".\", \"git\", [\"push\", \"-f\", \"origin\", \"$B\"]]": {
+          "destinations": [
+            {
+              "host": "github.com",
+              "owner": "o",
+              "name": "r",
+              "url": "git@github.com:o/r.git"
+            }
+          ],
+          "unresolved": null,
+          "no_repository": false,
+          "remote": "origin",
+          "refspecs": null,
+          "mirror": false,
+          "branch": "feature",
+          "main_branch": "main"
+        },
+        "[\".\", \"git\", [\"push\", \"-f\", \"origin\", \"feature\"]]": {
+          "destinations": [
+            {
+              "host": "github.com",
+              "owner": "o",
+              "name": "r",
+              "url": "git@github.com:o/r.git"
+            }
+          ],
+          "unresolved": null,
+          "no_repository": false,
+          "remote": "origin",
+          "refspecs": null,
+          "mirror": false,
+          "branch": "feature",
+          "main_branch": "main"
+        }
+      },
+      "aliases": {}
+    },
+    "allow": false
+  },
+  {
+    "name": "read -t (zsh) takes the name after its option (M4 slice G2, fix round 3, Q119)",
+    "event": {
+      "command": "B=feature; read -t B <<< main; git push -f origin $B",
+      "cwd": "/m",
+      "targets": {
+        "[\".\", \"git\", [\"push\", \"-f\", \"origin\", \"$B\"]]": {
+          "destinations": [
+            {
+              "host": "github.com",
+              "owner": "o",
+              "name": "r",
+              "url": "git@github.com:o/r.git"
+            }
+          ],
+          "unresolved": null,
+          "no_repository": false,
+          "remote": "origin",
+          "refspecs": null,
+          "mirror": false,
+          "branch": "feature",
+          "main_branch": "main"
+        },
+        "[\".\", \"git\", [\"push\", \"-f\", \"origin\", \"feature\"]]": {
+          "destinations": [
+            {
+              "host": "github.com",
+              "owner": "o",
+              "name": "r",
+              "url": "git@github.com:o/r.git"
+            }
+          ],
+          "unresolved": null,
+          "no_repository": false,
+          "remote": "origin",
+          "refspecs": null,
+          "mirror": false,
+          "branch": "feature",
+          "main_branch": "main"
+        }
+      },
+      "aliases": {}
+    },
+    "allow": false
+  },
+  {
+    "name": "read -aB joins the name to the option (M4 slice G2, fix round 3, Q119)",
+    "event": {
+      "command": "B=feature; read -aB <<< main; git push -f origin $B",
+      "cwd": "/m",
+      "targets": {
+        "[\".\", \"git\", [\"push\", \"-f\", \"origin\", \"$B\"]]": {
+          "destinations": [
+            {
+              "host": "github.com",
+              "owner": "o",
+              "name": "r",
+              "url": "git@github.com:o/r.git"
+            }
+          ],
+          "unresolved": null,
+          "no_repository": false,
+          "remote": "origin",
+          "refspecs": null,
+          "mirror": false,
+          "branch": "feature",
+          "main_branch": "main"
+        },
+        "[\".\", \"git\", [\"push\", \"-f\", \"origin\", \"feature\"]]": {
+          "destinations": [
+            {
+              "host": "github.com",
+              "owner": "o",
+              "name": "r",
+              "url": "git@github.com:o/r.git"
+            }
+          ],
+          "unresolved": null,
+          "no_repository": false,
+          "remote": "origin",
+          "refspecs": null,
+          "mirror": false,
+          "branch": "feature",
+          "main_branch": "main"
+        }
+      },
+      "aliases": {}
+    },
+    "allow": false
+  },
+  {
+    "name": "printf -vB joins the name to the option (M4 slice G2, fix round 3, Q119)",
+    "event": {
+      "command": "B=feature; printf -vB main; git push -f origin $B",
+      "cwd": "/m",
+      "targets": {
+        "[\".\", \"git\", [\"push\", \"-f\", \"origin\", \"$B\"]]": {
+          "destinations": [
+            {
+              "host": "github.com",
+              "owner": "o",
+              "name": "r",
+              "url": "git@github.com:o/r.git"
+            }
+          ],
+          "unresolved": null,
+          "no_repository": false,
+          "remote": "origin",
+          "refspecs": null,
+          "mirror": false,
+          "branch": "feature",
+          "main_branch": "main"
+        },
+        "[\".\", \"git\", [\"push\", \"-f\", \"origin\", \"feature\"]]": {
+          "destinations": [
+            {
+              "host": "github.com",
+              "owner": "o",
+              "name": "r",
+              "url": "git@github.com:o/r.git"
+            }
+          ],
+          "unresolved": null,
+          "no_repository": false,
+          "remote": "origin",
+          "refspecs": null,
+          "mirror": false,
+          "branch": "feature",
+          "main_branch": "main"
+        }
+      },
+      "aliases": {}
+    },
+    "allow": false
+  },
+  {
+    "name": "print -vB (zsh) joins the name to the option (M4 slice G2, fix round 3, Q119)",
+    "event": {
+      "command": "B=feature; print -vB main; git push -f origin $B",
+      "cwd": "/m",
+      "targets": {
+        "[\".\", \"git\", [\"push\", \"-f\", \"origin\", \"$B\"]]": {
+          "destinations": [
+            {
+              "host": "github.com",
+              "owner": "o",
+              "name": "r",
+              "url": "git@github.com:o/r.git"
+            }
+          ],
+          "unresolved": null,
+          "no_repository": false,
+          "remote": "origin",
+          "refspecs": null,
+          "mirror": false,
+          "branch": "feature",
+          "main_branch": "main"
+        },
+        "[\".\", \"git\", [\"push\", \"-f\", \"origin\", \"feature\"]]": {
+          "destinations": [
+            {
+              "host": "github.com",
+              "owner": "o",
+              "name": "r",
+              "url": "git@github.com:o/r.git"
+            }
+          ],
+          "unresolved": null,
+          "no_repository": false,
+          "remote": "origin",
+          "refspecs": null,
+          "mirror": false,
+          "branch": "feature",
+          "main_branch": "main"
+        }
+      },
+      "aliases": {}
+    },
+    "allow": false
+  },
+  {
+    "name": "mapfile -t takes the name after its option (M4 slice G2, fix round 3, Q119)",
+    "event": {
+      "command": "B=feature; mapfile -t B <<< main; git push -f origin $B",
+      "cwd": "/m",
+      "targets": {
+        "[\".\", \"git\", [\"push\", \"-f\", \"origin\", \"$B\"]]": {
+          "destinations": [
+            {
+              "host": "github.com",
+              "owner": "o",
+              "name": "r",
+              "url": "git@github.com:o/r.git"
+            }
+          ],
+          "unresolved": null,
+          "no_repository": false,
+          "remote": "origin",
+          "refspecs": null,
+          "mirror": false,
+          "branch": "feature",
+          "main_branch": "main"
+        },
+        "[\".\", \"git\", [\"push\", \"-f\", \"origin\", \"feature\"]]": {
+          "destinations": [
+            {
+              "host": "github.com",
+              "owner": "o",
+              "name": "r",
+              "url": "git@github.com:o/r.git"
+            }
+          ],
+          "unresolved": null,
+          "no_repository": false,
+          "remote": "origin",
+          "refspecs": null,
+          "mirror": false,
+          "branch": "feature",
+          "main_branch": "main"
+        }
+      },
+      "aliases": {}
+    },
+    "allow": false
+  },
+  {
+    "name": "declare -n makes another name set this one (M4 slice G2, fix round 3, Q119)",
+    "event": {
+      "command": "B=feature; declare -n R=B; R=main; git push -f origin $B",
+      "cwd": "/m",
+      "targets": {
+        "[\".\", \"git\", [\"push\", \"-f\", \"origin\", \"$B\"]]": {
+          "destinations": [
+            {
+              "host": "github.com",
+              "owner": "o",
+              "name": "r",
+              "url": "git@github.com:o/r.git"
+            }
+          ],
+          "unresolved": null,
+          "no_repository": false,
+          "remote": "origin",
+          "refspecs": null,
+          "mirror": false,
+          "branch": "feature",
+          "main_branch": "main"
+        },
+        "[\".\", \"git\", [\"push\", \"-f\", \"origin\", \"feature\"]]": {
+          "destinations": [
+            {
+              "host": "github.com",
+              "owner": "o",
+              "name": "r",
+              "url": "git@github.com:o/r.git"
+            }
+          ],
+          "unresolved": null,
+          "no_repository": false,
+          "remote": "origin",
+          "refspecs": null,
+          "mirror": false,
+          "branch": "feature",
+          "main_branch": "main"
+        }
+      },
+      "aliases": {}
+    },
+    "allow": false
+  },
+  {
+    "name": "zparseopts f:=B sets B (M4 slice G2, fix round 3, Q119)",
+    "event": {
+      "command": "B=feature; set -- -f main; zparseopts f:=B; git push -f origin $B",
+      "cwd": "/m",
+      "targets": {
+        "[\".\", \"git\", [\"push\", \"-f\", \"origin\", \"$B\"]]": {
+          "destinations": [
+            {
+              "host": "github.com",
+              "owner": "o",
+              "name": "r",
+              "url": "git@github.com:o/r.git"
+            }
+          ],
+          "unresolved": null,
+          "no_repository": false,
+          "remote": "origin",
+          "refspecs": null,
+          "mirror": false,
+          "branch": "feature",
+          "main_branch": "main"
+        },
+        "[\".\", \"git\", [\"push\", \"-f\", \"origin\", \"feature\"]]": {
+          "destinations": [
+            {
+              "host": "github.com",
+              "owner": "o",
+              "name": "r",
+              "url": "git@github.com:o/r.git"
+            }
+          ],
+          "unresolved": null,
+          "no_repository": false,
+          "remote": "origin",
+          "refspecs": null,
+          "mirror": false,
+          "branch": "feature",
+          "main_branch": "main"
+        }
+      },
+      "aliases": {}
+    },
+    "allow": false
+  },
+  {
+    "name": "REPLY is the shell's own: read with no name sets it (M4 slice G2, fix round 3, Q119)",
+    "event": {
+      "command": "REPLY=feature; read <<< main; git push -f origin $REPLY",
+      "cwd": "/m",
+      "targets": {
+        "[\".\", \"git\", [\"push\", \"-f\", \"origin\", \"$REPLY\"]]": {
+          "destinations": [
+            {
+              "host": "github.com",
+              "owner": "o",
+              "name": "r",
+              "url": "git@github.com:o/r.git"
+            }
+          ],
+          "unresolved": null,
+          "no_repository": false,
+          "remote": "origin",
+          "refspecs": null,
+          "mirror": false,
+          "branch": "feature",
+          "main_branch": "main"
+        },
+        "[\".\", \"git\", [\"push\", \"-f\", \"origin\", \"feature\"]]": {
+          "destinations": [
+            {
+              "host": "github.com",
+              "owner": "o",
+              "name": "r",
+              "url": "git@github.com:o/r.git"
+            }
+          ],
+          "unresolved": null,
+          "no_repository": false,
+          "remote": "origin",
+          "refspecs": null,
+          "mirror": false,
+          "branch": "feature",
+          "main_branch": "main"
+        }
+      },
+      "aliases": {}
+    },
+    "allow": false
+  },
+  {
+    "name": "OPTARG is the shell's own: getopts sets it (M4 slice G2, fix round 3, Q119)",
+    "event": {
+      "command": "OPTARG=feature; set -- -f main; getopts f: X; git push -f origin $OPTARG",
+      "cwd": "/m",
+      "targets": {
+        "[\".\", \"git\", [\"push\", \"-f\", \"origin\", \"$OPTARG\"]]": {
+          "destinations": [
+            {
+              "host": "github.com",
+              "owner": "o",
+              "name": "r",
+              "url": "git@github.com:o/r.git"
+            }
+          ],
+          "unresolved": null,
+          "no_repository": false,
+          "remote": "origin",
+          "refspecs": null,
+          "mirror": false,
+          "branch": "feature",
+          "main_branch": "main"
+        },
+        "[\".\", \"git\", [\"push\", \"-f\", \"origin\", \"feature\"]]": {
+          "destinations": [
+            {
+              "host": "github.com",
+              "owner": "o",
+              "name": "r",
+              "url": "git@github.com:o/r.git"
+            }
+          ],
+          "unresolved": null,
+          "no_repository": false,
+          "remote": "origin",
+          "refspecs": null,
+          "mirror": false,
+          "branch": "feature",
+          "main_branch": "main"
+        }
+      },
+      "aliases": {}
+    },
+    "allow": false
+  },
+  {
+    "name": "$_ is the shell's own: every command sets it (M4 slice G2, fix round 3, Q119)",
+    "event": {
+      "command": "_=feature; true main; git push -f origin $_",
+      "cwd": "/m",
+      "targets": {
+        "[\".\", \"git\", [\"push\", \"-f\", \"origin\", \"$_\"]]": {
+          "destinations": [
+            {
+              "host": "github.com",
+              "owner": "o",
+              "name": "r",
+              "url": "git@github.com:o/r.git"
+            }
+          ],
+          "unresolved": null,
+          "no_repository": false,
+          "remote": "origin",
+          "refspecs": null,
+          "mirror": false,
+          "branch": "feature",
+          "main_branch": "main"
+        },
+        "[\".\", \"git\", [\"push\", \"-f\", \"origin\", \"feature\"]]": {
+          "destinations": [
+            {
+              "host": "github.com",
+              "owner": "o",
+              "name": "r",
+              "url": "git@github.com:o/r.git"
+            }
+          ],
+          "unresolved": null,
+          "no_repository": false,
+          "remote": "origin",
+          "refspecs": null,
+          "mirror": false,
+          "branch": "feature",
+          "main_branch": "main"
+        }
+      },
+      "aliases": {}
+    },
+    "allow": false
+  },
+  {
+    "name": "MATCH is the shell's own: zsh's =~ sets it (M4 slice G2, fix round 3, Q119)",
+    "event": {
+      "command": "MATCH=feature; [[ main =~ main ]]; git push -f origin $MATCH",
+      "cwd": "/m",
+      "targets": {
+        "[\".\", \"git\", [\"push\", \"-f\", \"origin\", \"$MATCH\"]]": {
+          "destinations": [
+            {
+              "host": "github.com",
+              "owner": "o",
+              "name": "r",
+              "url": "git@github.com:o/r.git"
+            }
+          ],
+          "unresolved": null,
+          "no_repository": false,
+          "remote": "origin",
+          "refspecs": null,
+          "mirror": false,
+          "branch": "feature",
+          "main_branch": "main"
+        },
+        "[\".\", \"git\", [\"push\", \"-f\", \"origin\", \"feature\"]]": {
+          "destinations": [
+            {
+              "host": "github.com",
+              "owner": "o",
+              "name": "r",
+              "url": "git@github.com:o/r.git"
+            }
+          ],
+          "unresolved": null,
+          "no_repository": false,
+          "remote": "origin",
+          "refspecs": null,
+          "mirror": false,
+          "branch": "feature",
+          "main_branch": "main"
+        }
+      },
+      "aliases": {}
+    },
+    "allow": false
+  },
+  {
+    "name": "BASH_REMATCH is the shell's own: bash's =~ sets it (M4 slice G2, fix round 3, Q119)",
+    "event": {
+      "command": "BASH_REMATCH=feature; [[ main =~ main ]]; git push -f origin $BASH_REMATCH",
+      "cwd": "/m",
+      "targets": {
+        "[\".\", \"git\", [\"push\", \"-f\", \"origin\", \"$BASH_REMATCH\"]]": {
+          "destinations": [
+            {
+              "host": "github.com",
+              "owner": "o",
+              "name": "r",
+              "url": "git@github.com:o/r.git"
+            }
+          ],
+          "unresolved": null,
+          "no_repository": false,
+          "remote": "origin",
+          "refspecs": null,
+          "mirror": false,
+          "branch": "feature",
+          "main_branch": "main"
+        },
+        "[\".\", \"git\", [\"push\", \"-f\", \"origin\", \"feature\"]]": {
+          "destinations": [
+            {
+              "host": "github.com",
+              "owner": "o",
+              "name": "r",
+              "url": "git@github.com:o/r.git"
+            }
+          ],
+          "unresolved": null,
+          "no_repository": false,
+          "remote": "origin",
+          "refspecs": null,
+          "mirror": false,
+          "branch": "feature",
+          "main_branch": "main"
+        }
+      },
+      "aliases": {}
+    },
+    "allow": false
+  },
+  {
+    "name": "CDPATH is tied to zsh's cdpath (M4 slice G2, fix round 3, Q119)",
+    "event": {
+      "command": "CDPATH=feature; cdpath=(main); git push -f origin $CDPATH",
+      "cwd": "/m",
+      "targets": {
+        "[\".\", \"git\", [\"push\", \"-f\", \"origin\", \"$CDPATH\"]]": {
+          "destinations": [
+            {
+              "host": "github.com",
+              "owner": "o",
+              "name": "r",
+              "url": "git@github.com:o/r.git"
+            }
+          ],
+          "unresolved": null,
+          "no_repository": false,
+          "remote": "origin",
+          "refspecs": null,
+          "mirror": false,
+          "branch": "feature",
+          "main_branch": "main"
+        },
+        "[\".\", \"git\", [\"push\", \"-f\", \"origin\", \"feature\"]]": {
+          "destinations": [
+            {
+              "host": "github.com",
+              "owner": "o",
+              "name": "r",
+              "url": "git@github.com:o/r.git"
+            }
+          ],
+          "unresolved": null,
+          "no_repository": false,
+          "remote": "origin",
+          "refspecs": null,
+          "mirror": false,
+          "branch": "feature",
+          "main_branch": "main"
+        }
+      },
+      "aliases": {}
+    },
+    "allow": false
+  },
+  {
+    "name": "zsh's :t modifier after a variable (M4 slice G2, fix round 3, Q119)",
+    "event": {
+      "command": "B=x/main; git push -f origin $B:t",
+      "cwd": "/m",
+      "targets": {
+        "[\".\", \"git\", [\"push\", \"-f\", \"origin\", \"$B:t\"]]": {
+          "destinations": [
+            {
+              "host": "github.com",
+              "owner": "o",
+              "name": "r",
+              "url": "git@github.com:o/r.git"
+            }
+          ],
+          "unresolved": null,
+          "no_repository": false,
+          "remote": "origin",
+          "refspecs": null,
+          "mirror": false,
+          "branch": "feature",
+          "main_branch": "main"
+        },
+        "[\".\", \"git\", [\"push\", \"-f\", \"origin\", \"x/main:t\"]]": {
+          "destinations": [
+            {
+              "host": "github.com",
+              "owner": "o",
+              "name": "r",
+              "url": "git@github.com:o/r.git"
+            }
+          ],
+          "unresolved": null,
+          "no_repository": false,
+          "remote": "origin",
+          "refspecs": null,
+          "mirror": false,
+          "branch": "feature",
+          "main_branch": "main"
+        }
+      },
+      "aliases": {}
+    },
+    "allow": false
+  },
+  {
+    "name": "zsh's :r modifier after a variable (M4 slice G2, fix round 3, Q119)",
+    "event": {
+      "command": "B=main.x; git push -f origin \"$B:r\"",
+      "cwd": "/m",
+      "targets": {
+        "[\".\", \"git\", [\"push\", \"-f\", \"origin\", \"$B:r\"]]": {
+          "destinations": [
+            {
+              "host": "github.com",
+              "owner": "o",
+              "name": "r",
+              "url": "git@github.com:o/r.git"
+            }
+          ],
+          "unresolved": null,
+          "no_repository": false,
+          "remote": "origin",
+          "refspecs": null,
+          "mirror": false,
+          "branch": "feature",
+          "main_branch": "main"
+        },
+        "[\".\", \"git\", [\"push\", \"-f\", \"origin\", \"main.x:r\"]]": {
+          "destinations": [
+            {
+              "host": "github.com",
+              "owner": "o",
+              "name": "r",
+              "url": "git@github.com:o/r.git"
+            }
+          ],
+          "unresolved": null,
+          "no_repository": false,
+          "remote": "origin",
+          "refspecs": null,
+          "mirror": false,
+          "branch": "feature",
+          "main_branch": "main"
+        }
+      },
+      "aliases": {}
+    },
+    "allow": false
+  },
+  {
+    "name": "zsh's :s modifier after a variable (M4 slice G2, fix round 3, Q119)",
+    "event": {
+      "command": "B=feature; git push -f origin $B:s/feature/main/",
+      "cwd": "/m",
+      "targets": {
+        "[\".\", \"git\", [\"push\", \"-f\", \"origin\", \"$B:s/feature/main/\"]]": {
+          "destinations": [
+            {
+              "host": "github.com",
+              "owner": "o",
+              "name": "r",
+              "url": "git@github.com:o/r.git"
+            }
+          ],
+          "unresolved": null,
+          "no_repository": false,
+          "remote": "origin",
+          "refspecs": null,
+          "mirror": false,
+          "branch": "feature",
+          "main_branch": "main"
+        },
+        "[\".\", \"git\", [\"push\", \"-f\", \"origin\", \"feature:s/feature/main/\"]]": {
+          "destinations": [
+            {
+              "host": "github.com",
+              "owner": "o",
+              "name": "r",
+              "url": "git@github.com:o/r.git"
+            }
+          ],
+          "unresolved": null,
+          "no_repository": false,
+          "remote": "origin",
+          "refspecs": null,
+          "mirror": false,
+          "branch": "feature",
+          "main_branch": "main"
+        }
+      },
+      "aliases": {}
+    },
+    "allow": false
+  },
+  {
+    "name": "zsh's subscript after a variable (M4 slice G2, fix round 3, Q119)",
+    "event": {
+      "command": "B=xmain; git push -f origin \"$B[2,5]\"",
+      "cwd": "/m",
+      "targets": {
+        "[\".\", \"git\", [\"push\", \"-f\", \"origin\", \"$B[2,5]\"]]": {
+          "destinations": [
+            {
+              "host": "github.com",
+              "owner": "o",
+              "name": "r",
+              "url": "git@github.com:o/r.git"
+            }
+          ],
+          "unresolved": null,
+          "no_repository": false,
+          "remote": "origin",
+          "refspecs": null,
+          "mirror": false,
+          "branch": "feature",
+          "main_branch": "main"
+        },
+        "[\".\", \"git\", [\"push\", \"-f\", \"origin\", \"xmain[2,5]\"]]": {
+          "destinations": [
+            {
+              "host": "github.com",
+              "owner": "o",
+              "name": "r",
+              "url": "git@github.com:o/r.git"
+            }
+          ],
+          "unresolved": null,
+          "no_repository": false,
+          "remote": "origin",
+          "refspecs": null,
+          "mirror": false,
+          "branch": "feature",
+          "main_branch": "main"
+        }
+      },
+      "aliases": {}
+    },
+    "allow": false
+  },
+  {
+    "name": "zsh's ${B::=main} assigns (M4 slice G2, fix round 3, Q119)",
+    "event": {
+      "command": "B=feature; : ${B::=main}; git push -f origin $B",
+      "cwd": "/m",
+      "targets": {
+        "[\".\", \"git\", [\"push\", \"-f\", \"origin\", \"$B\"]]": {
+          "destinations": [
+            {
+              "host": "github.com",
+              "owner": "o",
+              "name": "r",
+              "url": "git@github.com:o/r.git"
+            }
+          ],
+          "unresolved": null,
+          "no_repository": false,
+          "remote": "origin",
+          "refspecs": null,
+          "mirror": false,
+          "branch": "feature",
+          "main_branch": "main"
+        },
+        "[\".\", \"git\", [\"push\", \"-f\", \"origin\", \"feature\"]]": {
+          "destinations": [
+            {
+              "host": "github.com",
+              "owner": "o",
+              "name": "r",
+              "url": "git@github.com:o/r.git"
+            }
+          ],
+          "unresolved": null,
+          "no_repository": false,
+          "remote": "origin",
+          "refspecs": null,
+          "mirror": false,
+          "branch": "feature",
+          "main_branch": "main"
+        }
+      },
+      "aliases": {}
+    },
+    "allow": false
+  },
+  {
+    "name": "zsh's ${(A)B::=main} assigns (M4 slice G2, fix round 3, Q119)",
+    "event": {
+      "command": "B=feature; : ${(A)B::=main}; git push -f origin $B",
+      "cwd": "/m",
+      "targets": {
+        "[\".\", \"git\", [\"push\", \"-f\", \"origin\", \"$B\"]]": {
+          "destinations": [
+            {
+              "host": "github.com",
+              "owner": "o",
+              "name": "r",
+              "url": "git@github.com:o/r.git"
+            }
+          ],
+          "unresolved": null,
+          "no_repository": false,
+          "remote": "origin",
+          "refspecs": null,
+          "mirror": false,
+          "branch": "feature",
+          "main_branch": "main"
+        },
+        "[\".\", \"git\", [\"push\", \"-f\", \"origin\", \"feature\"]]": {
+          "destinations": [
+            {
+              "host": "github.com",
+              "owner": "o",
+              "name": "r",
+              "url": "git@github.com:o/r.git"
+            }
+          ],
+          "unresolved": null,
+          "no_repository": false,
+          "remote": "origin",
+          "refspecs": null,
+          "mirror": false,
+          "branch": "feature",
+          "main_branch": "main"
+        }
+      },
+      "aliases": {}
+    },
+    "allow": false
+  },
+  {
+    "name": "zsh's repeat runs an assignment (M4 slice G2, fix round 3, Q119)",
+    "event": {
+      "command": "B=feature; repeat 1 B=main; git push -f origin $B",
+      "cwd": "/m",
+      "targets": {
+        "[\".\", \"git\", [\"push\", \"-f\", \"origin\", \"$B\"]]": {
+          "destinations": [
+            {
+              "host": "github.com",
+              "owner": "o",
+              "name": "r",
+              "url": "git@github.com:o/r.git"
+            }
+          ],
+          "unresolved": null,
+          "no_repository": false,
+          "remote": "origin",
+          "refspecs": null,
+          "mirror": false,
+          "branch": "feature",
+          "main_branch": "main"
+        },
+        "[\".\", \"git\", [\"push\", \"-f\", \"origin\", \"feature\"]]": {
+          "destinations": [
+            {
+              "host": "github.com",
+              "owner": "o",
+              "name": "r",
+              "url": "git@github.com:o/r.git"
+            }
+          ],
+          "unresolved": null,
+          "no_repository": false,
+          "remote": "origin",
+          "refspecs": null,
+          "mirror": false,
+          "branch": "feature",
+          "main_branch": "main"
+        }
+      },
+      "aliases": {}
+    },
+    "allow": false
+  },
+  {
+    "name": "zsh's brace group with no ; before the brace (M4 slice G2, fix round 3, Q119)",
+    "event": {
+      "command": "B=feature; { B=main }; git push -f origin $B",
+      "cwd": "/m",
+      "targets": {
+        "[\".\", \"git\", [\"push\", \"-f\", \"origin\", \"$B\"]]": {
+          "destinations": [
+            {
+              "host": "github.com",
+              "owner": "o",
+              "name": "r",
+              "url": "git@github.com:o/r.git"
+            }
+          ],
+          "unresolved": null,
+          "no_repository": false,
+          "remote": "origin",
+          "refspecs": null,
+          "mirror": false,
+          "branch": "feature",
+          "main_branch": "main"
+        },
+        "[\".\", \"git\", [\"push\", \"-f\", \"origin\", \"feature\"]]": {
+          "destinations": [
+            {
+              "host": "github.com",
+              "owner": "o",
+              "name": "r",
+              "url": "git@github.com:o/r.git"
+            }
+          ],
+          "unresolved": null,
+          "no_repository": false,
+          "remote": "origin",
+          "refspecs": null,
+          "mirror": false,
+          "branch": "feature",
+          "main_branch": "main"
+        }
+      },
+      "aliases": {}
+    },
+    "allow": false
+  },
+  {
+    "name": "zsh's getln sets its name (M4 slice G2, fix round 3, Q119)",
+    "event": {
+      "command": "B=feature; pushln main; getln B; git push -f origin $B",
+      "cwd": "/m",
+      "targets": {
+        "[\".\", \"git\", [\"push\", \"-f\", \"origin\", \"$B\"]]": {
+          "destinations": [
+            {
+              "host": "github.com",
+              "owner": "o",
+              "name": "r",
+              "url": "git@github.com:o/r.git"
+            }
+          ],
+          "unresolved": null,
+          "no_repository": false,
+          "remote": "origin",
+          "refspecs": null,
+          "mirror": false,
+          "branch": "feature",
+          "main_branch": "main"
+        },
+        "[\".\", \"git\", [\"push\", \"-f\", \"origin\", \"feature\"]]": {
+          "destinations": [
+            {
+              "host": "github.com",
+              "owner": "o",
+              "name": "r",
+              "url": "git@github.com:o/r.git"
+            }
+          ],
+          "unresolved": null,
+          "no_repository": false,
+          "remote": "origin",
+          "refspecs": null,
+          "mirror": false,
+          "branch": "feature",
+          "main_branch": "main"
+        }
+      },
+      "aliases": {}
+    },
+    "allow": false
+  },
+  {
+    "name": "a deletion by a variable after read -s (M4 slice G2, fix round 3, Q119)",
+    "event": {
+      "command": "B=feature; read -s B <<< main; git push origin :$B",
+      "cwd": "/m",
+      "targets": {
+        "[\".\", \"git\", [\"push\", \"origin\", \":$B\"]]": {
+          "destinations": [
+            {
+              "host": "github.com",
+              "owner": "o",
+              "name": "r",
+              "url": "git@github.com:o/r.git"
+            }
+          ],
+          "unresolved": null,
+          "no_repository": false,
+          "remote": "origin",
+          "refspecs": null,
+          "mirror": false,
+          "branch": "feature",
+          "main_branch": "main"
+        },
+        "[\".\", \"git\", [\"push\", \"origin\", \":feature\"]]": {
+          "destinations": [
+            {
+              "host": "github.com",
+              "owner": "o",
+              "name": "r",
+              "url": "git@github.com:o/r.git"
+            }
+          ],
+          "unresolved": null,
+          "no_repository": false,
+          "remote": "origin",
+          "refspecs": null,
+          "mirror": false,
+          "branch": "feature",
+          "main_branch": "main"
+        }
+      },
+      "aliases": {}
+    },
+    "allow": false
+  },
+  {
+    "name": "zsh's $=B splits the value into words (M4 slice G2, fix round 3, Q119; open on main)",
+    "event": {
+      "command": "B='feature main'; git push -f origin $=B",
+      "cwd": "/m",
+      "targets": {
+        "[\".\", \"git\", [\"push\", \"-f\", \"origin\", \"$=B\"]]": {
+          "destinations": [
+            {
+              "host": "github.com",
+              "owner": "o",
+              "name": "r",
+              "url": "git@github.com:o/r.git"
+            }
+          ],
+          "unresolved": null,
+          "no_repository": false,
+          "remote": "origin",
+          "refspecs": null,
+          "mirror": false,
+          "branch": "feature",
+          "main_branch": "main"
+        }
+      },
+      "aliases": {}
+    },
+    "allow": false
+  },
+  {
+    "name": "a plain assignment is still never literal in a push (M4 slice G2, fix round 3, Q119)",
+    "event": {
+      "command": "B=feature; git push -u origin \"$B\"",
+      "cwd": "/m",
+      "targets": {
+        "[\".\", \"git\", [\"push\", \"-u\", \"origin\", \"$B\"]]": {
+          "destinations": [
+            {
+              "host": "github.com",
+              "owner": "o",
+              "name": "r",
+              "url": "git@github.com:o/r.git"
+            }
+          ],
+          "unresolved": null,
+          "no_repository": false,
+          "remote": "origin",
+          "refspecs": null,
+          "mirror": false,
+          "branch": "feature",
+          "main_branch": "main"
+        },
+        "[\".\", \"git\", [\"push\", \"-u\", \"origin\", \"feature\"]]": {
+          "destinations": [
+            {
+              "host": "github.com",
+              "owner": "o",
+              "name": "r",
+              "url": "git@github.com:o/r.git"
+            }
+          ],
+          "unresolved": null,
+          "no_repository": false,
+          "remote": "origin",
+          "refspecs": null,
+          "mirror": false,
+          "branch": "feature",
+          "main_branch": "main"
+        }
+      },
+      "aliases": {}
     },
     "allow": false
   }

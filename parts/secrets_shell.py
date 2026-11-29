@@ -19,10 +19,11 @@ It refuses:
   `HEAD:.env`, `--env-file=.env`, `-d @.env` and `open('.env')` match too;
 - a word that holds `*` or `?` and could match a secrets file, such as `.e*` or `cat *`;
 - a variable the line itself sets is read with that value, so `F=.env; cat "$F"` is refused. Any other variable
-  passes, as it does for `git_folder_shell`;
+  in an argument passes; one in a read's path is refused under the one rule;
 - `ws.py with-secrets` whose program is one that command refuses itself (a shell, `env`, `printenv` or a program
-  that runs another), is given by a variable or substitution, or is a git or gh call or a write the parser reports. The other shell guards read only the
-  line's own program, which here is Python, so they would not judge a push or a gh write run through it.
+  that runs another), or another `with-secrets`. The parser reads the wrapper, so every other shell guard judges a
+  git or gh call or a write run through it (Q53, decision 0022);
+- a command the parser marks unresolved under the one rule (decision 0022), as every shell guard does.
 
 The first word after `grep`, `rg`, `sed`, `awk` and their kin, and after `git grep`, is a pattern, not a file,
 unless `-e` or `-f` gives one. Message bodies, such as `git commit -m`, are not read.
@@ -35,7 +36,6 @@ import posixpath
 import re
 import shlex
 
-from wslib import gitrules
 from wslib import secretrules
 from wslib import shell
 
@@ -211,23 +211,18 @@ def _with_secrets_child(command):
 
 
 def _child_refusal(child):
+    """Why `ws.py with-secrets` may not start this program, or None. The parser reads the wrapper, so every other
+    guard judges the program as it judges any command (Q53); this hook refuses what the command itself refuses,
+    a program that prints the environment, and another `with-secrets`."""
     reason = secretrules.refusal(child[0])
     if reason:
         return f"`ws.py with-secrets` refuses this program itself: {reason}"
-    if re.search(r"[$`]", child[0]):   # G=git; ... -- $G push: the shell picks the program, which no guard sees
-        return f"`ws.py with-secrets` may not run a program given by a variable or substitution: {child[0]}"
-    if gitrules.expands(child[0]):   # -- {git,} push: the shell expands it before with-secrets starts it (Q54)
-        return f"`ws.py with-secrets` may not run a program word the shell expands (a glob or braces): {child[0]}"
     for inner in shell.analyze(shlex.join(child)):
         reason = secretrules.refusal(inner["program"] or "") or _dump(inner["program"], inner["args"])
-        if reason or inner["wrappers"] or inner["unresolved"]:
+        if reason or inner["wrappers"]:
             return f"`ws.py with-secrets` may not run a program that runs another or prints the environment: {child[0]}"
         if _with_secrets_child(inner) is not None:
             return "`ws.py with-secrets` inside another is refused: its program would go unjudged"
-        if inner["git"] or inner["gh"] or inner["writes"]:
-            return ("`ws.py with-secrets` may not run git, gh or a program that writes a file the shell guards "
-                    "judge, since they would not see it: run git and gh by their own names, which sign in "
-                    "on their own")
     return None
 
 
@@ -269,7 +264,7 @@ def _runs_method(command, calls):
 def decide(event, config):
     command = event.get("command") or ""
     patterns = _patterns(config)
-    expanded = gitrules.unreadable(command)   # {env,} or {cat,} .env: the program goes unjudged (Q54, Q74)
+    expanded = shell.unresolved(command)   # the one rule (decision 0022): {env,} or {cat,} .env goes unjudged
     if expanded:
         return (f"this command cannot be judged: {expanded}, so it may print the environment or read a secrets "
                 f"file. Write it with literal words. See {PAGE}")
