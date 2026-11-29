@@ -2,16 +2,18 @@
 kind: record
 last-reviewed: 2026-11-28
 covers: README.md
-reviewed-at: 81dc723
+reviewed-at: eebacbf
 ---
 
 # Instruction review: README.md, the L1 merge join
 
-This records the review of the guidance pages as merge commit 4f7944e joined them, main at fcdba27 into M4 slice L1, for that merge's author.
+This records the review of the pages merge commit eebacbf joined, main at 97ce717 into M4 slice L1 at 9ec4555, for that merge's author.
 
 **In short:** no findings.
 
 One review read the three pages the merge joins together, and wrote one record. A record covers exactly one page, so that record is split into three, one per page, each holding the review's text word for word. This one covers `README.md`; the others are `2026-11-28-l1-merge-0004-the-hook-contract.md` and `2026-11-28-l1-merge-parts.md`.
+
+The branch was rebuilt after this review: merge 4f7944e (main at fcdba27) became merge eebacbf (main at 97ce717), both on the pre-merge parent 9ec4555, and 81dc723 left the branch. The three pages are byte-identical at 4f7944e, 81dc723 and eebacbf, so where the text below names 4f7944e or 81dc723, the same pages at eebacbf are meant (verified, `git diff --quiet` of the three pages between each pair).
 
 ## Scope
 
