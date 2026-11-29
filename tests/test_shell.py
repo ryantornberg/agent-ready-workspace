@@ -555,6 +555,30 @@ class DiscardTests(unittest.TestCase):
         "git stash save wip": "stash write", "git stash store abc123": "stash write",
         "git rebase main": "rebase", "git rebase --autostash --no-autostash main": "rebase",
         "git cherry-pick abc123": "cherry-pick", "git cp x": "cherry-pick",
+        # M4 slice G4: paths, plumbing, a clean with requireForce off, and long options git reads by a prefix.
+        "git checkout -- a.py": "checkout of paths", "git checkout main -- src/": "checkout of paths",
+        "git checkout -- '*.py'": "checkout of paths", "git checkout HEAD a.py": "checkout of paths",
+        "git checkout ./a": "checkout of paths", "git checkout src/": "checkout of paths",
+        "git checkout '*.py'": "checkout of paths", "git checkout ../x.py": "checkout of paths",
+        "git restore a.py": "restore of paths", "git restore --staged .": "restore --staged of the whole tree",
+        "git restore -S :/": "restore --staged of the whole tree", "git restore -s . a.py": "restore of paths",
+        "git rm a.py": "rm of paths", "git rm --cached -r .": "rm --cached of the whole tree",
+        "git reset": "reset of the whole index", "git reset -- .": "reset of the whole index",
+        "git reset --mix": "reset of the whole index", "git reset --soft HEAD": "reset of one operand",
+        "git checkout README.md": "checkout of one operand", "git checkout --ours a.py": "checkout of paths",
+        "git checkout --theirs a.py": "checkout of paths", "git checkout main": "checkout of one operand",
+        "git checkout a.py": "checkout of one operand", "git checkout feature/x": "checkout of one operand",
+        "git checkout-index -a -f": "checkout-index", "git checkout-index -f a.py": "checkout-index",
+        "git checkout-index --all": "checkout-index", "git checkout-index --al": "checkout-index",
+        "git update-ref refs/heads/main abc123": "update-ref of a branch",
+        "git update-ref -d refs/heads/x": "update-ref of a branch", "git update-ref HEAD abc123": "update-ref of a branch",
+        "git update-ref -m why refs/heads/main abc123": "update-ref of a branch",
+        "git update-ref -d refs/stash": "update-ref of the stash", "git update-ref --stdin": "update-ref of the stash",
+        "git clean -d": "clean", "git -c clean.requireForce=false clean -d": "clean", "git clean -i": "clean",
+        "git reset --har": "reset --hard", "git reset --h HEAD": "reset --hard", "git reset --kee": "reset --keep",
+        "git checkout --forc main": "checkout --force", "git switch --disc main": "switch --force",
+        "git clean --forc -d": "clean --force", "git worktree remove --forc ../wt": "worktree remove --force",
+        "git rebase --autosta main": "autostash", "git read-tree --res -u HEAD": "read-tree --reset -u",
     }
 
     def test_each_form(self):
@@ -563,13 +587,31 @@ class DiscardTests(unittest.TestCase):
                 self.assertIn(expected, git(line, aliases={"cp": "cherry-pick"})["discard"])
 
     def test_safe_forms_drop_nothing(self):
-        for line in ("git switch main", "git checkout main", "git reset HEAD a.py", "git stash list",
+        for line in ("git switch main", "git reset HEAD a.py", "git stash list",
                      "git stash show", "git stash apply abc123", "git worktree list", "git read-tree HEAD",
-                     "git checkout -- a.py", "git checkout main -- src/", "git checkout -b . main",
-                     "git restore a.py", "git restore --staged .", "git restore -S :/", "git restore -s . a.py",
-                     "git checkout ./a", "git rebase-x"):
+                     "git checkout -b . main", "git checkout -",
+                     "git checkout -b x origin/main", "git rebase-x", "git clean -n -d",
+                     "git clean -fn", "git clean --dry-run", "git rm -n a.py", "git checkout-index a.py",
+                     "git update-ref refs/tags/v1 abc123", "git update-ref -d refs/remotes/origin/x",
+                     "git restore", "git restore --staged -- a.py", "git rm --cached a.py",
+                     "git reset -- a.py", "git reset HEAD a.py", "git checkout -b x", "git checkout -t origin/x"):
             with self.subTest(line):
                 self.assertEqual(git(line)["discard"], [])
+
+    def test_one_operand_is_reported_for_the_guard_to_place(self):
+        """G4 fix round 1: one operand of a checkout or a reset may be a revision or a path, so the parser reports it
+        and the guard asks the working_copies fact."""
+        self.assertEqual(git("git checkout README.md")["operand"], "README.md")
+        self.assertEqual(git("git reset HEAD~1")["operand"], "HEAD~1")
+        self.assertIsNone(git("git checkout -- README.md")["operand"])
+        self.assertIsNone(git("git reset HEAD a.py")["operand"])
+
+    def test_a_prefix_of_two_options_is_unresolved(self):
+        """M4 slice G4: git refuses an ambiguous prefix itself, but a parser that guessed could pass a hard reset."""
+        for line in ("git switch --d main", "git rebase --autos main", "git restore --s HEAD a.py",
+                     "git checkout --o x", "git reset --m"):
+            with self.subTest(line):
+                self.assertIn("prefix of more than one", git(line)["unresolved"])
 
     def test_stash_action_defaults_to_push(self):
         self.assertEqual(git("git stash -m wip")["action"], "push")

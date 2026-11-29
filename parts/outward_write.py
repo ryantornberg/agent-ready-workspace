@@ -69,9 +69,35 @@ READS = {
     ("project", "item-list"),
     ("status",), ("help",), ("version",), ("completion",), ("browse",),
 }
+# gh writes an agent may make on a listed repository (M4 slice G4): every other write is refused there too, such as
+# a merge, a release, a ref or contents write, branch protection, rulesets, the repository's settings and Actions'.
+# `pr ready` stays until slice L6's `ws.py ready` replaces it. `pr update-branch` merges main into the pull request's
+# branch, and `repo set-default` writes gh's default into the local git config; neither moves main (G4 fix round 1).
+# An approval is refused before this list is read.
+ALLOWED = {("pr", "create"), ("pr", "new"), ("pr", "edit"), ("pr", "comment"), ("pr", "review"), ("pr", "close"),
+           ("pr", "reopen"), ("pr", "ready"), ("issue", "create"), ("issue", "new"), ("issue", "edit"),
+           ("issue", "comment"), ("issue", "close"), ("issue", "reopen"), ("label", "create"), ("label", "edit"),
+           ("run", "rerun"), ("run", "cancel"), ("pr", "update-branch"), ("repo", "set-default")}
+_REPO = r"^repos/[^/]+/[^/]+/"
+ALLOWED_API = [
+    ({"POST"}, re.compile(_REPO + r"(?:pulls|issues)/?$")),
+    ({"PATCH"}, re.compile(_REPO + r"(?:pulls|issues)/\d+/?$")),
+    ({"POST"}, re.compile(_REPO + r"(?:issues|pulls)/\d+/comments/?$")),
+    ({"POST"}, re.compile(_REPO + r"pulls/\d+/comments/\d+/replies/?$")),
+    ({"PATCH"}, re.compile(_REPO + r"(?:issues|pulls)/comments/\d+/?$")),
+    ({"POST"}, re.compile(_REPO + r"pulls/\d+/reviews(?:/\d+/events)?/?$")),
+    ({"PUT"}, re.compile(_REPO + r"pulls/\d+/reviews/\d+/?$")),
+    ({"POST", "PUT", "DELETE"}, re.compile(_REPO + r"issues/\d+/labels(?:/[^/]+)?/?$")),
+    ({"POST"}, re.compile(_REPO + r"labels/?$")),
+    ({"PATCH"}, re.compile(_REPO + r"labels/[^/]+/?$")),
+    ({"POST", "DELETE"}, re.compile(_REPO + r"pulls/\d+/requested_reviewers/?$")),
+    ({"POST"}, re.compile(_REPO + r"actions/(?:runs/\d+/(?:rerun|rerun-failed-jobs|cancel)|jobs/\d+/rerun)/?$")),
+]
 # gh writes that create a repository or act on an owner's account rather than on one repository, so no listed
-# repository can hold them: gh's runner-worked target would name the folder's repository instead.
+# repository can hold them: gh's runner-worked target would name the folder's repository instead. A `gh api` write to
+# a repository's forks or generate path creates one too (M4 slice G4).
 NEW_REPOSITORY = {("repo", "create"), ("repo", "fork")}
+NEW_REPOSITORY_API = re.compile(r"^repos/[^/]+/[^/]+/(?:forks|generate)/?$")
 OWNER_WRITES = {"project"}
 OWNER_FLAGS = {"--org", "-o", "--user", "-u"}
 # git subcommands that push without `git push`: each names its destination as its first operand.
@@ -104,15 +130,39 @@ def _cannot_judge(why):
 
 # -- writes onto the list ------------------------------------------------------------------------------------------
 
-def _list_write(call, name):
-    """Why a shell write in this call lands on the list of repositories, or None. The list is matched by its file
-    name in any folder, so a write to it from a worktree, or through a folder the parser cannot place, is seen."""
-    wanted = gitrules.fold(posixpath.basename(name.replace("\\", "/")))
-    for write in call.get("writes") or ():
+def _list_names(name, repos):
+    """The folded file names of the list and of the list kept outside every repository (M4 slice G4, Q90)."""
+    found = [name]
+    private = repos.fact().get("private_file") if repos is not None else None
+    if isinstance(private, str) and private:
+        found.append(private)
+    return {gitrules.fold(posixpath.basename(text.replace("\\", "/"))) for text in found}
+
+
+def _list_write(call, name, repos=None):
+    """Why a shell write in this call lands on a list of repositories, or None. The list is matched by its file
+    name in any folder, so a write to it from a worktree, or through a folder the parser cannot place, is seen. From
+    M4 slice G4 a command that names the list at all, in any word, passes only when its program only reads, as the
+    readers' rule of the git folder says (wslib/gitrules.py, `named`): `cp`, `sort -o`, `jq` and `python3` do not."""
+    writes, pieces = call.get("writes") or (), gitrules.named(call)
+    if not writes and not pieces:
+        return None
+    wanted = _list_names(name, repos)
+
+    def hit(path, dynamic):
+        folded = gitrules.fold(path)
+        return folded.split("/")[-1] in wanted or (dynamic and any(each in folded for each in wanted))
+
+    for write in writes:
         path = write.get("path") or ""
-        if gitrules.fold(path).split("/")[-1] == wanted or (write.get("dynamic") and wanted in gitrules.fold(path)):
-            return (f"{path} is the list of repositories agents may write to. Only a person adds a repository to "
+        if hit(path, write.get("dynamic")):
+            return (f"{path} is a list of repositories agents may write to. Only a person adds a repository to "
                     f"it, from their own terminal. See {PAGE}")
+    for piece, dynamic in pieces:
+        if hit(piece, dynamic):
+            return (f"{call.get('program')} names {piece}, a list of repositories agents may write to, and only a "
+                    f"program that only reads, such as cat, grep or diff, may name it. Only a person adds a "
+                    f"repository to it, from their own terminal. See {PAGE}")
     return None
 
 
@@ -227,6 +277,8 @@ def _gh_read(call):
     path = gh.get("path") or []
     if not path:
         return True                          # gh alone, or with flags only, prints help
+    if path[:1] != ["api"] and _asks_help(gh.get("args") or ()):
+        return True                          # gh prints the subcommand's help and runs nothing (G4 fix round 1)
     if path[:1] == ["api"]:
         api = gh.get("api") or {}
         if api.get("dynamic"):
@@ -234,6 +286,20 @@ def _gh_read(call):
         overridden = any(OVERRIDE.match(header or "") for header in api.get("headers") or ())
         return api.get("effective_method") == "GET" and not overridden
     return _is_read_path(path)
+
+
+def _asks_help(args):
+    """True when a gh subcommand's words ask for its help: `--help` or `-h` that is not the value of the option before
+    it, such as `--body -h`, nor after `--`. An option before it may take a value, so only a word after an operand or
+    the subcommand itself counts (G4 fix round 2)."""
+    previous = None
+    for word in args:
+        if word == "--":
+            return False
+        if word in ("--help", "-h") and (previous is None or not previous.startswith("-")):
+            return True
+        previous = word
+    return False
 
 
 def _name(destination):
@@ -314,13 +380,37 @@ def _gh(call, calls, index, event, repos):
     for destination in fact["destinations"] + _transfer(gh):
         if destination.get("local") or repos.unlisted(destination):
             return repos.refusal(shown, destination)
+    if not _allowed(gh):
+        if path[:1] == ["api"]:
+            api = gh.get("api") or {}
+            shown = f"gh api {api.get('effective_method') or ''} {api.get('path') or ''}".replace("  ", " ").strip()
+        return (f"{shown} is not one of the gh writes an agent makes, even on a listed repository: creating, editing, "
+                f"commenting on, closing and reopening a pull request or an issue, marking a pull request ready, "
+                f"updating its branch, a review that does not approve, creating and editing labels and setting an "
+                f"issue's labels, rerunning or cancelling a workflow run, and gh repo set-default. Anything else may "
+                f"move main or its checks, or change the repository's settings. An agent merges with python3 ws.py "
+                f"merge NUMBER; for anything else, give the person the command. A write the list allows on another "
+                f"listed repository names it with -R OWNER/REPO. See {PAGE}")
     return None
+
+
+def _allowed(gh):
+    """True when a gh write is on the list an agent may make on a listed repository (M4 slice G4): by subcommand, or
+    by `gh api` with a method and an endpoint on the list. The list is short on purpose, as git settings' is."""
+    path = tuple(gh.get("path") or ())
+    if path[:1] != ("api",):
+        return path[:2] in ALLOWED
+    api = gh.get("api") or {}
+    method, endpoint = (api.get("effective_method") or "").upper(), (api.get("path") or "").split("?", 1)[0]
+    return any(method in methods and pattern.match(endpoint) for methods, pattern in ALLOWED_API)
 
 
 def _owner_write(gh):
     """Why a gh write acts on no single repository, or None."""
     path = tuple(gh.get("path") or [])
     if path[:2] in NEW_REPOSITORY:
+        return "creates a repository"
+    if path[:1] == ("api",) and NEW_REPOSITORY_API.match(((gh.get("api") or {}).get("path") or "").split("?", 1)[0]):
         return "creates a repository"
     if path[:1] and path[0] in OWNER_WRITES:
         return "writes to an account's projects"
@@ -463,7 +553,7 @@ def decide(event, config):
     calls, why_aliases = gitrules.read(event)
     repos = _List(event)
     for index, call in enumerate(calls):
-        why = _list_write(call, name)
+        why = _list_write(call, name, repos)
         if why:
             return why
         if call.get("unresolved"):

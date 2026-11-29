@@ -1016,10 +1016,37 @@ class StagingAtTheCommitTests(Folder):
         self.assertEqual(self.ledger(), ['"src/new.cs"'])
         self.write("theirs.md", "another session's edit\n")
         self.assertEqual(self.run_git("commit", "-a", "-m", "sweep").returncode, 1)
-        code, output = self.ws("ledger", "--close")
+        code, output = self.person("ledger", "--close")
         self.assertEqual(code, 0)
         self.assertIn("closed", output)
         self.assertEqual(self.run_git("commit", "-a", "-m", "the person's own").returncode, 0)
+
+    def person(self, *args):
+        """ws.py run as a person runs it: from a terminal, with no agent tool's marker variable."""
+        class Terminal(io.StringIO):
+            def isatty(self):
+                return True
+        cleared = {name: "" for name in ("CLAUDECODE", "WS_DISPATCH")}
+        with mock.patch.dict(os.environ, cleared), mock.patch.object(sys, "stdin", Terminal()):
+            out, err = io.StringIO(), io.StringIO()
+            with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+                code = ws.main(["--root", str(self.root), *args])
+        return code, out.getvalue() + err.getvalue()
+
+    def test_an_agent_cannot_close_the_ledger(self):
+        """M4 slice G4: the command refuses itself under the agent tool's marker, or with no terminal, and leaves the
+        ledger open, so a spelling the person_only hook does not read still stops here."""
+        self.edit(self.root / "a.md")
+        with mock.patch.dict(os.environ, {"CLAUDECODE": "1"}):
+            code, output = self.ws("ledger", "--close")
+        self.assertNotEqual(code, 0)
+        self.assertIn("CLAUDECODE is set", output)
+        self.assertIsNotNone(self.ledger())
+        with mock.patch.dict(os.environ, {"CLAUDECODE": "", "WS_DISPATCH": ""}):
+            code, output = self.ws("ledger", "--close")
+        self.assertNotEqual(code, 0)
+        self.assertIn("not a terminal", output)
+        self.assertIsNotNone(self.ledger())
 
     def test_a_session_that_writes_only_through_the_shell_is_still_compared(self):
         self.write("a.md", "written by a shell command\n")
@@ -3002,9 +3029,13 @@ class AdminMergeTests(Folder):
         self.assertIn("docs/changing-the-machinery.md", output)
         # The outward-write guard needs a repository in the list, so name the first one (M3 slice C5e).
         listed = json.loads((ROOT / "outward-repos.json").read_text(encoding="utf-8"))["repositories"][0]
+        # From M4 slice G4 the outward-write guard's allow list refuses every gh merge, so an agent merges with
+        # ws.py merge: a merge commit by gh is refused by that guard, not by this one.
         command = f"gh pr merge 12 --merge -R {listed}"
         code, output = self.ws_root("hook", "before-shell", stdin=json.dumps({"version": 1, "command": command}))
-        self.assertEqual(code, 0, output)
+        self.assertEqual(code, 2, output)
+        self.assertIn("Refused by outward_write", output)
+        self.assertIn("python3 ws.py merge", output)
 
     def ws_root(self, *args, stdin=""):
         out, err = io.StringIO(), io.StringIO()

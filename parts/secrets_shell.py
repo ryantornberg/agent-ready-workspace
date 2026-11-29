@@ -18,6 +18,13 @@ It refuses:
   `'C:\\Users\\me\\.netrc'` all match. A word is also split at quotes, brackets, `=`, `:`, `@` and the like, so
   `HEAD:.env`, `--env-file=.env`, `-d @.env` and `open('.env')` match too;
 - a word that holds `*` or `?` and could match a secrets file, such as `.e*` or `cat *`;
+- a relative word read after a `cd` into a secrets folder, joined to that folder, so `cd ~/.ssh && cat id_ed25519`
+  is refused; `/proc/<pid>/task/<tid>/environ` as `/proc/<pid>/environ` is (M4 slice G4);
+- a command that prints a stored credential: `gh auth token`, `gh auth status --show-token`, `git credential
+  fill`, a credential helper's `get`, and the macOS keychain's `security find-generic-password`,
+  `find-internet-password`, `dump-keychain` and `export` (M4 slice G4);
+- an indirect expansion, `${!NAME}` or zsh's `${(P)NAME}`, in a word the shell expands, since a loop over every
+  variable's name then prints the environment (M4 slice G4);
 - a variable the line itself sets is read with that value, so `F=.env; cat "$F"` is refused. Any other variable
   in an argument passes; one in a read's path is refused under the one rule;
 - `ws.py with-secrets` whose program is one that command refuses itself (a shell, `env`, `printenv` or a program
@@ -47,15 +54,21 @@ PAGE = "docs/agent-settings.md#secrets-in-the-shell"
 NAMES_ONLY = frozenset({"ls", "stat", "test", "[", "rm", "rmdir", "unlink", "touch", "mkdir", "chmod", "chown",
                         "echo", "printf", "cd", "pushd", "basename", "dirname", "realpath", "readlink", "file"})
 GIT_NAMES_ONLY = frozenset({"status", "check-ignore", "ls-files", "rm"})
-# Programs whose first operand is a pattern or a script, unless an option gives it.
-PATTERN_FIRST = frozenset({"grep", "egrep", "fgrep", "zgrep", "rg", "ag", "ack", "sed", "gsed", "awk", "gawk",
-                           "mawk", "nawk"})
-PATTERN_OPTIONS = ("--regexp", "--file", "--expression", "--source")
 FILE_MESSAGES = ("-F", "--file", "--body-file", "--notes-file")   # message options that name a file to read
 PS_VALUES = {"-o", "-O", "-p", "-q", "-u", "-U", "-g", "-G", "-t", "-C", "-k", "-F", "-M", "-N"}
 DUMPERS = frozenset({"export", "declare", "typeset"})
 METHOD = "getenvironmentvariables"   # PowerShell's [Environment]::GetEnvironmentVariables(), matched in lower case
 ENVIRON = "proc/*/environ"
+ENVIRON_TASK = "proc/*/task/*/environ"   # a thread's copy of the same environment (M4 slice G4)
+# Commands that print a stored credential (M4 slice G4): gh's token, git's credential helpers, and the macOS
+# keychain's password commands.
+GH_TOKEN_PATHS = (("auth", "token"),)
+KEYCHAIN = frozenset({"find-generic-password", "find-internet-password", "dump-keychain", "export"})
+# An indirect expansion, bash's ${!NAME} or zsh's ${(P)NAME}, gives the value of the variable whose name another
+# holds, so a loop over every variable's name prints the environment. ${!NAME[@]} and ${!PREFIX*} give names, and
+# ${!NAME+x} gives x or nothing, so none of them is one; nor is a word `test` or `[` only compares.
+INDIRECT = re.compile(r"\$\{![A-Za-z_]\w*(?![\w\[@*]|:?\+)|\$\{\([^)]*P[^)]*\)\w+(?!:?\+)")
+COMPARES = frozenset({"test", "[", "[["})
 SPLIT = re.compile(r"[\s'\"`()\[\]{}<>|;&=:,@$!]+")
 VARIABLE = re.compile(r"\$\{?([A-Za-z_]\w*)\}?")
 STARTERS = ("ws.py", "launch.sh", "start.py")   # ws.py, and the launcher that starts it
@@ -84,13 +97,13 @@ def _patterns(config):
     """[(regex, sample paths)] for each secrets pattern, matched against a path's end."""
     found = []
     extra = [config["file"]] if isinstance(config.get("file"), str) and config["file"] else []
-    for pattern in list(config.get("secrets", ())) + list(config.get("home", ())) + extra + [ENVIRON]:
+    for pattern in list(config.get("secrets", ())) + list(config.get("home", ())) + extra + [ENVIRON, ENVIRON_TASK]:
         text = re.sub(r"^(?:~/|\./|[A-Za-z]:/|/+)", "", pattern.replace("\\", "/"))
         while text.startswith("**/"):
             text = text[3:]
         sample = re.sub(r"\*\*|\*|\?", "x", text)
         samples = [sample, sample[:-2]] if sample.endswith("/x") else [sample]
-        found.append((_glob(text), samples, pattern == ENVIRON))
+        found.append((_glob(text), samples, pattern in (ENVIRON, ENVIRON_TASK)))
     return found
 
 
@@ -142,23 +155,9 @@ def _named(words, env, patterns):
 
 
 def _operands(program, args):
-    """The words a reader reads: all of them, but a pattern-first program's first operand when no option gives one."""
-    if program not in PATTERN_FIRST:
-        return list(args)
-    for word in args:
-        if word == "--":
-            break
-        if word.startswith("--") and word.split("=")[0] in PATTERN_OPTIONS:
-            return list(args)
-        if word in ("-e", "-f") or re.match(r"^-[A-Za-z0-9]*[ef]", word) and not word.startswith("--"):
-            return list(args)
-    skipped, out = False, []
-    for word in args:
-        if not skipped and not word.startswith("-"):
-            skipped = True
-            continue
-        out.append(word)
-    return out
+    """The words a reader reads: all of them, but a pattern-first program's pattern, as the parser finds it."""
+    skip = shell.pattern_index(program, args)
+    return [word for index, word in enumerate(args) if index != skip]
 
 
 def _names_a_file(args, i):
@@ -197,6 +196,55 @@ def _dump(program, args):
         if re.match(r"^env:[\\/*]?$", word, re.IGNORECASE):
             return "PowerShell's env: drive prints the whole environment"
     return None
+
+
+def _credential(call):
+    """Why the command prints a stored credential, or None (M4 slice G4)."""
+    program, args = call["program"] or "", call["args"]
+    gh = call.get("gh") or {}
+    path = tuple((gh.get("path") or [])[:2])
+    if path in GH_TOKEN_PATHS:
+        return "`gh auth token` prints gh's token"
+    if path == ("auth", "status") and any(word.startswith("--show-t") or (re.match(r"^-[A-Za-z]+$", word) and "t" in word)
+                                          for word in gh.get("args") or ()):
+        return "`gh auth status --show-token` prints gh's token"
+    git = call.get("git") or {}
+    subcommand = git.get("subcommand") or ""
+    action = next((word for word in git.get("args") or () if not word.startswith("-")), None)
+    if subcommand == "credential" and action == "fill":
+        return "`git credential fill` prints the password git's credential helper holds"
+    if subcommand.startswith("credential-") and action == "get":
+        return f"`git {subcommand} get` prints the password that helper holds"
+    if secretrules.program_name(program).startswith("git-credential-") and "get" in args:
+        return f"`{secretrules.program_name(program)} get` prints the password that helper holds"
+    if secretrules.program_name(program) == "security" and next(
+            (word for word in args if not word.startswith("-")), None) in KEYCHAIN:
+        return "the keychain's password and export commands print a stored secret"
+    return None
+
+
+def _indirect(call):
+    """True when a word the shell expands reads a variable by a name another variable holds."""
+    if (call["program"] or "") in COMPARES:
+        return False
+    words = [call["args"][i] for i in call["dynamic_args"]] + [value for name, value in call["env"].items()
+                                                                if isinstance(value, str) and name in call["env_dynamic"]]
+    if call["program"] and "$" in call["program"]:
+        words.append(call["program"])
+    return any(INDIRECT.search(word) for word in words)
+
+
+def _in_folder(words, call):
+    """The words, and each relative one joined to the folder a cd earlier in the line entered, so `cd ~/.ssh && cat
+    id_ed25519` reads as ~/.ssh/id_ed25519 (M4 slice G4). A folder the parser cannot follow gives each folder a cd
+    named."""
+    folders = [call["cwd"]] if call.get("cwd") not in (None, ".") else list(call.get("cd_folders") or ())
+    joined = list(words)
+    for folder in folders:
+        for word in words:
+            if word and not word.startswith(("-", "/", "~")) and "$" not in word:
+                joined.append(posixpath.join(folder, word))
+    return joined
 
 
 def _with_secrets_child(command):
@@ -286,6 +334,14 @@ def decide(event, config):
         if reason:
             return (f"{reason}, secrets included. To see a variable that holds no secret, such as PATH, echo it "
                     f"by name; ask the person for a secret.")
+        reason = _credential(call)
+        if reason:
+            return (f"{reason}, and agents do not read secrets. To give a program a value from the secrets file, "
+                    f"run python3 ws.py with-secrets NAME -- PROGRAM; else ask the person.")
+        if _indirect(call):
+            return ("${!NAME} and zsh's ${(P)NAME} read a variable by a name another variable holds, so a loop over "
+                    "every variable's name prints the environment, secrets included. Echo a variable that holds no "
+                    "secret by its own name; ask the person for a secret.")
         child = _with_secrets_child(call)
         if child:
             reason = _child_refusal(child)
@@ -303,12 +359,12 @@ def decide(event, config):
                 args = call["git"]["globals"] + _operands("grep", call["git"]["args"])
         else:
             args = _operands(program, args)
-        hit = _named(args, env, patterns)
+        hit = _named(_in_folder(args, call), env, patterns)
         if hit:
             return _message(*hit)
     for call in calls:
         for read in call["reads"]:
-            hit = _named([read["path"]], assigned, patterns)
+            hit = _named(_in_folder([read["path"]], call), assigned, patterns)
             if hit:
                 return _message("< " + read["path"], hit[1])
     return None

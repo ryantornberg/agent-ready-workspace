@@ -8,11 +8,21 @@ so a person working with one session sees no change. A lease that cannot be read
 While it is active:
 
 - In the main working copy: hard reset, `reset --keep` and `--merge`, a whole-tree checkout or restore,
-  `checkout -f`, `switch -f`, `read-tree -u --reset`, a forced clean, a stash write, and the rebase family
-  (rebase, cherry-pick, a rebasing pull, anything with autostash) are refused. The lease holder is never
+  `checkout -f`, `switch -f`, `read-tree -u --reset`, any clean that is not a dry run (clean.requireForce may be
+  off), a stash write, and the rebase family (rebase, cherry-pick, a rebasing pull, anything with autostash) are
+  refused. So are, from M4 slice G4, `checkout-index` with `-f` or `-a`, `update-ref` of HEAD or a branch, a
+  `restore` of the working tree, a `checkout` that names paths (after `--`, after a tree-ish, or with --ours,
+  --theirs or --patch), a `git rm` of the working tree, and the whole-index forms: `restore --staged` or `rm
+  --cached` of the whole tree, and a `reset` that names no path. A `checkout` or `reset` of one operand with no `--`
+  is judged by what the operand is in the main copy, from the `working_copies` fact: a checkout of a path that is
+  no revision is refused, and so is a reset to a revision; an operand git could not place counts as both. Named
+  paths in the index alone pass, as `git restore --staged -- PATH`, `git rm --cached PATH` and `git reset -- PATH`.
+  Git reads a unique prefix of a long option as the option, so the parser does, and `reset --har` is a hard
+  reset; a prefix that names two options is refused as a command the guard cannot judge. The lease holder is never
   refused, since for that session the guard is not active.
-- From any working copy: `stash drop`, `pop` and `clear`, which reach the stash every worktree shares,
-  `worktree prune`, and `worktree remove --force` of a worktree the session is not in.
+- From any working copy: `stash drop`, `pop` and `clear`, and `update-ref` of `refs/stash` or with `--stdin`,
+  which reach the stash every worktree shares, `worktree prune`, and `worktree remove --force` of a worktree the
+  session is not in.
 - In a linked worktree, every other form passes.
 - A command the guard cannot resolve is refused: a program or subcommand that is a variable, a git subcommand
   that is neither built in nor an alias at hook time, an alias that runs a shell command, arguments supplied at
@@ -39,10 +49,16 @@ NEEDS = ("session", "lease", "working_copies", "aliases")
 PAGE = "docs/decisions/0005-concurrent-sessions-and-the-edit-ledger.md"
 
 QUIET = ("free", "mine", "other-dead")
-SHARED = {"stash drop", "stash pop", "stash clear", "worktree prune"}
+SHARED = {"stash drop", "stash pop", "stash clear", "worktree prune", "update-ref of the stash"}
 MAIN_ONLY = {"reset --hard", "reset --keep", "reset --merge", "switch --force", "checkout --force",
-             "read-tree --reset -u", "clean --force", "autostash", "whole-tree checkout", "whole-tree restore",
-             "stash write", "rebase", "cherry-pick", "pull --rebase"}
+             "read-tree --reset -u", "clean --force", "clean", "autostash", "whole-tree checkout",
+             "whole-tree restore", "stash write", "rebase", "cherry-pick", "pull --rebase", "checkout-index",
+             "update-ref of a branch", "restore of paths", "checkout of paths", "rm of paths",
+             "restore --staged of the whole tree", "rm --cached of the whole tree", "reset of the whole index",
+             "reset to a revision"}
+# One operand that may be a revision or a path: (the form, what the operand is when it drops work, the form it is then).
+ONE_OPERAND = {"checkout of one operand": ("path", "checkout of paths"),
+               "reset of one operand": ("revision", "reset to a revision")}
 
 
 def forms(git):
@@ -51,6 +67,15 @@ def forms(git):
     if git.get("pull_rebase"):
         found.add("pull --rebase")
     return found
+
+
+def _way_round(git):
+    """What to run instead when git could not say whether a checkout's or a reset's one operand is a path."""
+    if git.get("subcommand") == "checkout":
+        return ("For a branch, run git switch BRANCH; for a path, work in a worktree of your own, since git checkout "
+                "-- PATH is refused here too.")
+    return ("For a path, write it after --, as git reset -- PATH, which passes; for a revision, work in a worktree of "
+            "your own.")
 
 
 def _holder(lease):
@@ -113,6 +138,16 @@ def decide(event, config):
                             f"working in, while another live agent session ({who}) is on record. Remove only "
                             f"your own worktree. See {PAGE}")
         if kind == "main":
+            for form, (drops_when, as_form) in ONE_OPERAND.items():
+                if form not in found:
+                    continue
+                what = (fact.get("operands") or {}).get(git.get("operand"), "unresolved")
+                if what == "unresolved":
+                    return (f"another live agent session ({who}) holds the main working copy, and git did not say in "
+                            f"time, or was not asked, whether {git.get('operand')} is a revision or a path, so this "
+                            f"git {git.get('subcommand')} may drop that session's work. {_way_round(git)} See {PAGE}")
+                if what == drops_when:
+                    found.add(as_form)
             drops = sorted(found & MAIN_ONLY)
             if drops:
                 return (f"git {drops[0]} in the main working copy can drop the work of another live agent session "

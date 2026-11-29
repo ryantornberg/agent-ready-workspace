@@ -7,7 +7,9 @@ and is refused.
 
     session          {"session", "pid", "cwd", "own_working_copy"}
     lease            {"state": "free" | "mine" | "other-live" | "other-dead" | "unknown", "holder", "file"}
-    working_copies   {folder text: {"kind": "main" | "linked" | "other", "top"} or {"unresolved": why}}
+    working_copies   {folder text: {"kind": "main" | "linked" | "other", "top"} or {"unresolved": why}}; a main
+                     copy's entry also gives "operands": {operand: "revision" | "path" | "neither" | "unresolved"}
+                     for the one operand of a `git checkout` or `git reset` with no `--` (M4 slice G4)
     targets          {target_key(call): {"destinations": [...], "no_repository": bool, "unresolved": why or None,
                                          "remote": name or None, "refspecs": [...] or None, "mirror": bool,
                                          "branch": name or None, "main_branch": name or None}}
@@ -15,8 +17,10 @@ and is refused.
                      git call whose subcommand is not one of git's own (M3 slice C5c)
     git_config       {"home", "files": [...], "unresolved": why or None}: the git config files a write must not
                      reach, the global ones and every file an include names (M3 slice C5c); before-edit too
-    repositories     {"file", "repositories": [{"host", "owner", "name"}], "unresolved": why or None}: the
-                     outward-write list, read from the file the hook's config names (M3 slice C5e)
+    repositories     {"file", "private_file", "repositories": [{"host", "owner", "name"}], "unresolved": why or
+                     None}: the outward-write list, read from the file the hook's config names (M3 slice C5e), with
+                     the entries of the list kept outside every repository, `private_file` (M4 slice G4, Q90);
+                     before-edit too
     destinations     {target_key(call): {"destinations": [...], "unresolved": why or None}}: where each git push
                      goes, and nothing else, in one git call for a push that names a remote (M3 slice C5e)
 
@@ -141,7 +145,36 @@ def working_copies(root, command, cwd):
             facts[key] = _kind(base / operand, None, workspace=_common(root))
         else:
             facts[key] = _kind(base, is_git_dir, workspace=_common(root))
+    calls, _ = gitrules.expand(command, lambda: aliases(root, command, cwd))   # as the guards read the call
+    for call in calls:
+        git = call.get("git") or {}
+        fact = facts.get(git.get("folder"))
+        if git.get("operand") is None or not fact or fact.get("kind") != "main":
+            continue
+        folder = git["folder"]
+        base = pathlib.Path(cwd or "/") / (os.path.expanduser(folder) if folder.startswith("~") else folder)
+        fact.setdefault("operands", {})[git["operand"]] = operand_kind(base, git["operand"])
     return facts
+
+
+def operand_kind(folder, operand):
+    """What one operand of `git checkout X` or `git reset X` names in the main working copy, as git reads it:
+    "revision" when git resolves it to a commit, which git prefers, else "path" when a file or folder of that name
+    exists or the index holds it, as a tracked file another session deleted, else "neither"; "unresolved" when git
+    did not answer (M4 slice G4, fix rounds 1 and 2)."""
+    def ask(*args):
+        return subprocess.run(["git", "-C", str(folder), *args], capture_output=True, env=gitcall.environment(),
+                              timeout=TIMEOUT).returncode
+    try:
+        if ask("rev-parse", "--verify", "--quiet", "--end-of-options", operand + "^{commit}") == 0:
+            return "revision"
+        if os.path.lexists(os.path.join(str(folder), operand)):
+            return "path"
+        if ask("--literal-pathspecs", "ls-files", "--error-unmatch", "--", operand) == 0:
+            return "path"
+    except (subprocess.TimeoutExpired, OSError):
+        return "unresolved"
+    return "neither"
 
 
 def _common(root):
@@ -559,35 +592,60 @@ def _push_destinations(call, cwd):
         return _fact(unresolved="git did not answer in time")
 
 
-def repositories(root, name):
-    """The outward-write list: {"file", "repositories": [{"host", "owner", "name", "path"}], "unresolved"}. name: the
-    file the hook's config names, relative to the workspace. Each entry is HOST/PATH, the path as the repository's
-    URL gives it: OWNER/NAME on GitHub, GROUP/SUBGROUP/NAME on GitLab, ORG/PROJECT/_git/NAME on Azure Repos. A
-    missing or unreadable file, or one not in the form {"repositories": ["HOST/OWNER/NAME", ...]}, gives an empty
-    list and says why, so every write to a repository is refused until a person repairs it."""
-    file = pathlib.Path(root) / name
-    found = {"file": name, "repositories": [], "unresolved": None}
+PRIVATE_LIST_VARIABLE = "WS_OUTWARD_LIST"
+PRIVATE_LIST_DEFAULT = "~/.config/agent-ready-workspace/outward-repos.json"   # beside the deny list's default
+
+
+def private_list():
+    """The path of the outward-write list kept outside every repository (M4 slice G4, Q90): the file
+    WS_OUTWARD_LIST names, else ~/.config/agent-ready-workspace/outward-repos.json, as deny_list finds its list. A
+    repository whose name must stay private is listed there, since the tracked list is public."""
+    named = os.environ.get(PRIVATE_LIST_VARIABLE)
+    return os.path.expanduser(named or PRIVATE_LIST_DEFAULT)
+
+
+def _read_list(file, shown):
+    """(entries, why): a list file's repositories, or [] and why it cannot be used. A missing file is why too."""
     try:
-        data = json.loads(file.read_text(encoding="utf-8-sig"))
+        data = json.loads(pathlib.Path(file).read_text(encoding="utf-8-sig"))
     except FileNotFoundError:
-        found["unresolved"] = f"the list {name} does not exist"
-        return found
+        return [], f"the list {shown} does not exist"
     except (OSError, UnicodeDecodeError, ValueError) as error:
-        found["unresolved"] = f"the list {name} cannot be read: {error}"
-        return found
+        return [], f"the list {shown} cannot be read: {error}"
     entries = data.get("repositories") if isinstance(data, dict) else None
     if not isinstance(entries, list):
-        found["unresolved"] = f'the list {name} has no "repositories" list'
-        return found
+        return [], f'the list {shown} has no "repositories" list'
+    found = []
     for entry in entries:
         parts = entry.strip().strip("/").split("/") if isinstance(entry, str) else []
         if len(parts) < 3 or not all(part.strip() for part in parts):
-            found["repositories"] = []
-            found["unresolved"] = f"the list {name} holds {entry!r}, which is not HOST/OWNER/NAME or a longer HOST/PATH"
-            return found
+            return [], f"the list {shown} holds {entry!r}, which is not HOST/OWNER/NAME or a longer HOST/PATH"
         name_part = parts[-1][:-4] if parts[-1].endswith(".git") else parts[-1]
-        found["repositories"].append({"host": parts[0].lower(), "owner": parts[-2], "name": name_part,
-                                      "path": "/".join(parts[1:-1] + [name_part])})
+        found.append({"host": parts[0].lower(), "owner": parts[-2], "name": name_part,
+                      "path": "/".join(parts[1:-1] + [name_part])})
+    return found, None
+
+
+def repositories(root, name):
+    """The outward-write list: {"file", "private_file", "repositories": [{"host", "owner", "name", "path"}],
+    "unresolved"}. name: the file the hook's config names, relative to the workspace. Each entry is HOST/PATH, the
+    path as the repository's URL gives it: OWNER/NAME on GitHub, GROUP/SUBGROUP/NAME on GitLab,
+    ORG/PROJECT/_git/NAME on Azure Repos. A missing or unreadable file, or one not in the form {"repositories":
+    ["HOST/OWNER/NAME", ...]}, gives an empty list and says why, so every write to a repository is refused until a
+    person repairs it. The list kept outside every repository (`private_list`) adds its entries; a missing one adds
+    nothing, and one that cannot be read empties the whole list as the tracked list's own fault does (M4 slice G4)."""
+    found = {"file": name, "private_file": private_list(), "repositories": [], "unresolved": None}
+    entries, why = _read_list(pathlib.Path(root) / name, name)
+    if why:
+        found["unresolved"] = why
+        return found
+    if os.path.lexists(found["private_file"]):
+        private, why = _read_list(found["private_file"], f"{found['private_file']} kept outside the repository")
+        if why:
+            found["unresolved"] = why
+            return found
+        entries += private
+    found["repositories"] = entries
     return found
 
 

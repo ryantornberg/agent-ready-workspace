@@ -14,6 +14,7 @@ import sys
 import tempfile
 import types
 import unittest
+from unittest import mock
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
@@ -45,6 +46,12 @@ class Repository(unittest.TestCase):
         git(self.repo, "remote", "add", "origin", self.remote.as_posix())
         git(self.repo, "switch", "-q", "-c", "feature")
         self.write_list(["github.com/me/ours"])
+        # The list kept outside every repository (M4 slice G4): none, unless a test writes one, so a person's own
+        # file at the default path never reaches these tests.
+        self.private = self.base / "private-repos.json"
+        environment = mock.patch.dict(os.environ, {"WS_OUTWARD_LIST": str(self.private)})
+        environment.start()
+        self.addCleanup(environment.stop)
 
     def write_list(self, entries):
         (self.repo / LIST).write_text(json.dumps({"repositories": entries}), encoding="utf-8")
@@ -176,6 +183,17 @@ class GhTests(Repository):
         self.assertRefused("gh pr review 5 --approve", "approve")
         self.assertRefused("gh api graphql -f query='query { viewer { login } }'", "graphql")
 
+    def test_the_allow_list_on_a_listed_repository(self):
+        """M4 slice G4 and its fix round 1: by subcommand, with the facts git really gives."""
+        git(self.repo, "remote", "set-url", "origin", "https://github.com/me/ours.git")
+        for command in ("gh repo set-default me/ours", "gh repo set-default --help", "gh pr update-branch 5",
+                        "gh pr comment 5 --body x", "gh run rerun 12"):
+            with self.subTest(command):
+                self.assertPasses(command)
+        for command in ("gh pr merge 5 --merge", "gh repo edit me/ours --default-branch x", "gh label delete bug --yes"):
+            with self.subTest(command):
+                self.assertRefused(command, "-R OWNER/REPO")
+
     def test_two_remotes_and_no_default_leave_a_write_unresolved(self):
         git(self.repo, "remote", "set-url", "origin", "https://github.com/me/ours.git")
         git(self.repo, "remote", "add", "up", "https://github.com/them/theirs.git")
@@ -222,6 +240,39 @@ class ListTests(Repository):
         self.assertRefused(f"echo '{{}}' > {LIST}", "list of repositories")
         self.assertRefused(f"sed -i.bak s/me/them/ {LIST}", "list of repositories")
         self.assertPasses(f"cat {LIST}")
+
+    def test_the_list_kept_outside_the_repository_adds_its_entries(self):
+        """M4 slice G4, Q90: a repository named only in the list kept outside every repository may be written to,
+        from the main copy and from a worktree; a missing file adds nothing, and a broken one empties the list."""
+        command = "gh pr comment 5 -R me/hidden --body x"
+        self.assertRefused(command, "github.com/me/hidden")
+        self.private.write_text(json.dumps({"repositories": ["github.com/me/hidden"]}), encoding="utf-8")
+        self.assertPasses(command)
+        self.assertPasses("gh pr comment 5 -R me/ours --body x")
+        worktree = self.base / "linked"
+        git(self.repo, "worktree", "add", "-q", "-b", "linked", worktree.as_posix())
+        (worktree / LIST).write_text((self.repo / LIST).read_text(encoding="utf-8"), encoding="utf-8")  # tracked there
+        cwd = worktree.as_posix()
+        hooks = [types.SimpleNamespace(module=outward_write, config={"list": LIST})]
+        event = runner.shell_event(worktree, {"command": command, "cwd": cwd, "session": "s-this"}, hooks,
+                                   "claude-code", cwd)
+        self.assertIsNone(outward_write.decide(event, {"list": LIST}), "from a linked worktree")
+        self.private.write_text("not json", encoding="utf-8")
+        found = shellfacts.repositories(self.repo, LIST)
+        self.assertEqual(found["repositories"], [])
+        self.assertIn("cannot be read", found["unresolved"])
+        self.assertRefused("gh pr comment 5 -R me/ours --body x", "cannot be read")
+
+    def test_an_edit_and_a_shell_write_to_the_list_kept_outside_are_refused(self):
+        fact = shellfacts.repositories(self.repo, LIST)
+        self.assertEqual(fact["private_file"], str(self.private))
+        self.assertIsNotNone(outward_list.decide({"path": self.private.as_posix(), "absolute": self.private.as_posix(),
+                                                  "repositories": fact}, {"list": LIST}))
+        self.assertIsNone(outward_list.decide({"path": "notes.json", "absolute": (self.repo / "notes.json").as_posix(),
+                                               "repositories": fact}, {"list": LIST}))
+        self.assertRefused(f"cp /tmp/x {self.private.as_posix()}", "list of repositories")
+        self.assertRefused(f"jq . {self.private.as_posix()}", "only reads")
+        self.assertPasses(f"cat {self.private.as_posix()}")
 
     def test_listed_ignores_case_and_needs_an_owner(self):
         repositories = [{"host": "github.com", "owner": "me", "name": "ours"}]

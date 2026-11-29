@@ -49,6 +49,65 @@ class Repositories(unittest.TestCase):
         return fact.get("kind"), fact.get("top")
 
 
+class OperandTests(Repositories):
+    """G4 fix round 1: one operand of `git checkout X` or `git reset X` in the main copy, placed as git reads it."""
+
+    def test_a_file_a_branch_and_neither(self):
+        (self.main / "README.md").write_text("x\n", encoding="utf-8")
+        (self.main / "docs").mkdir()
+        (self.main / "docs" / "README.md").write_text("x\n", encoding="utf-8")
+        git(self.main, "branch", "topic")
+        git(self.main, "branch", "both")
+        (self.main / "both").write_text("a file and a branch\n", encoding="utf-8")
+        for command, operand, kind in (("git checkout README.md", "README.md", "path"),
+                                       ("git checkout docs/README.md", "docs/README.md", "path"),
+                                       ("git checkout topic", "topic", "revision"),
+                                       ("git checkout both", "both", "revision"),     # git prefers the branch
+                                       ("git checkout nosuch", "nosuch", "neither"),
+                                       ("git reset HEAD", "HEAD", "revision"),
+                                       ("git reset README.md", "README.md", "path")):
+            with self.subTest(command):
+                self.assertEqual(self.facts(command, self.main)["."]["operands"], {operand: kind})
+
+    def test_a_tracked_file_another_session_deleted_is_a_path(self):
+        """G4 fix round 2: git restores a deleted tracked file from the index on `git checkout gone.txt`."""
+        (self.main / "gone.txt").write_text("x\n", encoding="utf-8")
+        git(self.main, "add", "gone.txt")
+        git(self.main, "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "-m", "gone")
+        (self.main / "gone.txt").unlink()
+        self.assertEqual(self.facts("git checkout gone.txt", self.main)["."]["operands"], {"gone.txt": "path"})
+
+    def test_an_alias_is_read_as_the_guards_read_it(self):
+        """G4 fix round 2: with alias.co=checkout, `git co topic` gets its operand placed too."""
+        git(self.main, "config", "alias.co", "checkout")
+        git(self.main, "branch", "topic")
+        self.assertEqual(self.facts("git co topic", self.main)["."]["operands"], {"topic": "revision"})
+
+    def test_the_refusal_when_git_did_not_answer_fits_the_command(self):
+        """G4 fix round 3: a checkout whose operand git did not place is pointed at git switch, not at `-- PATH`,
+        which no_discard refuses too; a reset is pointed at `git reset -- PATH`."""
+        from parts import no_discard
+        lease = {"state": "other-live", "holder": {"session": "abcdef123456", "pid": 9, "taken": 1700000000}}
+
+        def refusal(command, operand):
+            event = {"command": command, "session": "s-this", "cwd": "/m", "own_working_copy": "/m", "lease": lease,
+                     "working_copies": {".": {"kind": "main", "top": "/m", "operands": {operand: "unresolved"}}}}
+            return no_discard.decide(event, {})
+        checkout = refusal("git checkout topic", "topic")
+        self.assertIn("git did not say in time", checkout)
+        self.assertIn("git switch BRANCH", checkout)
+        self.assertNotIn("write it after --", checkout)
+        self.assertIn("git reset -- PATH", refusal("git reset 'HEAD~1'", "HEAD~1"))
+
+    def test_only_the_main_copy_is_asked(self):
+        (self.linked / "README.md").write_text("x\n", encoding="utf-8")
+        self.assertNotIn("operands", self.facts("git checkout README.md", self.linked)["."])
+        self.assertNotIn("operands", self.facts("git checkout -- README.md", self.main)["."])
+
+    def test_an_operand_that_looks_like_an_option_is_not_run(self):
+        self.assertEqual(shellfacts.operand_kind(self.main, "--output=/tmp/x"), "neither")
+
+
 class KindTests(Repositories):
     def test_the_session_folder_alone(self):
         self.assertEqual(self.kind("git reset --hard", self.main, "."), ("main", self.main.as_posix()))
