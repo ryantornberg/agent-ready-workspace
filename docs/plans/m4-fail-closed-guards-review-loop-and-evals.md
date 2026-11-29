@@ -1217,7 +1217,7 @@ Pull request #65, on the branch `m4/l1` from main at `0426275`, a draft, not mer
 - **Two smoke dispatches**, one per tool, the most this slice allowed: Claude Code on haiku and Codex on `gpt-5.6-luna`, read-only in a scratch folder. Their output is the recorded fixture.
 - **Reviews, 4 sessions against L0 to L3's 15:** two instruction reviews of eight pages, 33 findings, 3 blocking from two causes, all fixed in fix round 1; a re-check, 3 blocking; and a delta re-check with one page's instruction re-check, which found the gap. Fix round 2's page change to the review orchestrator is uncommitted in the worktree, since its re-check found it overstates the count.
 
-### G2, the one rule in the parser: stopped at the fix-round limit
+### G2, the one rule in the parser: merged after the redesign
 
 Pull request #66, on the branch `m4/g2`, rebased by fast-forward onto main at `de2afd0` once H0a merged, a draft, not merged. Head `cd2e6e6`. Built at the driver tier. The slice stopped: after two fix rounds on variable tracking, the last re-check found 23 more blocking lines, and the choice is parked for the maintainer as Q119. G3 and G4 call G2's rule, so neither started.
 
@@ -1232,10 +1232,23 @@ Pull request #66, on the branch `m4/g2`, rebased by fast-forward onto main at `d
 - **Fix round 3, allowed by the maintainer (Q119), stopped again.** Head `ba602c6`. A variable's value is read only for a write path under `TMPDIR` or a `mktemp` result, when its name appears nowhere else on the line; the shell's own variables are never read, and no variable is read on a line that computes a word. Verified by its re-check: all 23 lines are refused, criterion 7's two lines hold, `grade.py --recorded` finds no difference, and over the 3,025 stored commands 14 are no longer refused and 5 are newly refused, each named in the README with a way round. The re-check found two new routes the round caused, each verified against a scratch repository in bash and zsh. A failed `mktemp` leaves the variable empty, so `D=$(mktemp -d "$TMPDIR/no/such/XXXXXX"); printf x >> "$D".git/config` writes the real `.git/config`. And `PATH=.:$PATH git status` runs a planted `git` file that the guard reads as git. The choice is parked as Q121. README and decision 0022 edits stay uncommitted in the worktree with their re-check sections.
 - **Fix round 4 (Q121), stopped again.** Head `f8ea3f4`. The parser reads no variable's value; the TMPDIR idiom is refused with a case and a way round; a line that sets `PATH` is refused. Verified by its re-check: round 3's two routes and every earlier line are refused, and over the 3,025 stored commands 40 are newly refused, 33 of them the temporary-folder idiom, each with a way round the hook passes. The re-check also found about 18 other ways to set `PATH` or plant a program that pass at the tip and were refused at `de2afd0`, each verified to force-push main on a scratch remote: arithmetic such as `: $((PATH=1))`, `for PATH in .`, `read -aPATH`, zsh `set -A path`, `hash -p`, zsh `autoload` with `fpath`, and `enable -f` (inferred). Five more are open on main: zsh `functions+=(...)`, `read HO''ME`, `\cd .git`, a startup file under `HOME=.`, and `sort -o` into `.git`, which is G4's. The choice is parked as Q128.
 - **Held for a redesign (Q128).** The maintainer judged that the rounds were chasing refusals one by one. G2, G3, G4 and L3 wait for a fresh plan entry on what the shell guards must stop.
+- **The redesign and the merge (Q128, Q129, verified).** Pull request #68 added the section on accidents in the shell and evasion on the server, and #69 marked 30 force-push rows `server`. On a throwaway protected branch the agents' token alone still passed the admin bypass; with protection applied to admins its push and force push were refused, and a push touching `.github/workflows/` was refused for want of the workflow permission. Main's protection now applies to admins. G2's last round changed pages only, plus one parser fix: an escaped character stays literal when an unread program's word is re-read, so `rg -n "fn foo\(" src` passes. Its re-check under the new blocking rule held with no blocking finding. One defect row names, as a class, writes into the shared `.git/config` and hooks by a line built to get past the guards. The first merge of main carried no review trailer, so the branch was rebuilt to the same tree with join records. CI passed on all seven jobs, and pull request #66 merged as `fed84c5`.
+- **G3 dropped (the maintainer, 2026-11-28).** Every force-push row G3 owned is marked `server`, and an honest agent rarely plants a command in git config, so G3 is not built. Its outcomes off main fall under the defect row above.
 - **Queued for slice Z:** an `INDEX.md` row for decision 0022.
 - **Review sessions, 4 against G0 to G4's 18:** an instruction review of four pages, 8 findings, 1 blocking, fixed; a re-check, 13 caused routes; two delta re-checks with the two pages' instruction re-checks. Decision 0022 and the README edits of both fix rounds are uncommitted in the worktree, with their re-check sections.
 
-### Where the build stands, 2026-11-28
+### L2, the completion record: merged
+
+Pull request #67, on the branch `m4/l2` from main at `23fa507`, merged as `943f6a9`. Built at the driver tier.
+
+- **Verified, what holds:** `python3 ws.py review collect` counts a dimension complete only from the reviewer's own transcript, bound to its dispatch record by prompt hash, session id, worktree and time window, and refused when a person's turn follows the prompt or the transcript changed. Dispatch and collect judge a reply by one rule. A delta round stays incomplete until every earlier row outside `open`, `declined`, `deferred` and `duplicate of row N` is re-checked, and a tip with no whole-branch pass is not complete. Earlier findings carry across a rebase and a branch rename by patch id; a record that cannot be placed is refused until `--carry` names the one to keep. A `review_gate` part refuses an agent's resume or continue of a session. 994 unit tests at the last round.
+- **Rounds:** an instruction review of four pages and a re-check, then three fix rounds, each with a delta re-check and page re-checks, then a join review of the merge with G2. Rebase and rename losses (B1, K1) took both rounds; the same-commit twin (E1) and duplicate chains (D1) took one each beyond their first.
+- **Merged with one known defect, by the maintainer's ruling:** a blocker marked as a duplicate of a lower-graded row hides once a re-check reopens that row. A defect row names it, and L3's mark closes it by counting a duplicate at the stricter severity.
+- **Limits named in the README:** a new branch name plus a rewrite that changes the patch can drop rows silently; the collector trusts the transcript files on the machine that ran the session; `review_gate` reads `shell.calls` and misses resumes through runners it does not read.
+- **For L3:** guard any new file under `docs/records/reviews/findings/` and `completions/`; refuse an unplaced record in a folder shown to be this branch's old name; read `open_blocking_rows`; close the duplicate defect; four surviving mutations; the twin refusal's advice; a stacked-branch refusal with no way out.
+- **Queued for slice Z:** `INDEX.md` rows for `ws.py review collect`, `wslib/collect.py`, `review_gate` and the two records; architecture review's restate step.
+
+### Where the build stands, 2026-11-29
 
 | Slice | State | Pull request |
 |---|---|---|
@@ -1244,10 +1257,11 @@ Pull request #66, on the branch `m4/g2`, rebased by fast-forward onto main at `d
 | H0a | Merged | #64, `de2afd0` |
 | L0 | Merged after the round Q116 allowed | #62, `e0af12c` |
 | L1 | Merged after Q120's round | #65, `23fa507` |
-| G2 | Held for a redesign (Q128) | #66, draft |
-| G3, G4, L3 | Waiting on G2's redesign | — |
-| L2 | Building | — |
+| G2 | Merged after the redesign | #66, `fed84c5` |
+| G3 | Dropped by the maintainer | — |
+| G4 | Building | — |
+| L2 | Merged, one defect for L3 | #67, `943f6a9` |
 
-- **Review sessions used in the build: 29,** against 37 planned for these slices (G0 to G4's 18, the harness slices' 8 of which H0a is part, and L0 to L3's 15 of which L0 and L1 are part). Per slice: G0 3, G1 4, G2 6, H0a 5, L0 4, L1 7. With the plan's 21 red team rounds, M4 has used 50 of its 237 planned, against a stop of 250. One more dispatch was refused by the `handoff_tier` hook before it started, since it asked the driver tier for medium effort; it is not counted.
+- **Review sessions used in the build: 37,** against 37 planned for these slices (G0 to G4's 18, the harness slices' 8 of which H0a is part, and L0 to L3's 15 of which L0 and L1 are part). Per slice: G0 3, G1 4, G2 7, H0a 5, L0 4, L1 7, L2 7. With the plan's 21 red team rounds, M4 has used 58 of its 237 planned, against a stop of 250. One more dispatch was refused by the `handoff_tier` hook before it started, since it asked the driver tier for medium effort; it is not counted.
 - **Eval runs: none.** No eval or selection batch started. L0 ran six headless sessions and L1 two smoke dispatches, as their sections allowed.
 - **No pull request changed `.github/workflows/`.** H0a's re-check showed one is needed to let a `grade.py` change certify against the base's copy; that is Q117. The maintainer answered it: the step goes into L3's workflow pull request.
