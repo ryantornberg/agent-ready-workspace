@@ -375,3 +375,8 @@ A class is counted from a record's findings, leaving out a finding the author de
 | [2026-11-29-g2-merge-0004-the-hook-contract.md](2026-11-29-g2-merge-0004-the-hook-contract.md) | `docs/decisions/0004-the-hook-contract.md` | none |
 | [2026-11-29-l2-merge-readme.md](2026-11-29-l2-merge-readme.md) | `README.md` | contradiction |
 | [2026-11-29-l2-merge-0004-the-hook-contract.md](2026-11-29-l2-merge-0004-the-hook-contract.md) | `docs/decisions/0004-the-hook-contract.md` | contradiction |
+| [2026-11-29-g4-readme.md](2026-11-29-g4-readme.md) | `README.md` | contradiction, enforcement |
+| [2026-11-29-g4-0004-the-hook-contract.md](2026-11-29-g4-0004-the-hook-contract.md) | `docs/decisions/0004-the-hook-contract.md` | contradiction, trigger |
+| [2026-11-29-g4-0005-concurrent-sessions-and-the-edit-ledger.md](2026-11-29-g4-0005-concurrent-sessions-and-the-edit-ledger.md) | `docs/decisions/0005-concurrent-sessions-and-the-edit-ledger.md` | none |
+| [2026-11-29-g4-parts.md](2026-11-29-g4-parts.md) | `docs/parts.md` | contradiction |
+| [2026-11-29-g4-agent-settings.md](2026-11-29-g4-agent-settings.md) | `docs/agent-settings.md` | trigger, enforcement |
