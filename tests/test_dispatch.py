@@ -333,7 +333,8 @@ class ClosingLineTests(Workspace):
 
     def test_the_owed_lines_follow_the_dimension_and_no_other_input(self):
         template = d.load_template(ROOT, "review-dimension")
-        self.assertEqual(template.closing({"dimension": "code", "guide": "architecture"}), ["Dimension complete: code"])
+        self.assertEqual(template.closing({"dimension": "code", "guide": "architecture"}),
+                         ["Findings:", "Dimension complete: code"])
         self.assertIn("Invariants checked:", template.closing({"dimension": "architecture"}))
 
     def test_the_red_team_s_record_path_closes_its_reply_on_any_line(self):

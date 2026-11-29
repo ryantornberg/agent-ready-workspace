@@ -25,8 +25,13 @@ It writes two files, which the edit ledger holds so the author can stage them by
   dispositions, then this tip's rows, each `open`.
 
 The tip's review is complete only when every dimension is, a whole-branch pass completed (a code dimension over the
-merge base to the tip), and the re-check confirmed or reopened every earlier row marked fixed that no earlier re-check
-did. Collecting again at the same tip keeps each disposition already written beside a row.
+merge base to the tip, which the caller cannot name with --base where origin/main or main exists), and the re-check
+confirmed or reopened every carried row that needs one: a row whose disposition is not open, declined, deferred or
+a duplicate, and that no earlier re-check settled, as the earlier completion records say by the row's content. The
+newest earlier findings record is looked for in every branch's folder after the merge base, and in the branch's own
+folder at commits a rebase replaced, matched by patch id; a record the newest does not carry stops the collector,
+unless --carry names the one to carry. `ws.py dispatch` judges a review reply by `judge` here, so a reply it closes
+is one this module counts. Collecting again at the same tip keeps each disposition already written beside a row.
 """
 import datetime
 import hashlib
@@ -78,17 +83,28 @@ def _plain(cell):
     return cell.strip().strip("`*_").strip().lower()
 
 
+def _separator(found):
+    return all(re.fullmatch(r":?-{3,}:?", c) for c in found if c) and any(found)
+
+
 def finding_rows(reply):
-    """([(number, severity, kind, where, finding, evidence)], problems): the numbered rows of a reviewer's table."""
+    """([(number, severity, kind, where, finding, evidence)], problems): the rows of the reviewer's findings table,
+    the table whose header starts with # and names Severity. A line that starts with a pipe outside that table, such
+    as a row of a page the reviewer quotes, is not a finding and is not read."""
     rows, problems, seen = [], [], set()
+    inside = False
     for line in reply.splitlines():
         if not line.strip().startswith("|"):
+            inside = False
             continue
         found = cells(line)
-        if all(re.fullmatch(r":?-{3,}:?", c) for c in found if c) or _plain(found[0]) == "#":
+        if _plain(found[0]) == "#" and any(_plain(c) == "severity" for c in found):
+            inside = True
+            continue
+        if not inside or _separator(found):
             continue
         if not re.fullmatch(r"\d+", _plain(found[0])):
-            problems.append(f"a table line that is not a numbered finding: {line.strip()[:60]}")
+            problems.append(f"a line of the findings table that is not a numbered finding: {line.strip()[:60]}")
             continue
         if len(found) != 6:
             problems.append(f"row {found[0]} has {len(found)} cells, not the template's 6")
@@ -104,12 +120,19 @@ def finding_rows(reply):
     return rows, problems
 
 
+def _bare(line):
+    return line.strip().lstrip("*_` ").rstrip("*_` ")
+
+
 def missing_lines(template, values, reply):
-    """The closing texts the reply's last lines lack, as Template.closed reads them."""
+    """The closing texts the reply's last lines lack. Each text starts one of the reply's last lines, as many lines as
+    there are texts, and a label such as "Big picture:" has something after it: two labels on one line, a label after
+    other words, or a label with nothing after it, do not close a reply."""
     texts = template.closing(values)
-    lines = [line for line in (reply or "").splitlines() if line.strip()]
+    lines = [_bare(line) for line in (reply or "").splitlines() if line.strip()]
     lines = lines[-len(texts):] if texts else []
-    return [text for text in texts if not any(text in line for line in lines)]
+    return [text for text in texts if not any(line.startswith(text) and (not text.endswith(":") or
+                                                                       line[len(text):].strip()) for line in lines)]
 
 
 def judge(template, values, reply):
@@ -243,12 +266,18 @@ def gitlink(root, commit, path):
 
 
 def merge_base(root, tip, base=None):
-    if base:
-        return _git(root, "rev-parse", "--verify", f"{base}^{{commit}}").strip()
+    """The tip's merge base with origin/main, or main. The whole-branch pass is judged from it, so a --base that
+    differs from it is refused; --base serves a repository with neither."""
     for target in ("origin/main", "main"):
         done = _git(root, "merge-base", target, tip, check=False)
         if done.returncode == 0 and done.stdout.strip():
-            return done.stdout.strip()
+            found = done.stdout.strip()
+            if base and _git(root, "rev-parse", "--verify", f"{base}^{{commit}}").strip() != found:
+                raise CollectError(f"--base {base} is not the tip's merge base with {target}, {found[:12]}: the "
+                                   f"whole-branch pass is judged from the merge base, so the caller does not name it")
+            return found
+    if base:
+        return _git(root, "rev-parse", "--verify", f"{base}^{{commit}}").strip()
     raise CollectError("no merge base with origin/main or main; give --base")
 
 
@@ -274,36 +303,109 @@ def findings_path(root, branch, tip):
 
 
 def read_findings(path):
-    """(the tip it reviews, [row cells]) of a findings record."""
-    tip, rows = None, []
-    for line in path.read_text(encoding="utf-8").splitlines():
-        found = re.match(r"^### Review of ([0-9a-f]{7,40})\s*$", line)
-        if found:
-            tip = found.group(1)
+    """What a findings record holds: the tip it reviews, its patch id, the record it carries and its completion
+    record, and its table's rows."""
+    info = {"path": pathlib.Path(path), "tip": None, "patch": None, "carries": None, "completion": None, "rows": []}
+    for line in pathlib.Path(path).read_text(encoding="utf-8").splitlines():
+        text = line.strip()
+        for key, pattern in (("tip", r"### Review of ([0-9a-f]{7,40})"), ("patch", r"Patch id: (\S+)"),
+                             ("carries", r"Carries: (\S+)"), ("completion", r"Completion record: (\S+)")):
+            found = re.fullmatch(pattern, text)
+            if found:
+                info[key] = None if found.group(1) == "none" else found.group(1)
         row = cells(line)
-        if line.strip().startswith("|") and len(row) == 8 and re.fullmatch(r"\d+", row[0]):
-            rows.append(row)
-    return tip, rows
+        if text.startswith("|") and len(row) == 8 and re.fullmatch(r"\d+", row[0]):
+            info["rows"].append(row)
+    return info
 
 
-def previous(root, branch, tip):
-    """The newest findings record of the branch at a commit before the tip, as (path, tip, rows), or None."""
-    place = pathlib.Path(root) / FINDINGS / dispatches.slug(branch)
+def _span(root, base, tip):
+    return set(_git(root, "rev-list", f"{base}..{tip}").split())
+
+
+def _found(root, branch, tip, base, span):
+    """The findings records an earlier round of this branch may have left: in any branch's folder, each at a commit
+    after the merge base, as the cap counts sessions; and in the branch's own folder, each at a commit the tip's
+    history does not reach, such as one a rebase replaced."""
+    own = dispatches.slug(branch)
     found = []
-    for path in sorted(place.glob("*.md")) if place.is_dir() else []:
-        reviewed, rows = read_findings(path)
-        if reviewed and reviewed != tip and ancestor(root, reviewed, tip):
-            found.append((path, reviewed, rows))
-    newest = [f for f in found if not any(o[1] != f[1] and ancestor(root, f[1], o[1]) for o in found)]
-    if len(newest) > 1:
-        raise CollectError(f"the branch has {len(newest)} earlier findings records, none after the others: "
-                           f"{', '.join(p.relative_to(root).as_posix() for p, _, _ in newest)}")
-    return newest[0] if newest else None
+    for path in sorted((pathlib.Path(root) / FINDINGS).glob("*/*.md")):
+        info = read_findings(path)
+        if not info["tip"] or info["tip"] == tip:
+            continue
+        if info["tip"] in span:
+            info["at"] = info["tip"]
+        elif path.parent.name == own and not ancestor(root, info["tip"], base):
+            info["at"] = None
+        else:
+            continue
+        found.append(info)
+    return found
 
 
-def needs_recheck(disposition):
-    text = disposition.strip().lower()
-    return text.startswith("fixed") and CONFIRMED.strip("; ") not in text and REOPENED.strip("; ") not in text
+def previous(root, branch, tip, base, carry=None):
+    """(the newest earlier findings record of the branch, the records it carries, newest first). A record at a commit
+    the tip's history no longer reaches is placed at the commit whose patch from the merge base has its patch id. It
+    fails closed when a record is left that the newest does not carry, so no earlier row is lost: after a rebase
+    that changed the patch, `carry` names the record whose rows to carry."""
+    span = _span(root, base, tip)
+    found = _found(root, branch, tip, base, span)
+    if any(info["at"] is None for info in found):
+        patches = {patch_id(root, base, commit): commit for commit in span}
+        for info in found:
+            if info["at"] is None and info["patch"] not in (None, "none"):
+                info["at"] = patches.get(info["patch"])
+    named = lambda info: info["path"].relative_to(root).as_posix()     # noqa: E731
+    by_path = {named(info): info for info in found}
+    if carry:
+        chosen = by_path.get(pathlib.PurePosixPath(carry.replace("\\", "/")).as_posix())
+        if chosen is None:
+            raise CollectError(f"--carry {carry} is not an earlier findings record of this branch")
+    else:
+        placed = [info for info in found if info["at"]]
+        newest = [info for info in placed if not any(other["at"] != info["at"] and ancestor(
+            root, info["at"], other["at"]) for other in placed)]
+        if len(newest) > 1:
+            raise CollectError(f"the branch has {len(newest)} earlier findings records, none after the others: "
+                               f"{', '.join(named(info) for info in newest)}; give --carry with the one to carry")
+        chosen = newest[0] if newest else None
+    chain, step = [], chosen
+    while step is not None and step not in chain:
+        chain.append(step)
+        step = by_path.get(step["carries"]) if step["carries"] else None
+    left = [info for info in found if info not in chain]
+    if left:
+        raise CollectError(f"the findings record{'s' if len(left) > 1 else ''} "
+                           f"{', '.join(named(info) for info in left)} review{'' if len(left) > 1 else 's'} an "
+                           f"earlier round of this branch, and the newest earlier record does not carry "
+                           f"{'them' if len(left) > 1 else 'it'}, so its rows would be lost, as after a rebase. Give "
+                           f"--carry with the newest of them, whose rows this tip's record then carries")
+    return (chain[0] if chain else None), chain
+
+
+SETTLED = re.compile(r"^(open|declined\b.*|deferred\b.*|duplicate of row \d+\b.*)$", re.S)
+
+
+def rechecked_before(root, chain):
+    """The rows an earlier re-check confirmed or reopened, by their content, read from the completion records the
+    collector wrote, never from a disposition's text."""
+    done = set()
+    for info in chain:
+        try:
+            record = json.loads((pathlib.Path(root) / (info["completion"] or "")).read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            continue
+        for item in record.get("rechecked") or []:
+            if isinstance(item, dict) and isinstance(item.get("cells"), list):
+                done.add(tuple(item["cells"]))
+    return done
+
+
+def needs_recheck(row, settled):
+    """True for a carried row a re-check must read: any disposition but open, declined, deferred or a duplicate,
+    on a row no earlier re-check confirmed or reopened."""
+    disposition = " ".join(row[7].replace("`", "").replace("*", "").split()).lower()
+    return not SETTLED.match(disposition) and tuple(row[:7]) not in settled
 
 
 def _escape(text):
@@ -322,7 +424,7 @@ def _at_tip(root, record, tip):
     return expected, record.get("tip") == expected
 
 
-def collect(root, base=None, tip=None, branch=None, adapters=None, home=None, out=print, now=None):
+def collect(root, base=None, tip=None, branch=None, adapters=None, home=None, out=print, now=None, carry=None):
     """Judge every dispatch record of the branch at the tip, write the completion and findings records, and
     return the completion record."""
     root = pathlib.Path(root).resolve()
@@ -356,7 +458,8 @@ def collect(root, base=None, tip=None, branch=None, adapters=None, home=None, ou
         for record, expected in attempts:
             seen = {"record": dispatches._path(root, record).relative_to(root).as_posix(),
                     "attempt": record.get("attempt"), "outcome": record.get("outcome"), "tier": record.get("tier"),
-                    "session": record.get("session"), "accepted": False, "why_not": None}
+                    "session": record.get("session"), "accepted": False, "complete": False, "why_not": None,
+                    "inputs": None}
             entry["attempts"].append(seen)
             template = dispatches.load_template(root, record["template"])
             try:
@@ -365,12 +468,13 @@ def collect(root, base=None, tip=None, branch=None, adapters=None, home=None, ou
                 seen["why_not"] = str(refused)
                 entry["why_not"] = entry["why_not"] or str(refused)
                 continue
-            seen["accepted"] = True
+            seen.update(accepted=True, inputs={k: v for k, v in values.items() if k != "tier"})
             done, why, rows = judge(template, values, reply)
             if not done:
                 seen["why_not"] = why
                 entry["why_not"] = why
                 continue
+            seen["complete"] = True
             if entry["complete"]:
                 continue
             entry.update(complete=True, why_not=None, inputs={k: v for k, v in values.items() if k != "tier"},
@@ -390,8 +494,9 @@ def collect(root, base=None, tip=None, branch=None, adapters=None, home=None, ou
         dimensions.append(entry)
 
     # The earlier rows, carried, and the re-check of each one marked fixed.
-    earlier = previous(root, branch, tip)
-    carried = [list(row) for row in earlier[2]] if earlier else []
+    earlier, chain = previous(root, branch, tip, base, carry)
+    carried = [list(row) for row in earlier["rows"]] if earlier else []
+    settled = rechecked_before(root, chain)
     covered = {}
     for values, verdicts in rechecks:
         given = recheck_rows(values)
@@ -401,12 +506,12 @@ def collect(root, base=None, tip=None, branch=None, adapters=None, home=None, ou
     rows_out, rechecked, not_rechecked = [], [], []
     reopened, annotated = [], set()
     for row in carried:
-        if needs_recheck(row[7]):
+        if needs_recheck(row, settled):
             hit = covered.get(tuple(row[:7]))
             if hit is None:
                 not_rechecked.append(int(row[0]))
             else:
-                rechecked.append({"row": int(row[0]), "verdict": hit[0], "line": hit[1]})
+                rechecked.append({"row": int(row[0]), "verdict": hit[0], "line": hit[1], "cells": row[:7]})
                 annotated.add(row[0])
                 if hit[0] == "confirmed":
                     row[7] = f"{row[7]}{CONFIRMED}{tip[:12]}"
@@ -428,7 +533,7 @@ def collect(root, base=None, tip=None, branch=None, adapters=None, home=None, ou
     # A disposition already written beside a row at this tip stays when the tip is collected again.
     path_findings = findings_path(root, branch, tip)
     if path_findings.is_file():
-        kept = {tuple(row[:7]): row[7] for row in read_findings(path_findings)[1]}
+        kept = {tuple(row[:7]): row[7] for row in read_findings(path_findings)["rows"]}
         for row in rows_out:
             if row[0] not in annotated and kept.get(tuple(row[:7]), "open") != "open":
                 row[7] = kept[tuple(row[:7])]
@@ -436,6 +541,7 @@ def collect(root, base=None, tip=None, branch=None, adapters=None, home=None, ou
     started = sum(len(attempts) for attempts in labels.values())
     retried = sum(1 for attempts in labels.values() for record, _ in attempts if (record.get("attempt") or 1) > 1)
     not_complete = [e["label"] for e in dimensions if not e["complete"]]
+    sessions_not_complete = sum(1 for e in dimensions for seen in e["attempts"] if not seen["complete"])
     missing = list(not_complete)
     if whole is None:
         missing.append("the whole-branch pass")
@@ -451,11 +557,11 @@ def collect(root, base=None, tip=None, branch=None, adapters=None, home=None, ou
         "collected": (datetime.datetime.fromtimestamp(now, datetime.timezone.utc) if now else
                       datetime.datetime.now(datetime.timezone.utc)).strftime("%Y-%m-%dT%H:%M:%SZ"),
         "complete": not missing, "not_complete": missing,
-        "sessions": {"started": started, "retried": retried, "not_complete": len(not_complete),
+        "sessions": {"started": started, "retried": retried, "not_complete": sessions_not_complete,
                      "branch_used": used, "cap": limit_cap},
         "whole_branch_pass": whole,
         "dimensions": [{k: v for k, v in e.items() if k not in ("dimension", "base")} for e in dimensions],
-        "earlier_findings": earlier[0].relative_to(root).as_posix() if earlier else None,
+        "earlier_findings": earlier["path"].relative_to(root).as_posix() if earlier else None,
         "rechecked": rechecked, "not_rechecked": not_rechecked, "skipped": skipped,
         "findings_record": path_findings.relative_to(root).as_posix(),
     }
@@ -481,6 +587,7 @@ def findings_text(completion, rows, dimensions, completion_file):
         lines.append(f"Not complete: {', '.join(completion['not_complete'])}  ")
     lines += [f"Sessions: {sessions['started']} started, {sessions['retried']} retried, {sessions['not_complete']} "
               f"not complete; {sessions['branch_used']} of {sessions['cap']} on the branch.  ",
+              f"Carries: {completion['earlier_findings'] or 'none'}  ",
               f"Completion record: {completion_file}", "",
               HEADER, "|---|---|---|---|---|---|---|---|"]
     lines += [_row(row) for row in rows]

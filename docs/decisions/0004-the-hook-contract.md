@@ -138,6 +138,7 @@ The facts are worked out only for a hook that needs them, only for the git and g
 | `deny_list` | `os`, `open`, `codecs`, `wslib.snapshot`: it reads the private list from the file `WS_DENY_LIST` names, outside the repository, which no snapshot holds, decodes it, and checks a commit message as a one-file snapshot. |
 | `no_admin_merge` | `wslib.shell`: it reads the command line with the shell parser it shares with `no_stage_all`, instead of a copy, so both hooks follow the same separators, wrappers and quoting, and reads a `gh api` call's method and fields from it. The eval's grader hash covers that module wherever a case grades a hook (amended 2026-11-28 by M4 slice H0a). |
 | `dispatch_templates` | `wslib.dispatch_template`: it parses each template file with the parser `ws.py dispatch` fills it with, so the check and the dispatch read a header, a placeholder and a tier line alike. That module imports only `re`, and starts nothing. |
+| `review_gate` | `wslib.shell`: the shared parser, to find each `claude` and `codex` call in a command line, through separators, `sh -c`, `eval` and wrappers, as `no_admin_merge` finds each `gh` call. It does not refuse a program word it cannot read, such as a variable, braces or an ANSI-C escape; `no_admin_merge` refuses those for every shell guard, so the line is still refused. |
 | `eval_record` | `types`, `exec`, `compile`, `__dict__`: it loads `evals/proofkeys.py` from the snapshot's text, as `grade.py` loads a hook's file, so the proof keys it strips before hashing are exactly those the eval runner strips (decision record 0006). `wslib.kitlock`: in an instance made from the kit, it reads the kit's lock from the snapshot, as decision 0007 says; the module reads nothing else. |
 | `page_kinds` | `types`, `exec`, `compile`, `__dict__`: it loads the same file from the snapshot, to refuse a proof key in any form but its exact one. |
 | `proof` | `types`, `exec`, `compile`, `__dict__`: it reads the proof marks through the same file. It also asks the snapshot for the base commit's files, other commits' files and ancestry, which the engine reads with git (`wslib/snapshot.py`). `wslib.kitlock`: in an instance made from the kit, it reads the kit's lock from the snapshot, as decision 0007 says; the module reads nothing else. |
@@ -195,6 +196,8 @@ Amended 2026-11-25, M3 sign-off, on the maintainer's answer to Q85: the mileston
 Amended 2026-11-28, M4 slice H0a, on the maintainer's answers to Q88 and Q102: the eval record holds two hashes, as [decision 0006](0006-what-proven-means.md) now says. The `no_admin_merge` and `no_stage_all` rows above say the shared parser is in the grader hash, not the hash over what an agent is given. A change to the parser then needs a re-grade that changes no grade, `python3 evals/grade.py --recorded --stamp`, in place of a new recording.
 
 Amended 2026-11-28, M4 slice L1: the table gained `dispatch_templates`, which reads template files through `wslib.dispatch_template`, a module of the parser alone, so the exception grants no access to the dispatch's process and file code.
+
+Amended 2026-11-28, M4 slice L2: the table gained `review_gate`, which reads a command line through `wslib.shell` alone, as `no_admin_merge` and `no_stage_all` do.
 
 ## What it gave up
 

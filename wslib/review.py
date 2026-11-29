@@ -425,7 +425,8 @@ def not_a_person(stdin, environ):
 def command(root, args):
     if args.review_command == "collect":
         from . import collect as collects
-        completion = collects.collect(root, base=args.base, tip=args.tip, branch=args.branch)
+        completion = collects.collect(root, base=args.base, tip=args.tip, branch=args.branch,
+                                      carry=getattr(args, "carry", None))
         collects.report(completion)
         return 0 if completion["complete"] else 1
     if args.review_command == "status":

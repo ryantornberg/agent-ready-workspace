@@ -362,3 +362,7 @@ A class is counted from a record's findings, leaving out a finding the author de
 | [2026-11-28-l1-merge-0004-the-hook-contract.md](2026-11-28-l1-merge-0004-the-hook-contract.md) | `docs/decisions/0004-the-hook-contract.md` | none |
 | [2026-11-28-l1-merge-parts.md](2026-11-28-l1-merge-parts.md) | `docs/parts.md` | none |
 | [2026-11-28-l1-readme-limits.md](2026-11-28-l1-readme-limits.md) | `README.md` | contradiction |
+| [2026-11-28-l2-review-orchestrator.md](2026-11-28-l2-review-orchestrator.md) | `docs/playbooks/review-orchestrator.md` | step, contradiction |
+| [2026-11-28-l2-parts.md](2026-11-28-l2-parts.md) | `docs/parts.md` | none |
+| [2026-11-28-l2-0004-the-hook-contract.md](2026-11-28-l2-0004-the-hook-contract.md) | `docs/decisions/0004-the-hook-contract.md` | contradiction |
+| [2026-11-28-l2-readme.md](2026-11-28-l2-readme.md) | `README.md` | enforcement |

@@ -1,5 +1,5 @@
 {
- "about": "Session transcripts, as each agent tool wrote them to disk on 2026-11-28, trimmed to the rows and fields the adapters in wslib/dispatch.py read. Claude Code 2.1.332: clean is the transcript of L1's smoke dispatch (the stream in dispatch-outputs.json); resumed is one of L0's sessions, which `claude -p --resume ID` gave a second prompt row. Codex CLI 0.169.0: clean is L1's smoke dispatch's rollout; resumed is one of L0's, which `codex exec resume ID` gave a second UserMessage; killed is one of L0's, killed at 40 seconds with no task_complete. Claude Code's killed is its clean transcript without the cost-state row, as L0 found a killed session's file ends. Kept: user, assistant, attachment and cost-state rows, and Codex's session_meta, task, item_completed and message rows; the rest, which hold account ids, system prompts and request bodies, are dropped. Scratch paths read /tmp/review and the home folder ~; Codex's developer and environment messages are cut to their first words. tests/test_review_collect.py reads them.",
+ "about": "Session transcripts, as each agent tool wrote them to disk on 2026-11-28, trimmed to the rows and fields the adapters in wslib/dispatch.py read. Claude Code 2.1.332: clean is the transcript of L1's smoke dispatch (the stream in dispatch-outputs.json); resumed is one of L0's sessions, which `claude -p --resume ID` gave a second prompt row. Codex CLI 0.169.0: clean is L1's smoke dispatch's rollout; resumed is one of L0's, which `codex exec resume ID` gave a second UserMessage; killed is one of L0's, killed at 40 seconds with no task_complete. Claude Code's killed is its clean transcript without the cost-state row, as L0 found a killed session's file ends. Kept: user, assistant, attachment and cost-state rows, and Codex's session_meta, task, item_completed and message rows; the rest, which hold account ids, system prompts and request bodies, are dropped. Scratch paths read /tmp/review and the home folder ~; Codex's developer messages read (trimmed), and its environment messages keep only their opening tag. tests/test_review_collect.py reads them.",
  "claude-code": {
   "clean": [
    {
@@ -665,7 +665,7 @@
      "content": [
       {
        "type": "input_text",
-       "text": "You are Codex, an agent based on GPT-5. You and the user sha (trimmed)"
+       "text": "(trimmed)"
       }
      ]
     }
@@ -679,7 +679,7 @@
      "content": [
       {
        "type": "input_text",
-       "text": "<skills_instructions> (trimmed)"
+       "text": "(trimmed)"
       }
      ]
     }
@@ -849,7 +849,7 @@
      "content": [
       {
        "type": "input_text",
-       "text": "You are Codex, an agent based on GPT-5. You and the user sha (trimmed)"
+       "text": "(trimmed)"
       }
      ]
     }
@@ -863,7 +863,7 @@
      "content": [
       {
        "type": "input_text",
-       "text": "<skills_instructions> (trimmed)"
+       "text": "(trimmed)"
       }
      ]
     }
@@ -1056,7 +1056,7 @@
      "content": [
       {
        "type": "input_text",
-       "text": "<permissions instructions> (trimmed)"
+       "text": "(trimmed)"
       }
      ]
     }
@@ -1172,7 +1172,7 @@
      "content": [
       {
        "type": "input_text",
-       "text": "You are Codex, an agent based on GPT-5. You and the user sha (trimmed)"
+       "text": "(trimmed)"
       }
      ]
     }
@@ -1186,7 +1186,7 @@
      "content": [
       {
        "type": "input_text",
-       "text": "<skills_instructions> (trimmed)"
+       "text": "(trimmed)"
       }
      ]
     }

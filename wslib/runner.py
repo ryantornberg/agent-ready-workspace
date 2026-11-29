@@ -1116,7 +1116,10 @@ def main(argv=None):
     round_.add_argument("--dry-run", action="store_true", help="print the round's sessions and why; start none")
     collect = reviews.add_parser("collect", help="judge each session at the tip from its own transcript, and write "
                                                  "the completion record and the findings record")
-    collect.add_argument("--base", help="the base commit (default: the merge base with origin/main)")
+    collect.add_argument("--base", help="the base commit, in a repository with neither origin/main nor main; "
+                                        "elsewhere it must be the merge base")
+    collect.add_argument("--carry", metavar="PATH", help="the earlier findings record whose rows to carry, when the "
+                                                         "collector cannot tell, as after a rebase")
     collect.add_argument("--tip", help="the reviewed commit (default: HEAD)")
     collect.add_argument("--branch", help="the branch the sessions were recorded under, such as pr-61 "
                                           "(default: the branch checked out)")

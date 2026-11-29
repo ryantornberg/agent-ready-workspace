@@ -97,7 +97,7 @@ class Collecting(Workspace):
 
     def session(self, label="code", template="review-dimension", values=None, reply=None, tool="claude-code",
                 attempt=1, outcome="closed", record_tip=None, resumed=False, at=SENT, worktree=None, repository=".",
-                prompt=None, whole_branch=False, killed=False):
+                prompt=None, whole_branch=False, killed=False, branch="work"):
         """Write one dispatch record and its session's transcript; return the record."""
         values = values or self.values(label)
         sent = d.load_template(self.root, template).fill(values)
@@ -117,7 +117,7 @@ class Collecting(Workspace):
             path = self.home / ".codex" / "sessions" / "2026" / "11" / "28" / f"rollout-2026-11-28T20-10-40-{session}.jsonl"
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text("".join(json.dumps(row) + "\n" for row in rows), encoding="utf-8")
-        record = {"version": 1, "template": template, "label": label, "branch": "work", "tip": tip, "base": None,
+        record = {"version": 1, "template": template, "label": label, "branch": branch, "tip": tip, "base": None,
                   "repository": repository, "worktree": name, "round": None, "tier": values["tier"], "model": "opus",
                   "effort": "high", "tool": tool, "attempt": attempt, "counts": True, "whole_branch": whole_branch,
                   "inputs": {k: v for k, v in values.items() if k != "tier"}, "prompt": sent,
@@ -138,6 +138,24 @@ class Collecting(Workspace):
 
     def findings(self, completion):
         return (self.root / completion["findings_record"]).read_text(encoding="utf-8")
+
+    def first_round(self, disposition="fixed: tests.test_calc"):
+        """A review at the tip with one finding, the record's row then given `disposition`, and one more commit."""
+        self.session()
+        first = self.collect()
+        self.earlier = self.root / first["findings_record"]
+        self.dispose(disposition)
+        self.first = self.tip
+        self.commit("calc.py", "def add(a, b):\n    return b + a\n")
+        self.tip = self.head()
+
+    def dispose(self, disposition, path=None):
+        """Write the disposition of the first row of a findings record, as an author does."""
+        path = path or self.earlier
+        lines = path.read_text(encoding="utf-8").splitlines(keepends=True)
+        index = next(i for i, line in enumerate(lines) if line.startswith("| 1 |"))
+        lines[index] = lines[index][:lines[index].rstrip("|\n ").rindex("|")] + f"| {disposition} |\n"
+        path.write_text("".join(lines), encoding="utf-8")
 
 
 class TranscriptTests(unittest.TestCase):
@@ -275,6 +293,42 @@ class OnlyADispatchedSessionTests(Collecting):
             self.collect()
         self.assertIn("still has a session running", str(caught.exception))
 
+    def test_each_part_of_the_binding_is_checked_on_its_own(self):
+        cases = {"names no session": {"session": None},
+                 "not the prompt the dispatch sent": {"prompt": "Tier: driver\n\nanother text"},
+                 "does not name the worker tier": {"tier": "worker"}}
+        for why, change in cases.items():
+            with self.subTest(why=why):
+                record = self.session("security", values=self.values("security"))
+                record.update(change)
+                d._write(self.root, record)
+                self.assertIn(why, self.dimension(self.collect(), "security")["why_not"])
+                d._path(self.root, record).unlink()
+
+    def test_a_transcript_with_no_prompt_or_with_text_off_the_template_does_not_count(self):
+        record = self.session()
+        rows = [json.loads(line) for line in self.transcript.read_text(encoding="utf-8").splitlines()]
+        rows = [row for row in rows if not (row["type"] == "user" and isinstance(row["message"]["content"], str))]
+        self.transcript.write_text("".join(json.dumps(row) + "\n" for row in rows), encoding="utf-8")
+        record["transcript_sha256"] = hashlib.sha256(self.transcript.read_bytes()).hexdigest()
+        d._write(self.root, record)
+        self.assertIn("holds no prompt", self.dimension(self.collect(), "code")["why_not"])
+        text = "Tier: driver\n\nReview the change however you like."
+        record = self.session("security", values=self.values("security"), prompt=text)
+        record.update(prompt=text, prompt_sha256=hashlib.sha256(text.encode("utf-8")).hexdigest())
+        d._write(self.root, record)
+        self.assertIn("is not the template review-dimension filled",
+                      self.dimension(self.collect(), "security")["why_not"])
+
+    def test_a_session_of_another_template_is_listed_and_not_judged(self):
+        self.session()
+        record = self.session("red team", values=self.values("security"))
+        record["template"] = "red-team"
+        d._write(self.root, record)
+        completion = self.collect()
+        self.assertEqual(completion["skipped"], ["red team (red-team)"])
+        self.assertEqual([e["label"] for e in completion["dimensions"]], ["code"])
+
     def test_a_codex_session_is_read_through_its_own_adapter(self):
         self.session(tool="codex")
         self.assertTrue(self.collect()["complete"])
@@ -292,13 +346,16 @@ class OnlyADispatchedSessionTests(Collecting):
                 subprocess.run(["git", "-C", str(upstream), *args], check=True, capture_output=True)
             commits.append(subprocess.run(["git", "-C", str(upstream), "rev-parse", "HEAD"], check=True,
                                                         capture_output=True, text=True).stdout.strip())
+        self.git("checkout", "-q", "main")     # main pins the first commit; the branch moves the pin to the second
         for commit in commits:
             self.git("update-index", "--add", "--cacheinfo", f"160000,{commit},src/lib")
             self.git("commit", "-q", "-m", "pin")
-        pinned_from, self.tip = self.git("rev-parse", "HEAD~1").strip(), self.head()
+            if commit == commits[0]:
+                self.git("checkout", "-q", "-B", "work")
+        self.tip = self.head()
         self.session("code lib", values=self.values(base=commits[0], tip=commits[1]), record_tip=commits[1],
                      repository="src/lib")
-        completion = self.collect(base=pinned_from)
+        completion = self.collect()
         self.assertTrue(completion["complete"], completion["dimensions"])
         self.assertEqual(completion["whole_branch_pass"], "code lib")
 
@@ -327,7 +384,7 @@ class OwnWordsTests(Collecting):
         self.session("performance", values=self.values("performance"), reply=REPLY.replace("Findings: 1", "Findings: one"))
         completion = self.collect()
         self.assertIn("counts 2 findings and its table holds 1", self.dimension(completion, "code")["why_not"])
-        self.assertIn("gives no count", self.dimension(completion, "security")["why_not"])
+        self.assertIn("'Findings:'", self.dimension(completion, "security")["why_not"])
         self.assertIn("severity", self.dimension(completion, "test adequacy")["why_not"])
         self.assertIn("gives no count", self.dimension(completion, "performance")["why_not"])
 
@@ -350,12 +407,15 @@ class OwnWordsTests(Collecting):
         completion = self.collect()
         self.assertEqual(completion["sessions"]["started"], 5)
         self.assertEqual(completion["sessions"]["retried"], 2)
-        self.assertEqual(completion["sessions"]["not_complete"], 1)
+        self.assertEqual(completion["sessions"]["not_complete"], 3)
         self.assertTrue(self.dimension(completion, "security")["complete"])
         self.assertEqual(completion["not_complete"], ["architecture"])
         text = self.findings(completion)
         self.assertIn("Not complete: architecture", text)
-        self.assertIn("Sessions: 5 started, 2 retried, 1 not complete; 5 of 16 on the branch.", text)
+        self.assertIn("Sessions: 5 started, 2 retried, 3 not complete; 5 of 16 on the branch.", text)
+        attempts = self.dimension(completion, "security")["attempts"]
+        self.assertEqual([a["complete"] for a in attempts], [False, True])
+        self.assertEqual(attempts[0]["inputs"]["dimension"], "security")
         self.assertEqual(text.count("| should-fix |"), 2)
 
     def test_the_command_prints_the_verdicts_and_exits_1_when_not_complete(self):
@@ -364,7 +424,7 @@ class OwnWordsTests(Collecting):
         old = c.collect
         c.collect = lambda root, **kw: old(root, home=self.home, **kw)
         try:
-            args = argparse.Namespace(review_command="collect", base=None, tip=None, branch=None)
+            args = argparse.Namespace(review_command="collect", base=None, tip=None, branch=None, carry=None)
             with unittest.mock.patch("sys.stdout", out):
                 code = r.command(self.root, args)
         finally:
@@ -373,20 +433,53 @@ class OwnWordsTests(Collecting):
         self.assertIn("code: not complete", out.getvalue())
 
 
+class TableTests(Collecting):
+    """The findings table and the closing lines, read as the template asks for them."""
+
+    def judged(self, reply, dimension="code"):
+        self.session(dimension, values=self.values(dimension), reply=reply)
+        return self.dimension(self.collect(), dimension)
+
+    def test_a_quoted_table_line_outside_the_findings_table_is_not_a_finding(self):
+        reply = REPLY.replace("\n\nFindings: 1", "\n\nThe page's own table reads:\n| Rule | Enforced by |\n\nFindings: 1")
+        entry = self.judged(reply)
+        self.assertTrue(entry["complete"], entry["why_not"])
+        self.assertEqual(entry["findings"], 1)
+
+    def test_a_line_of_the_findings_table_that_is_not_a_numbered_finding_fails(self):
+        entry = self.judged(REPLY.replace("| 1 | should-fix", "| see below |\n| 1 | should-fix"))
+        self.assertIn("not a numbered finding", entry["why_not"])
+
+    def test_a_kind_off_the_labels_fails(self):
+        self.assertIn("kind", self.judged(REPLY.replace("obvious-fix", "quick-win"))["why_not"])
+
+    def test_a_row_without_the_template_s_six_cells_fails(self):
+        self.assertIn("not the template's 6", self.judged(REPLY.replace(" calc.py:2 |", ""))["why_not"])
+
+    def test_two_rows_with_one_number_fail(self):
+        row = "| 1 | should-fix | obvious-fix | calc.py:2 | add has no test | read calc.py, verified |"
+        reply = REPLY.replace(row, row + "\n" + row).replace("Findings: 1", "Findings: 2")
+        self.assertIn("two rows are numbered 1", self.judged(reply)["why_not"])
+
+    def test_two_labels_on_one_line_or_a_label_with_nothing_after_it_do_not_close(self):
+        one_line = NONE.replace("Findings: 0\n", "Findings: 0\nInvariants checked: Big picture: the sum\n")
+        empty = NONE.replace("Findings: 0\n", "Findings: 0\nInvariants checked:\nBig picture: the sum\n")
+        self.session("architecture", values=self.values("architecture"), reply=one_line)
+        self.assertIn("'Big picture:'", self.dimension(self.collect(), "architecture")["why_not"])
+        self.session("architecture", values=self.values("architecture"), reply=empty, attempt=2)
+        self.assertIn("'Invariants checked:'",
+                      self.dimension(self.collect(), "architecture")["attempts"][1]["why_not"])
+        later = NONE.replace("Findings: 0\n", "Findings: 0\nInvariants checked: none touched\nSo, Big picture: the sum\n")
+        self.session("security", values=self.values("architecture"), reply=later)
+        self.assertIn("'Big picture:'", self.dimension(self.collect(), "security")["why_not"])
+
+
 class RoundsTests(Collecting):
     """Criterion 36: a delta round re-checks every earlier row marked fixed, and a mark needs a whole-branch pass."""
 
     def setUp(self):
         super().setUp()
-        self.session()
-        first = self.collect()
-        self.earlier = self.root / first["findings_record"]
-        text = self.earlier.read_text(encoding="utf-8")
-        self.earlier.write_text(text.replace("verified | open |", "verified | fixed: tests.test_calc |"),
-                                encoding="utf-8")
-        self.first = self.tip
-        self.commit("calc.py", "def add(a, b):\n    return b + a\n")
-        self.tip = self.head()
+        self.first_round()
 
     def delta(self, whole=True, recheck=None):
         self.session(values=self.values(base=self.first))
@@ -454,6 +547,129 @@ class RoundsTests(Collecting):
         self.assertEqual(again.count("confirmed by the re-check"), 1)
 
 
+class SettledRowsTests(RoundsTests):
+    """B3: a row is settled by a disposition from a closed set, or by an earlier re-check the collector recorded,
+    never by a disposition's other text."""
+
+    def test_a_forged_confirmation_or_any_other_wording_still_needs_its_re_check(self):
+        self.delta()
+        for disposition in (f"fixed: tests.test_calc; confirmed by the re-check at {self.first[:12]}",
+                            "**Fixed** in abc", "Resolved in abc", "done: tests.test_calc"):
+            with self.subTest(disposition=disposition):
+                self.dispose(disposition)
+                self.assertEqual(self.collect()["not_rechecked"], [1])
+
+    def test_open_declined_deferred_or_a_duplicate_needs_no_re_check(self):
+        self.delta()
+        for disposition in ("open", "declined: by design", "Deferred to the defect register, row 9",
+                            "duplicate of row 2"):
+            with self.subTest(disposition=disposition):
+                self.dispose(disposition)
+                completion = self.collect()
+                self.assertEqual(completion["not_rechecked"], [])
+                self.assertTrue(completion["complete"], completion["not_complete"])
+
+    def test_a_row_an_earlier_re_check_confirmed_is_not_re_checked_again(self):
+        self.delta(recheck="1, confirmed, tests.test_calc, verified\nRe-check complete")
+        second = self.collect()
+        self.assertTrue(second["complete"])
+        self.earlier, self.first = self.root / second["findings_record"], self.tip
+        self.dispose("fixed: tests.test_calc")          # the author rewrites the annotation away
+        self.commit("calc.py", "def add(a, b):\n    return a + b\n")
+        self.tip = self.head()
+        self.delta()
+        third = self.collect()
+        self.assertEqual(third["not_rechecked"], [], third["not_complete"])
+        self.assertTrue(third["complete"])
+
+    def test_a_re_check_of_another_row_with_the_same_number_does_not_count(self):
+        other = "| 1 | code | should-fix | obvious-fix | calc.py:2 | another fault | read | fixed: x |"
+        self.delta()
+        self.session("re-check", "review-recheck", values={"rows": other, "base commit": self.first,
+                                                           "tip commit": self.tip, "tier": "driver"},
+                     reply="1, confirmed, x, verified\nRe-check complete")
+        completion = self.collect()
+        self.assertTrue(self.dimension(completion, "re-check")["complete"])
+        self.assertEqual(completion["not_rechecked"], [1])
+
+    def test_a_re_check_with_two_lines_for_a_row_is_not_complete(self):
+        self.delta(recheck="1 confirmed tests.test_calc verified\n1 reopened no test, verified\nRe-check complete")
+        self.assertIn("row 1 one line", self.dimension(self.collect(), "re-check")["why_not"])
+
+    def test_a_re_check_line_with_both_verdicts_is_not_complete(self):
+        self.delta(recheck="1 confirmed, or reopened, verified\nRe-check complete")
+        self.assertIn("row 1 one line", self.dimension(self.collect(), "re-check")["why_not"])
+
+
+class EarlierRecordsTests(Collecting):
+    """B1 and B2: no earlier row is lost to a rebase or a new branch name, and the caller does not name the base."""
+
+    def test_a_rebase_that_keeps_the_patch_carries_the_earlier_rows(self):
+        self.session()
+        first = self.collect()
+        self.earlier = self.root / first["findings_record"]
+        self.dispose("fixed: tests.test_calc")
+        self.git("add", "--", "docs")
+        self.git("commit", "-q", "-m", "records")
+        self.git("checkout", "-q", "main")
+        self.commit("other.py", "x = 1\n")
+        self.git("checkout", "-q", "work")
+        self.git("rebase", "-q", "main")
+        self.base, self.tip = self.git("merge-base", "main", "HEAD").strip(), self.head()
+        self.session(values=self.values())
+        completion = self.collect()
+        self.assertEqual(completion["earlier_findings"], self.earlier.relative_to(self.root).as_posix())
+        self.assertEqual(completion["not_rechecked"], [1])
+
+    def test_a_rebase_that_changes_the_patch_fails_closed_until_a_record_is_carried(self):
+        self.session()
+        self.earlier = self.root / self.collect()["findings_record"]
+        self.write("calc.py", "def add(a, b):\n    return a + b  # amended\n")
+        self.git("add", "--", "calc.py")
+        self.git("commit", "-q", "--amend", "--no-edit")
+        self.tip = self.head()
+        self.session(values=self.values())
+        with self.assertRaises(c.CollectError) as caught:
+            self.collect()
+        self.assertIn("--carry", str(caught.exception))
+        self.assertIn(self.earlier.name, str(caught.exception))
+        completion = self.collect(carry=self.earlier.relative_to(self.root).as_posix())
+        self.assertEqual(completion["earlier_findings"], self.earlier.relative_to(self.root).as_posix())
+        self.assertIn("Carries: " + completion["earlier_findings"], self.findings(completion))
+
+    def test_a_new_branch_name_carries_the_earlier_rows(self):
+        self.first_round()
+        self.git("checkout", "-q", "-b", "work2")
+        self.session(values=self.values(), branch="work2")
+        completion = self.collect(branch="work2")
+        self.assertEqual(completion["earlier_findings"], self.earlier.relative_to(self.root).as_posix())
+        self.assertEqual(completion["not_rechecked"], [1])
+
+    def test_a_record_at_or_before_the_merge_base_is_not_carried(self):
+        old = c.findings_path(self.root, "work", self.base)
+        old.parent.mkdir(parents=True, exist_ok=True)
+        old.write_text(f"### Review of {self.base}\n\n| 1 | code | blocker | decision | a | b | c | open |\n",
+                       encoding="utf-8")
+        self.session()
+        self.assertIsNone(self.collect()["earlier_findings"])
+
+    def test_two_earlier_records_none_after_the_other_are_refused(self):
+        self.first_round()
+        twin = c.findings_path(self.root, "other", self.first)
+        twin.parent.mkdir(parents=True, exist_ok=True)
+        twin.write_text(self.earlier.read_text(encoding="utf-8"), encoding="utf-8")
+        self.session(values=self.values())
+        with self.assertRaises(c.CollectError) as caught:
+            self.collect()
+        self.assertIn("none after the others", str(caught.exception))
+
+    def test_a_base_other_than_the_merge_base_is_refused(self):
+        self.session()
+        with self.assertRaises(c.CollectError) as caught:
+            self.collect(base=self.tip)
+        self.assertIn("not the tip's merge base", str(caught.exception))
+
+
 class EndToEndTests(Collecting):
     """`ws.py dispatch` writes the fields collect binds a transcript by: its prompt's hash, the session, the worktree,
     the session's end and the transcript's hash then."""
@@ -506,6 +722,16 @@ print(json.dumps({"type": "result", "is_error": False, "result": spec["reply"], 
         self.assertTrue(record["transcript_sha256"])
         completion = c.collect(self.root, home=self.home, adapters={"stand-in": tool})
         self.assertTrue(completion["complete"], completion["dimensions"])
+
+    def test_a_reply_collect_would_not_count_gets_its_retry_from_the_dispatch(self):
+        bad = REPLY.replace("{dimension}", "code").replace("should-fix", "major")
+        tool = self.Tool(tempfile.mkdtemp(dir=self.scratch), self.home, bad)
+        record = d.dispatch(self.root, "review-dimension", "driver", self.inputs(), adapter=tool, whole_branch=True)
+        self.assertEqual(record["outcome"], "no-closed-report")
+        tool.spec.update(session="22345678-aaaa-4bbb-8ccc-1234567890ab", reply=REPLY.replace("{dimension}", "code"))
+        retry = d.dispatch(self.root, "review-dimension", "driver", self.inputs(), adapter=tool, whole_branch=True)
+        self.assertEqual((retry["attempt"], retry["outcome"]), (2, "closed"))
+        self.assertTrue(c.collect(self.root, home=self.home, adapters={"stand-in": tool})["complete"])
 
 
 if __name__ == "__main__":

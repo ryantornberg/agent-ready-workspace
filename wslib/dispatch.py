@@ -839,7 +839,7 @@ def _run(root, repository, template, values, record, record_path, writes, carrie
             raise DispatchError(f"the agent tool did not start, so no session was used: {error}")
         found = adapter.read(_events(lines))
         reply = found["reply"]
-        closed = template.closed(reply, values)
+        closed = replied(template, values, reply)
         outcome = "timed-out" if timed_out else (CLOSED if closed else "no-closed-report")
         if writes and outcome == CLOSED:
             changed = _changed(place)
@@ -874,6 +874,16 @@ def _run(root, repository, template, values, record, record_path, writes, carrie
         if record["outcome"] == "running":
             record.update(outcome="failed", ended=_now())
             _write(root, record)
+
+
+def replied(template, values, reply):
+    """True when a reply is a closed report. A review template's reply is judged by the rule `ws.py review collect`
+    judges it by (wslib/collect.py), so a reply the collector would count not complete gets its one retry here, and
+    never closes the dimension at the tip; any other template's by its closing lines."""
+    from . import collect as collects      # collect reads this module's records and adapters
+    if template.name in collects.REVIEWED:
+        return collects.judge(template, values, reply)[0]
+    return template.closed(reply, values)
 
 
 def parse_inputs(pairs):
