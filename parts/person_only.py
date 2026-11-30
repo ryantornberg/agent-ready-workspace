@@ -5,8 +5,8 @@ Some commands exist so a person can step past a rule from their own terminal, wh
 - `ws.py ledger --close` closes the edit ledger for a person's own commit. An agent whose commit `edit_ledger`
   refused would sweep another session's edits into it;
 - `ws.py review cap` raises the cap of review sessions for one branch (M4 slice L1);
-- `ws.py review accept` and `ws.py teach-back`, which M4's slices L4 and L5 add; they are listed here now so the
-  commands are refused from the day they land.
+- `ws.py review accept`, a person's acceptance of a rebased review mark (M4 slice L3), and `ws.py teach-back`,
+  which slice L5 adds; it is listed here now so the command is refused from the day it lands.
 
 Each is refused wherever the parser finds it: `python3 ws.py`, `./ws.py`, the launcher `wslib/launch.sh` and
 `wslib/start.py`, behind a wrapper, in `sh -c` text or after `cd`. argparse reads a unique prefix of a long option
@@ -35,7 +35,8 @@ PERSON_ONLY = (
     ("ledger", None, "--close", "If a commit was refused for a file this session wrote through the shell, record it "
                                 "with python3 ws.py ledger --add PATH; if it is another session's file, leave it"),
     ("review", "cap", None, "Report the count to the person, who raises the cap if the review should go on"),
-    ("review", "accept", None, "Report the finding to the person, who accepts it or not"),
+    ("review", "accept", None, "Report the rebased mark to the person, who accepts it from a terminal or asks for "
+                               "a review of the tip"),
     ("teach-back", None, None, "Ask the person to run it"),
 )
 

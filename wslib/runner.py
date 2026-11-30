@@ -324,15 +324,17 @@ ZERO = "0" * 40
 def first_push_base(root, base, head="HEAD"):
     """The base a branch's first push is judged from: a push event names no earlier commit, only forty zeros, so its
     commits are those after the merge base with origin/main, or main (M4 slice L3). Any other base is kept, and so is
-    the zeros when there is no main to start from, as when main itself is created."""
+    the zeros when there is no main to start from, or when the head is on main's line, as when main itself is
+    created: then nothing shows what the push brings, and each check fails closed as before."""
     if base != ZERO:
         return base
     for target in ("refs/remotes/origin/main", "refs/heads/main"):
-        done = subprocess.run(["git", "-C", str(root), "merge-base", target, head or "HEAD"], capture_output=True,
-                              text=True, env=gitcall.environment(), stdin=subprocess.DEVNULL)
-        found = done.stdout.strip()
-        if done.returncode == 0 and found:
-            return found
+        found, tip = (subprocess.run(["git", "-C", str(root), *args], capture_output=True, text=True,
+                                     env=gitcall.environment(), stdin=subprocess.DEVNULL).stdout.strip()
+                      for args in (("merge-base", target, head or "HEAD"), ("rev-parse", "--verify", "-q",
+                                                                            f"{head or 'HEAD'}^{{commit}}")))
+        if found:
+            return base if found == tip else found
     return base
 
 

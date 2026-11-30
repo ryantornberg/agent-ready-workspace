@@ -719,8 +719,8 @@ class GateHookTests(unittest.TestCase):
 
     def test_each_refusal_says_its_own_reason(self):
         self.assertIn("opens as a draft", self.said("gh pr create --title x --body y"))
-        self.assertIn("python3 ws.py ready NUMBER", self.said("gh pr ready 5"))
-        self.assertIn("python3 ws.py merge", self.said("gh pr merge 5"))
+        self.assertIn("gh pr ready publishes a pull request past the review gate", self.said("gh pr ready 5"))
+        self.assertIn("an agent merges no pull request through gh", self.said("gh pr merge 5"))
         self.assertIn("python3 ws.py merge", self.said("gh api -X PUT repos/o/r/pulls/5/merge"))
         self.assertIn("--input", self.said("gh api repos/o/r/pulls --input body.json"))
         self.assertIn("was not worked out", self.said("gh pr create --draft --title x"))
@@ -749,6 +749,7 @@ class FirstPushTests(Marked):
         from wslib import runner
         self.assertEqual(runner.first_push_base(self.root, "0" * 40), self.base)
         self.assertEqual(runner.first_push_base(self.root, self.tip), self.tip)
+        self.assertEqual(runner.first_push_base(self.root, "0" * 40, "main"), "0" * 40)   # main itself: no base
         self.git("update-ref", "-d", "refs/remotes/origin/main")
         self.git("branch", "-D", "main")
         self.assertEqual(runner.first_push_base(self.root, "0" * 40), "0" * 40)
