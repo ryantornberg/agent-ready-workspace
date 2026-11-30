@@ -51,3 +51,20 @@ What a fix broke:
 What the first reading missed:
 
 - Not blocking, enforcement. The L3 amendment says `review_gate` refuses "a write to the review's records or a session transcript". It refuses a write at or under those paths only, not a write to a folder above them, such as `rm -rf docs/records` or `git clean -fd`. This is recorded in full in the README record's re-check. Verified, run.
+
+## Re-check 2
+
+A fresh session at the worker tier re-checked fix round 2 on 2026-11-30, at 108e228, all committed: the page as `git diff f34e739 108e228 -- docs/decisions/0004-the-hook-contract.md` changes it, the `review_gate` and `person_only` rows of the exceptions table, and the code of 94677c1. Items R1 and R2 are the first re-check's bullets under "What a fix broke" and "What the first reading missed". Code read at 108e228: `parts/review_gate.py` (`OWN_COMMANDS`, `_own_command`, `_placed`, `_above`), `parts/person_only.py` and `wslib/wscalls.py` (their imports). Run: the full before-shell chain on each command line named below; `python3 ws.py check`, exit 0; `python3 -m unittest tests.test_core`, which reads this page's exceptions table, among 440 tests OK.
+
+| # | Verdict | Evidence |
+|---|---|---|
+| R1 | Settled. | The `review_gate` row now names the exception: a command that names a record passes when it is one of the review's own `ws.py` commands, run with this working copy's `ws.py`, which `wslib.wscalls` finds as `person_only` does. The chain passes `python3 ws.py review collect --carry docs/records/reviews/findings/m4-old/0123456789ab.md` and `python3 ws.py review round --request docs/records/reviews/findings/x.md`, and refuses `python3 /tmp/other/ws.py review collect --carry ...` with "python3 names ...". `parts/person_only.py` imports `wslib.wscalls`, which imports only `re` and `secretrules`, as the `person_only` row says. Verified, run and read. |
+| R2 | Settled, through the README. | The L3 amendment is unchanged. The guard now refuses a write to `docs`, `docs/records` and `docs/records/reviews` (the chain refuses `rm -rf docs/records` and `mv docs /tmp/d`), and the commands it still misses, `git clean -fd`, `git stash -u` and `rm -rf ~/.claude/projects`, are named in the README's limits and in an open row of the defect register. A decision record states what a part refuses in general; the README carries its limits. Verified, run and read. |
+
+What a fix broke: nothing found. The row's new clause, "`gitrules.place` places each write from the folder a `cd` entered", holds: the chain refuses `cd docs && rm -rf records` and `(cd docs; rm -rf records)`. Verified, run.
+
+What the first reading missed:
+
+- Not blocking, contradiction. The L3 amendment says `review_gate` refuses a pull request "while its pushed tip has no review mark". The gate refuses whenever the pushed tip does not read `reviewed`, which includes a tip whose mark is on an ancestor with a later code commit (`delta`). `docs/parts.md` and the review orchestrator say "does not read `reviewed`", and git-host operations' finding 4 was this same wording. Say "while its pushed tip does not read `reviewed`". Verified, read: `_pull_request` in `parts/review_gate.py`, and the case "gh pr create --draft on machinery whose tip reads delta is refused".
+
+Author's disposition of re-check 2, in fix round 3: fixed: the L3 amendment says the gate refuses a pushed tip that does not read `reviewed`, as with no mark, a `delta` or a forged mark.

@@ -44,3 +44,17 @@ A fresh session at the driver tier re-checked the page on 2026-11-30, at f34e739
 What a fix broke: nothing beyond finding 1's verdict.
 
 What the first reading missed: nothing found.
+
+## Re-check 2
+
+A fresh session at the worker tier re-checked fix round 2 on 2026-11-30, at 108e228, all committed: the page as `git diff f34e739 108e228 -- docs/playbooks/README.md` changes it, the words "to M6" added to the wrapper sentence. Read at 108e228: the `wrappers` entry's `waiting` list in `workspace.json`; the plan's L5 text and its "Later" list. Run: `python3 ws.py check`, exit 0, with `wrappers` passing.
+
+| # | Verdict | Evidence |
+|---|---|---|
+| 1 | Partly settled; not blocking. | The sentence now reads "its wrapper waits until slice L5 of M4 moves its entry to M6". M6 is named, but as where L5 moves the entry, and "waits until slice L5" still puts the end of the wait at L5. The plan's "Later" list says the wrapper itself comes in M6, "the milestone that proves" it. Say "its wrapper waits for M6, the milestone that proves the page; slice L5 of M4 moves its entry there". Verified, read: the entry still has `"for": "M4"`; the plan's L5 text moves it to M6; the plan's "Later" list places the wrapper in M6. |
+
+What a fix broke: nothing found.
+
+What the first reading missed: nothing found.
+
+Author's disposition of re-check 2, in fix round 3: 1 fixed: the sentence says the wrapper waits for M6, the milestone that proves the page, and no longer names slice L5.

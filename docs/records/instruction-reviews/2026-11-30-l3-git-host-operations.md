@@ -51,3 +51,17 @@ A fresh session at the driver tier re-checked the page on 2026-11-30, at f34e739
 What a fix broke: nothing found.
 
 What the first reading missed: nothing found.
+
+## Re-check 2
+
+A fresh session at the worker tier re-checked the page on 2026-11-30, at 108e228, after fix round 2. The round left the page unchanged (`git diff f34e739 108e228 -- docs/playbooks/git-host-operations.md` is empty), so this re-check asks whether its code, 94677c1, made the page false. The first re-check raised no finding on this page. Code read at 108e228: `review_gate` in `wslib/merge.py`; `_pull_request` in `parts/review_gate.py`. Run: `merge.review_gate('.', '434f429', '108e228')`; the full before-shell chain on `gh pr create --draft --base main --head m4/l3 --title x --body y`, `gh pr ready 5` and `gh pr merge 5`; `python3 ws.py check`, exit 0.
+
+| # | Verdict | Evidence |
+|---|---|---|
+| — | No finding to re-check. | The "Publish and merge" row's "one on a base whose engine has no review gate" is a person's to merge still holds: `merge.review_gate('.', '434f429', '108e228')` says so. The review gate's row in "What exists today and what is planned" still holds: the chain refuses the draft on this branch, whose pushed tip reads `none`. Verified, run. |
+
+What a fix broke: nothing found.
+
+What the first reading missed: nothing found.
+
+Author's disposition of re-check 2, in fix round 3: nothing left to settle: every item of re-check 2 on this page reads settled.

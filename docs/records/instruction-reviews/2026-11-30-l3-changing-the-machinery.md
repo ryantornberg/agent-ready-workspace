@@ -46,3 +46,17 @@ A fresh session at the driver tier re-checked the page on 2026-11-30, at f34e739
 What a fix broke: nothing found. Step 6's new sentences match what `review_gate` and `ready` in `wslib/merge.py` print, including `ready`'s line "ws.py ready does not read CI: run it only once every required check has passed". Verified, read.
 
 What the first reading missed: nothing found.
+
+## Re-check 2
+
+A fresh session at the worker tier re-checked the page on 2026-11-30, at 108e228, after fix round 2. The round left the page unchanged (`git diff f34e739 108e228 -- docs/changing-the-machinery.md` is empty), so this re-check asks whether its code, 94677c1, made the page false. The first re-check raised no finding on this page. Code read at 108e228: `review_gate` in `wslib/merge.py`, which now says a person merges only on "invalid choice" and reports any other failure as the engine said it. Run: `merge.review_gate('.', '434f429', '108e228')`; the full before-shell chain on `gh pr create --draft --base main --head m4/l3 --title x --body y`; `python3 -m unittest tests.test_review_mark tests.test_merge tests.test_review_gate_run tests.test_review_collect tests.test_core`, 440 tests OK; `python3 ws.py check`, exit 0.
+
+| # | Verdict | Evidence |
+|---|---|---|
+| — | No finding to re-check. | Step 6's sentence "On a base from before slice L3, whose engine has no review gate, both refuse and say a person publishes and merges; so does this slice's own pull request" still holds: `merge.review_gate('.', '434f429', '108e228')` returns "the base's engine at 434f429 has no review gate, as on a base from before M4 slice L3, so a person publishes and merges this pull request after its own review". The page does not say what happens on another failure of the base's engine, so the new message makes nothing false. Verified, run and read. |
+
+What a fix broke: nothing found.
+
+What the first reading missed: nothing found.
+
+Author's disposition of re-check 2, in fix round 3: nothing left to settle: every item of re-check 2 on this page reads settled.

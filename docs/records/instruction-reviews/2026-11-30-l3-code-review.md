@@ -48,3 +48,17 @@ What a fix broke:
 - Not blocking, contradiction. Step 5 says "When a round leaves no blocking finding open, the agent marks the reviewed commit", and that the mark "refuses while a blocker is open". The review orchestrator's finding 3 was settled by a code change: `review mark` now also refuses when the marked round itself reported a blocking row, whatever its disposition. So a round whose blocker the author declines or defers leaves none open, and still cannot be marked. Say that a round that reports a blocker is never the marked round. Verified, read: `refusals` in `wslib/mark.py` ("row N is a blocking finding this round reported ... whatever its disposition"), and the test in `tests/test_review_mark.py` that loops over a declined and a deferred blocker.
 
 What the first reading missed: nothing found.
+
+## Re-check 2
+
+A fresh session at the worker tier re-checked fix round 2 on 2026-11-30, at 108e228, all committed: the page as `git diff f34e739 108e228 -- docs/code-review.md` changes it, step 5, and the code of 94677c1. Item R1 is the first re-check's one bullet under "What a fix broke". Code read at 108e228: `refusals`, `declined_without_basis`, `TRACKER_KEY`, `QUOTE`, `COMMENT` and `ACCEPTED` in `wslib/mark.py`; `test_a_blocker_this_round_reported_passes_only_declined_with_a_key_or_an_acceptance` in `tests/test_review_mark.py`. Run: `python3 -m unittest tests.test_review_mark tests.test_merge tests.test_review_gate_run tests.test_review_collect tests.test_core`, 440 tests OK; `python3 ws.py check`, exit 0.
+
+| # | Verdict | Evidence |
+|---|---|---|
+| R1 | Settled. | The code changed the rule the finding read: `refusals` now passes a blocking row the marked round reported when its disposition is declined and `declined_without_basis(row, every_dimension=True)` finds a basis, and refuses it otherwise. Step 5 now says so: such a finding "passes only when you decline it with a ticket key and a quote from the ticket or a comment id, or with your initials and the date; left open or deferred, it stops the mark". The test runs `open`, `deferred`, a decline with no basis, a key with a quote and an acceptance, and only the last two pass. "Your initials and the date" is the person's plain-words form of `accepted by AB 2026-11-30`, which the linked "The mark" spells out. Verified, run and read. |
+
+What a fix broke: nothing found. A `fixed` or `duplicate of row N` disposition also stops the mark for such a row; "passes only when you decline it" says so. Verified, read: `refusals`.
+
+What the first reading missed: nothing found.
+
+Author's disposition of re-check 2, in fix round 3: nothing left to settle: every item of re-check 2 on this page reads settled.

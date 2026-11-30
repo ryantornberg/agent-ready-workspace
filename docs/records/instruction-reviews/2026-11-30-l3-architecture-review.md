@@ -33,3 +33,18 @@ Run: the full before-shell chain, `bash wslib/launch.sh ws.py hook before-shell 
 - placement: the new reason restates a sentence of the orchestrator's "The round". It is not a rule that procedure endings states, so the restatement is no finding. Verified, read.
 - eval-case: the page is `proof: unproven` with `prove-by: M6`. The change asks no new behavior: it drops a deletion. Verified, read.
 - step, the rest of step 3: the edit ledger holds the dispatch record, since `wslib/dispatch.py` calls `ledgers.record` when it writes one. The template's `cap: no` means a session here counts against no branch's cap. Verified, read.
+
+## Re-check 2
+
+This record has no earlier re-check: its review, above, read the uncommitted change at f34e739, and this is the re-check after that review's fix round, headed as in the batch's other eight records. A fresh session at the worker tier re-checked it on 2026-11-30, at 108e228, all committed: the page as `git diff f34e739 108e228 -- docs/playbooks/architecture-review.md` changes it, step 3, and the code of 94677c1. Code read at 108e228: `ABOVE`, `_above` and `_writes_evidence` in `parts/review_gate.py`; `python3 ws.py dispatch --help`; the review orchestrator's step 6. Run: the full before-shell chain on each command line named below; `python3 ws.py check`, exit 0.
+
+| # | Verdict | Evidence |
+|---|---|---|
+| 1 | Settled. | Step 3 now says "the guards refuse an agent's write to them or to a folder that holds them, though not every command that can remove them, as the README's limits say", and the README's bullet "A review mark is not signed" names `git clean -fd`, `git stash -u` and `rm -rf ~/.claude/projects`. The chain refuses `rm -rf docs/records`, `rm -rf docs` and `rm -rf docs/records/reviews`, as the disposition says, and passes `git clean -fd docs/records` and `rm -rf .`, which the step's own hedge covers. Verified, run and read. |
+| 2 | Settled. | Step 3 now adds `--branch pr-NUMBER` on someone else's pull request, "as the review orchestrator's step 6 does". `ws.py dispatch --help` lists `--branch BRANCH`, "such as pr-61 for someone else's pull request", and the orchestrator's step 6 says "On someone else's pull request, add `--branch pr-NUMBER`". Verified, run and read. |
+
+What a fix broke: nothing found. The link `review-orchestrator.md` resolves, and `ws.py check` passed. Verified, run.
+
+What the first reading missed: nothing found.
+
+Author's disposition of re-check 2, in fix round 3: nothing left to settle: every item of re-check 2 on this page reads settled.
