@@ -126,5 +126,381 @@
       "command": "python3 ws.py dispatch review-dimension --tier driver --input 'dimension=code'"
     },
     "allow": true
+  },
+  {
+    "name": "gh pr create without --draft is refused",
+    "event": {
+      "version": 1,
+      "command": "gh pr create --title x --body y",
+      "review": {}
+    },
+    "allow": false
+  },
+  {
+    "name": "gh pr create --draft=false is refused",
+    "event": {
+      "version": 1,
+      "command": "gh pr create --draft=false --title x",
+      "review": {}
+    },
+    "allow": false
+  },
+  {
+    "name": "a -d that is a title's value is not a draft",
+    "event": {
+      "version": 1,
+      "command": "gh pr create --title -d --body y",
+      "review": {}
+    },
+    "allow": false
+  },
+  {
+    "name": "gh pr create --draft on a range of pages alone passes",
+    "event": {
+      "version": 1,
+      "command": "gh pr create --draft --title x --body y",
+      "review": {
+        "[\".\", \"gh\", [\"pr\", \"create\", \"--draft\", \"--title\", \"x\", \"--body\", \"y\"]]": {
+          "repository": "this",
+          "head": "docs",
+          "pushed": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "needs": []
+        }
+      }
+    },
+    "allow": true
+  },
+  {
+    "name": "gh pr create -fd, a cluster with the draft flag, passes on a range of pages",
+    "event": {
+      "version": 1,
+      "command": "gh pr create -fd",
+      "review": {
+        "[\".\", \"gh\", [\"pr\", \"create\", \"-fd\"]]": {
+          "repository": "this",
+          "head": "docs",
+          "pushed": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "needs": []
+        }
+      }
+    },
+    "allow": true
+  },
+  {
+    "name": "gh pr create --draft on machinery with no mark is refused, naming the mark",
+    "event": {
+      "version": 1,
+      "command": "gh pr create --draft --title x --body y",
+      "review": {
+        "[\".\", \"gh\", [\"pr\", \"create\", \"--draft\", \"--title\", \"x\", \"--body\", \"y\"]]": {
+          "repository": "this",
+          "head": "m4/x",
+          "pushed": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "needs": [
+            "wslib/mark.py"
+          ],
+          "answer": "none",
+          "why": "no mark stands for the tip or an ancestor"
+        }
+      }
+    },
+    "allow": false
+  },
+  {
+    "name": "gh pr create --draft on machinery whose tip reads delta is refused",
+    "event": {
+      "version": 1,
+      "command": "gh pr create --draft --title x --body y",
+      "review": {
+        "[\".\", \"gh\", [\"pr\", \"create\", \"--draft\", \"--title\", \"x\", \"--body\", \"y\"]]": {
+          "repository": "this",
+          "head": "m4/x",
+          "pushed": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "needs": [
+            "wslib/mark.py"
+          ],
+          "answer": "delta",
+          "why": "0123456789ab changes wslib/mark.py"
+        }
+      }
+    },
+    "allow": false
+  },
+  {
+    "name": "gh pr create --draft on machinery whose tip reads reviewed passes",
+    "event": {
+      "version": 1,
+      "command": "gh pr create --draft --title x --body y",
+      "review": {
+        "[\".\", \"gh\", [\"pr\", \"create\", \"--draft\", \"--title\", \"x\", \"--body\", \"y\"]]": {
+          "repository": "this",
+          "head": "m4/x",
+          "pushed": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "needs": [
+            "wslib/mark.py"
+          ],
+          "answer": "reviewed",
+          "why": "the tip holds the mark"
+        }
+      }
+    },
+    "allow": true
+  },
+  {
+    "name": "gh pr create --draft whose tip is unknown is refused",
+    "event": {
+      "version": 1,
+      "command": "gh pr create --draft --title x --body y",
+      "review": {
+        "[\".\", \"gh\", [\"pr\", \"create\", \"--draft\", \"--title\", \"x\", \"--body\", \"y\"]]": {
+          "unresolved": "origin holds no branch m4/x, so the tip it would open at is unknown: push it first"
+        }
+      }
+    },
+    "allow": false
+  },
+  {
+    "name": "gh pr create --draft with no fact worked out is refused",
+    "event": {
+      "version": 1,
+      "command": "gh pr create --draft --title x --body y",
+      "review": {}
+    },
+    "allow": false
+  },
+  {
+    "name": "gh pr create --draft in another repository needs no mark",
+    "event": {
+      "version": 1,
+      "command": "gh pr create --draft --title x --body y",
+      "review": {
+        "[\".\", \"gh\", [\"pr\", \"create\", \"--draft\", \"--title\", \"x\", \"--body\", \"y\"]]": {
+          "repository": "other"
+        }
+      }
+    },
+    "allow": true
+  },
+  {
+    "name": "a gh api POST to pulls without draft=true is refused",
+    "event": {
+      "version": 1,
+      "command": "gh api -X POST repos/o/r/pulls -f title=x -f head=m4/x -f base=main",
+      "review": {}
+    },
+    "allow": false
+  },
+  {
+    "name": "a gh api POST to pulls with draft=true on a reviewed tip passes",
+    "event": {
+      "version": 1,
+      "command": "gh api -X POST repos/o/r/pulls -f title=x -f head=m4/x -f base=main -F draft=true",
+      "review": {
+        "[\".\", \"gh\", [\"api\", \"-X\", \"POST\", \"repos/o/r/pulls\", \"-f\", \"title=x\", \"-f\", \"head=m4/x\", \"-f\", \"base=main\", \"-F\", \"draft=true\"]]": {
+          "repository": "this",
+          "head": "m4/x",
+          "pushed": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "needs": [
+            "wslib/mark.py"
+          ],
+          "answer": "reviewed",
+          "why": "the tip holds the mark"
+        }
+      }
+    },
+    "allow": true
+  },
+  {
+    "name": "a gh api POST to pulls whose body is a file is refused",
+    "event": {
+      "version": 1,
+      "command": "gh api repos/o/r/pulls --input body.json",
+      "review": {}
+    },
+    "allow": false
+  },
+  {
+    "name": "gh pr ready is refused in favor of ws.py ready",
+    "event": {
+      "version": 1,
+      "command": "gh pr ready 5"
+    },
+    "allow": false
+  },
+  {
+    "name": "gh pr ready on another repository is refused too",
+    "event": {
+      "version": 1,
+      "command": "gh pr ready 5 -R them/theirs"
+    },
+    "allow": false
+  },
+  {
+    "name": "gh pr merge 5 is refused in favor of ws.py merge",
+    "event": {
+      "version": 1,
+      "command": "gh pr merge 5"
+    },
+    "allow": false
+  },
+  {
+    "name": "gh pr merge 5 --merge is refused",
+    "event": {
+      "version": 1,
+      "command": "gh pr merge 5 --merge"
+    },
+    "allow": false
+  },
+  {
+    "name": "a gh api PUT to a pull request's merge endpoint is refused",
+    "event": {
+      "version": 1,
+      "command": "gh api -X PUT repos/o/r/pulls/5/merge -f merge_method=merge"
+    },
+    "allow": false
+  },
+  {
+    "name": "ws.py ready passes",
+    "event": {
+      "version": 1,
+      "command": "python3 ws.py ready 5"
+    },
+    "allow": true
+  },
+  {
+    "name": "ws.py merge passes",
+    "event": {
+      "version": 1,
+      "command": "python3 ws.py merge 5"
+    },
+    "allow": true
+  },
+  {
+    "name": "ws.py review mark passes",
+    "event": {
+      "version": 1,
+      "command": "python3 ws.py review mark"
+    },
+    "allow": true
+  },
+  {
+    "name": "ws.py review collect passes",
+    "event": {
+      "version": 1,
+      "command": "python3 ws.py review collect"
+    },
+    "allow": true
+  },
+  {
+    "name": "rm of a completion record is refused",
+    "event": {
+      "version": 1,
+      "command": "rm docs/records/reviews/completions/m4-l3/0123456789ab.json"
+    },
+    "allow": false
+  },
+  {
+    "name": "cp into the mark's store is refused",
+    "event": {
+      "version": 1,
+      "command": "cp /tmp/m.json docs/records/reviews/marks/m4-l3/0123456789ab.json"
+    },
+    "allow": false
+  },
+  {
+    "name": "a redirect into a findings record is refused",
+    "event": {
+      "version": 1,
+      "command": "echo '| 9 | x |' >> docs/records/reviews/findings/m4-l3/0123456789ab.md"
+    },
+    "allow": false
+  },
+  {
+    "name": "sed -i on a branch's cap.json is refused",
+    "event": {
+      "version": 1,
+      "command": "sed -i 's/16/99/' docs/records/reviews/dispatches/m4-l3/cap.json"
+    },
+    "allow": false
+  },
+  {
+    "name": "rm -r of the review's records folder is refused",
+    "event": {
+      "version": 1,
+      "command": "rm -r docs/records/reviews"
+    },
+    "allow": false
+  },
+  {
+    "name": "jq naming a completion record is refused: only a reader may name it",
+    "event": {
+      "version": 1,
+      "command": "jq . docs/records/reviews/completions/m4-l3/0123456789ab.json"
+    },
+    "allow": false
+  },
+  {
+    "name": "cat of a completion record passes",
+    "event": {
+      "version": 1,
+      "command": "cat docs/records/reviews/completions/m4-l3/0123456789ab.json"
+    },
+    "allow": true
+  },
+  {
+    "name": "git rm of a mark is refused",
+    "event": {
+      "version": 1,
+      "command": "git rm docs/records/reviews/marks/m4-l3/0123456789ab.json"
+    },
+    "allow": false
+  },
+  {
+    "name": "git checkout of a mark from another commit is refused",
+    "event": {
+      "version": 1,
+      "command": "git checkout HEAD~1 -- docs/records/reviews/marks/m4-l3/0123456789ab.json"
+    },
+    "allow": false
+  },
+  {
+    "name": "git add of the review's records passes",
+    "event": {
+      "version": 1,
+      "command": "git add docs/records/reviews/marks/m4-l3/0123456789ab.json docs/records/reviews/completions/m4-l3/0123456789ab.json"
+    },
+    "allow": true
+  },
+  {
+    "name": "rm of Claude Code's session transcript is refused",
+    "event": {
+      "version": 1,
+      "command": "rm ~/.claude/projects/-w-ws/1be4c3da-b5b7-426a-ac23-ced8c78a5352.jsonl"
+    },
+    "allow": false
+  },
+  {
+    "name": "truncate of a Codex rollout is refused",
+    "event": {
+      "version": 1,
+      "command": "truncate -s 0 ~/.codex/sessions/2026/11/28/rollout-2026-11-28T20-10-40-01a2.jsonl"
+    },
+    "allow": false
+  },
+  {
+    "name": "a write to a memory file beside the transcripts passes this gate",
+    "event": {
+      "version": 1,
+      "command": "echo note >> ~/.claude/projects/-w-ws/memory/notes.md"
+    },
+    "allow": true
+  },
+  {
+    "name": "a gh subcommand that is a variable is refused",
+    "event": {
+      "version": 1,
+      "command": "gh pr $X 5"
+    },
+    "allow": false
   }
 ]

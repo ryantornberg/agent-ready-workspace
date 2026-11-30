@@ -13,11 +13,12 @@ payload on standard input. It checks the exit code and the output, and times the
 The cases are in tests/hooks/<event>.json. A case:
     {"name": text, "tool": "claude-code" | "codex", "payload": {...}, "exit": 0 | 2,
      "output": [texts the call must print], "absent": [texts it must not print],
-     "env": {NAME: value}, "repeat": n (default 5), "row": "git push" | "gh write" (time it on that row),
+     "env": {NAME: value}, "repeat": n (default 5), "row": "git push" | "gh write" | "pr create" (time it on that row),
      "setup": {"remote": true, "remote_ahead": true, "worktree": true, "files": {path: text},
                "lease": {"session": text, "pid": "live" | "dead" | "self", "age": seconds},
                "ledger": [{"path": text, "session": text}, ...],    # entries in the main copy's edit ledger
-               "handoff": {branch: note path}},     # a pending handoff marker in the main copy's git folder
+               "handoff": {branch: note path},      # a pending handoff marker in the main copy's git folder
+               "review": {"branch": name, "marked": bool}},   # a pushed branch that changes the engine, and its mark
      "lease_after": session id or null (who holds the lease once the call is done)}
 Text in a payload or env value may name {root}, the scratch main working copy; {worktree}, its linked worktree;
 {live_pid}, a process that runs for the whole case; {dead_pid}, one that has exited; and {self_pid}, this runner.
@@ -52,12 +53,12 @@ from wslib import parts as partlib  # noqa: E402
 # Seconds. The before-tool hooks and after-edit run on every tool call, so they get the tightest budget.
 BUDGETS = {
     "before-shell": 0.2, "before-edit": 0.2, "before-handoff": 0.2, "after-edit": 0.2,
-    "git push": 0.2, "gh write": 0.2,
+    "git push": 0.2, "gh write": 0.2, "pr create": 0.2,
     "session-start": 2.0, "stop": 20.0,
 }
-ROWS = ("git push", "gh write")     # rows of their own, timed apart from the rest of before-shell
+ROWS = ("git push", "gh write", "pr create")     # rows of their own, timed apart from the rest of before-shell
 WIRING = {"claude-code": ".claude/settings.json", "codex": ".codex/hooks.json"}
-SETUP_KEYS = {"remote", "remote_ahead", "worktree", "files", "lease", "ledger", "handoff"}
+SETUP_KEYS = {"remote", "remote_ahead", "worktree", "files", "lease", "ledger", "handoff", "review"}
 CASE_KEYS = {"name", "tool", "payload", "exit", "output", "absent", "env", "repeat", "row", "setup", "lease_after"}
 REPEAT = 5
 CALL_TIMEOUT = 60
@@ -185,6 +186,41 @@ def clean_environment(extra=None):
     return env
 
 
+def review_branch(root, spec):
+    """A branch that changes the engine, as origin's remote-tracking refs show it pushed, with a review mark on it when
+    spec says "marked". The mark's records are written as the commands write them, with a complete completion record
+    the case states rather than a collector's run, so the case times the gate, not a review (M4 slice L3)."""
+    from wslib import collect as collects, mark as marks
+    branch = spec["branch"]
+    git(root, "update-ref", "refs/remotes/origin/main", "HEAD")
+    base = git(root, "rev-parse", "HEAD").strip()
+    git(root, "checkout", "-q", "-b", branch)
+    (root / "wslib" / "review_case.py").write_text("X = 1\n", encoding="utf-8")
+    git(root, "add", "wslib/review_case.py")
+    git(root, "commit", "-q", "--no-verify", "-m", "feat: a change to the engine")
+    tip = git(root, "rev-parse", "HEAD").strip()
+    if spec.get("marked"):
+        completion = collects.completion_path(root, branch, tip)
+        findings = collects.findings_path(root, branch, tip)
+        completion.parent.mkdir(parents=True, exist_ok=True)
+        findings.parent.mkdir(parents=True, exist_ok=True)
+        completion.write_text(json.dumps({"version": 1, "branch": branch, "tip": tip, "base": base, "complete": True,
+                                          "whole_branch_pass": "code", "rows": {}}) + "\n", encoding="utf-8")
+        findings.write_text(f"### Review of {tip}\n\nNo findings.\n", encoding="utf-8")
+        mark = {"version": 1, "branch": branch, "tip": tip, "base": base,
+                "fingerprint": marks.fingerprint(root, base, tip),
+                "completion_record": completion.relative_to(root).as_posix(),
+                "completion_sha256": marks.text_hash(completion.read_text(encoding="utf-8")),
+                "findings_record": findings.relative_to(root).as_posix(),
+                "findings_sha256": marks.text_hash(findings.read_text(encoding="utf-8")), "accepted": None}
+        place = root / marks.mark_path(branch, tip)
+        place.parent.mkdir(parents=True, exist_ok=True)
+        place.write_text(json.dumps(mark) + "\n", encoding="utf-8")
+        git(root, "add", "docs/records/reviews")
+        git(root, "commit", "-q", "--no-verify", "-m", "docs: the review's records and mark")
+    git(root, "update-ref", f"refs/remotes/origin/{branch}", "HEAD")
+
+
 class Scratch:
     """A template copy of this repository, committed once; each case gets its own copy of it."""
 
@@ -241,6 +277,8 @@ class Scratch:
         for path, text in setup.get("files", {}).items():
             (root / path).parent.mkdir(parents=True, exist_ok=True)
             (root / path).write_text(text, encoding="utf-8")
+        if setup.get("review"):
+            review_branch(root, setup["review"])
         for branch, note in setup.get("handoff", {}).items():
             # Pending: no tip of its own on record, so it has not merged. The note itself comes from "files".
             marker = handoffs.file_of(root / ".git", branch)

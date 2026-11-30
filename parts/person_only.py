@@ -12,7 +12,7 @@ Each is refused wherever the parser finds it: `python3 ws.py`, `./ws.py`, the la
 `wslib/start.py`, behind a wrapper, in `sh -c` text or after `cd`. argparse reads a unique prefix of a long option
 as the option, so `--clo` counts as `--close`. A command word that is not literal, the one after ws.py or review's
 own, is refused, since it may spell one of them; other words may be variables, as in `ledger --add $F`, and so is any command the one rule leaves unresolved, as every shell guard but
-`no_stage_all` and `review_gate` refuses one (decision 0022). The commands refuse
+`no_stage_all` refuses one (decision 0022). The commands refuse
 themselves too, when the agent tool's marker variable is set or standard input is not a terminal, so a spelling
 this hook does not read still stops there (wslib/review.py, `not_a_person`). What it cannot see, the README says:
 an interpreter or a script that runs the command, and a line built to hide the marker and the terminal.

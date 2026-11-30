@@ -22,7 +22,8 @@ A reply with no closed report gets its one retry; a session stopped at its time 
 
 `review collect` judges each session of the tip from its own transcript, and writes the tip's completion record and
 findings record (wslib/collect.py). `review status` prints the branch's sessions against its cap. `review cap N`
-raises the cap for one branch; a person runs it from a terminal. Slice L3 adds the mark and the rest of status.
+raises the cap for one branch; a person runs it from a terminal. `review mark`, `review accept`, `review gate` and the
+tip's answer in `review status` are the review mark's (wslib/mark.py, M4 slice L3).
 """
 import concurrent.futures
 import fnmatch
@@ -392,8 +393,17 @@ def run_round(root, request, plan="none", path="other", reuse="none", base=None,
     return 1 if open_ones else 0
 
 
-def status(root, branch=None, out=print):
+def status(root, branch=None, tip=None, out=print):
+    """The tip's review status, `reviewed`, `delta`, `rebased` or `none` (wslib/mark.py), and the branch's review
+    sessions against its cap. With --branch and no --tip, the sessions alone: the status is of a commit."""
+    from . import mark as marks
     root = pathlib.Path(root).resolve()
+    if tip or not branch:
+        found = marks.status(root, tip or "HEAD")
+        named = f" from {found['path']}" if found["path"] else ""
+        out(f"Status: {found['answer']}{named}: {found['why']}.")
+        for path, why in found["forged"]:
+            out(f"  {path} does not stand: {why}")
     tip = None if branch else dispatches._git(root, "rev-parse", "HEAD").strip()
     branch = branch or dispatches.branch_of(root)
     found = dispatches.records(root, branch)
@@ -432,7 +442,29 @@ def command(root, args):
         collects.report(completion)
         return 0 if completion["complete"] else 1
     if args.review_command == "status":
-        return status(root, args.branch)
+        return status(root, args.branch, getattr(args, "tip", None))
+    if args.review_command in ("mark", "accept", "gate"):
+        from . import mark as marks
+        if args.review_command == "mark":
+            marks.write(root, tip=args.tip)
+            return 0
+        if args.review_command == "accept":
+            refused = not_a_person(sys.stdin, os.environ, "accepts a rebased mark")
+            if refused:
+                raise ReviewError(refused)
+            marks.accept(root)
+            return 0
+        if args.from_base:
+            code, output = marks.run_from_base(root, args.base, ["review", "gate", "--base", args.base,
+                                                                 "--head", args.head]
+                                               + (["--publishing"] if args.publishing else []))
+            print(output)
+            return code
+        code, lines = marks.gate(root, args.base, args.head, publishing=args.publishing)
+        for line in lines:
+            print(line)
+        print("The review gate passes." if code == 0 else "The review gate refuses.")
+        return code
     if args.review_command == "cap":
         refused = not_a_person(sys.stdin, os.environ)
         if refused:

@@ -373,7 +373,7 @@
     },
     {
       "use": "review_gate",
-      "why": "A dispatched reviewer counts only while its transcript holds the prompt alone; an agent that resumes or continues it gives the critic the author's words, and a review would pass on a brief the dispatch never sent.",
+      "why": "A pull request that changes the machinery or the code opens only as a draft, with a review shown to have run on its pushed tip, and an agent publishes and merges it only through ws.py ready and ws.py merge, which run the same gate from the base commit; the review's records and the transcripts it reads stay as their commands wrote them; and a dispatched reviewer counts only while its transcript holds the prompt alone, so an agent never resumes one.",
       "cap": 16
     },
     {

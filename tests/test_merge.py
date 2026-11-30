@@ -27,6 +27,13 @@ REPO = {"host": "github.com", "owner": "ryantornberg", "name": "agent-ready-work
 HEAD = "c57ded34de5d96d5fc296d4a756bf26993728781"
 MERGE_COMMIT = "ffbdc3db3567eecba70ceee18b0321660c256f96"
 NUMBER = 32
+BASE_OID = "a" * 40
+
+
+def no_gate(root, base, head):
+    """The review gate's stand-in for the tests of the merge's other steps: it passes (tests/test_review_mark.py
+    tests the gate)."""
+    return []
 
 
 def answer(name, made_up=False):
@@ -77,6 +84,8 @@ class FakeGh:
             "retarget 33": answer("retarget", made_up=True),
             "retarget 34": edited_made_up("retarget", lambda d: d.update(number=34, head={"ref": "m3/b3"})),
             "delete": answer("delete", made_up=True),
+            # Made up: the base and head commits the review gate reads (M4 slice L3); gh 2.96.0 lists both fields.
+            "oids": (0, json.dumps({"baseRefOid": BASE_OID, "headRefOid": HEAD}) + "\n", ""),
         }
         self.answers.update(overrides)
         self.calls = []
@@ -97,6 +106,8 @@ class FakeGh:
             "retarget 33": merge.build_retarget(REPO, 33, "main"),
             "retarget 34": merge.build_retarget(REPO, 34, "main"),
             "delete": merge.build_delete(REPO, "m3/b1"),
+            "oids": merge.build_oids(REPO, NUMBER),
+            "ready": merge.build_ready(REPO, NUMBER),
         }
         for name, built in expected.items():
             if list(words) == built:
@@ -119,7 +130,7 @@ class Helper(unittest.TestCase):
 
     def run_merge(self, gh, update=None):
         update = update or (lambda root: ("current", None))
-        return merge.merge(self.root, NUMBER, call=gh, say=self.said.append, update=update)
+        return merge.merge(self.root, NUMBER, call=gh, say=self.said.append, update=update, gate=no_gate)
 
     def output(self):
         return "\n".join(self.said)
@@ -246,7 +257,7 @@ class MergeTests(Helper):
 
     def test_a_draft_refuses_and_says_how_to_publish(self):
         view = edited("view", lambda d: d.update(state="OPEN", isDraft=True))
-        self.refused(FakeGh(view=view), "is a draft", "gh pr ready 32")
+        self.refused(FakeGh(view=view), "is a draft", "python3 ws.py ready 32")
 
     def test_a_merged_or_closed_pull_request_refuses(self):
         self.refused(FakeGh(view=answer("view")), "pull request 32 is merged, not open")
@@ -449,12 +460,12 @@ class RedirectTests(Helper):
     def test_hostile_variables_change_no_call(self):
         calm, hostile = FakeGh(), FakeGh()
         self.assertEqual(merge.merge(self.root, NUMBER, call=calm, say=lambda _: None,
-                                     update=lambda root: ("current", None)), 0)
+                                     update=lambda root: ("current", None), gate=no_gate), 0)
         saved = dict(os.environ)
         try:
             os.environ.update(self.HOSTILE)
             self.assertEqual(merge.merge(self.root, NUMBER, call=hostile, say=lambda _: None,
-                                         update=lambda root: ("current", None)), 0)
+                                         update=lambda root: ("current", None), gate=no_gate), 0)
         finally:
             os.environ.clear()
             os.environ.update(saved)
@@ -540,7 +551,7 @@ class FastForwardTests(unittest.TestCase):
         git(root, "remote", "set-url", "origin", "git@github.com:ryantornberg/agent-ready-workspace.git")
         gh = FakeGh()
         self.assertEqual(merge.merge(root, NUMBER, call=gh, say=said.append,
-                                     update=lambda r: leases.update_main(r, own_pid=None)), 0)
+                                     update=lambda r: leases.update_main(r, own_pid=None), gate=no_gate), 0)
         self.assertEqual(gh.named("merge"), [merge.build_merge(REPO, NUMBER, HEAD)])
         self.assertIn("Did not bring the main working copy up to date. Another live agent session", "\n".join(said))
         self.assertEqual(self.head(), self.start)

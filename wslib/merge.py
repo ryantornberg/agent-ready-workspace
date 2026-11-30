@@ -1,10 +1,14 @@
-"""`ws.py merge NUMBER`: merge a pull request on GitHub, only once CI passed on its exact head commit.
+"""`ws.py merge NUMBER`: merge a pull request on GitHub, only once CI passed on its exact head commit and its head
+passed the review gate. `ws.py ready NUMBER`: publish a draft pull request once its head passed the review gate.
 
 The steps, each a `gh` call made from a build function and read by a parse function, so the tests can run every
 step on recorded output (tests/records/merge-gh.json):
 
 1. The repository is this workspace's `origin`, read from the repository's own git config file. The pull
    request is read: it must be open, published (not a draft), and from a branch of this repository.
+   The review gate runs next (M4 slice L3): the pull request's base and head commits are read, and `ws.py review
+   gate`, run with the engine as the base commit holds it, refuses when the range changes a machinery path or code
+   under src/ and the head does not read `reviewed`, and when it changes .github/workflows/ (wslib/mark.py).
 2. The checks required are read from the branch rule of the pull request's base: the classic branch protection
    and any ruleset. A base that requires none is refused, since nothing would show that CI passed.
 3. Each required check must have passed on exactly the pull request's head commit: its newest run of that name,
@@ -138,6 +142,15 @@ def build_statuses(repo, sha):
     return ["gh", "api", "--hostname", repo["host"], _path(repo, "commits", sha, "status") + "?per_page=100"]
 
 
+def build_oids(repo, number):
+    """The pull request's base and head commits, for the review gate (M4 slice L3)."""
+    return ["gh", "pr", "view", str(number), "-R", _slug(repo), "--json", "baseRefOid,headRefOid"]
+
+
+def build_ready(repo, number):
+    return ["gh", "pr", "ready", str(number), "-R", _slug(repo)]
+
+
 def build_merge(repo, number, sha):
     return ["gh", "pr", "merge", str(number), "-R", _slug(repo), "--merge", "--match-head-commit", sha]
 
@@ -184,8 +197,8 @@ def parse_pull_request(answer, number):
     if data.get("state") != "OPEN":
         reasons.append(f"pull request {number} is {str(data.get('state')).lower()}, not open")
     if data.get("isDraft"):
-        reasons.append(f"pull request {number} is a draft. Once CI passes, publish it with gh pr ready {number}, "
-                       f"then merge")
+        reasons.append(f"pull request {number} is a draft. Once CI passes, publish it with python3 ws.py ready "
+                       f"{number}, then merge")
     if data.get("isCrossRepository"):
         reasons.append(f"pull request {number} comes from another repository's branch, which this helper cannot "
                        f"delete; a person merges it")
@@ -282,6 +295,34 @@ def judge(required, runs, statuses, sha, suites):
             continue
         reasons.append(f"{name}: has not run on {sha[:7]} for the pull request; a push or a scheduled run does not count")
     return reasons
+
+
+def parse_oids(answer, number, head):
+    """(base commit, head commit) of the pull request; the head must be the one read before."""
+    data = _json(answer, f"the commits of pull request {number}")
+    data = data if isinstance(data, dict) else {}
+    base, found = data.get("baseRefOid"), data.get("headRefOid")
+    if not (isinstance(base, str) and len(base) == 40 and found == head):
+        raise MergeError(f"gh's answer names no base commit for pull request {number}, or a head other than {head[:7]}")
+    return base
+
+
+def review_gate(root, base, head, run=None):
+    """Why the review gate refuses this pull request, one reason per line, or []: run with the engine as the base
+    commit holds it, against this clone, which must hold the head (M4 slice L3, wslib/mark.py). An agent's publish
+    or merge of a range that changes .github/workflows/ is refused too."""
+    from . import mark as marks
+    if not marks._rev(root, head):
+        return [f"this clone does not hold the head {head[:7]}: run git fetch origin, then try again"]
+    run = run or marks.run_from_base
+    code, output = run(root, base, ["review", "gate", "--base", base, "--head", head, "--publishing"])
+    if code == 0:
+        return []
+    lines = [line for line in output.splitlines() if line.strip() and line.strip() != "The review gate refuses."]
+    if not any("review" in line for line in lines) and code != 1:
+        lines.append(f"the base's engine at {base[:7]} could not run the review gate (exit {code}), so a person "
+                     f"publishes or merges this pull request after its own review")
+    return lines or [f"the review gate refused (exit {code})"]
 
 
 def parse_merge(answer, number):
@@ -384,13 +425,17 @@ def call_gh(words, environ=None):
             done.stderr.decode("utf-8", "replace").replace("\r\n", "\n"))
 
 
-def merge(root, number, call=call_gh, say=print, update=None, environ=None):
-    """Merge pull request NUMBER. Returns 0 when merged, 1 when refused; raises MergeError when a step fails."""
+def merge(root, number, call=call_gh, say=print, update=None, environ=None, gate=review_gate):
+    """Merge pull request NUMBER. Returns 0 when merged, 1 when refused; raises MergeError when a step fails.
+    gate: the review gate, run from the base commit's engine; a test's stand-in."""
     repo = repository(root, environ)
     slug = f"{repo['owner']}/{repo['name']}"
     try:
         pr = parse_pull_request(call(build_view(repo, number)), number)
         sha, base, branch = pr["headRefOid"], pr["baseRefName"], pr["headRefName"]
+        refused = gate(root, parse_oids(call(build_oids(repo, number)), number, sha), sha)
+        if refused:
+            raise Refused(refused)
         required = parse_required(call(build_branch_rule(repo, base)), call(build_rulesets(repo, base)), base)
         runs = parse_check_runs(call(build_check_runs(repo, sha)), sha)
         suites = parse_workflow_runs(call(build_workflow_runs(repo, sha)), sha)
@@ -402,7 +447,8 @@ def merge(root, number, call=call_gh, say=print, update=None, environ=None):
         say(f"Not merged: {slug}#{number}.")
         for reason in refused.reasons:
             say(f"  {reason}")
-        say(f"Every check the branch rule requires must pass on the head commit first; see {PAGE}")
+        say(f"Every check the branch rule requires must pass on the head commit, and the head must pass the review "
+            f"gate, first; see {PAGE}")
         return 1
     say(f"{len(required)} required check(s) passed on {sha[:7]}, the head of {slug}#{number}.")
     parse_merge(call(build_merge(repo, number, sha)), number)
@@ -422,6 +468,40 @@ def merge(root, number, call=call_gh, say=print, update=None, environ=None):
         say("The main working copy was already up to date.")
     else:
         say(f"Did not bring the main working copy up to date. {note or ''}".rstrip())
+    return 0
+
+
+def ready(root, number, call=call_gh, say=print, environ=None, gate=review_gate):
+    """Publish draft pull request NUMBER (M4 slice L3). Returns 0 when published or already published, 1 when
+    refused; raises MergeError when a step fails. It refuses when the range changes a machinery path or code under
+    src/ and the head does not read reviewed, as the base commit's engine reads it, and when the range changes
+    .github/workflows/, which a person publishes."""
+    repo = repository(root, environ)
+    slug = f"{repo['owner']}/{repo['name']}"
+    data = _json(call(build_view(repo, number)), f"pull request {number}")
+    if not isinstance(data, dict) or not isinstance(data.get("headRefOid"), str) or len(data["headRefOid"]) != 40:
+        raise MergeError(f"gh's answer about pull request {number} has no head commit")
+    reasons = []
+    if data.get("state") != "OPEN":
+        reasons.append(f"pull request {number} is {str(data.get('state')).lower()}, not open")
+    if data.get("isCrossRepository"):
+        reasons.append(f"pull request {number} comes from another repository's branch; a person publishes it")
+    if not reasons and not data.get("isDraft"):
+        say(f"{slug}#{number} is already published.")
+        return 0
+    sha = data["headRefOid"]
+    if not reasons:
+        reasons = gate(root, parse_oids(call(build_oids(repo, number)), number, sha), sha)
+    if reasons:
+        say(f"Not published: {slug}#{number}.")
+        for reason in reasons:
+            say(f"  {reason}")
+        return 1
+    code, out, err = call(build_ready(repo, number))
+    if code != 0:
+        raise MergeError(f"gh did not publish pull request {number}: {(err or out).strip() or f'exit {code}'}")
+    say(f"Published {slug}#{number}, whose head {sha[:7]} passed the review gate. Merge it with "
+        f"python3 ws.py merge {number} once CI passes.")
     return 0
 
 

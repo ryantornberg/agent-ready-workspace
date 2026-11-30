@@ -1,33 +1,64 @@
-"""Hook: refuse an agent's resume or continue of an agent session, so a dispatched reviewer stays one turn.
+"""Hook: the review gate, before a shell command. M4 slices L2 and L3.
 
-A review dimension counts only on a fresh session that `python3 ws.py dispatch` started, whose transcript holds the
-prompt it was sent and no other person's turn (M4 slice L2; wslib/collect.py). Resuming or continuing that session
-adds a turn the author typed, which is the author briefing the critic. The collector refuses such a transcript; this
-hook stops an agent from making one. Before a shell command, it refuses:
+A pull request in this repository opens only as a draft, and only when a review is shown to have run on what it
+changes; it is published with `python3 ws.py ready NUMBER` and merged with `python3 ws.py merge NUMBER`, which run
+the same gate from the base commit's engine (wslib/mark.py). Before a shell command, this hook refuses:
 
-- `claude` with `--resume`, `-r`, `--continue`, `-c`, `--from-pr` or `--session-id`, in a cluster of short flags
-  too, such as `-pc`;
-- `codex` with a `resume` word, which is how `codex resume` and `codex exec resume` pick up a session.
+- `gh pr create` without `--draft`, in any repository, and a `gh api` POST to a repository's pulls without
+  `draft=true`;
+- either one, in this repository, when the pushed branch's range from its merge base with main changes a machinery
+  path or code under src/ and the pushed tip does not read `reviewed` (the engine's `review` fact). A range of
+  guidance pages alone needs no mark: the instruction review's trailers hold it. A branch that is not pushed, or a
+  pull request it cannot place, is refused, since its tip is unknown. A pull request in a pinned repository or any
+  other needs no mark: an agent opens a draft there and a person does the rest;
+- an agent's `gh pr ready` and `gh pr merge`, in every repository, and a `gh api` call to a pull request's merge
+  endpoint: here `ws.py ready` and `ws.py merge` do both, and elsewhere a person does;
+- a write to the review's evidence: the dispatch records and each branch's `cap.json`, the completion records, the
+  findings records and the mark's store under docs/records/reviews/, and each agent tool's session transcript
+  files that the adapter reads, Claude Code's `~/.claude/projects/*/*.jsonl` and Codex's
+  `~/.codex/sessions/**/rollout-*.jsonl`, not their folders, so the memory files beside them stay writable. Any
+  write the shared parser reports, a command that names one of them unless its program only reads, as the git
+  folder's readers' rule says (wslib/gitrules.py), and a git command that writes the working tree there, such as
+  `git rm`, `git mv`, `git checkout` or `git restore` of a path. Only `ws.py dispatch`, `ws.py review collect` and
+  `ws.py review mark` write the records, and the agent tool itself writes its transcripts;
+- `claude` with `--resume`, `-r`, `--continue`, `-c`, `--from-pr` or `--session-id`, and `codex` with a `resume`
+  word, so a dispatched reviewer stays one turn (L2). It refuses them for any session: a dispatch record sits
+  uncommitted in the working copy that ran the dispatch, which another working copy cannot read, and `--continue`
+  and `--last` name no session at all. A person's own terminal runs no hook;
+- any command the one rule leaves unresolved (decision 0022), since it may spell one of the above.
 
-It refuses them for any session, not only one a dispatch record names: a dispatch record sits uncommitted in the
-working copy that ran the dispatch, which another working copy cannot read, and `--continue` and `--last` name no
-session at all. An agent has no other reason to resume a headless session from the shell. A person's own terminal
-runs no hook, so a person may still resume any session.
-
-It reads the command line with the shared parser, wslib/shell.py, so it follows separators, `sh -c`, `eval` and
-wrappers. It does not judge a program word that is a variable, which `no_admin_merge` already refuses, a program
-started by another name, such as through `npx` or an alias, or a script. Slice L3 adds this part's pull-request
-refusals, and its "cap" is the most review sessions one pull request's review may start.
+It reads the command line with the shared parser, wslib/shell.py. It does not see a program started by another
+name, an interpreter's or a script's own writes, or a person's hand edit, as the README's limits say.
 """
 import re
 
+from wslib import gitrules
+from wslib import prcalls
 from wslib import shell
 
 KIND = "hook"
 EVENT = "before-shell"
+NEEDS = ("review",)
 PAGE = "docs/playbooks/review-orchestrator.md"
 CLAUDE_LONG = ("--resume", "--continue", "--from-pr", "--session-id")
 CLAUDE_SHORT = set("rc")
+STORES = ("dispatches", "completions", "findings", "marks")
+STORE = re.compile(r"(?:^|/)docs/records/reviews(?:/(?:" + "|".join(STORES) + r")(?:/|$)|/?$)")
+TRANSCRIPT = re.compile(r"(?:^|/)\.claude/projects/[^/]+/[^/]+\.jsonl$|(?:^|/)\.codex/sessions/(?:.+/)?rollout-[^/]*"
+                        r"\.jsonl$")
+GIT_WRITERS = {"rm", "mv", "checkout", "restore", "clean", "apply", "am", "stash", "checkout-index", "update-index"}
+MARK = "python3 ws.py review mark"
+
+
+def evidence(path):
+    """What a path is, when it is the review's evidence: a store under docs/records/reviews/, or a transcript."""
+    folded = gitrules.fold(path or "")
+    if STORE.search(folded):
+        return "the review's records under docs/records/reviews/: the dispatch records and cap.json, the completion " \
+               "and findings records and the mark's store"
+    if TRANSCRIPT.search(folded):
+        return "an agent tool's session transcript, which the review's collector reads"
+    return None
 
 
 def _claude(arguments):
@@ -41,8 +72,7 @@ def _claude(arguments):
     return None
 
 
-def decide(event, config):
-    command = event.get("command") or ""
+def _resumes(command):
     for arguments in shell.calls(command, "claude"):
         found = _claude(arguments)
         if found:
@@ -56,4 +86,75 @@ def decide(event, config):
                     f"dispatched reviewer given a second turn no longer counts, since its transcript no longer holds "
                     f"the prompt alone. Start a fresh session, or a review session with `python3 ws.py dispatch`. "
                     f"See {PAGE}")
+    return None
+
+
+def _writes_evidence(call):
+    for write in call.get("writes") or ():
+        what = evidence(write.get("path") or "")
+        if what:
+            return (f"{write.get('path')} is {what}. Only ws.py dispatch, ws.py review collect and ws.py review mark "
+                    f"write the records, and the agent tool its transcripts, so a review is judged on what its "
+                    f"reviewers wrote. Write a finding's disposition with the edit tool. See {PAGE}")
+    for piece, _ in gitrules.named(call):
+        what = evidence(piece)
+        if what:
+            return (f"{call.get('program')} names {piece}, {what}, and only a program that only reads, such as cat, "
+                    f"grep or diff, may name it there. See {PAGE}")
+    git = call.get("git") or {}
+    if git.get("subcommand") in GIT_WRITERS:
+        for word in git.get("args") or ():
+            what = evidence(word)
+            if what:
+                return (f"git {git['subcommand']} {word} writes {what}, which only the review's commands write. "
+                        f"Stage the records by name with git add, and leave them otherwise. See {PAGE}")
+    return None
+
+
+def _pull_request(call, found, event):
+    kind = found["kind"]
+    if kind == "ready":
+        return ("gh pr ready publishes a pull request past the review gate. In this repository publish with "
+                "`python3 ws.py ready NUMBER`, which runs the gate from the base commit's engine; in any other "
+                f"repository a person publishes. See {PAGE}")
+    if kind == "merge":
+        return ("an agent merges no pull request through gh. In this repository merge with `python3 ws.py merge "
+                "NUMBER`, which needs CI and the review gate to pass; in any other repository a person merges. See "
+                "docs/changing-the-machinery.md")
+    if found["unread"]:
+        return f"this pull request cannot be judged: {found['unread']}. Write it with literal values. See {PAGE}"
+    if not found["draft"]:
+        return ("a pull request opens as a draft: add --draft (or the field draft=true). It is published with "
+                f"`python3 ws.py ready NUMBER` once CI passes and its head passes the review gate. See {PAGE}")
+    fact = (event.get("review") or {}).get(prcalls.key(call))
+    if not isinstance(fact, dict):
+        return f"where this pull request opens, and what it holds, was not worked out, so it cannot be judged. See {PAGE}"
+    if fact.get("unresolved"):
+        return f"this pull request cannot be judged: {fact['unresolved']}. See {PAGE}"
+    if fact.get("repository") != "this" or not fact.get("needs") or fact.get("answer") == "reviewed":
+        return None
+    return (f"the branch {fact.get('head')} changes {fact['needs'][0]}, a machinery path or code under src/, and "
+            f"its pushed tip {str(fact.get('pushed'))[:12]} reads {fact.get('answer')}: {fact.get('why')}. Review it "
+            f"through the review orchestrator, {PAGE}: `python3 ws.py review round`, then `python3 ws.py review "
+            f"collect`; commit and push the records, run `{MARK}`, and commit and push the mark. Then open the draft")
+
+
+def decide(event, config):
+    command = event.get("command") or ""
+    why = shell.unresolved(command)       # the one rule (decision 0022)
+    if why:
+        return (f"this command cannot be judged: {why}, so it may open, publish or merge a pull request, or write "
+                f"the review's records. Write it with literal words. See {PAGE}")
+    resumed = _resumes(command)
+    if resumed:
+        return resumed
+    for call in shell.analyze(command):
+        refused = _writes_evidence(call)
+        if refused:
+            return refused
+        found = prcalls.pull_request(call.get("gh")) if call.get("gh") else None
+        if found:
+            refused = _pull_request(call, found, event)
+            if refused:
+                return refused
     return None

@@ -718,7 +718,11 @@ class EarlierRecordsTests(Collecting):
         self.session(values=self.values())
         with self.assertRaises(c.CollectError) as caught:
             self.collect()
-        self.assertIn("none after the others", str(caught.exception))
+        # The twin's advice (M4 slice L3): both review one commit, so neither is "after" the other; it names the
+        # commit and says what --carry keeps and what it sets aside.
+        self.assertIn(f"review the same commit {self.first[:12]}", str(caught.exception))
+        self.assertIn("Give --carry with the one whose rows and dispositions to keep", str(caught.exception))
+        self.assertNotIn("none after the others", str(caught.exception))
 
     def test_a_new_branch_name_and_an_amend_carry_an_open_blocker(self):
         self.session(reply=REPLY.replace("should-fix", "blocker"))

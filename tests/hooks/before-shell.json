@@ -57,5 +57,66 @@
   {"name": "codex: secrets_shell refuses a read of an ssh key", "tool": "codex", "payload": {"session_id": "codex-me", "turn_id": "t", "transcript_path": null, "cwd": "{root}", "hook_event_name": "PreToolUse", "model": "a-model", "permission_mode": "default", "tool_name": "Bash", "tool_input": {"command": "cat ~/.ssh/id_ed25519"}}, "exit": 2, "output": ["Refused by secrets_shell"]},
   {"name": "review_gate: a resume of an agent session is refused", "tool": "claude-code", "payload": {"hook_event_name": "PreToolUse", "tool_name": "Bash", "tool_input": {"command": "claude -p --resume 1be4c3da-b5b7-426a-ac23-ced8c78a5352 'one more thing'"}, "cwd": "{root}", "session_id": "me"}, "exit": 2, "output": ["Refused by review_gate", "python3 ws.py dispatch"]},
   {"name": "person_only: an agent's ws.py ledger --close is refused", "tool": "claude-code", "payload": {"hook_event_name": "PreToolUse", "tool_name": "Bash", "tool_input": {"command": "python3 ws.py ledger --close"}, "cwd": "{root}", "session_id": "me"}, "exit": 2, "output": ["Refused by person_only", "from their own terminal"]},
-  {"name": "codex: review_gate refuses a resume of an agent session", "tool": "codex", "payload": {"session_id": "codex-me", "turn_id": "t", "transcript_path": null, "cwd": "{root}", "hook_event_name": "PreToolUse", "model": "a-model", "permission_mode": "default", "tool_name": "Bash", "tool_input": {"command": "codex exec resume --last 'go on'"}}, "exit": 2, "output": ["Refused by review_gate"]}
+  {"name": "codex: review_gate refuses a resume of an agent session", "tool": "codex", "payload": {"session_id": "codex-me", "turn_id": "t", "transcript_path": null, "cwd": "{root}", "hook_event_name": "PreToolUse", "model": "a-model", "permission_mode": "default", "tool_name": "Bash", "tool_input": {"command": "codex exec resume --last 'go on'"}}, "exit": 2, "output": ["Refused by review_gate"]},
+ {
+  "name": "review_gate: a draft whose pushed branch changes the engine with no mark is refused",
+  "tool": "claude-code",
+  "row": "pr create",
+  "payload": {
+   "hook_event_name": "PreToolUse",
+   "tool_name": "Bash",
+   "tool_input": {
+    "command": "gh pr create --draft --title 'feat: x' --body 'A body.'"
+   },
+   "cwd": "{root}",
+   "session_id": "me"
+  },
+  "exit": 2,
+  "output": [
+   "Refused by review_gate",
+   "reads none"
+  ],
+  "env": {
+   "GIT_CONFIG_GLOBAL": "{root}/gc"
+  },
+  "setup": {
+   "files": {
+    "gc": "[remote \"origin\"]\n\turl = https://github.com/o/r.git\n",
+    "outward-repos.json": "{\"repositories\": [\"github.com/o/r\"]}\n"
+   },
+   "review": {
+    "branch": "m4/x",
+    "marked": false
+   }
+  }
+ },
+ {
+  "name": "review_gate: a draft whose pushed tip holds a mark goes ahead",
+  "tool": "claude-code",
+  "row": "pr create",
+  "payload": {
+   "hook_event_name": "PreToolUse",
+   "tool_name": "Bash",
+   "tool_input": {
+    "command": "gh pr create --draft --title 'feat: x' --body 'A body.'"
+   },
+   "cwd": "{root}",
+   "session_id": "me"
+  },
+  "exit": 0,
+  "output": [],
+  "env": {
+   "GIT_CONFIG_GLOBAL": "{root}/gc"
+  },
+  "setup": {
+   "files": {
+    "gc": "[remote \"origin\"]\n\turl = https://github.com/o/r.git\n",
+    "outward-repos.json": "{\"repositories\": [\"github.com/o/r\"]}\n"
+   },
+   "review": {
+    "branch": "m4/x",
+    "marked": true
+   }
+  }
+ }
 ]
