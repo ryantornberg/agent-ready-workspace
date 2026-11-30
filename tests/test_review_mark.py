@@ -865,6 +865,12 @@ class CarriedRecordTests(Collecting):
                                 encoding="utf-8")
         self.refused("Carries: or Set aside: line")
 
+    def test_a_set_aside_line_edited_is_refused(self):
+        text = self.earlier.read_text(encoding="utf-8")
+        self.earlier.write_text(text.replace("Set aside: none", "Set aside: docs/records/reviews/findings/x/y.md"),
+                                encoding="utf-8")
+        self.refused("Carries: or Set aside: line")
+
     def test_a_disposition_alone_is_the_author_s(self):
         self.dispose("declined: the spec defines it so; accepted by RT 2026-11-30")
         self.assertTrue(self.collect()["complete"])
