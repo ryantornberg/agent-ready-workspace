@@ -131,7 +131,7 @@ def _own_command(call, event):
     bases = [call.get("cwd")] if call.get("cwd") is not None else (_bases(event, call) if
                                                                      call.get("cd_folders") else [None])
     for base in bases:
-        placed = gitrules.place(words[at], _cwd(event), base if base is not None else ".", _home(event))
+        placed = gitrules.place(words[at], _cwd(event), _folder(base, event) if base is not None else ".", _home(event))
         if not placed or not _own_top(placed, tops):
             return False
     rest, skip = [], False
@@ -159,29 +159,28 @@ def _bases(event, call):
     return found or [None]
 
 
+def _folder(base, event):
+    """A folder a cd named, with `~` and `~/...` expanded from the home folder, so every placement reads it alike
+    (perf round 1)."""
+    if base is None or not base.startswith("~"):
+        return base
+    home = _home(event)
+    if not home:
+        return base
+    home = home.replace("\\", "/")
+    if base == "~":
+        return home
+    return posixpath.join(home, base[2:]) if base.startswith("~/") else base
+
+
 def _placed(text, event, call):
-    """The path as written, and each absolute path it may name, folded, so a relative write after a cd is judged
-    where it may land."""
-    home = None
-    bases = _bases(event, call)
-    if text.startswith("~") or any((base or "").startswith("~") for base in bases):
-        home = _home(event)
-    found = [text]
-    for base in bases:
-        if base and base.startswith("~/") and home:
-            base = posixpath.join(home.replace("\\", "/"), base[2:])
-        found.append(gitrules.place(text, event.get("cwd"), base, home) or "")
-    return found
+    """The path as written, and each absolute path it may name, folded, placed from the session's folder with its
+    symbolic links resolved, so a relative write after a cd is judged where it may land."""
+    home = _home(event) if text.startswith("~") else None
+    return [text] + [gitrules.place(text, _cwd(event), _folder(base, event), home) or "" for base in _bases(event, call)]
 
 
 NEAR_ABOVE = re.compile(r"(?:^|/)docs(?:/records(?:/reviews)?)?/?$", re.I)
-
-
-def _placed_resolved(text, event, call):
-    """As `_placed`, from the session's folder with symbolic links resolved; read only for a path that may be a
-    folder above the records, so the `worktrees` fact, which runs git, is worked out only then (perf, fix round 4)."""
-    home = _home(event) if text.startswith("~") else None
-    return [gitrules.place(text, _cwd(event), base, home) or "" for base in _bases(event, call)]
 
 
 def _above(path, event):
@@ -199,7 +198,7 @@ def _writes_evidence(call, event):
         path = write.get("path") or ""
         placed = _placed(path, event, call)
         if any(NEAR_ABOVE.search(where) for where in placed if where) and \
-                any(_above(where, event) for where in _placed_resolved(path, event, call)):
+                any(_above(where, event) for where in placed if where):
             return (f"{write.get('path')} is a folder that holds the review's records, so a write to it moves, "
                     f"copies over or removes them whole. Only the review's commands write them. See {PAGE}")
         for where in placed:

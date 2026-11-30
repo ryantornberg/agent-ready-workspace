@@ -1141,5 +1141,165 @@
       }
     },
     "allow": true
+  },
+  {
+    "name": "rm -rf docs after a cd to a home-relative working copy is refused",
+    "event": {
+      "version": 1,
+      "command": "cd ~/top && rm -rf docs",
+      "cwd": "/w/ws",
+      "git_config": {
+        "home": "/Users/me",
+        "files": []
+      },
+      "worktrees": {
+        "tops": [
+          "/w/ws",
+          "/users/me/top"
+        ],
+        "cwd": "/w/ws"
+      }
+    },
+    "allow": false
+  },
+  {
+    "name": "rm -rf records after a cd into a home-relative docs is refused",
+    "event": {
+      "version": 1,
+      "command": "cd ~/top/docs && rm -rf records",
+      "cwd": "/w/ws",
+      "git_config": {
+        "home": "/Users/me",
+        "files": []
+      },
+      "worktrees": {
+        "tops": [
+          "/w/ws",
+          "/users/me/top"
+        ],
+        "cwd": "/w/ws"
+      }
+    },
+    "allow": false
+  },
+  {
+    "name": "rm -rf . after a cd into a home-relative docs is refused",
+    "event": {
+      "version": 1,
+      "command": "cd ~/top/docs && rm -rf .",
+      "cwd": "/w/ws",
+      "git_config": {
+        "home": "/Users/me",
+        "files": []
+      },
+      "worktrees": {
+        "tops": [
+          "/w/ws",
+          "/users/me/top"
+        ],
+        "cwd": "/w/ws"
+      }
+    },
+    "allow": false
+  },
+  {
+    "name": "rm -rf top/docs after a cd to the home folder alone is refused",
+    "event": {
+      "version": 1,
+      "command": "cd ~ && rm -rf top/docs",
+      "cwd": "/w/ws",
+      "git_config": {
+        "home": "/Users/me",
+        "files": []
+      },
+      "worktrees": {
+        "tops": [
+          "/w/ws",
+          "/users/me/top"
+        ],
+        "cwd": "/w/ws"
+      }
+    },
+    "allow": false
+  },
+  {
+    "name": "rm -rf . in a session folder that links into the mark's store is refused",
+    "event": {
+      "version": 1,
+      "command": "rm -rf .",
+      "cwd": "/link/m",
+      "git_config": {
+        "home": "/Users/me",
+        "files": []
+      },
+      "worktrees": {
+        "tops": [
+          "/w/ws",
+          "/users/me/top"
+        ],
+        "cwd": "/w/ws/docs/records/reviews/marks"
+      }
+    },
+    "allow": false
+  },
+  {
+    "name": "a redirect into a record from a session folder that links into the store is refused",
+    "event": {
+      "version": 1,
+      "command": "echo x > m4-x/0123456789ab.json",
+      "cwd": "/link/m",
+      "git_config": {
+        "home": "/Users/me",
+        "files": []
+      },
+      "worktrees": {
+        "tops": [
+          "/w/ws",
+          "/users/me/top"
+        ],
+        "cwd": "/w/ws/docs/records/reviews/marks"
+      }
+    },
+    "allow": false
+  },
+  {
+    "name": "rm -rf records from a session folder that links to docs is refused",
+    "event": {
+      "version": 1,
+      "command": "rm -rf records",
+      "cwd": "/link/d",
+      "git_config": {
+        "home": "/Users/me",
+        "files": []
+      },
+      "worktrees": {
+        "tops": [
+          "/w/ws",
+          "/users/me/top"
+        ],
+        "cwd": "/w/ws/docs"
+      }
+    },
+    "allow": false
+  },
+  {
+    "name": "a write in a folder under the reviews that links elsewhere passes",
+    "event": {
+      "version": 1,
+      "command": "echo x > f.json",
+      "cwd": "/w/ws/docs/records/reviews/linked",
+      "git_config": {
+        "home": "/Users/me",
+        "files": []
+      },
+      "worktrees": {
+        "tops": [
+          "/w/ws",
+          "/users/me/top"
+        ],
+        "cwd": "/elsewhere/x"
+      }
+    },
+    "allow": true
   }
 ]

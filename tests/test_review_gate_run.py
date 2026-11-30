@@ -81,6 +81,7 @@ class Scenario(Collecting):
     def env(self):
         env = {k: v for k, v in os.environ.items() if k not in GIT_VARIABLES and not k.startswith("GIT_CONFIG")}
         env["HOME"] = str(self.home)
+        env["USERPROFILE"] = str(self.home)      # Windows: Python's home folder is USERPROFILE, not HOME
         return env
 
     def redact(self, text):

@@ -756,15 +756,37 @@ def shell_event(root, event, hooks, tool, cwd):
     return lazy
 
 
+class Worktrees(dict):
+    """The `worktrees` fact: "cwd" at once, with no git call, and "tops" the first time a hook reads it."""
+
+    def __init__(self, root, cwd):
+        super().__init__(cwd=os.path.realpath(cwd) if cwd else None)
+        self._root = root
+
+    def _tops(self):
+        if not dict.__contains__(self, "tops"):
+            from . import gitrules
+            out = gitcall.run(self._root, "worktree", "list", "--porcelain") or ""
+            self["tops"] = [gitrules.fold(os.path.realpath(line[len("worktree "):])) for line in out.splitlines()
+                            if line.startswith("worktree ")]
+
+    def get(self, key, default=None):
+        if key == "tops":
+            self._tops()
+        return dict.get(self, key, default)
+
+    def __getitem__(self, key):
+        if key == "tops":
+            self._tops()
+        return dict.__getitem__(self, key)
+
+
 def worktrees_fact(root, cwd):
     """{"tops": [...], "cwd": ...}: the top folder of every working copy of this repository, from `git worktree
     list`, and the session's folder, each with symbolic links resolved and folded as a case-insensitive file system
-    reads it (M4 slice L3, fix round 3), so a guard can tell this repository's ws.py from another's."""
-    from . import gitrules
-    out = gitcall.run(root, "worktree", "list", "--porcelain") or ""
-    tops = [gitrules.fold(os.path.realpath(line[len("worktree "):])) for line in out.splitlines()
-            if line.startswith("worktree ")]
-    return {"tops": tops, "cwd": os.path.realpath(cwd) if cwd else None}
+    reads it (M4 slice L3, fix round 3), so a guard can tell this repository's ws.py from another's. "cwd" costs no
+    git call, and "tops" is worked out only when read (perf round 1)."""
+    return Worktrees(root, cwd)
 
 
 def index_fact(event, hooks):

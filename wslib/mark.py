@@ -837,7 +837,9 @@ def _same(one, other):
 def _pull_request_fact(root, call, found, cwd, target, gitrules, shellfacts, partlib):
     if target.get("unresolved"):
         return {"unresolved": f"the repository it opens in is unknown ({target['unresolved']})"}
-    remotes = shellfacts._remotes(["-C", str(root)]) or {}     # read once per hook call, with gh's target
+    remotes = shellfacts._remotes(["-C", str(root)])     # read once per hook call, with gh's target
+    if remotes is None:
+        return {"unresolved": "git did not say what this repository's remotes are"}
     url = (remotes.get("origin") or {}).get("url") or ""
     origin = gitrules.parse_url(url.strip()) if url.strip() else {}
     if not origin.get("owner") or not any(_same(d, origin) for d in target.get("destinations") or ()):
@@ -855,6 +857,9 @@ def _pull_request_fact(root, call, found, cwd, target, gitrules, shellfacts, par
             refs[name] = sha
             if mark == "*" and name.startswith("refs/heads/"):
                 current = name[len("refs/heads/"):]
+    if current is None:           # an unborn branch has no ref row to mark: ask git which branch is checked out
+        done = _git(folder, "symbolic-ref", "-q", "--short", "HEAD", check=False)
+        current = done.stdout.strip() if done.returncode == 0 and done.stdout.strip() else None
     head = found["head"] or current
     if not head or ":" in head:
         return {"unresolved": "the branch it opens from is not one of this repository's branches by name"}

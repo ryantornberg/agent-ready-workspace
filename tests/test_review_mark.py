@@ -898,6 +898,51 @@ class LaterImportTests(unittest.TestCase):
         self.assertEqual((mk.COMPLETIONS, mk.FINDINGS), (c.COMPLETIONS, c.FINDINGS))
         for text in ("m4/l3", "Feature_X  y", "--"):
             self.assertEqual(mk._slug(text), d.slug(text))
+        from wslib import review as r
+        for path, entries in (("wslib/x.py", ["wslib/"]), ("ws.py", ["ws.py"]), ("parts/a.cases.json", ["parts/*.json"]),
+                              ("docs/a.md", ["wslib/", "*.py"]), ("a/b.py", ["*.py"])):
+            self.assertEqual(mk._matches(path, entries), r._matches(path, entries), path)
+
+
+class PullRequestFactTests(Marked):
+    """The review fact's answers when git cannot say, or the branch is unborn (perf round 1)."""
+
+    def facts(self, command):
+        from wslib import gitrules, shell
+        call = shell.analyze(command)[0]
+        target = {"destinations": [{"host": "github.com", "owner": "o", "name": "r", "url": None}]}
+        found = mk.pull_request_facts(self.root, command, str(self.root), targets={gitrules.target_key(call): target})
+        return next(iter(found.values()))
+
+    def test_remotes_git_cannot_read_leave_the_pull_request_unresolved(self):
+        with unittest.mock.patch("wslib.shellfacts._remotes", return_value=None):
+            fact = self.facts("gh pr create --draft --repo o/r")
+        self.assertIn("remotes", fact.get("unresolved") or "")
+
+    def test_an_unborn_branch_origin_holds_is_judged_by_its_name(self):
+        self.git("remote", "set-url", "origin", "git@github.com:o/r.git")
+        self.git("update-ref", "refs/remotes/origin/orph", self.tip)
+        self.git("checkout", "-q", "--orphan", "orph")
+        fact = self.facts("gh pr create --draft")
+        self.assertEqual(fact.get("head"), "orph", fact)
+
+
+class TranscriptPlaceTests(unittest.TestCase):
+    """Claude Code's adapter finds a transcript under any project folder in the home folder it is given, so the
+    folder's name, which Claude Code makes from the session's path (C--Users-me-ws on Windows), takes no part."""
+
+    def test_a_windows_style_project_folder_is_found(self):
+        import tempfile
+        with tempfile.TemporaryDirectory() as home:
+            for folder in ("C--Users-me-ws", "-Users-me-ws"):
+                place = pathlib.Path(home) / ".claude" / "projects" / folder
+                place.mkdir(parents=True)
+                (place / f"{folder}-s.jsonl").write_text("{}\n", encoding="utf-8")
+                self.assertEqual(d.ClaudeCode().transcript(f"{folder}-s", home), place / f"{folder}-s.jsonl")
+
+    def test_with_no_home_given_it_reads_python_s_home_folder(self):
+        with unittest.mock.patch("pathlib.Path.home", return_value=pathlib.Path("/nowhere")):
+            self.assertIsNone(d.ClaudeCode().transcript("abc"))
 
 
 class FirstPushTests(Marked):
