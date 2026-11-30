@@ -377,6 +377,10 @@
       "cap": 16
     },
     {
+      "use": "review_records",
+      "why": "A review mark is only as good as the records behind it: an edit tool that could write a dispatch record, a completion record, a new findings record, the mark's store or a session transcript could make a review that never ran read as complete."
+    },
+    {
       "use": "plan_budgets",
       "why": "A plan nobody can read in one sitting is approved unread: a Key points block over 200 words, or a table cell over 60, buries what the approver must know. Only draft plans are read, since approved ones are frozen."
     },

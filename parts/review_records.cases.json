@@ -1,0 +1,193 @@
+[
+  {
+    "name": "an edit to a completion record is refused",
+    "event": {
+      "version": 1,
+      "path": "docs/records/reviews/completions/m4-l3/0123456789ab.json",
+      "absolute": "/w/ws/docs/records/reviews/completions/m4-l3/0123456789ab.json",
+      "working_copy": "/w/ws",
+      "main": true,
+      "exists": true
+    },
+    "allow": false
+  },
+  {
+    "name": "a new completion record is refused",
+    "event": {
+      "version": 1,
+      "path": "docs/records/reviews/completions/m4-l3/0123456789ab.json",
+      "absolute": "/w/ws/docs/records/reviews/completions/m4-l3/0123456789ab.json",
+      "working_copy": "/w/ws",
+      "main": true,
+      "exists": false
+    },
+    "allow": false
+  },
+  {
+    "name": "an edit to the mark's store is refused",
+    "event": {
+      "version": 1,
+      "path": "docs/records/reviews/marks/m4-l3/0123456789ab.json",
+      "absolute": "/w/ws/docs/records/reviews/marks/m4-l3/0123456789ab.json",
+      "working_copy": "/w/ws",
+      "main": true,
+      "exists": true
+    },
+    "allow": false
+  },
+  {
+    "name": "a dispatch record is refused",
+    "event": {
+      "version": 1,
+      "path": "docs/records/reviews/dispatches/m4-l3/0123456789ab-code-1.json",
+      "absolute": "/w/ws/docs/records/reviews/dispatches/m4-l3/0123456789ab-code-1.json",
+      "working_copy": "/w/ws",
+      "main": true,
+      "exists": true
+    },
+    "allow": false
+  },
+  {
+    "name": "a branch's cap.json beside the dispatch records is refused",
+    "event": {
+      "version": 1,
+      "path": "docs/records/reviews/dispatches/m4-l3/cap.json",
+      "absolute": "/w/ws/docs/records/reviews/dispatches/m4-l3/cap.json",
+      "working_copy": "/w/ws",
+      "main": true,
+      "exists": false
+    },
+    "allow": false
+  },
+  {
+    "name": "a new findings record is refused",
+    "event": {
+      "version": 1,
+      "path": "docs/records/reviews/findings/m4-l3/0123456789ab.md",
+      "absolute": "/w/ws/docs/records/reviews/findings/m4-l3/0123456789ab.md",
+      "working_copy": "/w/ws",
+      "main": true,
+      "exists": false
+    },
+    "allow": false
+  },
+  {
+    "name": "a findings record whose existence was not read is refused",
+    "event": {
+      "version": 1,
+      "path": "docs/records/reviews/findings/m4-l3/0123456789ab.md",
+      "absolute": "/w/ws/docs/records/reviews/findings/m4-l3/0123456789ab.md",
+      "working_copy": "/w/ws",
+      "main": true
+    },
+    "allow": false
+  },
+  {
+    "name": "an existing findings record stays editable, for a row's disposition",
+    "event": {
+      "version": 1,
+      "path": "docs/records/reviews/findings/m4-l3/0123456789ab.md",
+      "absolute": "/w/ws/docs/records/reviews/findings/m4-l3/0123456789ab.md",
+      "working_copy": "/w/ws",
+      "main": true,
+      "exists": true
+    },
+    "allow": true
+  },
+  {
+    "name": "the store in another letter case is refused",
+    "event": {
+      "version": 1,
+      "path": "Docs/Records/Reviews/Marks/m4-l3/0123456789ab.json",
+      "absolute": "/w/ws/Docs/Records/Reviews/Marks/m4-l3/0123456789ab.json",
+      "working_copy": "/w/ws",
+      "main": true,
+      "exists": true
+    },
+    "allow": false
+  },
+  {
+    "name": "a store in a linked worktree is refused",
+    "event": {
+      "version": 1,
+      "path": "docs/records/reviews/marks/m4-l3/0123456789ab.json",
+      "absolute": "/w/ws/.claude/worktrees/m4-l3/docs/records/reviews/marks/m4-l3/0123456789ab.json",
+      "working_copy": "/w/ws",
+      "main": true,
+      "exists": true
+    },
+    "allow": false
+  },
+  {
+    "name": "a store named by a path with dot-dot is refused",
+    "event": {
+      "version": 1,
+      "path": "docs/records/reviews/x/../marks/m4-l3/0123456789ab.json",
+      "absolute": "/w/ws/docs/records/reviews/x/../marks/m4-l3/0123456789ab.json",
+      "working_copy": "/w/ws",
+      "main": true,
+      "exists": true
+    },
+    "allow": false
+  },
+  {
+    "name": "Claude Code's session transcript is refused",
+    "event": {
+      "version": 1,
+      "path": "/Users/me/.claude/projects/-w-ws/1be4c3da-b5b7-426a-ac23-ced8c78a5352.jsonl",
+      "absolute": "/Users/me/.claude/projects/-w-ws/1be4c3da-b5b7-426a-ac23-ced8c78a5352.jsonl",
+      "working_copy": "/w/ws",
+      "main": true,
+      "exists": true
+    },
+    "allow": false
+  },
+  {
+    "name": "Codex's rollout file is refused",
+    "event": {
+      "version": 1,
+      "path": "/Users/me/.codex/sessions/2026/11/28/rollout-2026-11-28T20-10-40-01a223c8.jsonl",
+      "absolute": "/Users/me/.codex/sessions/2026/11/28/rollout-2026-11-28T20-10-40-01a223c8.jsonl",
+      "working_copy": "/w/ws",
+      "main": true,
+      "exists": true
+    },
+    "allow": false
+  },
+  {
+    "name": "a memory file beside the transcripts stays writable",
+    "event": {
+      "version": 1,
+      "path": "/Users/me/.claude/projects/-w-ws/memory/MEMORY.md",
+      "absolute": "/Users/me/.claude/projects/-w-ws/memory/MEMORY.md",
+      "working_copy": "/w/ws",
+      "main": true,
+      "exists": true
+    },
+    "allow": true
+  },
+  {
+    "name": "a record outside the review's stores passes",
+    "event": {
+      "version": 1,
+      "path": "docs/records/defects.md",
+      "absolute": "/w/ws/docs/records/defects.md",
+      "working_copy": "/w/ws",
+      "main": true,
+      "exists": true
+    },
+    "allow": true
+  },
+  {
+    "name": "a page that names the folder in its own name passes",
+    "event": {
+      "version": 1,
+      "path": "docs/playbooks/review-orchestrator.md",
+      "absolute": "/w/ws/docs/playbooks/review-orchestrator.md",
+      "working_copy": "/w/ws",
+      "main": true,
+      "exists": true
+    },
+    "allow": true
+  }
+]

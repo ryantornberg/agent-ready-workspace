@@ -1,13 +1,13 @@
 ---
 kind: reference
-last-reviewed: 2026-11-21
+last-reviewed: 2026-11-30
 ---
 
 # Code review
 
 What an agent's code review checks, and how to act on what it finds. For a person whose change is reviewed, or who asks for a review.
 
-**In short:** several fresh agent sessions each review one side of a change, such as security or its tests, and their findings land in one table. Each finding is an obvious fix or a decision, with a severity. The [review orchestrator](playbooks/review-orchestrator.md) holds the steps; its machinery is planned for M4, so today an agent runs them by hand.
+**In short:** several fresh agent sessions each review one side of a change, such as security or its tests, and their findings land in one table. Each finding is an obvious fix or a decision, with a severity. The [review orchestrator](playbooks/review-orchestrator.md) holds the steps, and `python3 ws.py review round` and `review collect` run them. A clean review is marked, and in this repository a pull request that changes a machinery path, such as the scripts, checks, hooks, tests, CI or the manifest, or the code under `src/`, opens only with that mark.
 
 ## What runs
 
@@ -30,12 +30,13 @@ The reviewer sets the kind. You may raise an obvious fix to a decision when you 
 
 ## On your own branch
 
-1. Ask the agent to review the branch before its pull request opens, and again before each later push. Until M4's planned gate exists, a review runs when you ask, a plan calls for one or another playbook's step does; a change on the [fix a bug](playbooks/fix-a-bug.md) path gets one only when you ask.
+1. Ask the agent to review the branch before its pull request opens, and again before each later push. In this repository, a pull request that changes a machinery path, such as the scripts, checks, hooks, tests, CI or the manifest, or the code under `src/`, opens only after a review of its pushed branch has been marked, on the [fix a bug](playbooks/fix-a-bug.md) path too: the guard refuses it otherwise. A pull request of pages alone needs no review mark.
 2. Read the report. Decisions come first, then every security and architecture finding, then the counts.
 3. Settle each finding: fix it, defer it to a named place, or decline it with a reason a stranger could judge. The agent writes your answer in the record's Disposition column.
 4. Ask for a review again. Whether the next round reads the whole branch or just what changed, and how it checks each fix, is in the [review orchestrator's steps](playbooks/review-orchestrator.md#steps).
+5. When a round leaves no blocking finding open, the agent marks the reviewed commit with `python3 ws.py review mark`. The mark is a file that records that the review ran on that exact content. It refuses while a blocker is open, a finding row was changed or removed, or a declined security or architecture finding has no ticket or signed-off acceptance behind it. The mark is not signed: it shows that a review ran, not who ran it. See [the mark](playbooks/review-orchestrator.md#the-mark).
 
-Opening, publishing and merging the pull request follow [the contract's rules](../AGENTS.md#rules), not this review.
+Opening, publishing and merging the pull request follow [the contract's rules](../AGENTS.md#rules); in this repository the gate also needs this review's mark, as step 1 says.
 
 ## On someone else's pull request
 
@@ -62,8 +63,6 @@ To answer a comment yourself:
 
 | Planned | Milestone |
 |---|---|
-| A review mark, and a gate that needs one before a pull request opens | M4 |
-| Scripts that dispatch the reviewers, read their replies and write the findings table | M4 |
 | Line comments on a pull request, and reading the request from a tracker | M8 |
 
 ## Rules
@@ -73,6 +72,6 @@ To answer a comment yourself:
 | Each reviewer sees the change and the request, never the author's reasoning. | `prose` |
 | The agent that runs the review never fixes or settles a finding. | `prose` |
 | Nothing is posted on a pull request without the person's yes. | `prose` |
-| Until M4's gate exists, a change on the fix a bug path is reviewed only when the person asks. | `prose` |
+| In this repository, a pull request that changes a machinery path or code under `src/` opens only with a review mark on its pushed branch. | `review_gate#gh pr create --draft on machinery with no mark is refused, naming the mark` |
 | The reviewer sets a finding's kind; the author may raise it to a decision and never lowers it. | `prose` |
 | A declined finding carries a reason a stranger could judge. | `prose` |

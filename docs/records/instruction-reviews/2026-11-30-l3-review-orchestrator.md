@@ -1,0 +1,50 @@
+---
+kind: record
+last-reviewed: 2026-11-30
+covers: docs/playbooks/review-orchestrator.md
+reviewed-at: 840689b, with the uncommitted change of the L3 builder
+---
+
+# Instruction review: docs/playbooks/review-orchestrator.md
+
+This records the instruction review of M4 slice L3's change to the review orchestrator, for its author and whoever works down it.
+
+**In short:** 7 findings, 1 blocking: 5 contradiction, 1 step, 1 enforcement.
+
+## Scope
+
+In scope: the uncommitted diff against 840689b to this page: the In short line, the "On your own branch" bullet under "When it runs", the mark's row of "What exists today and what is planned", the paragraph after the steps, two paragraphs of "Collecting", the new section "The mark", and three new rows of "Rules". The rest of the page was read whole for lines the change makes stale.
+
+Code read in the worktree, with the staged `parts/review_records.py`: `wslib/mark.py` whole; `state`, `_end`, `grades`, `open_blocking`, `digest` and `_write` in `wslib/collect.py`; `plan_round`, `status` and `command` in `wslib/review.py`; `ready`, `merge` and `review_gate` in `wslib/merge.py`; the `review` parsers in `wslib/runner.py`; `parts/review_gate.py`, `parts/review_records.py` and their cases; `parts/person_only.cases.json`; the `review_gate`, `review_records`, `direct_push` and `wrappers` entries of `workspace.json`; `.github/workflows/ci.yml`. Plan: `docs/plans/m4-fail-closed-guards-review-loop-and-evals.md`, sections "L3: The review mark and the gate" and "G2 to G4 after Q128", criteria 37 to 40. Pages read beside it: `AGENTS.md`, `INDEX.md`, `docs/procedure-endings.md` ("Off main"), `docs/playbooks/fix-a-bug.md`, `docs/changing-the-machinery.md`, `docs/playbooks/architecture-review.md` (step 3), `docs/decisions/0021-the-review-mark.md`, and the uncommitted `README.md` diff.
+
+Run: `python3 ws.py check` exited 0; `python3 ws.py selftest` passed; `python3 -m unittest tests.test_review_mark tests.test_review_gate_run` ran 66 tests, OK. Verified.
+
+## Findings
+
+| # | Class | Where | Finding | Disposition |
+|---|---|---|---|---|
+| 1 | step | "The round", the paragraph on dispatch records | Blocking. It says, on someone else's pull request, "name the folder in your report and delete it after". L3's guards now refuse that deletion. `review_gate` refuses `rm -r docs/records/reviews/dispatches/pr-61`, `rm` of one record in it, and `git clean -fd` of it, and `review_records` refuses an edit tool's write there. So an agent following the step runs a command that is refused. Say what happens to those records instead, such as leaving them uncommitted for the person, or give a command that may remove them. `docs/playbooks/architecture-review.md` step 3 has the same sentence ("delete it after your report"). Verified: `decide` in `parts/review_gate.py` run on the three commands, each refused; `STORES` in `parts/review_records.py`. | fixed: on someone else's pull request the folder is left uncommitted and named in the report; architecture-review.md step 3 changes the same way and takes its own instruction review in the next round |
+| 2 | enforcement | "The mark", the paragraph "The gate" | Not blocking. "CI runs the same gate on each pull request." In this worktree CI runs no mark step: `.github/workflows/ci.yml` runs `ws.py check` three ways and no `review gate`, and its trigger is still a push to main or a pull request. The workflow change is split into a later branch a person pushes. Until it lands, say that CI's gate is pending, or name it as that later change's. The uncommitted README's limits state CI's mark step as present too. Verified: `ci.yml` read; no `review` step in it. | fixed: the paragraph says CI runs the gate once the workflow change a person merges after slice L3 lands, and none until then |
+| 3 | contradiction | "The mark", the refusals list, the blocking-row bullet | Not blocking. "So a round that reports a new blocker cannot be the marked round, unless the author declines the row." Deferring it also lets the mark through. A `blocker` row whose disposition is `deferred to M5` gives `open_blocking` an empty list and `state` `settled`, the same as `declined: no`. A declined blocker that is not a security or architecture finding also needs no tracker key or acceptance. Name deferral beside declining, or say "unless the author settles it without a fix". The plan's L3 says such a round cannot be marked at all; whether deferral should pass is the plan owner's question. Verified: `open_blocking` and `state` in `wslib/collect.py` run on one-row tables. | fixed: `review mark` now refuses when the marked round itself reports any blocking row, whatever its disposition (a test covers declined and deferred), and the bullet says so |
+| 4 | contradiction | Steps, step 2; "The mark", the order | Not blocking. Step 2 knows only "this tip has a complete review" or "an ancestor has one", then a delta round. The mark's order always leaves the tip past the reviewed commit: the records are committed after it, then the mark. `review status` reads that tip as `reviewed`, but step 2 never consults it. Run again on that tip, step 2 picks a delta round over a delta of records alone, and `plan_round` then starts code over the delta and a whole-branch pass. That round's own records make a new tip, so the next run does the same. Make step 2's first case "this tip, or a commit before it reached only over record-only commits, has a complete review", or "`python3 ws.py review status` reads `reviewed`". Verified: step 2, `walk` and `status` in `wslib/mark.py`, `plan_round` in `wslib/review.py`. Inferred: that the loop repeats until the cap. | fixed: step 2's first case counts a tip whose `review status` reads `reviewed`, the reviewed commit plus record-only commits |
+| 5 | contradiction | The paragraph after the steps; "Rules", the "Nothing is committed" row; "The mark", the order | Not blocking. The paragraph says that on a branch of the work it reviews the review is off main, so "push nothing", and the Rules row repeats it. The mark's order steps 2 and 4 say to commit the records, and then the mark, "and push", and `review mark` refuses until `origin/BRANCH` holds the reviewed commit. Both name the same records commits, and no exception is labelled. The push in the order is of the branch to its own remote, which "Off main" in procedure endings does not forbid. Say that the off-main rule is about the review's page commits reaching main, and that the author pushes the branch for the mark. Verified: `refusals` in `wslib/mark.py` ("origin holds no branch ... commit and push the review's records, then mark"); `docs/procedure-endings.md#off-main`. | fixed: the paragraph and the Rules row except the records and the mark the mark's order pushes on your own branch |
+| 6 | contradiction | "When it runs", the bullet "On your own branch" | Not blocking. It says `review_gate` refuses a machinery or code pull request with no mark "on the fix a bug path too". `fix-a-bug.md`, frozen until slice Z, says "Gates that need the review machinery wait for M4", and its step 5 opens a draft pull request with no review. An agent on that path learns of the gate only from the refusal. The plan accepts this until Z, and the refusal names this page and the commands. Leave it for Z, but name the gap in fix-a-bug's queue so Z does not miss it. `docs/code-review.md` step 1 and `git-host-operations.md`'s "Create a pull request" row say the same. Verified: `fix-a-bug.md` "The fix path's gates" and step 5; the refusal text in `_pull_request`, `parts/review_gate.py`. | queued for slice Z: `fix-a-bug.md` is frozen until Z, and the plan's "fix path until slice Z" makes `review_gate`'s refusal, which names the steps, the route until Z edits step 5 |
+| 7 | contradiction | "The mark", the paragraph "The gate" | Not blocking. It names one range an agent never publishes or merges: one that changes `.github/workflows/`. The uncommitted README's limits name a second. A pull request that changes the engine the checks load "is therefore merged by a person who has read it, or from a working copy on main", since `ws.py merge`'s calling code is the working copy's own. This slice's own pull request is one. Name the engine case beside the workflow, or link the README's limit. Verified: the README diff; `review_gate` in `wslib/merge.py` imports `wslib/mark.py` from the working copy. Run, also verified: `review_gate('.', '434f429', '840689b')` returns only argparse's usage error, since main's engine has no `review gate`. | fixed: the paragraph names a pull request that changes the engine the checks load, and one on a base with no review gate, as a person's to merge |
+
+## Checked with no finding
+
+- trigger: the In short line now names `review mark` and the gate. The purpose line and INDEX.md's review rows still route a review request here, and `review_gate`'s refusal names this page and the commands in order. Verified, read.
+- placement: "The mark" is the mark's home. The README, `parts.md`, `code-review.md`, `git-host-operations.md` and `changing-the-machinery.md` link to it. Verified, read.
+- eval-case: the page is `proof: unproven` with `prove-by: M6`. Verified.
+- Also checked against the code with no finding:
+  - the mark's path, slug and 12-character tip (`mark_path`);
+  - the four answers of `review status` and their conditions (`status`, `walk`);
+  - the fingerprint without context lines or record paths (`fingerprint`);
+  - `--tip` and the default reviewed commit over record-only commits (`_reviewed`);
+  - the eight refusal bullets, except finding 3, and the record paths `docs/records/`, `docs/plans/` and `evals/runs/` (`refusals`, `LEFT_OUT`);
+  - `person_only` refusing `review accept` (case "ws.py review accept is refused (M4 slice G4)");
+  - the `review_gate` refusals of `gh pr create` without `--draft` in any repository, and of `gh pr ready` and `gh pr merge`;
+  - every case name the three new Rules rows tag, which exists in `parts/review_gate.cases.json` or `parts/review_records.cases.json`;
+  - decision 0021's link, which resolves.
+
+  Verified, read and run.

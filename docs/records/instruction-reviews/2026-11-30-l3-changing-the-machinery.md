@@ -1,0 +1,34 @@
+---
+kind: record
+last-reviewed: 2026-11-30
+covers: docs/changing-the-machinery.md
+reviewed-at: 840689b, with the uncommitted change of the L3 builder
+---
+
+# Instruction review: docs/changing-the-machinery.md
+
+This records the instruction review of M4 slice L3's change to the machinery page, for its author and whoever works down it.
+
+**In short:** 3 findings, 1 blocking: 1 step (blocking), 1 contradiction, 1 trigger. The blocking one: step 6 sends an agent to `ws.py ready` and `ws.py merge`, which fail with an argument error, and name no way on, for any pull request whose base engine has no `review gate` command, this slice's own pull request among them.
+
+## Scope
+
+In scope: the uncommitted diff against 840689b to this page. That is steps 5 and 6 of "The path for a machinery change", the paragraph on `python3 ws.py merge NUMBER`, the changed merge row and the new `ws.py ready` row of the rules table, and the review date. The rest of the page was read for lines the change makes stale, the **In short** line and the traps among them.
+
+Code read in the worktree: `wslib/merge.py` (`review_gate`, `merge`, `ready`, `parse_oids`), `wslib/mark.py` (`gate`, `run_from_base`), `wslib/runner.py` (the `review` subcommands), `parts/review_gate.py` and its cases, `.github/workflows/ci.yml`; and `wslib/runner.py` at main, 434f429. Plan: section "L3", criteria 37 to 40. Pages read beside it: `AGENTS.md`, `README.md`, `docs/playbooks/review-orchestrator.md` ("The mark"), `docs/playbooks/git-host-operations.md`.
+
+Run: `merge.review_gate` against base 434f429 and head 840689b; `review_gate`'s `decide` on `gh pr ready 5` and `gh pr merge 5`; `python3 -m unittest tests.test_review_mark tests.test_merge`, 117 tests OK; `python3 ws.py check`, exit 0, whose `rules` check reads the rules table's tags. Verified.
+
+## Findings
+
+| # | Class | Where | Finding | Disposition |
+|---|---|---|---|---|
+| 1 | step | "The path for a machinery change", step 6, and the paragraph on `python3 ws.py merge NUMBER` | Blocking. Both commands run `ws.py review gate` with the engine as the pull request's base commit holds it. A base from before L3 has no `review gate` subcommand. This slice's own pull request is based on main at 434f429, and so is any branch stacked on a base from before L3. For each, `ws.py ready` and `ws.py merge` refuse every time and print only argparse's usage error. `merge.review_gate` adds its line "a person publishes or merges this pull request after its own review" only when no output line holds the word "review", and the usage line does. So an agent following step 6 for this very change runs a command that fails and names no way on. The page should say that a pull request whose base predates the gate is published and merged by a person, and the fallback test in `wslib/merge.py` should not match the usage line. Verified, run: `merge.review_gate('.', 434f429…, 840689b…)` returned "usage: ws.py review [-h] {round,collect,status,cap} ..." and "invalid choice: 'gate'". Read: `wslib/runner.py` at 434f429 has no `gate`, `mark` or `accept` subcommand under `review`. | fixed: `ws.py ready` and `ws.py merge` now say, on a base whose engine has no review gate, that a person publishes and merges (a test covers it); step 6 says so, this slice's own pull request included |
+| 2 | contradiction | "The path for a machinery change", step 5 | Not blocking. The step says "CI runs on three systems at each push." At this commit CI's push trigger is main only, and a branch push starts no run. The push trigger on every branch is in the later workflow change a person pushes. Until then, CI first runs on the branch when its draft pull request opens. An agent that waits for a run after pushing the branch waits for nothing. The step should say the push trigger is pending, or say CI runs once the draft opens. Verified, read: `.github/workflows/ci.yml` has `push: branches: [main]` and `pull_request`. | fixed: step 5 says CI runs on the pull request, and that a run at each push comes with the workflow change a person merges after slice L3 |
+| 3 | trigger | The **In short** line | Not blocking. It still says a machinery change "merges only after CI passes on Linux, macOS and Windows". Steps 5 and 6 now also require a review and a mark at the pushed tip, which `review_gate`, `ws.py ready` and `ws.py merge` enforce. A session that reads the **In short** line to plan the work budgets no review round. Verified, read. | fixed: the In short line says a machinery change is reviewed and marked before it merges |
+
+## Checked with no finding
+
+- enforcement: the new tags name real cases. `review_gate#gh pr merge 5 is refused in favor of ws.py merge` and `review_gate#gh pr ready is refused in favor of ws.py ready` are in `parts/review_gate.cases.json`, and `ws.py check`'s `rules` check passed. `ws.py ready` refuses a range that changes `.github/workflows/`, through `gate` with `publishing`. `ws.py merge` refuses a head this clone does not hold, saying to fetch, as the paragraph says. Verified, run and read.
+- placement: steps 5 and 6 summarize the gate and link "The mark" in the review orchestrator for the order of collect, commit, mark and push. The rules table holds rules only. Verified, read.
+- eval-case: the page is marked unproven with `prove-by: M4`. Verified, read.

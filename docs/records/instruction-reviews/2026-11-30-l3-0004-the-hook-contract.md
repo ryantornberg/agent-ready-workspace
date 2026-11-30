@@ -1,0 +1,35 @@
+---
+kind: record
+last-reviewed: 2026-11-30
+covers: docs/decisions/0004-the-hook-contract.md
+reviewed-at: 840689b, with the uncommitted change of the L3 builder
+---
+
+# Instruction review: docs/decisions/0004-the-hook-contract.md
+
+This records the instruction review of M4 slice L3's change to decision 0004, for its author and whoever works down it.
+
+**In short:** 3 findings, none blocking: 2 contradiction, 1 placement.
+
+## Scope
+
+In scope: the uncommitted diff against 840689b to this page. That is the new before-edit need `"exists"`, the new `"review"` row of "Shell events", the rewritten `review_gate` row and the new `review_records` row of the exceptions table, and the L3 amendment paragraph. The rest of the page was read for lines the change makes stale, the G4 amendment and "What it gave up" among them.
+
+Code read in the worktree: `parts/review_gate.py`, `parts/review_records.py`, `wslib/prcalls.py`, `wslib/mark.py` (`_git`, `_batch`, `Source`, `status`, `pull_request_facts`, `_pull_request_fact`), `wslib/dispatch.py` (`_git`), `wslib/gitcall.py`, `wslib/runner.py` (`LazyEvent`, `shell_event`, the before-edit `exists` fact), `wslib/parts.py` (`NEEDS`), `parts/outward_write.py` (`ALLOWED`). Plan: sections "L3" and "G2 to G4 after Q128". Pages read beside it: `AGENTS.md`, `README.md`, `docs/parts.md`, decision 0022.
+
+Run: `review_gate`'s `decide` on about 25 command lines; `python3 -m unittest tests.test_core`, which reads this page's exceptions table, 240 tests OK; `python3 ws.py check`, exit 0. Verified.
+
+## Findings
+
+| # | Class | Where | Finding | Disposition |
+|---|---|---|---|---|
+| 1 | placement | The amendments at the end of "Decision": the G4 amendment and the new L3 paragraph | Not blocking. The L3 paragraph was inserted between the G4 amendment's opening line, "five changes to the shell guards", and its five bullets and closing `secrets_shell` line. The bullets now sit under the L3 paragraph. A reader takes the readers' rule, the git folder, the second list, the gh allow list, `person_only` and the discard forms as L3's, and the G4 line names five changes with nothing under it. The L3 paragraph belongs after the G4 amendment's last line. Verified, read. | fixed: the L3 paragraph now follows the G4 amendment's bullets and its closing line |
+| 2 | contradiction | "Shell events", the `"review"` row, against "Where the engine does the rest" and the paragraph after the "`git push`" bullets; also "What it gave up" | Not blocking. The page says git runs in `wslib/gitcall.py`, which strips the variables git sets for a hook and stops each call at a time limit. It says the facts are worked out through `gitcall.py` and its limit, and that a fact the limit cuts off is unresolved, so the guard refuses. The `"review"` fact does neither. `wslib/mark.py` runs git through `dispatch._git`, a `subprocess.run` with no timeout and no stripped environment, and `_batch` runs `git cat-file --batch` the same way. A slow or stuck git then hangs the hook instead of making the fact unresolved. The row labels no exception. Verified, read: `mark._git` calls `dispatch._git`; `pull_request_facts` reaches `status` and `Source`, which call `_git` and `_batch`; neither passes `timeout`. | fixed: the L3 amendment names the exception: the `"review"` fact's git calls run without `wslib/gitcall.py`'s time limit, and the README's limits say a hung git holds the command |
+| 3 | contradiction | The G4 amendment, the bullet "gh writes pass by an allow list" | Not blocking. The bullet still says "`gh pr ready` stays on the list until slice L6's `ws.py ready` replaces it." L3 adds `ws.py ready`, and the new L3 paragraph says `review_gate` refuses an agent's `gh pr ready`, in every repository. `outward_write`'s list still holds it, and the part's comment still names L6. The page leaves both statements standing, so a reader cannot tell whether `gh pr ready` passes on a listed repository. Verified, run and read: `review_gate`'s `decide` refused `gh pr ready 5`; `ALLOWED` in `parts/outward_write.py` holds `("pr", "ready")` under a comment naming slice L6. | fixed: the L3 amendment says `outward_write`'s list holds `gh pr ready` until slice L6 removes it, and that `review_gate` refuses it first |
+
+## Checked with no finding
+
+- step: every module and function the new rows name exists and does what they say. `gitrules.fold` and `gitrules.named` are what `review_gate` imports, `gitrules.fold` is what `review_records` imports, and `wslib/prcalls.py` imports only `re` and `json`. `"exists"` and `"review"` are in `wslib/parts.py`'s `NEEDS` for their events. The runner sets `exists` from `os.path.lexists` of the absolute path. Verified, read.
+- enforcement: the test that reads the exceptions table, in `tests/test_core.py`, passed with both new parts present. The `"review"` fact is worked out only when a hook reads it, through `LazyEvent`, and only for a `create` call, as the row says. Verified, run and read.
+- trigger: the **In short** line describes what a part may read and names the guards' main refusals. The review records guard is one part's detail, which the amendment and the table carry. Verified, read.
+- eval-case: a decision record asks no behavior of an agent. Verified, read.

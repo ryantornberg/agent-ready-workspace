@@ -381,3 +381,11 @@ A class is counted from a record's findings, leaving out a finding the author de
 | [2026-11-29-g4-parts.md](2026-11-29-g4-parts.md) | `docs/parts.md` | contradiction |
 | [2026-11-29-g4-agent-settings.md](2026-11-29-g4-agent-settings.md) | `docs/agent-settings.md` | trigger, enforcement |
 | [2026-11-29-g4-changing-the-machinery.md](2026-11-29-g4-changing-the-machinery.md) | `docs/changing-the-machinery.md` | enforcement |
+| [2026-11-30-l3-0004-the-hook-contract.md](2026-11-30-l3-0004-the-hook-contract.md) | `docs/decisions/0004-the-hook-contract.md` | placement, contradiction |
+| [2026-11-30-l3-changing-the-machinery.md](2026-11-30-l3-changing-the-machinery.md) | `docs/changing-the-machinery.md` | step, contradiction, trigger |
+| [2026-11-30-l3-code-review.md](2026-11-30-l3-code-review.md) | `docs/code-review.md` | contradiction |
+| [2026-11-30-l3-git-host-operations.md](2026-11-30-l3-git-host-operations.md) | `docs/playbooks/git-host-operations.md` | contradiction |
+| [2026-11-30-l3-parts.md](2026-11-30-l3-parts.md) | `docs/parts.md` | contradiction |
+| [2026-11-30-l3-playbooks-readme.md](2026-11-30-l3-playbooks-readme.md) | `docs/playbooks/README.md` | contradiction |
+| [2026-11-30-l3-readme.md](2026-11-30-l3-readme.md) | `README.md` | step, enforcement, contradiction |
+| [2026-11-30-l3-review-orchestrator.md](2026-11-30-l3-review-orchestrator.md) | `docs/playbooks/review-orchestrator.md` | step, enforcement, contradiction |
