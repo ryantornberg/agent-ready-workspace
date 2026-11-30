@@ -100,10 +100,20 @@ def _home(event):
     return (event.get("git_config") or {}).get("home")
 
 
+DRIVE = re.compile(r"^/([a-z])(/|$)")
+
+
+def _norm(path):
+    """A path in one form for comparing: folded, forward slashes, no trailing slash, and Git Bash's /c/... read as
+    c:/..., so C:\\Users\\x, c:/users/x and /c/Users/x are one path (Windows, perf round 2)."""
+    folded = gitrules.fold(path or "").rstrip("/")
+    return DRIVE.sub(lambda m: f"{m.group(1)}:/", folded, count=1) if folded else ""
+
+
 def _tops(event):
     """The top folder of every working copy of this repository, symbolic links resolved (the `worktrees` fact)."""
     fact = event.get("worktrees") or {}
-    return set(fact.get("tops") or ())
+    return {_norm(top) for top in fact.get("tops") or ()}
 
 
 def _cwd(event):
@@ -113,6 +123,7 @@ def _cwd(event):
 
 def _own_top(path, tops):
     """True when the path is ws.py or a launcher at the top of one of this repository's working copies."""
+    path = _norm(path)
     return any(path in (f"{top}/ws.py", f"{top}/wslib/launch.sh", f"{top}/wslib/start.py") for top in tops)
 
 
@@ -187,8 +198,8 @@ def _above(path, event):
     """True when the path, placed, is `docs/`, `docs/records/` or `docs/records/reviews/` of a working copy of this
     repository: a write there moves, copies over or removes the records whole. A path elsewhere is not judged here
     (fix rounds 2 and 3)."""
-    folded = gitrules.fold(path).rstrip("/") if path else ""
-    if not folded.startswith("/"):
+    folded = _norm(path)
+    if not (folded.startswith("/") or re.match(r"^[a-z]:/", folded)):
         return False
     return any(folded in (f"{top}/docs", f"{top}/docs/records", f"{top}/docs/records/reviews") for top in _tops(event))
 

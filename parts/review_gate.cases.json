@@ -1301,5 +1301,124 @@
       }
     },
     "allow": true
+  },
+  {
+    "name": "Windows: mv of the records folder away is refused",
+    "event": {
+      "version": 1,
+      "command": "mv docs/records /tmp/r",
+      "cwd": "C:\\Users\\x\\ws",
+      "git_config": {
+        "home": "C:\\Users\\x",
+        "files": []
+      },
+      "worktrees": {
+        "tops": [
+          "c:/users/x/ws",
+          "C:\\Users\\x\\other"
+        ],
+        "cwd": "C:\\Users\\x\\ws"
+      }
+    },
+    "allow": false
+  },
+  {
+    "name": "Windows, tops as Git Bash prints them: rm -rf docs/records is refused",
+    "event": {
+      "version": 1,
+      "command": "rm -rf docs/records",
+      "cwd": "C:\\Users\\x\\ws",
+      "git_config": {
+        "home": "C:\\Users\\x",
+        "files": []
+      },
+      "worktrees": {
+        "tops": [
+          "/c/Users/x/ws"
+        ],
+        "cwd": "C:\\Users\\x\\ws"
+      }
+    },
+    "allow": false
+  },
+  {
+    "name": "Windows: this working copy's ws.py by its backslash path passes",
+    "event": {
+      "version": 1,
+      "command": "python3 'C:\\Users\\x\\ws\\ws.py' review collect --carry docs/records/reviews/findings/m4-x/0123456789ab.md",
+      "cwd": "C:\\Users\\x\\ws",
+      "git_config": {
+        "home": "C:\\Users\\x",
+        "files": []
+      },
+      "worktrees": {
+        "tops": [
+          "c:/users/x/ws",
+          "C:\\Users\\x\\other"
+        ],
+        "cwd": "C:\\Users\\x\\ws"
+      }
+    },
+    "allow": true
+  },
+  {
+    "name": "Windows: a cd in Git Bash form into another working copy passes",
+    "event": {
+      "version": 1,
+      "command": "cd /c/Users/x/other && python3 ws.py review collect --carry docs/records/reviews/findings/m4-x/0123456789ab.md",
+      "cwd": "C:\\Users\\x\\ws",
+      "git_config": {
+        "home": "C:\\Users\\x",
+        "files": []
+      },
+      "worktrees": {
+        "tops": [
+          "c:/users/x/ws",
+          "C:\\Users\\x\\other"
+        ],
+        "cwd": "C:\\Users\\x\\ws"
+      }
+    },
+    "allow": true
+  },
+  {
+    "name": "Windows: a quoted backslash cd into another working copy passes",
+    "event": {
+      "version": 1,
+      "command": "cd 'C:\\Users\\x\\other' && python3 ws.py review round --request r.txt --fixed 'docs/records/reviews/findings/m4-x/0123456789ab.md#code:1,2'",
+      "cwd": "C:\\Users\\x\\ws",
+      "git_config": {
+        "home": "C:\\Users\\x",
+        "files": []
+      },
+      "worktrees": {
+        "tops": [
+          "c:/users/x/ws",
+          "C:\\Users\\x\\other"
+        ],
+        "cwd": "C:\\Users\\x\\ws"
+      }
+    },
+    "allow": true
+  },
+  {
+    "name": "Windows: a ws.py outside the working copies is refused",
+    "event": {
+      "version": 1,
+      "command": "python3 'C:\\tmp\\evil\\ws.py' review collect --carry docs/records/reviews/findings/m4-x/0123456789ab.md",
+      "cwd": "C:\\Users\\x\\ws",
+      "git_config": {
+        "home": "C:\\Users\\x",
+        "files": []
+      },
+      "worktrees": {
+        "tops": [
+          "c:/users/x/ws",
+          "C:\\Users\\x\\other"
+        ],
+        "cwd": "C:\\Users\\x\\ws"
+      }
+    },
+    "allow": false
   }
 ]

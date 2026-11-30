@@ -158,7 +158,20 @@ def needing(paths, machinery):
                                                        or _matches(p, machinery))]
 
 
+_FINGERPRINTS = {}       # (repo, base, tip) -> fingerprint, within one process: commits do not change
+
+
 def fingerprint(repo, base, tip):
+    key = (str(repo), base, tip)
+    if SHA.fullmatch(base or "") and SHA.fullmatch(tip or "") and key in _FINGERPRINTS:
+        return _FINGERPRINTS[key]
+    found = _fingerprint(repo, base, tip)
+    if SHA.fullmatch(base or "") and SHA.fullmatch(tip or ""):
+        _FINGERPRINTS[key] = found
+    return found
+
+
+def _fingerprint(repo, base, tip):
     """The branch's patch from base to tip, leaving out the record paths, taken without context lines or line
     numbers, so a clean merge from main, or a rebase onto it, that keeps the branch's own lines keeps it. A binary
     file counts by its new content; a mode change and a pinned repository's commit count too."""
@@ -263,9 +276,87 @@ def mark_path(branch, tip):
     return f"{MARKS}/{_slug(branch)}/{tip[:12]}.json"
 
 
+class _CatFile:
+    """One `git cat-file --batch` process asked in rounds: a request, then requests that depend on its answer."""
+
+    def __init__(self, repo):
+        self.process = subprocess.Popen(["git", "-C", str(repo), "cat-file", "--batch"], stdin=subprocess.PIPE,
+                                        stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
+
+    def ask(self, names):
+        """{name: (type, bytes) or None} for each object name."""
+        self.process.stdin.write("".join(f"{n}\n" for n in names).encode("utf-8"))
+        self.process.stdin.flush()
+        found = {}
+        for name in names:
+            header = self.process.stdout.readline().decode("utf-8", "replace").split()
+            if len(header) == 3 and header[2].isdigit():
+                data = self.process.stdout.read(int(header[2]) + 1)[:-1]
+                found[name] = (header[1], data)
+            else:
+                found[name] = None
+        return found
+
+    def close(self):
+        try:
+            self.process.stdin.close()
+            self.process.wait(10)
+        except (OSError, subprocess.TimeoutExpired):
+            self.process.kill()
+
+
+def _entries(tree):
+    """[(mode, name, sha)] of a raw tree object."""
+    found, at = [], 0
+    while at < len(tree):
+        space, nul = tree.index(b" ", at), tree.index(b"\0", at)
+        found.append((tree[at:space].decode(), tree[space + 1:nul].decode("utf-8", "replace"), tree[nul + 1:nul + 21].hex()))
+        at = nul + 21
+    return found
+
+
+def _read_store(source):
+    """Fill the source's cache with every mark at its commit, and each mark's completion and findings records, in
+    one cat-file process: the store's tree, its folders' trees, then the files (perf round 2). False when it cannot."""
+    if source.commit is None:
+        return False
+    cat = _CatFile(source.repo)
+    try:
+        store = cat.ask([f"{source.commit}:{MARKS}"])[f"{source.commit}:{MARKS}"]
+        paths = []
+        if store and store[0] == "tree":
+            folders = [(name, sha) for mode, name, sha in _entries(store[1]) if mode == "40000"]
+            answers = cat.ask([sha for _, sha in folders])
+            for name, sha in folders:
+                tree = answers.get(sha)
+                if tree and tree[0] == "tree":
+                    paths += [f"{MARKS}/{name}/{file}" for mode, file, _ in _entries(tree[1]) if mode != "40000"]
+        paths = [p for p in paths if re.fullmatch(rf"{MARKS}/[^/]+/[0-9a-f]{{12}}\.json", p)]
+        beside = [f"{root}/{p[len(MARKS) + 1:-len('.json')]}{ext}" for p in paths
+                  for root, ext in ((COMPLETIONS, ".json"), (FINDINGS, ".md"))]
+        answers = cat.ask([f"{source.commit}:{p}" for p in paths + beside])
+        for path in paths + beside:
+            got = answers.get(f"{source.commit}:{path}")
+            source._cache[path] = got[1].decode("utf-8", "replace") if got and got[0] == "blob" else None
+        source._listed = paths
+        return True
+    except (OSError, ValueError):
+        return False
+    finally:
+        cat.close()
+
+
 def marks(source):
     """[(path, mark or None)] of every file in the mark's store."""
     found = []
+    if getattr(source, "_listed", None) is not None or _read_store(source):
+        for path in source._listed:
+            try:
+                data = json.loads(source.read(path) or "")
+            except ValueError:
+                data = None
+            found.append((path, data if isinstance(data, dict) else None))
+        return found
     paths = [p for p in source.files(MARKS) if re.fullmatch(rf"{MARKS}/[^/]+/[0-9a-f]{{12}}\.json", p)]
     beside = [f"{root}/{p[len(MARKS) + 1:-len('.json')]}{ext}" for p in paths
               for root, ext in ((COMPLETIONS, ".json"), (FINDINGS, ".md"))]
@@ -431,19 +522,20 @@ def _changed_tree(repo, older, newer):
     return [p for p in out.split("\0") if p]
 
 
-def status(repo, tip="HEAD", source=None, main=None, base=None):
+def status(repo, tip="HEAD", source=None, main=None, base=None, history=None, found=None):
     """{"answer", "mark", "path", "why", "forged": [(path, why)]} for the tip. source: where the records are read,
     the working copy by default. main: the commit that stands for main, origin/main by default. base: the tip's
-    merge base with main, when the caller has it."""
+    merge base with main, when the caller has it. history and found: `_history` and `marks` already read, as the
+    hook's fact reads them side by side (perf round 2)."""
     repo = pathlib.Path(repo)
     tip = tip if SHA.fullmatch(tip or "") else _rev(repo, tip)
     if tip is None:
         raise MarkError("no such commit to read a status for")
     source = source or Source(repo)
     main = main if SHA.fullmatch(main or "") else main_ref(repo, main)
-    history = _history(repo, tip, base or main)
+    history = history if history is not None else _history(repo, tip, base or main)
     span = set(history["order"]) | {tip}
-    found = marks(source)
+    found = found if found is not None else marks(source)
     forged, valid = [], {}
 
     def check(path, mark):
@@ -830,6 +922,83 @@ def pull_request_facts(root, command, cwd, environ=None, targets=None):
     return facts
 
 
+def _head_file(folder):
+    """The branch the working copy's HEAD file names, read with no git call, or None: a guess the refs then check."""
+    here = pathlib.Path(folder)
+    for place in [here, *here.parents]:
+        dot = place / ".git"
+        try:
+            if dot.is_dir():
+                text = (dot / "HEAD").read_text(encoding="utf-8")
+            elif dot.is_file():
+                gitdir = dot.read_text(encoding="utf-8").strip().partition("gitdir:")[2].strip()
+                text = ((place / gitdir) / "HEAD").read_text(encoding="utf-8")
+            else:
+                continue
+        except OSError:
+            return None
+        text = text.strip()
+        return text[len("ref: refs/heads/"):] if text.startswith("ref: refs/heads/") else None
+    return None
+
+
+def _refs(folder):
+    """({ref: commit}, the branch checked out or None), in one for-each-ref; an unborn branch from symbolic-ref."""
+    listed = _git(folder, "for-each-ref", "--format=%(HEAD)%09%(refname)%09%(objectname)", "refs/heads",
+                  "refs/remotes/origin", check=False).stdout
+    refs, current = {}, None
+    for line in listed.splitlines():
+        mark, name, sha = (line.split("\t") + ["", "", ""])[:3]
+        if name and sha:
+            refs[name] = sha
+            if mark == "*" and name.startswith("refs/heads/"):
+                current = name[len("refs/heads/"):]
+    if current is None:           # an unborn branch has no ref row to mark: ask git which branch is checked out
+        done = _git(folder, "symbolic-ref", "-q", "--short", "HEAD", check=False)
+        current = done.stdout.strip() if done.returncode == 0 and done.stdout.strip() else None
+    return refs, current
+
+
+def _side_by_side(folder, head=None, pushed=None, main=None, reads_refs=True):
+    """The refs, and, given the pushed tip and main, the range's paths, the history and the marks, each read in a
+    thread of its own (perf round 2)."""
+    import threading
+    found, threads = {}, []
+
+    def run(name, function, *args):
+        def work():
+            found[name] = function(*args)
+        threads.append(threading.Thread(target=work))
+
+    if reads_refs:
+        run("refs", _refs, folder)
+    if pushed and main:
+        found["source"] = Source(folder, pushed)          # a ref name or a commit: cat-file reads either
+        run("diff", lambda: _git(folder, "diff", "--name-only", "--no-renames", "--ignore-submodules=none", "-z",
+                                 f"{main}...{pushed}", check=False))
+        run("history", _history, folder, pushed, main)
+        run("marks", _marks_warmed, found["source"], folder, _slug(head or ""))
+    for thread in threads:
+        thread.start()
+    for thread in threads:
+        thread.join()
+    return found
+
+
+def _marks_warmed(source, folder, own):
+    """`marks`, then each fingerprint the branch's own marks will be checked against, while the range and the
+    history are still being read beside it (perf round 2)."""
+    found = marks(source)
+    for path, mark in found:
+        if isinstance(mark, dict) and path.startswith(f"{MARKS}/{own}/") and SHA.fullmatch(str(mark.get("base"))) \
+                and SHA.fullmatch(str(mark.get("tip"))):
+            try:
+                fingerprint(folder, mark["base"], mark["tip"])
+            except DispatchError:
+                pass
+    return found
+
+
 def _same(one, other):
     return all(str(one.get(k) or "").lower() == str(other.get(k) or "").lower() for k in ("host", "owner", "name"))
 
@@ -847,23 +1016,18 @@ def _pull_request_fact(root, call, found, cwd, target, gitrules, shellfacts, par
     folder = shellfacts._place(cwd, call.get("cwd"))
     if folder is None or not folder.is_dir():
         return {"unresolved": "the folder gh runs in cannot be placed"}
-    # One git call reads the branch checked out (%(HEAD) marks it) and every ref the gate needs (perf, round 4).
-    listed = _git(folder, "for-each-ref", "--format=%(HEAD)%09%(refname)%09%(objectname)", "refs/heads",
-                  "refs/remotes/origin", check=False).stdout
-    refs, current = {}, None
-    for line in listed.splitlines():
-        mark, name, sha = (line.split("\t") + ["", "", ""])[:3]
-        if name and sha:
-            refs[name] = sha
-            if mark == "*" and name.startswith("refs/heads/"):
-                current = name[len("refs/heads/"):]
-    if current is None:           # an unborn branch has no ref row to mark: ask git which branch is checked out
-        done = _git(folder, "symbolic-ref", "-q", "--short", "HEAD", check=False)
-        current = done.stdout.strip() if done.returncode == 0 and done.stdout.strip() else None
+    # The refs, the range's paths, the commits after main and the marks are read side by side, four git processes at
+    # once, named by ref from the branch the working copy's HEAD file names (perf round 2); when that guess does not
+    # hold, they are read again from the refs' commits, one after another.
+    base = found["base"] or "main"
+    guess = found["head"] or _head_file(folder)
+    guessed = bool(guess) and ":" not in guess
+    jobs = _side_by_side(folder, guess, f"refs/remotes/origin/{guess}", f"refs/remotes/origin/{base}") if guessed \
+        else _side_by_side(folder)
+    refs, current = jobs["refs"]
     head = found["head"] or current
     if not head or ":" in head:
         return {"unresolved": "the branch it opens from is not one of this repository's branches by name"}
-    base = found["base"] or "main"
     if head == base:
         return {"repository": "this", "head": head, "needs": []}
     wanted = (f"refs/remotes/origin/{head}", f"refs/remotes/origin/{base}", f"refs/heads/{base}")
@@ -873,14 +1037,15 @@ def _pull_request_fact(root, call, found, cwd, target, gitrules, shellfacts, par
     main = refs.get(wanted[1]) or refs.get(wanted[2])
     if main is None:
         return {"unresolved": f"neither origin/{base} nor {base} is here, so the range cannot be read"}
-    done = _git(folder, "diff", "--name-only", "--no-renames", "--ignore-submodules=none", "-z", f"{main}...{pushed}",
-                check=False)
+    results = jobs if guessed and head == guess and refs.get(wanted[1]) else \
+        _side_by_side(folder, head, pushed, main, reads_refs=False)
+    source, done, history, found_marks = results["source"], results["diff"], results["history"], results["marks"]
     if done.returncode != 0:
         return {"unresolved": f"the branch {head} shares no history with {base} here"}
     paths = [p for p in done.stdout.split("\0") if p]
     need = needing(paths, machinery_of(partlib.load_manifest(root, hook=True)))
     if not need:
         return {"repository": "this", "head": head, "pushed": pushed, "needs": []}
-    found = status(folder, pushed, Source(folder, pushed), main)
+    found = status(folder, pushed, source, main, history=history, found=found_marks)
     return {"repository": "this", "head": head, "pushed": pushed, "needs": need[:3], "answer": found["answer"],
             "why": found["why"]}

@@ -813,6 +813,15 @@ class GateHookTests(unittest.TestCase):
         self.assertIn("--input", self.said("gh api repos/o/r/pulls --input body.json"))
         self.assertIn("was not worked out", self.said("gh pr create --draft --title x"))
 
+    def test_a_windows_path_in_any_spelling_is_one_path(self):
+        from parts import review_gate
+        forms = ("C:\\Users\\x\\ws", "c:/users/x/ws", "/c/Users/x/ws", "C:/Users/x/ws/")
+        self.assertEqual({review_gate._norm(f) for f in forms}, {"c:/users/x/ws"})
+        event = {"worktrees": {"tops": ["/c/Users/x/ws"], "cwd": "C:\\Users\\x\\ws"}}
+        self.assertTrue(review_gate._own_top("C:\\Users\\x\\ws\\ws.py", review_gate._tops(event)))
+        self.assertTrue(review_gate._above("c:/users/x/ws/docs/records", event))
+        self.assertFalse(review_gate._above("c:/users/x/elsewhere/docs/records", event))
+
     def test_the_options_of_gh_pr_create_are_read_as_gh_reads_them(self):
         from wslib import prcalls, shell
 
