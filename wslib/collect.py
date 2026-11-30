@@ -368,7 +368,9 @@ def _found(root, branch, tip, base, span):
     for path in sorted((pathlib.Path(root) / FINDINGS).glob("*/*.md")):
         if path.parent.name + "/" + path.stem not in records:
             raise CollectError(f"{path.relative_to(root).as_posix()} has no completion record beside it, so the "
-                               f"commit it reviews cannot be read; only the collector writes one")
+                               f"commit it reviews cannot be read. Only the collector writes one, and the guards "
+                               f"refuse an agent's write there: ask a person to restore it from the commit that "
+                               f"added it, or to remove this findings record")
     for key, place in sorted(records.items()):
         # The tip comes from the completion record, which only the collector writes, never from the findings
         # record's header, which the edit tool can change (M4 slice L3, fix round 3).
@@ -382,7 +384,8 @@ def _found(root, branch, tip, base, span):
         named = path.relative_to(root).as_posix()
         if not isinstance(written, str) or not path.is_file():
             raise CollectError(f"{place.relative_to(root).as_posix()} names no tip, or its findings record {named} "
-                               f"is missing; restore it from the commit that added it")
+                               f"is missing. The guards refuse an agent's write there: ask a person to restore it "
+                               f"from the commit that added it")
         if written == tip:
             continue
         info = read_findings(path)
@@ -590,7 +593,8 @@ def check_chain(root, chain):
         try:
             record = json.loads(place.read_text(encoding="utf-8"))
         except (OSError, ValueError):
-            raise CollectError(f"{named} has no completion record beside it, so its rows cannot be checked")
+            raise CollectError(f"{named} has no completion record beside it, so its rows cannot be checked: ask a person to "
+                               f"restore it from the commit that added it")
         written = record.get("rows")
         if not isinstance(written, dict):
             continue

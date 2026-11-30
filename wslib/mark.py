@@ -566,7 +566,8 @@ def refusals(root, branch, reviewed, main=None):
         if not disposition.startswith("declined"):
             reasons.append(f"row {number} is a blocking finding this round reported, {disposition or 'open'}: a "
                            f"round that reports a blocking finding is marked only when the row is declined with a "
-                           f"tracker key or a person's initials and an ISO date; fix it and review the new tip")
+                           f"tracker key and a quote or comment id, or a person's initials and an ISO date; fix it and review "
+                           f"the new tip")
         elif declined_without_basis(row, every_dimension=True):
             reasons.append(declined_without_basis(row, every_dimension=True))
     for number in sorted(set(blocking)):
