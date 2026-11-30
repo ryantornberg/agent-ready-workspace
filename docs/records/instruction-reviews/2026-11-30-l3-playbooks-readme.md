@@ -58,3 +58,17 @@ What a fix broke: nothing found.
 What the first reading missed: nothing found.
 
 Author's disposition of re-check 2, in fix round 3: 1 fixed: the sentence says the wrapper waits for M6, the milestone that proves the page, and no longer names slice L5.
+
+## Re-check 3
+
+A fresh session at the driver tier re-checked fix round 3 on 2026-11-30, at b3acd7d, all committed: the page as `git diff 108e228 b3acd7d -- docs/playbooks/README.md` changes it, the wrapper sentence. Read at b3acd7d: the `wrappers` entry's `waiting` list in `workspace.json`; the review orchestrator's front matter; the plan's L5 text and its "Later" list. Run: `python3 ws.py check`, exit 0, with `wrappers` passing.
+
+| # | Verdict | Evidence |
+|---|---|---|
+| 1 | Partly settled; not blocking. | The sentence now says "its wrapper waits for M6, the milestone that proves the page", which matches the orchestrator's `prove-by: M6` and the plan's "Later" list, and it no longer puts the end of the wait at slice L5. But the fix dropped the half of re-check 2's wording that tied the sentence to the manifest, "slice L5 of M4 moves its entry there". The `waiting` entry the same paragraph points to still says `"for": "M4"`, with "its wrapper waits for M4", and the paragraph's own earlier sentence says the orchestrator waits "on the review machinery M4 is building". A reader who checks the entry finds M4, and the page does not say why it differs. Add that slice L5 of M4 moves the entry to M6. Verified, read. |
+
+What a fix broke: nothing beyond item 1.
+
+What the first reading missed: nothing found.
+
+Author's disposition of re-check 3, at the settle: 1 fixed: the sentence keeps that the wrapper waits for M6, the milestone that proves the page, and says slice L5 of M4 moves its waiting entry in `workspace.json` to M6.

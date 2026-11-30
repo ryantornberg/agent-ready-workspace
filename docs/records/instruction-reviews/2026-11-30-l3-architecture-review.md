@@ -48,3 +48,17 @@ What a fix broke: nothing found. The link `review-orchestrator.md` resolves, and
 What the first reading missed: nothing found.
 
 Author's disposition of re-check 2, in fix round 3: nothing left to settle: every item of re-check 2 on this page reads settled.
+
+## Re-check 3
+
+A fresh session at the driver tier re-checked the page on 2026-11-30, at b3acd7d, after fix round 3. The round left the page unchanged (`git diff 108e228 b3acd7d -- docs/playbooks/architecture-review.md` is empty), so this re-check asks whether its code, 81b5e8a, made step 3 false. Re-check 2 left nothing to settle. Code read at b3acd7d: `_above`, `_tops` and `_writes_evidence` in `parts/review_gate.py`; `python3 ws.py dispatch --help`. Run: the full before-shell chain on each command line named below; `python3 ws.py check`, exit 0.
+
+| # | Verdict | Evidence |
+|---|---|---|
+| — | No item to re-check. | Step 3 still holds. 81b5e8a narrows the refusal of a write to a folder that holds the records to the working copies of this repository, and step 3 speaks of this repository's records. In this worktree the chain refuses `rm -rf docs/records`, `rm -rf docs` and `rm -rf docs/records/reviews`, and passes `git clean -fd docs/records` and `rm -rf .`, which the step's hedge "though not every command that can remove them" covers. `ws.py dispatch --help` still lists `--branch BRANCH`, "such as pr-61 for someone else's pull request". Verified, run and read. |
+
+What a fix broke: nothing found.
+
+What the first reading missed: nothing found.
+
+Author's disposition of re-check 3, at the settle: nothing left to settle: every item of re-check 3 on this page reads settled.

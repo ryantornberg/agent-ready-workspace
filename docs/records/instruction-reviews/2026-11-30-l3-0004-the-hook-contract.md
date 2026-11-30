@@ -68,3 +68,20 @@ What the first reading missed:
 - Not blocking, contradiction. The L3 amendment says `review_gate` refuses a pull request "while its pushed tip has no review mark". The gate refuses whenever the pushed tip does not read `reviewed`, which includes a tip whose mark is on an ancestor with a later code commit (`delta`). `docs/parts.md` and the review orchestrator say "does not read `reviewed`", and git-host operations' finding 4 was this same wording. Say "while its pushed tip does not read `reviewed`". Verified, read: `_pull_request` in `parts/review_gate.py`, and the case "gh pr create --draft on machinery whose tip reads delta is refused".
 
 Author's disposition of re-check 2, in fix round 3: fixed: the L3 amendment says the gate refuses a pushed tip that does not read `reviewed`, as with no mark, a `delta` or a forged mark.
+
+## Re-check 3
+
+A fresh session at the driver tier re-checked fix round 3 on 2026-11-30, at b3acd7d, all committed: the page as `git diff 108e228 b3acd7d -- docs/decisions/0004-the-hook-contract.md` changes it, the L3 amendment, and the code of 81b5e8a, which changes a gate. Item S1 is re-check 2's bullet under "What the first reading missed". Code read at b3acd7d: `parts/review_gate.py` (`NEEDS`, `_tops`, `_cwd`, `_own_top`, `_own_command`, `_above`, `_pull_request`), `wslib/runner.py` (`shell_event`, `worktrees_fact`), `wslib/parts.py` (`NEEDS`), `wslib/gitcall.py` (`run`). Run: the full before-shell chain, `bash wslib/launch.sh ws.py hook before-shell --tool claude-code`, on each command line named below; `python3 -m unittest discover -b tests`, 1107 tests OK; `python3 ws.py check`, exit 0.
+
+| # | Verdict | Evidence |
+|---|---|---|
+| S1 | Settled. | The L3 amendment now says the gate refuses a pull request "while its pushed tip does not read `reviewed`, as with no mark, a `delta` or a forged mark". `_pull_request` passes only when the answer is `reviewed`, and the chain refuses `gh pr create --draft --base main --head m4/l3 --title x --body y` with "its pushed tip b3acd7d9b5cf reads none". Verified, run and read. |
+
+What a fix broke:
+
+- Not blocking, contradiction. The exceptions table's `review_gate` row still says the review's own commands are "run with this working copy's `ws.py`". Since 81b5e8a, `_own_command` takes `ws.py` or a launcher at the top of any working copy of this repository, read from `git worktree list`. For a session in the main copy, the chain passes `cd .claude/worktrees/m4-l3 && python3 ws.py review collect --carry docs/records/reviews/findings/m4-old/0123456789ab.md` and the same command by the worktree's absolute path. `docs/parts.md`'s row says "at the top of a working copy of this repository"; say the same here. Verified, run and read.
+- Not blocking, contradiction. 81b5e8a adds a before-shell need, `"worktrees"`, to `wslib/parts.py`'s `NEEDS` and to `review_gate.NEEDS`; `worktrees_fact` works it out with `git worktree list --porcelain`. The "Shell events" table has no `"worktrees"` row. Its opening also says each fact can come back unresolved, and a guard refuses a command whose fact is unresolved. This fact has no unresolved state: when git fails or runs past `gitcall.run`'s 10-second limit, `tops` is empty. Then `_above` refuses no write to `docs/` or `docs/records/`, while `_own_command` refuses every own command that names a record. Add the row, and give the fact an unresolved state the guard refuses on, or name the exception. Verified, read; the path when git fails is inferred from the code, not run.
+
+What the first reading missed: nothing found.
+
+Author's disposition of re-check 3, at the settle: both fixed: the exceptions row says the own commands run with `ws.py` or a launcher at the top of any working copy of this repository, and the shell events table gains `"worktrees"`, naming its missing unresolved state (a defect row too).

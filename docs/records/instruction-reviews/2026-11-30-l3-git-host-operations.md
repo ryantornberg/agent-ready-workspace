@@ -65,3 +65,17 @@ What a fix broke: nothing found.
 What the first reading missed: nothing found.
 
 Author's disposition of re-check 2, in fix round 3: nothing left to settle: every item of re-check 2 on this page reads settled.
+
+## Re-check 3
+
+A fresh session at the driver tier re-checked the page on 2026-11-30, at b3acd7d, after fix round 3. The round left the page unchanged (`git diff 108e228 b3acd7d -- docs/playbooks/git-host-operations.md` is empty), so this re-check asks whether its code, 81b5e8a, made the page false. Re-check 2 left nothing to settle. 81b5e8a changes neither `wslib/merge.py` nor `_pull_request` in `parts/review_gate.py`. Run: `merge.review_gate('.', '434f429', 'b3acd7d')`; the full before-shell chain on `gh pr create --draft --base main --head m4/l3 --title x --body y`, `gh pr create --base main --head m4/l3 --title x --body y`, `gh pr ready 5` and `gh pr merge 5`; `python3 ws.py check`, exit 0.
+
+| # | Verdict | Evidence |
+|---|---|---|
+| — | No item to re-check. | The review gate's row in "What exists today and what is planned" still holds: the chain refuses the draft on this branch because its pushed tip b3acd7d9b5cf reads `none`, and refuses the same command without `--draft`. The "Publish and merge" row still holds: `merge.review_gate('.', '434f429', 'b3acd7d')` says a person merges a pull request whose base engine has no review gate. The chain refuses `gh pr ready 5` (by `review_gate`) and `gh pr merge 5` (by `outward_write`, which runs first in the chain). Verified, run. |
+
+What a fix broke: nothing found.
+
+What the first reading missed: nothing found.
+
+Author's disposition of re-check 3, at the settle: nothing left to settle: every item of re-check 3 on this page reads settled.

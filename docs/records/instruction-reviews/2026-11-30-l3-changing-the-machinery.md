@@ -60,3 +60,17 @@ What a fix broke: nothing found.
 What the first reading missed: nothing found.
 
 Author's disposition of re-check 2, in fix round 3: nothing left to settle: every item of re-check 2 on this page reads settled.
+
+## Re-check 3
+
+A fresh session at the driver tier re-checked the page on 2026-11-30, at b3acd7d, after fix round 3. The round left the page unchanged (`git diff 108e228 b3acd7d -- docs/changing-the-machinery.md` is empty), so this re-check asks whether its code, 81b5e8a, made the page false. Re-check 2 left nothing to settle. 81b5e8a does not change `wslib/merge.py`. Run: `merge.review_gate('.', '434f429', 'b3acd7d')`; the full before-shell chain on `gh pr create --draft --base main --head m4/l3 --title x --body y` and `gh pr ready 5`; `python3 -m unittest discover -b tests`, 1107 tests OK; `python3 ws.py check`, exit 0.
+
+| # | Verdict | Evidence |
+|---|---|---|
+| — | No item to re-check. | Step 6's sentence on a base whose engine has no review gate still holds: `merge.review_gate('.', '434f429', 'b3acd7d')` returns "the base's engine at 434f429 has no review gate, as on a base from before M4 slice L3, so a person publishes and merges this pull request after its own review". The chain refuses the draft on this branch, whose pushed tip reads `none`, and refuses `gh pr ready 5` with "Refused by review_gate". Verified, run. |
+
+What a fix broke: nothing found.
+
+What the first reading missed: nothing found.
+
+Author's disposition of re-check 3, at the settle: nothing left to settle: every item of re-check 3 on this page reads settled.

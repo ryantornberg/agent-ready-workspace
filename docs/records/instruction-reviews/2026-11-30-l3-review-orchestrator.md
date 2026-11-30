@@ -89,3 +89,20 @@ What a fix broke:
 What the first reading missed: nothing found on the page. One code line for the code reviewer, not this page: `refusals` in `wslib/mark.py` still ends its open-blocking-row message with "a round that reports a blocking finding cannot be the marked round", which the new rule makes false. Verified, read.
 
 Author's disposition of re-check 2, in fix round 3: R3 fixed: "The round" carries the hedge "though not every command that can remove them", as architecture review's step 3 does. The In short item fixed: the decline needs a tracker key with a quote or comment id, or a person's initials and an ISO date.
+
+## Re-check 3
+
+A fresh session at the driver tier re-checked fix round 3 on 2026-11-30, at b3acd7d, all committed: the page as `git diff 108e228 b3acd7d -- docs/playbooks/review-orchestrator.md` changes it, the **In short** line and the dispatch-record paragraph of "The round", and the code of 81b5e8a, which changes a gate. Item R3 is re-check 2's R3; item S1 is its bullet under "What a fix broke". Code read at b3acd7d: `refusals` and `declined_without_basis` in `wslib/mark.py`; `_found` and `check_chain` in `wslib/collect.py`; `_above` and `_writes_evidence` in `parts/review_gate.py`. Run: the full before-shell chain on each command line named below; probes of `collect` built on `tests/test_review_mark.py`'s `Marked` class, in scratch repositories; `python3 -m unittest discover -b tests`, 1107 tests OK; `python3 ws.py check`, exit 0.
+
+| # | Verdict | Evidence |
+|---|---|---|
+| R3 | Settled. | "The round" now says the guards refuse an agent's write to the records "or to a folder that holds them, though not every command that can remove them, as the README's limits say". The chain refuses `rm -rf docs/records`, `rm -rf docs`, `git rm -r docs/records` and `git clean -fd docs/records/reviews/dispatches/pr-61`, and passes `git clean -fd docs/records`, `git clean -fd` and `rm -rf .`, which the hedge now covers. Verified, run and read. |
+| S1 | Settled. | The **In short** line now says each blocking row the round reported is "declined with a tracker key and a quote or comment id, or a person's initials and an ISO date", as the body and `declined_without_basis` say. Re-check 2's code line is fixed too: `refusals`' message for an open blocking row no longer says "a round that reports a blocking finding cannot be the marked round". Its message for a blocking row the marked round reported still names "a tracker key or a person's initials" without the quote or comment id: a code line, not this page. Verified, read. |
+
+What a fix broke:
+
+- Not blocking, step. The findings-record paragraphs say which earlier records the collector carries. Since 81b5e8a, `collect` first reads every findings record and every completion record in every branch's folder, and refuses the whole collect when any findings record has no completion record, any completion record has no findings record, or a findings record's `### Review of` line names another commit than its completion record. The page does not say so. The refusal's advice for a missing record, "restore it from the commit that added it", is a step an agent cannot take: the chain refuses `git checkout 1234567 -- docs/records/reviews/findings/m4-x/0123456789ab.md`, and `review_records` refuses an edit tool's new findings record. A lone completion record in another branch's folder, such as one a merge from main brings, stops this branch's collect until a person restores its partner. Say that a person restores it. Verified, run: a probe that adds a completion record alone under `completions/someone-else/` is refused with that advice; read: `_found`.
+
+What the first reading missed: nothing found on this page.
+
+Author's disposition of re-check 3, at the settle: fixed: the collect paragraph says the collector reads every findings record in every branch's folder with its completion record, checks every cell but the disposition and the `Carries:` and `Set aside:` lines, and that a person restores a lone or changed record; collect's own refusal now says so too.

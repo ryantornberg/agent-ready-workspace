@@ -62,3 +62,17 @@ What a fix broke: nothing found. A `fixed` or `duplicate of row N` disposition a
 What the first reading missed: nothing found.
 
 Author's disposition of re-check 2, in fix round 3: nothing left to settle: every item of re-check 2 on this page reads settled.
+
+## Re-check 3
+
+A fresh session at the driver tier re-checked the page on 2026-11-30, at b3acd7d, after fix round 3. The round left the page unchanged (`git diff 108e228 b3acd7d -- docs/code-review.md` is empty), so this re-check asks whether its code, 81b5e8a, made step 5 false. Re-check 2 left nothing to settle. Code read at b3acd7d: `refusals` and `declined_without_basis` in `wslib/mark.py`. Run: `python3 -m unittest discover -b tests`, 1107 tests OK, `tests/test_review_mark.py` among them; `python3 ws.py check`, exit 0.
+
+| # | Verdict | Evidence |
+|---|---|---|
+| — | No item to re-check. | 81b5e8a changes only the wording of `refusals`' message for a row open at a blocking severity, which now ends "fix it, or decline it with a tracker key and a quote or comment id, or a person's initials and an ISO date". The rule step 5 states is unchanged: a blocking row the marked round reported passes only declined with a basis `declined_without_basis(row, every_dimension=True)` accepts. Verified, run and read. |
+
+What a fix broke: nothing on this page. One code line, for the code reviewer and not this page: `refusals`' message for a blocking row the marked round itself reported still says the row must be "declined with a tracker key or a person's initials and an ISO date", leaving out the quote or comment id that step 5 and `declined_without_basis` require. An agent that follows the message with a key alone meets a second refusal. Verified, read.
+
+What the first reading missed: nothing found.
+
+Author's disposition of re-check 3, at the settle: nothing left to settle: every item of re-check 3 on this page reads settled.
