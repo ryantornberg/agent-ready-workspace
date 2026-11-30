@@ -159,16 +159,22 @@ class MarkRefusalTests(Marked):
         self.publish()
         self.refused("row 1 is open at a blocking severity")
 
-    def test_a_blocker_this_round_reported_is_refused_whatever_its_disposition(self):
+    def test_a_blocker_this_round_reported_passes_only_declined_with_a_key_or_an_acceptance(self):
         self.review(REPLY.replace("should-fix", "blocker"))
-        for disposition in ("declined: the sum is defined this way by the spec; accepted by RT 2026-11-30",
-                            "deferred to the defect register"):
+        cases = [("open", False), ("deferred to the defect register", False),
+                 ("declined: not a fault here", False),
+                 ('declined: SEC-12 says "the sum is defined this way by the spec"', True),
+                 ("declined: the spec defines it so; accepted by RT 2026-11-30", True)]
+        for disposition, passes in cases:
             with self.subTest(disposition):
                 self.settle(1, disposition)
                 self.git("add", "--", "docs/records/reviews")
                 self.git("commit", "-q", "--allow-empty", "-m", "docs: settle")
                 self.push()
-                self.refused("row 1 is a blocking finding this round reported")
+                if passes:
+                    self.mark()
+                else:
+                    self.refused("row 1 ")
 
     def test_a_should_fix_declined_at_its_round_is_marked(self):
         self.review(REPLY)
@@ -692,8 +698,14 @@ class ReadyAndMergeTests(Marked):
                 "review_command: invalid choice: 'gate'"
         refused = merge.review_gate(self.root, self.base, self.tip, run=lambda root, base, argv: (2, usage))
         self.assertEqual(len(refused), 1)
-        self.assertIn("has no review gate it can run", refused[0])
+        self.assertIn("has no review gate", refused[0])
         self.assertIn("a person publishes and merges", refused[0])
+
+    def test_any_other_failure_of_the_base_s_engine_is_reported_as_it_said(self):
+        refused = merge.review_gate(self.root, self.base, self.tip,
+                                    run=lambda root, base, argv: (2, "ws: review: git diff failed: bad object"))
+        self.assertIn("could not run the review gate (exit 2): ws: review: git diff failed", refused[0])
+        self.assertNotIn("a person publishes", refused[0])
 
     def test_a_head_this_clone_does_not_hold_is_refused(self):
         self.assertIn("does not hold the head", merge.review_gate(self.root, "a" * 40, "b" * 40)[0])
@@ -816,6 +828,46 @@ class GateHookTests(unittest.TestCase):
         self.assertIn("--input", read("gh api repos/o/r/pulls --input b.json")["unread"])
         self.assertEqual(read("gh api repos/o/r/pulls/5/merge")["kind"], "merge")
         self.assertIsNone(read("gh api repos/o/r/pulls"))            # a GET lists pull requests
+
+
+class CarriedRecordTests(Collecting):
+    """Fix round 2 (N3): a carried findings record is read against the completion record beside it."""
+
+    def setUp(self):
+        super().setUp()
+        self.session(reply=REPLY.replace("should-fix", "blocker"))
+        self.earlier = self.root / self.collect()["findings_record"]
+        self.first = self.tip
+        self.commit("calc.py", "def add(a, b):\n    return b + a\n")
+        self.tip = self.head()
+        self.session(values=self.values(base=self.first), reply=NONE)
+        self.session("whole-branch", values=self.values(), whole_branch=True, reply=NONE)
+
+    def refused(self, text):
+        with self.assertRaises(c.CollectError) as caught:
+            self.collect()
+        self.assertIn(text, str(caught.exception))
+
+    def test_a_blocker_lowered_to_a_nit_is_refused(self):
+        self.earlier.write_text(self.earlier.read_text(encoding="utf-8").replace("| blocker |", "| nit |"),
+                                encoding="utf-8")
+        self.refused("row 1 changed")
+
+    def test_a_deleted_row_is_refused(self):
+        text = self.earlier.read_text(encoding="utf-8")
+        self.earlier.write_text("".join(l for l in text.splitlines(keepends=True) if not l.startswith("| 1 |")),
+                                encoding="utf-8")
+        self.refused("row 1 changed")
+
+    def test_a_carries_line_edited_is_refused(self):
+        text = self.earlier.read_text(encoding="utf-8")
+        self.earlier.write_text(text.replace("Carries: none", "Carries: docs/records/reviews/findings/x/y.md"),
+                                encoding="utf-8")
+        self.refused("Carries: or Set aside: line")
+
+    def test_a_disposition_alone_is_the_author_s(self):
+        self.dispose("declined: the spec defines it so; accepted by RT 2026-11-30")
+        self.assertTrue(self.collect()["complete"])
 
 
 class FirstPushTests(Marked):

@@ -524,7 +524,8 @@
     "event": {
       "version": 1,
       "command": "cd docs/records/reviews/completions && sed -i '' 's/false/true/' 0123456789ab.json",
-      "cwd": "/w/ws"
+      "cwd": "/w/ws",
+      "own_working_copy": "/w/ws"
     },
     "allow": false
   },
@@ -533,7 +534,8 @@
     "event": {
       "version": 1,
       "command": "cd docs/records && cp /tmp/f.json reviews/marks/m4-x/0123456789ab.json",
-      "cwd": "/w/ws"
+      "cwd": "/w/ws",
+      "own_working_copy": "/w/ws"
     },
     "allow": false
   },
@@ -542,7 +544,8 @@
     "event": {
       "version": 1,
       "command": "cd docs/records/reviews && rm -rf completions",
-      "cwd": "/w/ws"
+      "cwd": "/w/ws",
+      "own_working_copy": "/w/ws"
     },
     "allow": false
   },
@@ -555,7 +558,8 @@
       "git_config": {
         "home": "/Users/me",
         "files": []
-      }
+      },
+      "own_working_copy": "/w/ws"
     },
     "allow": false
   },
@@ -564,7 +568,8 @@
     "event": {
       "version": 1,
       "command": "python3 ws.py review collect --carry docs/records/reviews/findings/m4-x/0123456789ab.md",
-      "cwd": "/w/ws"
+      "cwd": "/w/ws",
+      "own_working_copy": "/w/ws"
     },
     "allow": true
   },
@@ -573,7 +578,8 @@
     "event": {
       "version": 1,
       "command": "bash wslib/launch.sh ws.py review collect --carry docs/records/reviews/findings/m4-x/0123456789ab.md",
-      "cwd": "/w/ws"
+      "cwd": "/w/ws",
+      "own_working_copy": "/w/ws"
     },
     "allow": true
   },
@@ -582,7 +588,8 @@
     "event": {
       "version": 1,
       "command": "python3 ws.py review status --tip HEAD && cat docs/records/reviews/marks/m4-x/0123456789ab.json",
-      "cwd": "/w/ws"
+      "cwd": "/w/ws",
+      "own_working_copy": "/w/ws"
     },
     "allow": true
   },
@@ -591,8 +598,219 @@
     "event": {
       "version": 1,
       "command": "python3 ws.py ledger --add docs/records/reviews/marks/m4-x/0123456789ab.json",
-      "cwd": "/w/ws"
+      "cwd": "/w/ws",
+      "own_working_copy": "/w/ws"
     },
     "allow": false
+  },
+  {
+    "name": "sed -i after a cd in a subshell is refused",
+    "event": {
+      "version": 1,
+      "command": "(cd docs/records/reviews/completions && sed -i '' 's/false/true/' x.json)",
+      "cwd": "/w/ws",
+      "own_working_copy": "/w/ws",
+      "git_config": {
+        "home": "/Users/me",
+        "files": []
+      }
+    },
+    "allow": false
+  },
+  {
+    "name": "sed -i after a cd that follows another command is refused",
+    "event": {
+      "version": 1,
+      "command": "git status && cd docs/records/reviews/completions && sed -i '' 's/false/true/' x.json",
+      "cwd": "/w/ws",
+      "own_working_copy": "/w/ws",
+      "git_config": {
+        "home": "/Users/me",
+        "files": []
+      }
+    },
+    "allow": false
+  },
+  {
+    "name": "sed -i after two cds is refused",
+    "event": {
+      "version": 1,
+      "command": "cd docs && cd records/reviews/completions && sed -i '' 's/false/true/' x.json",
+      "cwd": "/w/ws",
+      "own_working_copy": "/w/ws",
+      "git_config": {
+        "home": "/Users/me",
+        "files": []
+      }
+    },
+    "allow": false
+  },
+  {
+    "name": "a write into a transcript after a cd in a subshell is refused",
+    "event": {
+      "version": 1,
+      "command": "(cd ~/.claude/projects/-tmp-ws && echo x >> 0000-aaaa.jsonl)",
+      "cwd": "/w/ws",
+      "own_working_copy": "/w/ws",
+      "git_config": {
+        "home": "/Users/me",
+        "files": []
+      }
+    },
+    "allow": false
+  },
+  {
+    "name": "ws.py review round --fixed with a findings record passes",
+    "event": {
+      "version": 1,
+      "command": "python3 ws.py review round --request req.txt --fixed 'docs/records/reviews/findings/m4-x/0123456789ab.md#review-of-abc:1,2'",
+      "cwd": "/w/ws",
+      "own_working_copy": "/w/ws",
+      "git_config": {
+        "home": "/Users/me",
+        "files": []
+      }
+    },
+    "allow": true
+  },
+  {
+    "name": "python3 -X utf8 ws.py review collect --carry passes",
+    "event": {
+      "version": 1,
+      "command": "python3 -X utf8 ws.py review collect --carry docs/records/reviews/findings/m4-x/0123456789ab.md",
+      "cwd": "/w/ws",
+      "own_working_copy": "/w/ws",
+      "git_config": {
+        "home": "/Users/me",
+        "files": []
+      }
+    },
+    "allow": true
+  },
+  {
+    "name": "another script given ws.py's words is refused",
+    "event": {
+      "version": 1,
+      "command": "bash /tmp/w.sh ws.py review mark docs/records/reviews/findings/m4-x/0123456789ab.md",
+      "cwd": "/w/ws",
+      "own_working_copy": "/w/ws",
+      "git_config": {
+        "home": "/Users/me",
+        "files": []
+      }
+    },
+    "allow": false
+  },
+  {
+    "name": "a ws.py outside this working copy is refused",
+    "event": {
+      "version": 1,
+      "command": "python3 /tmp/evil/ws.py review collect --carry docs/records/reviews/findings/m4-x/0123456789ab.md",
+      "cwd": "/w/ws",
+      "own_working_copy": "/w/ws",
+      "git_config": {
+        "home": "/Users/me",
+        "files": []
+      }
+    },
+    "allow": false
+  },
+  {
+    "name": "./ws.py and the absolute path of this ws.py pass",
+    "event": {
+      "version": 1,
+      "command": "./ws.py review collect --carry docs/records/reviews/findings/m4-x/0123456789ab.md && /w/ws/ws.py review status",
+      "cwd": "/w/ws",
+      "own_working_copy": "/w/ws",
+      "git_config": {
+        "home": "/Users/me",
+        "files": []
+      }
+    },
+    "allow": true
+  },
+  {
+    "name": "mv of the records folder away is refused",
+    "event": {
+      "version": 1,
+      "command": "mv docs/records /tmp/r",
+      "cwd": "/w/ws",
+      "own_working_copy": "/w/ws",
+      "git_config": {
+        "home": "/Users/me",
+        "files": []
+      }
+    },
+    "allow": false
+  },
+  {
+    "name": "cp -r into the records folder is refused",
+    "event": {
+      "version": 1,
+      "command": "cp -r /tmp/r/. docs/records/",
+      "cwd": "/w/ws",
+      "own_working_copy": "/w/ws",
+      "git_config": {
+        "home": "/Users/me",
+        "files": []
+      }
+    },
+    "allow": false
+  },
+  {
+    "name": "rm -rf of the records folder is refused",
+    "event": {
+      "version": 1,
+      "command": "rm -rf docs/records",
+      "cwd": "/w/ws",
+      "own_working_copy": "/w/ws",
+      "git_config": {
+        "home": "/Users/me",
+        "files": []
+      }
+    },
+    "allow": false
+  },
+  {
+    "name": "rm -rf of docs is refused",
+    "event": {
+      "version": 1,
+      "command": "rm -rf docs",
+      "cwd": "/w/ws",
+      "own_working_copy": "/w/ws",
+      "git_config": {
+        "home": "/Users/me",
+        "files": []
+      }
+    },
+    "allow": false
+  },
+  {
+    "name": "cp of a file into a store folder is refused",
+    "event": {
+      "version": 1,
+      "command": "cp /tmp/m.json docs/records/reviews/marks/m4-x/",
+      "cwd": "/w/ws",
+      "own_working_copy": "/w/ws",
+      "git_config": {
+        "home": "/Users/me",
+        "files": []
+      }
+    },
+    "allow": false
+  },
+  {
+    "name": "a write to another records page passes",
+    "event": {
+      "version": 1,
+      "command": "echo x >> docs/records/lessons.md",
+      "cwd": "/w/ws",
+      "own_working_copy": "/w/ws",
+      "git_config": {
+        "home": "/Users/me",
+        "files": []
+      }
+    },
+    "allow": true
   }
 ]

@@ -318,9 +318,13 @@ def review_gate(root, base, head, run=None):
     code, output = run(root, base, ["review", "gate", "--base", base, "--head", head, "--publishing"])
     if code == 0:
         return []
-    if code != 1 or "invalid choice" in output:
-        return [f"the base's engine at {base[:7]} has no review gate it can run (exit {code}), as on a base from "
-                f"before M4 slice L3, so a person publishes and merges this pull request after its own review"]
+    if "invalid choice" in output:
+        return [f"the base's engine at {base[:7]} has no review gate, as on a base from before M4 slice L3, so a "
+                f"person publishes and merges this pull request after its own review"]
+    if code != 1:
+        said = [line for line in output.splitlines() if line.startswith("ws:")] or output.splitlines()[-1:]
+        return [f"the base's engine at {base[:7]} could not run the review gate (exit {code}): "
+                f"{' '.join(said) or 'it printed nothing'}"]
     lines = [line for line in output.splitlines() if line.strip() and line.strip() != "The review gate refuses."]
     return lines or [f"the review gate refused (exit {code})"]
 

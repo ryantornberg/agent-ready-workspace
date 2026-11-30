@@ -20,14 +20,13 @@ See docs/decisions/0005-concurrent-sessions-and-the-edit-ledger.md.
 """
 import re
 
-from wslib import secretrules
 from wslib import shell
+from wslib import wscalls
 
 KIND = "hook"
 EVENT = "before-shell"
 PAGE = "docs/decisions/0005-concurrent-sessions-and-the-edit-ledger.md"
 
-STARTERS = ("ws.py", "launch.sh", "start.py")
 ROOT_OPTIONS = ("--root",)                       # ws.py's own options that take a value, before the command
 # (command, its second word or None, an option it needs or None, what to do instead): each a person runs from their
 # own terminal.
@@ -41,31 +40,6 @@ PERSON_ONLY = (
 )
 
 
-RUNNERS = re.compile(r"^(?:python[\d.]*|py|sh|bash|zsh|dash|ksh)$")   # each runs its first operand as a script
-RUNNER_VALUES = ("-X", "-W", "-o", "-O")                             # their options that take the next word
-
-
-def _starter(words):
-    """The index in words of ws.py or its launcher when the command runs it: as the program, or as the script a
-    Python or a shell runs. A file name another program is given, such as `wc -l ws.py`, is not one."""
-    if secretrules.program_name(words[0]) in STARTERS:
-        return 0
-    name = secretrules.program_name(words[0])
-    if not RUNNERS.match(name):
-        return None
-    skip = False
-    for index, word in enumerate(words[1:], 1):
-        if skip:
-            skip = False
-        elif word in ("-c", "-m") or (word.startswith("-") and word[1:2] in ("c", "m") and not word.startswith("--")):
-            return None                          # code or a module, not a script
-        elif word in RUNNER_VALUES:
-            skip = True
-        elif not word.startswith("-"):
-            return index if secretrules.program_name(word) in STARTERS else None
-    return None
-
-
 def _positionals(words):
     """The words that are not options, ws.py's own `--root VALUE` skipped."""
     out, skip = [], False
@@ -77,25 +51,6 @@ def _positionals(words):
         elif not word.startswith("-"):
             out.append(word)
     return out
-
-
-def _ws_arguments(words, at):
-    """The index in words where ws.py's own arguments start, or None when the starter runs something else. ws.py's
-    follow it. The launcher takes a script first, `wslib/launch.sh ws.py ...`, or ws.py's arguments straight away,
-    as older wiring sends them; `wslib/start.py` takes the workspace folder first, then the same (G4 fix round 2).
-    A script other than ws.py, or `-m MODULE`, is not ws.py."""
-    name = secretrules.program_name(words[at])
-    first = at + 1
-    if name == "start.py":
-        first += 1                                # the workspace folder
-    if name in ("launch.sh", "start.py") and first < len(words):
-        if words[first] == "-m":
-            return None
-        if words[first].endswith(".py"):
-            if secretrules.program_name(words[first]) != "ws.py":
-                return None
-            first += 1
-    return first
 
 
 def _computed_command(call, first):
@@ -155,8 +110,8 @@ def decide(event, config):
                 f"with literal words. See {PAGE}")
     for call in shell.analyze(command):
         words = [call["program"] or ""] + list(call["args"])
-        at = _starter(words)
-        first = _ws_arguments(words, at) if at is not None else None
+        at = wscalls.starter(words)
+        first = wscalls.ws_arguments(words, at) if at is not None else None
         if first is None:
             continue
         computed = _computed_command(call, first)

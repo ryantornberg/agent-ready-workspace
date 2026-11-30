@@ -103,7 +103,8 @@ def machinery(manifest):
 def changes(repository, base, tip):
     """[(status, path, gitlink, old, new)] for each path the range changes, a rename as a delete and an add; old and
     new are the blobs, or for a gitlink the pinned commits."""
-    out = dispatches._git(repository, "diff", "--raw", "--no-abbrev", "--no-renames", "-z", base, tip)
+    out = dispatches._git(repository, "diff", "--raw", "--no-abbrev", "--no-renames", "--ignore-submodules=none", "-z", base,
+                          tip)
     found, pieces = [], out.split("\0")
     for index in range(0, len(pieces) - 1, 2):
         meta, path = pieces[index], pieces[index + 1]

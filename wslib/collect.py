@@ -286,7 +286,7 @@ def ancestor(root, older, newer):
 
 
 def patch_id(root, base, tip):
-    diff = _git(root, "diff", base, tip)
+    diff = _git(root, "diff", "--ignore-submodules=none", base, tip)
     done = subprocess.run(["git", "-C", str(root), "patch-id", "--stable"], input=diff, capture_output=True,
                           text=True, encoding="utf-8", errors="replace")
     return done.stdout.split()[0] if done.returncode == 0 and done.stdout.split() else "none"
@@ -557,6 +557,35 @@ def needs_recheck(row, settled, rows=None):
     return state(row, rows if rows is not None else {row[0]: row}, settled) == "re-check"
 
 
+def check_chain(root, chain):
+    """Refuse an earlier findings record that differs from what the collector wrote (M4 slice L3, fix round 2): a row
+    changed beyond its disposition, such as a blocker lowered to a nit, a row deleted or added, or a `Carries:` or
+    `Set aside:` line that is not the completion record's. Each record is read against the completion record beside
+    it, which only the collector writes. A record from before L3, whose completion record holds no row fingerprints,
+    is read as it is."""
+    for info in chain:
+        place = pathlib.Path(root) / COMPLETIONS / info["path"].parent.name / f"{info['tip'][:12]}.json"
+        named = info["path"].relative_to(root).as_posix()
+        try:
+            record = json.loads(place.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            raise CollectError(f"{named} has no completion record beside it, so its rows cannot be checked")
+        written = record.get("rows")
+        if not isinstance(written, dict):
+            continue
+        mine = {row[0]: row for row in info["rows"]}
+        changed = [n for n, value in written.items() if n not in mine or digest(mine[n]) != value]
+        changed += [n for n in mine if n not in written]
+        if changed:
+            raise CollectError(f"{named} differs from what the collector wrote: row "
+                               f"{', '.join(sorted(changed, key=int))} changed, beyond its disposition, or was deleted "
+                               f"or added. Restore the row from the commit that added the record; only its "
+                               f"disposition is the author's")
+        if (info["carries"] or None) != (record.get("earlier_findings") or None) or \
+                sorted(info["set_aside"]) != sorted(record.get("set_aside") or []):
+            raise CollectError(f"{named}'s Carries: or Set aside: line is not what the collector wrote; restore it")
+
+
 def _escape(text):
     return re.sub(r"(?<!\\)\|", r"\\|", " ".join(str(text).split()))
 
@@ -644,6 +673,7 @@ def collect(root, base=None, tip=None, branch=None, adapters=None, home=None, ou
 
     # The earlier rows, carried, and the re-check of each one marked fixed.
     earlier, chain, set_aside = previous(root, branch, tip, base, carry)
+    check_chain(root, chain)
     carried = [list(row) for row in earlier["rows"]] if earlier else []
     settled = rechecked_before(root, chain)
     covered = {}

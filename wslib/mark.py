@@ -439,11 +439,13 @@ def _reviewed(root, branch, head):
     return None
 
 
-def declined_without_basis(row):
-    """Why a declined security or architecture row's disposition does not hold, or None."""
+def declined_without_basis(row, every_dimension=False):
+    """Why a declined security or architecture row's disposition does not hold, or None. every_dimension: judge a
+    row of any dimension, as for a blocking row the marked round reported."""
     dimension = re.sub(r",\s*reopened$", "", row[1].strip().strip("`*_").strip().lower())
     disposition = " ".join(row[7].replace("`", "").replace("*", "").split())
-    if dimension not in ("security", "architecture") or not disposition.lower().startswith("declined"):
+    if (not every_dimension and dimension not in ("security", "architecture")) or \
+            not disposition.lower().startswith("declined"):
         return None
     accepted = ACCEPTED.search(disposition)
     if accepted:
@@ -556,10 +558,17 @@ def refusals(root, branch, reviewed, main=None):
     reported = {int(n) for entry in completion.get("dimensions") or [] for n in entry.get("rows") or []}
     reported |= {int(item["new_row"]) for item in completion.get("rechecked") or [] if item.get("new_row")}
     rank = collects.grades(rows, reopens)
-    for number in sorted(reported):
-        if rank.get(str(number), 0) >= collects.RANK["blocker"]:
-            reasons.append(f"row {number} is a blocking finding this round reported, so this round cannot be the "
-                           f"marked round, whatever its disposition: fix it and review the new tip")
+    for number in sorted(reported):        # first reported in the marked round (fix round 2, the coordinator's N8)
+        row = every.get(str(number))
+        if row is None or rank.get(str(number), 0) < collects.RANK["blocker"]:
+            continue
+        disposition = " ".join(row[7].replace("`", "").replace("*", "").split()).lower()
+        if not disposition.startswith("declined"):
+            reasons.append(f"row {number} is a blocking finding this round reported, {disposition or 'open'}: a "
+                           f"round that reports a blocking finding is marked only when the row is declined with a "
+                           f"tracker key or a person's initials and an ISO date; fix it and review the new tip")
+        elif declined_without_basis(row, every_dimension=True):
+            reasons.append(declined_without_basis(row, every_dimension=True))
     for number in sorted(set(blocking)):
         reasons.append(f"row {number} is open at a blocking severity, counted at the stricter of a duplicate's two "
                        f"grades; a round that reports a blocking finding cannot be the marked round")
@@ -689,7 +698,7 @@ def gate(repo, base, head, publishing=False):
         lines.append(f"the head {head_sha[:12]} reads reviewed from {found['path']}, but the branch's patch at the "
                      f"head does not match the mark's fingerprint: something beyond the record paths changed, or "
                      f"the branch was stacked on another that has since merged, so its patch is now taken from a newer "
-                     f"base. Review the tip again")
+                     f"base. Merge main into the branch, then run a full review round on its tip")
         return 1, lines
     lines.append(f"the head {head_sha[:12]} reads reviewed: {found['why']} ({found['path']})")
     return 0, lines

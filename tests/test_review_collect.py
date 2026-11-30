@@ -149,6 +149,15 @@ class Collecting(Workspace):
         self.commit("calc.py", "def add(a, b):\n    return b + a\n")
         self.tip = self.head()
 
+    def as_collected(self, path):
+        """Write the completion record beside a findings record as the collector would have, after a test edited a
+        row's cells: the row fingerprints follow the record (fix round 2 of M4 slice L3 checks them)."""
+        info = c.read_findings(path)
+        place = c.completion_path(self.root, path.parent.name, info["tip"])
+        record = json.loads(place.read_text(encoding="utf-8"))
+        record["rows"] = {row[0]: c.digest(row) for row in info["rows"]}
+        place.write_text(json.dumps(record), encoding="utf-8")
+
     def dispose(self, disposition, path=None):
         """Write the disposition of the first row of a findings record, as an author does."""
         path = path or self.earlier
@@ -606,6 +615,7 @@ class SettledRowsTests(RoundsTests):
             with self.subTest(disposition=disposition):
                 text = self.earlier.read_text(encoding="utf-8").replace("| should-fix |", "| blocker |", 1)
                 self.earlier.write_text(text, encoding="utf-8")
+                self.as_collected(self.earlier)       # as if the reviewer had graded it a blocker (L3 round 2)
                 self.dispose(disposition)
                 c.findings_path(self.root, "work", self.tip).unlink(missing_ok=True)   # the tip's own, from a subtest
                 completion = self.collect()
@@ -753,6 +763,10 @@ class EarlierRecordsTests(Collecting):
         twin = c.findings_path(self.root, "pr-9", self.first)
         twin.parent.mkdir(parents=True, exist_ok=True)
         twin.write_text(self.earlier.read_text(encoding="utf-8"), encoding="utf-8")
+        completion = c.completion_path(self.root, "pr-9", self.first)      # a collect under a second name writes both
+        completion.parent.mkdir(parents=True, exist_ok=True)
+        completion.write_text(c.completion_path(self.root, "work", self.first).read_text(encoding="utf-8"),
+                              encoding="utf-8")
         self.session(values=self.values())
         with self.assertRaises(c.CollectError):
             self.collect()

@@ -818,7 +818,7 @@ def _run(root, repository, template, values, record, record_path, writes, carrie
         if template.header.get("diff") == "yes":
             start = values.get("base commit")
             span = [start, values["tip commit"]] if values.get("tip commit") and not carries else [start]
-            diff = _git(place, "diff", *span) if start else ""
+            diff = _git(place, "diff", "--ignore-submodules=none", *span) if start else ""
             (place / ".dispatch").mkdir(exist_ok=True)
             (place / DIFF).write_text(diff, encoding="utf-8")
         before = _digest(place, carries)

@@ -36,6 +36,7 @@ import re
 from wslib import gitrules
 from wslib import prcalls
 from wslib import shell
+from wslib import wscalls
 
 KIND = "hook"
 EVENT = "before-shell"
@@ -49,11 +50,12 @@ TRANSCRIPT = re.compile(r"(?:^|/)\.claude/projects/[^/]+/[^/]+\.jsonl$|(?:^|/)\.
                         r"\.jsonl$")
 GIT_WRITERS = {"rm", "mv", "checkout", "restore", "clean", "apply", "am", "stash", "checkout-index", "update-index"}
 MARK = "python3 ws.py review mark"
-STARTERS = ("ws.py", "launch.sh", "start.py")
-RUNNERS = re.compile(r"^(?:python[\d.]*|py|sh|bash|zsh|dash|ksh)$")
 # The review's own commands, which name its records to read or carry them and write them only as the collector,
 # the dispatch or the mark writes them (M4 slice L3, fix round 1).
-OWN_COMMANDS = (("review", "collect"), ("review", "mark"), ("review", "status"), ("review", "gate"), ("dispatch",))
+OWN_COMMANDS = (("review", "round"), ("review", "collect"), ("review", "mark"), ("review", "status"), ("review", "gate"),
+                ("dispatch",))
+# A folder at or above the review's records: a write there moves, copies over or removes the records whole (round 2).
+ABOVE = re.compile(r"(?:^|/)docs/records(?:/reviews)?/?$")
 
 
 def evidence(path):
@@ -95,46 +97,91 @@ def _resumes(command):
     return None
 
 
-def _name(word):
-    return re.split(r"[\\/]", word or "")[-1].lower()
+def _home(event):
+    return (event.get("git_config") or {}).get("home")
 
 
-def _own_command(call):
-    """True when the call runs one of the review's own ws.py commands, under any launcher spelling `person_only`
-    reads: ws.py, wslib/launch.sh or wslib/start.py, as the program or as the script a Python or a shell runs."""
+def _top(event):
+    top = event.get("own_working_copy")
+    return gitrules.fold(top) if isinstance(top, str) and top else None
+
+
+def _own_command(call, event):
+    """True when the call runs one of the review's own commands with this working copy's ws.py: ws.py itself, or
+    its launcher `wslib/launch.sh` or `wslib/start.py`, read as `person_only` reads them (wslib/wscalls.py), and placed
+    from the call's folder, so a ws.py or a launcher elsewhere is not this one (fix round 2)."""
     words = [call.get("program") or ""] + list(call.get("args") or [])
-    at = next((i for i, w in enumerate(words[:3]) if _name(w) in STARTERS), None)
-    if at is None or (at and not RUNNERS.match(_name(words[0]))):
+    at = wscalls.starter(words)
+    first = wscalls.ws_arguments(words, at) if at is not None else None
+    top = _top(event)
+    if first is None or top is None:
         return False
-    rest = [w for w in words[at + 1:] if not w.startswith("-")]
-    if _name(words[at]) == "start.py":
-        rest = rest[1:]                                  # the workspace folder
-    if rest and _name(rest[0]) == "ws.py":
-        rest = rest[1:]
+    placed = gitrules.place(words[at], event.get("cwd"), call.get("cwd"), _home(event))
+    if placed not in {f"{top}/ws.py", f"{top}/wslib/launch.sh", f"{top}/wslib/start.py"}:
+        return False
+    rest, skip = [], False
+    for word in words[first:]:
+        if skip:
+            skip = False
+        elif word == "--root":
+            skip = True
+        elif not word.startswith("-"):
+            rest.append(word)
     return any(tuple(rest[:len(command)]) == command for command in OWN_COMMANDS)
 
 
+def _bases(event, call):
+    """The folders a relative path in this call may be read from: the call's own folder when the parser followed
+    every cd; else each folder a cd named, alone and joined to the ones before it, from the session's folder, as
+    `secrets_shell` and the git folder's guard read a cd they cannot follow (fix round 2)."""
+    if call.get("cwd") is not None:
+        return [call["cwd"]]
+    folders, joined, found = list(call.get("cd_folders") or ()), "", []
+    for folder in folders:
+        found.append(folder)
+        joined = folder if folder.startswith(("/", "~")) or not joined else posixpath.join(joined, folder)
+        found.append(joined)
+    return found or [None]
+
+
 def _placed(text, event, call):
-    """The path as written, and the absolute path it names, folded, from the session's folder and the command's own
-    folder after any cd, so a relative write after a cd is judged where it lands (fix round 1)."""
+    """The path as written, and each absolute path it may name, folded, so a relative write after a cd is judged
+    where it may land."""
     home = None
-    call_cwd = call.get("cwd")
-    if text.startswith("~") or (call_cwd or "").startswith("~"):
-        home = (event.get("git_config") or {}).get("home")
-        if call_cwd and call_cwd.startswith("~/") and home:
-            call_cwd = posixpath.join(home.replace("\\", "/"), call_cwd[2:])
-    return [text, gitrules.place(text, event.get("cwd"), call_cwd, home) or ""]
+    bases = _bases(event, call)
+    if text.startswith("~") or any((base or "").startswith("~") for base in bases):
+        home = _home(event)
+    found = [text]
+    for base in bases:
+        if base and base.startswith("~/") and home:
+            base = posixpath.join(home.replace("\\", "/"), base[2:])
+        found.append(gitrules.place(text, event.get("cwd"), base, home) or "")
+    return found
+
+
+def _above(path, event):
+    """True when the path is a folder at or above the review's records in this working copy."""
+    folded = gitrules.fold(path)
+    if not folded:
+        return False
+    top = _top(event)
+    if top and folded.rstrip("/") in (f"{top}/docs", f"{top}/docs/records", f"{top}/docs/records/reviews"):
+        return True
+    return bool(ABOVE.search(folded))
 
 
 def _writes_evidence(call, event):
     for write in call.get("writes") or ():
         for where in _placed(write.get("path") or "", event, call):
+            if _above(where, event):
+                return (f"{write.get('path')} is a folder that holds the review's records, so a write to it moves, "
+                        f"copies over or removes them whole. Only the review's commands write them. See {PAGE}")
             what = evidence(where)
             if what:
                 return (f"{write.get('path')} is {what}. Only ws.py dispatch, ws.py review collect and ws.py review "
                         f"mark write the records, and the agent tool its transcripts, so a review is judged on what "
                         f"its reviewers wrote. Write a finding's disposition with the edit tool. See {PAGE}")
-    if not _own_command(call):
+    if not _own_command(call, event):
         for piece, _ in gitrules.named(call):
             for where in _placed(piece, event, call):
                 what = evidence(where)
