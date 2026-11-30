@@ -502,5 +502,21 @@
       "command": "gh pr $X 5"
     },
     "allow": false
+  },
+  {
+    "name": "git stash push of a mark is refused",
+    "event": {
+      "version": 1,
+      "command": "git stash push docs/records/reviews/marks/m4-l3/0123456789ab.json"
+    },
+    "allow": false
+  },
+  {
+    "name": "git clean of the review's records is refused",
+    "event": {
+      "version": 1,
+      "command": "git clean -f docs/records/reviews"
+    },
+    "allow": false
   }
 ]

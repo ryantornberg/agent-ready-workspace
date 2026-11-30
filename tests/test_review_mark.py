@@ -334,6 +334,25 @@ class StatusTests(Marked):
         self.assertEqual(found["answer"], "delta")
         self.assertIn("resolves a conflict", found["why"])
 
+    def test_a_mark_reached_only_through_a_second_parent_is_delta(self):
+        mark = self.marked()
+        self.git("checkout", "-q", "-b", "other", "main")
+        self.commit("docs/playbooks/d.md", "# D\n")
+        self.git("merge", "-q", "--no-edit", "work")
+        found = self.status()
+        self.assertEqual(found["answer"], "delta")
+        self.assertIn(f"the marked commit {mark['tip'][:12]} is not on the tip's first-parent line", found["why"])
+
+    def test_a_merge_of_a_branch_main_does_not_hold_is_delta(self):
+        self.marked()
+        self.git("checkout", "-q", "-b", "side", "main")
+        self.commit("docs/playbooks/c.md", "# C\n")
+        self.git("checkout", "-q", "work")
+        self.git("merge", "-q", "--no-edit", "side")
+        found = self.status()
+        self.assertEqual(found["answer"], "delta")
+        self.assertIn("a merge of a commit main does not hold", found["why"])
+
     def test_a_merge_that_changes_more_than_main_brings_is_delta(self):
         self.marked()
         self.git("checkout", "-q", "main")
@@ -647,6 +666,80 @@ class CarryTests(Collecting):
         self.assertIn("docs/records/reviews/findings/work/", str(caught.exception))
         self.assertIn("--carry", str(caught.exception))
         self.assertEqual(c.old_names(self.root, "renamed"), {"work"})
+
+
+class CollectRefusalTests(Collecting):
+    """The collector's refusals a mutation sweep of wslib/collect.py found no test for (M4 slice L3, L2's "For L3")."""
+
+    def why_not(self, record=None):
+        completion = self.collect()
+        return completion["dimensions"][0]["attempts"][0]["why_not"]
+
+    def test_an_empty_reply_is_named_as_none(self):
+        template = d.load_template(self.root, "review-dimension")
+        self.assertEqual(c.judge(template, self.values(), "  \n")[:2], (False, "the transcript holds no reply"))
+
+    def test_a_re_check_whose_prompt_names_no_row_is_not_complete(self):
+        template = d.load_template(self.root, "review-recheck")
+        values = {"rows": "", "base commit": self.base, "tip commit": self.tip, "tier": "driver"}
+        self.assertEqual(c.judge(template, values, "Re-check complete")[:2], (False, "its prompt names no row"))
+
+    def test_a_transcript_with_a_line_that_is_not_json_does_not_count(self):
+        self.session()
+        with self.transcript.open("a", encoding="utf-8") as handle:
+            handle.write("not json\n")
+        record = d.records(self.root, "work")[0]
+        record["transcript_sha256"] = __import__("hashlib").sha256(self.transcript.read_bytes()).hexdigest()
+        d._write(self.root, record)
+        self.assertEqual(self.why_not(), "its transcript holds a line that is not JSON")
+
+    def test_a_record_of_a_tool_with_no_adapter_does_not_count(self):
+        record = self.session()
+        d._write(self.root, dict(record, tool="other-tool"))
+        self.assertEqual(self.why_not(), "no adapter reads the tool 'other-tool'")
+
+    def test_a_record_of_a_template_that_is_gone_does_not_count(self):
+        record = self.session()
+        with self.assertRaises(c.Refused) as caught:
+            c.verify(self.root, dict(record, template="no-such-template"), self.tip, d.ADAPTERS, self.home)
+        self.assertIn("no-such-template", str(caught.exception))
+
+    def test_a_session_whose_transcript_is_not_on_this_machine_does_not_count(self):
+        self.session()
+        self.transcript.unlink()
+        self.assertIn("no transcript of the session", self.why_not())
+
+
+class GateHookTests(unittest.TestCase):
+    """What review_gate says, for each refusal its cases share with another (the cases check only allow or refuse)."""
+
+    def said(self, command, review=None):
+        from parts import review_gate
+        return review_gate.decide({"version": 1, "command": command, "review": review or {}}, {}) or ""
+
+    def test_each_refusal_says_its_own_reason(self):
+        self.assertIn("opens as a draft", self.said("gh pr create --title x --body y"))
+        self.assertIn("python3 ws.py ready NUMBER", self.said("gh pr ready 5"))
+        self.assertIn("python3 ws.py merge", self.said("gh pr merge 5"))
+        self.assertIn("python3 ws.py merge", self.said("gh api -X PUT repos/o/r/pulls/5/merge"))
+        self.assertIn("--input", self.said("gh api repos/o/r/pulls --input body.json"))
+        self.assertIn("was not worked out", self.said("gh pr create --draft --title x"))
+
+    def test_the_options_of_gh_pr_create_are_read_as_gh_reads_them(self):
+        from wslib import prcalls, shell
+
+        def read(command):
+            return prcalls.pull_request(shell.analyze(command)[0]["gh"])
+        self.assertFalse(read("gh pr create --title -d")["draft"])
+        self.assertFalse(read("gh pr create --draft=false")["draft"])
+        self.assertTrue(read("gh pr create --draft=true")["draft"])
+        self.assertTrue(read("gh pr create -fd")["draft"])
+        self.assertFalse(read("gh pr create -bd")["draft"])          # -b takes "d" as the body
+        self.assertEqual(read("gh pr create -d -H m4/x -B main")[("head")], "m4/x")
+        self.assertEqual(read("gh pr create -d --base=dev")["base"], "dev")
+        self.assertIn("--input", read("gh api repos/o/r/pulls --input b.json")["unread"])
+        self.assertEqual(read("gh api repos/o/r/pulls/5/merge")["kind"], "merge")
+        self.assertIsNone(read("gh api repos/o/r/pulls"))            # a GET lists pull requests
 
 
 class FirstPushTests(Marked):
