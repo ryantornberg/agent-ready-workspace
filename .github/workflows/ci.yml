@@ -1,7 +1,9 @@
 name: ci
 on:
+  # Every pushed branch runs the three systems, so they pass before a review starts and a CI fix rarely follows a
+  # review mark; the review gate below runs on pull requests only (M4 slice L3).
   push:
-    branches: [main]
+    branches: ["**"]
   pull_request:
   schedule:
     - cron: "17 6 * * 1"   # weekly, Monday 06:17 UTC: catches what changes with no commit, such as a new runner image
@@ -43,8 +45,9 @@ jobs:
       # Every line every commit in HEAD's history added, scanned for credentials (docs/commits.md). A finding the base
       # branch's history already has may be tolerated by baselines/secret_scan.history.json; one this change brings may not.
       - run: bash wslib/launch.sh ws.py check --history --changed-from "${{ github.event.pull_request.base.sha || github.event.before }}"
-      # Every commit of a pull request, and of a push to main, against the checks that read a commit message: its
-      # subject, and the instruction-review trailer a guidance page needs (docs/playbooks/instruction-review.md).
+      # Every commit of a pull request, and of a push, against the checks that read a commit message: its subject, and
+      # the instruction-review trailer a guidance page needs (docs/playbooks/instruction-review.md). A branch's first
+      # push names no earlier commit, so the engine judges it from the merge base with main (M4 slice L3).
       # On main this can only report after the push; the pre-push hook is what stops one before it lands.
       - if: github.event_name != 'schedule'
         run: bash wslib/launch.sh ws.py check --commits "${{ github.event.pull_request.base.sha || github.event.before }}..${{ github.event.pull_request.head.sha || github.sha }}"
@@ -57,3 +60,30 @@ jobs:
         run: bash wslib/launch.sh ws.py check --phase ci
       - if: github.event_name == 'schedule'
         run: bash wslib/launch.sh ws.py check --phase nightly
+      # The review gate (M4 slice L3): when a pull request's range changes a machinery path or code under src/, its
+      # head, not the merge with main, must read reviewed, with a review mark whose fingerprint matches; a range of
+      # pages alone needs none. It runs with ws.py and wslib/ as the base commit holds them, so a pull request cannot
+      # weaken the gate that judges it. See docs/playbooks/review-orchestrator.md#the-mark.
+      - if: github.event_name == 'pull_request'
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          engine="$(cd "$RUNNER_TEMP" && pwd)/base-engine"
+          mkdir -p "$engine"
+          git archive --format=tar -o "$engine/engine.tar" "$BASE" ws.py wslib
+          (cd "$engine" && tar -xf engine.tar)
+          bash "$engine/wslib/launch.sh" ws.py --root "$GITHUB_WORKSPACE" review gate --base "$BASE" --head "$HEAD_SHA"
+      # A change to evals/grade.py is judged by the base's copy too (Q117): the base's grade.py re-grades every stored
+      # transcript, so a grading change cannot certify itself. Last, since it leaves a file in the checkout.
+      - if: github.event_name == 'pull_request'
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          if git diff --quiet "$BASE" "$HEAD_SHA" -- evals/grade.py; then
+            echo "evals/grade.py is the base's own, so the re-grade above judged it"
+            exit 0
+          fi
+          git show "$BASE:evals/grade.py" > evals/grade_at_base.py
+          bash wslib/launch.sh evals/grade_at_base.py --recorded --base "$BASE"
