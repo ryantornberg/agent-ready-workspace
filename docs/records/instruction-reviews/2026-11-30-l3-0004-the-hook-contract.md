@@ -33,3 +33,21 @@ Run: `review_gate`'s `decide` on about 25 command lines; `python3 -m unittest te
 - enforcement: the test that reads the exceptions table, in `tests/test_core.py`, passed with both new parts present. The `"review"` fact is worked out only when a hook reads it, through `LazyEvent`, and only for a `create` call, as the row says. Verified, run and read.
 - trigger: the **In short** line describes what a part may read and names the guards' main refusals. The review records guard is one part's detail, which the amendment and the table carry. Verified, read.
 - eval-case: a decision record asks no behavior of an agent. Verified, read.
+
+## Re-check
+
+A fresh session at the driver tier re-checked the page on 2026-11-30, at f34e739, where the fix round is committed: the page as `git diff 434f429 f34e739 -- docs/decisions/0004-the-hook-contract.md` changes it, and the code fixes of 1e9765a. Code read at f34e739: `parts/review_gate.py` (`OWN_COMMANDS`, `_own_command`), `parts/outward_write.py` (`ALLOWED`), `wslib/mark.py` (`_git`, `_batch`), `wslib/dispatch.py` (`_git`). Run: the full before-shell chain on the command lines named below; `python3 ws.py check`, exit 0.
+
+| # | Verdict | Evidence |
+|---|---|---|
+| 1 | Settled. | The G4 amendment's five bullets and its `secrets_shell` line now come before the L3 paragraph, which is the last amendment. Verified, read. |
+| 2 | Settled. | The L3 amendment names the exception to "Where the engine does the rest", and the README bullet "`review_gate` judges the branch as origin last told this clone" says a git that hangs holds the command. `mark._git` still calls `dispatch._git`, a `subprocess.run` with no `timeout`, and `_batch` runs `git cat-file --batch` the same way. Verified, read. |
+| 3 | Settled. | The L3 amendment says `outward_write`'s list holds `gh pr ready` until slice L6 removes it, and that `review_gate` refuses it first. `ALLOWED` still holds `("pr", "ready")`, and the chain refuses `gh pr ready 5` with "Refused by review_gate". The G4 bullet still says "until slice L6's `ws.py ready` replaces it"; an amendment speaks for its own date, and the later one corrects it. Verified, run and read. |
+
+What a fix broke:
+
+- Not blocking, contradiction. The exceptions table's `review_gate` row says "a command that names one passes only when its program only reads, as the git folder's readers' rule says." Since 1e9765a, which settled the README's finding 1, the review's own `ws.py` commands may name the records too: `OWN_COMMANDS` lists `review collect`, `mark`, `status`, `gate` and `dispatch`. The chain passes `python3 ws.py review collect --carry docs/records/reviews/findings/m4-old/0123456789ab.md`, and the part's own refusal says "or the review's own ws.py commands, may name it there". Name that exception in the row. Verified, run and read.
+
+What the first reading missed:
+
+- Not blocking, enforcement. The L3 amendment says `review_gate` refuses "a write to the review's records or a session transcript". It refuses a write at or under those paths only, not a write to a folder above them, such as `rm -rf docs/records` or `git clean -fd`. This is recorded in full in the README record's re-check. Verified, run.

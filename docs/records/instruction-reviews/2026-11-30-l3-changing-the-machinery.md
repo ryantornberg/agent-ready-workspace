@@ -32,3 +32,17 @@ Run: `merge.review_gate` against base 434f429 and head 840689b; `review_gate`'s 
 - enforcement: the new tags name real cases. `review_gate#gh pr merge 5 is refused in favor of ws.py merge` and `review_gate#gh pr ready is refused in favor of ws.py ready` are in `parts/review_gate.cases.json`, and `ws.py check`'s `rules` check passed. `ws.py ready` refuses a range that changes `.github/workflows/`, through `gate` with `publishing`. `ws.py merge` refuses a head this clone does not hold, saying to fetch, as the paragraph says. Verified, run and read.
 - placement: steps 5 and 6 summarize the gate and link "The mark" in the review orchestrator for the order of collect, commit, mark and push. The rules table holds rules only. Verified, read.
 - eval-case: the page is marked unproven with `prove-by: M4`. Verified, read.
+
+## Re-check
+
+A fresh session at the driver tier re-checked the page on 2026-11-30, at f34e739, where the fix round is committed: the page as `git diff 434f429 f34e739 -- docs/changing-the-machinery.md` changes it, and the code fixes of 1e9765a. Code read at f34e739: `wslib/merge.py` (`review_gate`, `ready`), `.github/workflows/ci.yml`. Run: `merge.review_gate('.', '434f429', 'f34e739')`; `python3 -m unittest tests.test_review_mark tests.test_merge tests.test_review_gate_run tests.test_review_collect`, 194 tests OK; `python3 ws.py check`, exit 0.
+
+| # | Verdict | Evidence |
+|---|---|---|
+| 1 | Settled. | `merge.review_gate('.', '434f429', 'f34e739')` now returns one line: "the base's engine at 434f429 has no review gate it can run (exit 2), as on a base from before M4 slice L3, so a person publishes and merges this pull request after its own review". The test is on the exit code or "invalid choice", not on the word "review". `tests/test_review_mark.py` holds the case ("has no review gate it can run"). Step 6 says so, this slice's pull request included. Verified, run and read. |
+| 2 | Settled. | Step 5 says CI runs on the pull request, and that a run at each push of any branch comes with the workflow change a person merges after slice L3. `ci.yml` still has `push: branches: [main]` and `pull_request`. Verified, read. |
+| 3 | Settled. | The **In short** line says a machinery change "is reviewed and marked" before it merges. Verified, read. |
+
+What a fix broke: nothing found. Step 6's new sentences match what `review_gate` and `ready` in `wslib/merge.py` print, including `ready`'s line "ws.py ready does not read CI: run it only once every required check has passed". Verified, read.
+
+What the first reading missed: nothing found.

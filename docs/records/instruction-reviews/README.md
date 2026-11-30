@@ -389,3 +389,4 @@ A class is counted from a record's findings, leaving out a finding the author de
 | [2026-11-30-l3-playbooks-readme.md](2026-11-30-l3-playbooks-readme.md) | `docs/playbooks/README.md` | contradiction |
 | [2026-11-30-l3-readme.md](2026-11-30-l3-readme.md) | `README.md` | step, enforcement, contradiction |
 | [2026-11-30-l3-review-orchestrator.md](2026-11-30-l3-review-orchestrator.md) | `docs/playbooks/review-orchestrator.md` | step, enforcement, contradiction |
+| [2026-11-30-l3-architecture-review.md](2026-11-30-l3-architecture-review.md) | `docs/playbooks/architecture-review.md` | enforcement, step |

@@ -32,3 +32,15 @@ Run: `python3 ws.py check` exited 0, with `wrappers` passing. Verified.
 - placement: the sentence defers to the orchestrator's page for what is built and does not restate it. Verified, read.
 - eval-case: a reference page; it asks no new behavior of an agent. Verified, read.
 - step: the commands it names, `python3 ws.py review round` and `review mark`, exist as `ws.py review` subcommands. Verified, read.
+
+## Re-check
+
+A fresh session at the driver tier re-checked the page on 2026-11-30, at f34e739, where the fix round is committed: the page as `git diff 434f429 f34e739 -- docs/playbooks/README.md` changes it. Read at f34e739: the `wrappers` entry's `waiting` list in `workspace.json`; the plan's section "L5". Run: `python3 ws.py check`, exit 0, with `wrappers` passing.
+
+| # | Verdict | Evidence |
+|---|---|---|
+| 1 | Partly settled; not blocking. | The sentence no longer says the orchestrator runs by hand. It names its commands as built and says the orchestrator waits "on the review machinery M4 is building". It then says the wrapper "waits until slice L5 of M4 moves its entry". The plan's L5 text says L5 "moves the review orchestrator's to M6". So after L5 the wrapper still waits, now for M6. A reader takes L5 as the end of the wait. The finding asked the page to name the milestone the wrapper waits for, and it names none. Say the wrapper waits for the milestone that proves the page, M6 once L5 moves the entry. Verified, read: the entry has `"for": "M4"` and a reason that says the page "runs by hand today"; the plan's L5 text. |
+
+What a fix broke: nothing beyond finding 1's verdict.
+
+What the first reading missed: nothing found.

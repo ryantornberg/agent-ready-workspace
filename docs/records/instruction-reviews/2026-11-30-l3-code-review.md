@@ -33,3 +33,18 @@ Run: `python3 ws.py check` exited 0, so the link to `review-orchestrator.md#the-
 - placement: step 5 gives the person a plain-words summary and links the orchestrator's "The mark" for the rest. Verified, read.
 - eval-case: a reference page for a person; the behavior it names, the mark, is the orchestrator's, which is `proof: unproven` with `prove-by: M6`. `ws.py check`'s `eval_record` raised nothing for this page. Verified.
 - The contradiction with `fix-a-bug.md`'s "Gates that need the review machinery wait for M4", which step 1's "on the fix a bug path too" shares, is recorded once, in the review-orchestrator record, finding 6. Verified, read.
+
+## Re-check
+
+A fresh session at the driver tier re-checked the page on 2026-11-30, at f34e739, where the fix round is committed: the page as `git diff 434f429 f34e739 -- docs/code-review.md` changes it, and the code fixes of 1e9765a. Code read at f34e739: `refusals` in `wslib/mark.py`, the `direct_push` entry of `workspace.json`. Run: `python3 ws.py check`, exit 0; `python3 -m unittest tests.test_review_mark`, among 194 tests OK.
+
+| # | Verdict | Evidence |
+|---|---|---|
+| 1 | Settled. | The line now says opening, publishing and merging follow the contract's rules, and that "in this repository the gate also needs this review's mark, as step 1 says". Verified, read. |
+| 2 | Settled. | The **In short** line and step 1 both say "a machinery path, such as the scripts, checks, hooks, tests, CI or the manifest, or the code under `src/`". The link to the machinery list was not added; the examples and the word "such as" are enough for the reader. Verified, read. |
+
+What a fix broke:
+
+- Not blocking, contradiction. Step 5 says "When a round leaves no blocking finding open, the agent marks the reviewed commit", and that the mark "refuses while a blocker is open". The review orchestrator's finding 3 was settled by a code change: `review mark` now also refuses when the marked round itself reported a blocking row, whatever its disposition. So a round whose blocker the author declines or defers leaves none open, and still cannot be marked. Say that a round that reports a blocker is never the marked round. Verified, read: `refusals` in `wslib/mark.py` ("row N is a blocking finding this round reported ... whatever its disposition"), and the test in `tests/test_review_mark.py` that loops over a declined and a deferred blocker.
+
+What the first reading missed: nothing found.

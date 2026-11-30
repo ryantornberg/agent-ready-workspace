@@ -36,3 +36,18 @@ Run: `python3 ws.py check` exited 0, so the page's links, `review-orchestrator.m
 - eval-case: the page is `proof: unproven` with `prove-by: M8`. Verified.
 - The contradiction with `fix-a-bug.md`'s "Gates that need the review machinery wait for M4", which the "Create a pull request" row's "on the fix a bug path too" shares, is recorded once, in the review-orchestrator record, finding 6. Verified, read.
 - The pinned-repository sentences match `_pull_request_fact`, which judges a mark only for this repository's `origin`, and `review_gate`, which refuses `gh pr ready` and `gh pr merge` in every repository. Verified, read.
+
+## Re-check
+
+A fresh session at the driver tier re-checked the page on 2026-11-30, at f34e739, where the fix round is committed: the page as `git diff 434f429 f34e739 -- docs/playbooks/git-host-operations.md` changes it, and the code fixes of 1e9765a. Code read at f34e739: `ready` and `review_gate` in `wslib/merge.py`, `status` in `wslib/mark.py`. Run: `merge.review_gate('.', '434f429', 'f34e739')`; the full before-shell chain on `gh pr ready 5` and `gh pr merge 5`; `python3 ws.py check`, exit 0.
+
+| # | Verdict | Evidence |
+|---|---|---|
+| 1 | Settled. | The "Publish and merge" row puts "once every required check has passed on all three systems" before both commands. The paragraph under "Which writes need a yes" says an agent "once CI passes on Linux, macOS and Windows publishes it ... and merges it". `ready`'s message now says "ws.py ready does not read CI: run it only once every required check has passed". Verified, read. |
+| 2 | Settled. | The cell also accepts a tip whose `python3 ws.py review status` reads `reviewed`. `status` reads a tip past the marked commit over record-only commits as `reviewed`, through `walk`. Verified, read. |
+| 3 | Settled. | Both places name a pull request that changes the engine the checks load as a person's to merge. The "Publish and merge" row also names one on a base with no review gate. The paragraph under "Which writes need a yes" does not, though the disposition says both do. Nothing is lost, since `ws.py ready` and `ws.py merge` print that case themselves: `merge.review_gate` on base 434f429 says a person publishes and merges. Verified, run and read. |
+| 4 | Settled. | The row says the gate refuses a tip that "does not read `reviewed`". Verified, read. |
+
+What a fix broke: nothing found.
+
+What the first reading missed: nothing found.
