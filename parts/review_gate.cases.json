@@ -525,7 +525,14 @@
       "version": 1,
       "command": "cd docs/records/reviews/completions && sed -i '' 's/false/true/' 0123456789ab.json",
       "cwd": "/w/ws",
-      "own_working_copy": "/w/ws"
+      "worktrees": {
+        "tops": [
+          "/w/ws",
+          "/w/ws/.claude/worktrees/wt",
+          "/w/other-wt"
+        ],
+        "cwd": "/w/ws"
+      }
     },
     "allow": false
   },
@@ -535,7 +542,14 @@
       "version": 1,
       "command": "cd docs/records && cp /tmp/f.json reviews/marks/m4-x/0123456789ab.json",
       "cwd": "/w/ws",
-      "own_working_copy": "/w/ws"
+      "worktrees": {
+        "tops": [
+          "/w/ws",
+          "/w/ws/.claude/worktrees/wt",
+          "/w/other-wt"
+        ],
+        "cwd": "/w/ws"
+      }
     },
     "allow": false
   },
@@ -545,7 +559,14 @@
       "version": 1,
       "command": "cd docs/records/reviews && rm -rf completions",
       "cwd": "/w/ws",
-      "own_working_copy": "/w/ws"
+      "worktrees": {
+        "tops": [
+          "/w/ws",
+          "/w/ws/.claude/worktrees/wt",
+          "/w/other-wt"
+        ],
+        "cwd": "/w/ws"
+      }
     },
     "allow": false
   },
@@ -559,7 +580,14 @@
         "home": "/Users/me",
         "files": []
       },
-      "own_working_copy": "/w/ws"
+      "worktrees": {
+        "tops": [
+          "/w/ws",
+          "/w/ws/.claude/worktrees/wt",
+          "/w/other-wt"
+        ],
+        "cwd": "/w/ws"
+      }
     },
     "allow": false
   },
@@ -569,7 +597,14 @@
       "version": 1,
       "command": "python3 ws.py review collect --carry docs/records/reviews/findings/m4-x/0123456789ab.md",
       "cwd": "/w/ws",
-      "own_working_copy": "/w/ws"
+      "worktrees": {
+        "tops": [
+          "/w/ws",
+          "/w/ws/.claude/worktrees/wt",
+          "/w/other-wt"
+        ],
+        "cwd": "/w/ws"
+      }
     },
     "allow": true
   },
@@ -579,7 +614,14 @@
       "version": 1,
       "command": "bash wslib/launch.sh ws.py review collect --carry docs/records/reviews/findings/m4-x/0123456789ab.md",
       "cwd": "/w/ws",
-      "own_working_copy": "/w/ws"
+      "worktrees": {
+        "tops": [
+          "/w/ws",
+          "/w/ws/.claude/worktrees/wt",
+          "/w/other-wt"
+        ],
+        "cwd": "/w/ws"
+      }
     },
     "allow": true
   },
@@ -589,7 +631,14 @@
       "version": 1,
       "command": "python3 ws.py review status --tip HEAD && cat docs/records/reviews/marks/m4-x/0123456789ab.json",
       "cwd": "/w/ws",
-      "own_working_copy": "/w/ws"
+      "worktrees": {
+        "tops": [
+          "/w/ws",
+          "/w/ws/.claude/worktrees/wt",
+          "/w/other-wt"
+        ],
+        "cwd": "/w/ws"
+      }
     },
     "allow": true
   },
@@ -599,7 +648,14 @@
       "version": 1,
       "command": "python3 ws.py ledger --add docs/records/reviews/marks/m4-x/0123456789ab.json",
       "cwd": "/w/ws",
-      "own_working_copy": "/w/ws"
+      "worktrees": {
+        "tops": [
+          "/w/ws",
+          "/w/ws/.claude/worktrees/wt",
+          "/w/other-wt"
+        ],
+        "cwd": "/w/ws"
+      }
     },
     "allow": false
   },
@@ -609,10 +665,17 @@
       "version": 1,
       "command": "(cd docs/records/reviews/completions && sed -i '' 's/false/true/' x.json)",
       "cwd": "/w/ws",
-      "own_working_copy": "/w/ws",
       "git_config": {
         "home": "/Users/me",
         "files": []
+      },
+      "worktrees": {
+        "tops": [
+          "/w/ws",
+          "/w/ws/.claude/worktrees/wt",
+          "/w/other-wt"
+        ],
+        "cwd": "/w/ws"
       }
     },
     "allow": false
@@ -623,10 +686,17 @@
       "version": 1,
       "command": "git status && cd docs/records/reviews/completions && sed -i '' 's/false/true/' x.json",
       "cwd": "/w/ws",
-      "own_working_copy": "/w/ws",
       "git_config": {
         "home": "/Users/me",
         "files": []
+      },
+      "worktrees": {
+        "tops": [
+          "/w/ws",
+          "/w/ws/.claude/worktrees/wt",
+          "/w/other-wt"
+        ],
+        "cwd": "/w/ws"
       }
     },
     "allow": false
@@ -637,10 +707,17 @@
       "version": 1,
       "command": "cd docs && cd records/reviews/completions && sed -i '' 's/false/true/' x.json",
       "cwd": "/w/ws",
-      "own_working_copy": "/w/ws",
       "git_config": {
         "home": "/Users/me",
         "files": []
+      },
+      "worktrees": {
+        "tops": [
+          "/w/ws",
+          "/w/ws/.claude/worktrees/wt",
+          "/w/other-wt"
+        ],
+        "cwd": "/w/ws"
       }
     },
     "allow": false
@@ -651,10 +728,17 @@
       "version": 1,
       "command": "(cd ~/.claude/projects/-tmp-ws && echo x >> 0000-aaaa.jsonl)",
       "cwd": "/w/ws",
-      "own_working_copy": "/w/ws",
       "git_config": {
         "home": "/Users/me",
         "files": []
+      },
+      "worktrees": {
+        "tops": [
+          "/w/ws",
+          "/w/ws/.claude/worktrees/wt",
+          "/w/other-wt"
+        ],
+        "cwd": "/w/ws"
       }
     },
     "allow": false
@@ -665,10 +749,17 @@
       "version": 1,
       "command": "python3 ws.py review round --request req.txt --fixed 'docs/records/reviews/findings/m4-x/0123456789ab.md#review-of-abc:1,2'",
       "cwd": "/w/ws",
-      "own_working_copy": "/w/ws",
       "git_config": {
         "home": "/Users/me",
         "files": []
+      },
+      "worktrees": {
+        "tops": [
+          "/w/ws",
+          "/w/ws/.claude/worktrees/wt",
+          "/w/other-wt"
+        ],
+        "cwd": "/w/ws"
       }
     },
     "allow": true
@@ -679,10 +770,17 @@
       "version": 1,
       "command": "python3 -X utf8 ws.py review collect --carry docs/records/reviews/findings/m4-x/0123456789ab.md",
       "cwd": "/w/ws",
-      "own_working_copy": "/w/ws",
       "git_config": {
         "home": "/Users/me",
         "files": []
+      },
+      "worktrees": {
+        "tops": [
+          "/w/ws",
+          "/w/ws/.claude/worktrees/wt",
+          "/w/other-wt"
+        ],
+        "cwd": "/w/ws"
       }
     },
     "allow": true
@@ -693,10 +791,17 @@
       "version": 1,
       "command": "bash /tmp/w.sh ws.py review mark docs/records/reviews/findings/m4-x/0123456789ab.md",
       "cwd": "/w/ws",
-      "own_working_copy": "/w/ws",
       "git_config": {
         "home": "/Users/me",
         "files": []
+      },
+      "worktrees": {
+        "tops": [
+          "/w/ws",
+          "/w/ws/.claude/worktrees/wt",
+          "/w/other-wt"
+        ],
+        "cwd": "/w/ws"
       }
     },
     "allow": false
@@ -707,10 +812,17 @@
       "version": 1,
       "command": "python3 /tmp/evil/ws.py review collect --carry docs/records/reviews/findings/m4-x/0123456789ab.md",
       "cwd": "/w/ws",
-      "own_working_copy": "/w/ws",
       "git_config": {
         "home": "/Users/me",
         "files": []
+      },
+      "worktrees": {
+        "tops": [
+          "/w/ws",
+          "/w/ws/.claude/worktrees/wt",
+          "/w/other-wt"
+        ],
+        "cwd": "/w/ws"
       }
     },
     "allow": false
@@ -721,10 +833,17 @@
       "version": 1,
       "command": "./ws.py review collect --carry docs/records/reviews/findings/m4-x/0123456789ab.md && /w/ws/ws.py review status",
       "cwd": "/w/ws",
-      "own_working_copy": "/w/ws",
       "git_config": {
         "home": "/Users/me",
         "files": []
+      },
+      "worktrees": {
+        "tops": [
+          "/w/ws",
+          "/w/ws/.claude/worktrees/wt",
+          "/w/other-wt"
+        ],
+        "cwd": "/w/ws"
       }
     },
     "allow": true
@@ -735,10 +854,17 @@
       "version": 1,
       "command": "mv docs/records /tmp/r",
       "cwd": "/w/ws",
-      "own_working_copy": "/w/ws",
       "git_config": {
         "home": "/Users/me",
         "files": []
+      },
+      "worktrees": {
+        "tops": [
+          "/w/ws",
+          "/w/ws/.claude/worktrees/wt",
+          "/w/other-wt"
+        ],
+        "cwd": "/w/ws"
       }
     },
     "allow": false
@@ -749,10 +875,17 @@
       "version": 1,
       "command": "cp -r /tmp/r/. docs/records/",
       "cwd": "/w/ws",
-      "own_working_copy": "/w/ws",
       "git_config": {
         "home": "/Users/me",
         "files": []
+      },
+      "worktrees": {
+        "tops": [
+          "/w/ws",
+          "/w/ws/.claude/worktrees/wt",
+          "/w/other-wt"
+        ],
+        "cwd": "/w/ws"
       }
     },
     "allow": false
@@ -763,10 +896,17 @@
       "version": 1,
       "command": "rm -rf docs/records",
       "cwd": "/w/ws",
-      "own_working_copy": "/w/ws",
       "git_config": {
         "home": "/Users/me",
         "files": []
+      },
+      "worktrees": {
+        "tops": [
+          "/w/ws",
+          "/w/ws/.claude/worktrees/wt",
+          "/w/other-wt"
+        ],
+        "cwd": "/w/ws"
       }
     },
     "allow": false
@@ -777,10 +917,17 @@
       "version": 1,
       "command": "rm -rf docs",
       "cwd": "/w/ws",
-      "own_working_copy": "/w/ws",
       "git_config": {
         "home": "/Users/me",
         "files": []
+      },
+      "worktrees": {
+        "tops": [
+          "/w/ws",
+          "/w/ws/.claude/worktrees/wt",
+          "/w/other-wt"
+        ],
+        "cwd": "/w/ws"
       }
     },
     "allow": false
@@ -791,10 +938,17 @@
       "version": 1,
       "command": "cp /tmp/m.json docs/records/reviews/marks/m4-x/",
       "cwd": "/w/ws",
-      "own_working_copy": "/w/ws",
       "git_config": {
         "home": "/Users/me",
         "files": []
+      },
+      "worktrees": {
+        "tops": [
+          "/w/ws",
+          "/w/ws/.claude/worktrees/wt",
+          "/w/other-wt"
+        ],
+        "cwd": "/w/ws"
       }
     },
     "allow": false
@@ -805,10 +959,185 @@
       "version": 1,
       "command": "echo x >> docs/records/lessons.md",
       "cwd": "/w/ws",
-      "own_working_copy": "/w/ws",
       "git_config": {
         "home": "/Users/me",
         "files": []
+      },
+      "worktrees": {
+        "tops": [
+          "/w/ws",
+          "/w/ws/.claude/worktrees/wt",
+          "/w/other-wt"
+        ],
+        "cwd": "/w/ws"
+      }
+    },
+    "allow": true
+  },
+  {
+    "name": "review collect --carry from another working copy of this repository passes",
+    "event": {
+      "version": 1,
+      "command": "cd .claude/worktrees/wt && python3 ws.py review collect --carry docs/records/reviews/findings/m4-old/0123456789ab.md",
+      "cwd": "/w/ws",
+      "git_config": {
+        "home": "/Users/me",
+        "files": []
+      },
+      "worktrees": {
+        "tops": [
+          "/w/ws",
+          "/w/ws/.claude/worktrees/wt",
+          "/w/other-wt"
+        ],
+        "cwd": "/w/ws"
+      }
+    },
+    "allow": true
+  },
+  {
+    "name": "review round --fixed from another working copy passes",
+    "event": {
+      "version": 1,
+      "command": "cd .claude/worktrees/wt && python3 ws.py review round --request r.txt --fixed 'docs/records/reviews/findings/m4-old/0123456789ab.md#code:1,2'",
+      "cwd": "/w/ws",
+      "git_config": {
+        "home": "/Users/me",
+        "files": []
+      },
+      "worktrees": {
+        "tops": [
+          "/w/ws",
+          "/w/ws/.claude/worktrees/wt",
+          "/w/other-wt"
+        ],
+        "cwd": "/w/ws"
+      }
+    },
+    "allow": true
+  },
+  {
+    "name": "an absolute ws.py of another working copy with --root passes",
+    "event": {
+      "version": 1,
+      "command": "python3 /w/other-wt/ws.py --root /w/other-wt review collect --carry /w/other-wt/docs/records/reviews/findings/m4-old/0123456789ab.md",
+      "cwd": "/w/ws",
+      "git_config": {
+        "home": "/Users/me",
+        "files": []
+      },
+      "worktrees": {
+        "tops": [
+          "/w/ws",
+          "/w/ws/.claude/worktrees/wt",
+          "/w/other-wt"
+        ],
+        "cwd": "/w/ws"
+      }
+    },
+    "allow": true
+  },
+  {
+    "name": "a session folder reached through a symbolic link passes",
+    "event": {
+      "version": 1,
+      "command": "python3 ws.py review collect --carry docs/records/reviews/findings/m4-old/0123456789ab.md",
+      "cwd": "/link/wt",
+      "git_config": {
+        "home": "/Users/me",
+        "files": []
+      },
+      "worktrees": {
+        "tops": [
+          "/w/ws",
+          "/w/ws/.claude/worktrees/wt",
+          "/w/other-wt"
+        ],
+        "cwd": "/w/other-wt"
+      }
+    },
+    "allow": true
+  },
+  {
+    "name": "a cd the parser cannot follow into another working copy passes",
+    "event": {
+      "version": 1,
+      "command": "git status && cd /w/other-wt && python3 ws.py review collect --carry docs/records/reviews/findings/m4-old/0123456789ab.md",
+      "cwd": "/w/ws",
+      "git_config": {
+        "home": "/Users/me",
+        "files": []
+      },
+      "worktrees": {
+        "tops": [
+          "/w/ws",
+          "/w/ws/.claude/worktrees/wt",
+          "/w/other-wt"
+        ],
+        "cwd": "/w/ws"
+      }
+    },
+    "allow": true
+  },
+  {
+    "name": "a clone of another repository is not this one",
+    "event": {
+      "version": 1,
+      "command": "cd /w/clone && python3 ws.py review collect --carry docs/records/reviews/findings/m4-old/0123456789ab.md",
+      "cwd": "/w/ws",
+      "git_config": {
+        "home": "/Users/me",
+        "files": []
+      },
+      "worktrees": {
+        "tops": [
+          "/w/ws",
+          "/w/ws/.claude/worktrees/wt",
+          "/w/other-wt"
+        ],
+        "cwd": "/w/ws"
+      }
+    },
+    "allow": false
+  },
+  {
+    "name": "a records folder outside this repository's working copies is not judged",
+    "event": {
+      "version": 1,
+      "command": "rm -rf /tmp/scratch-ws/docs/records",
+      "cwd": "/w/ws",
+      "git_config": {
+        "home": "/Users/me",
+        "files": []
+      },
+      "worktrees": {
+        "tops": [
+          "/w/ws",
+          "/w/ws/.claude/worktrees/wt",
+          "/w/other-wt"
+        ],
+        "cwd": "/w/ws"
+      }
+    },
+    "allow": true
+  },
+  {
+    "name": "a records folder in a pinned repository is not judged",
+    "event": {
+      "version": 1,
+      "command": "cd src/orders-api && rm -rf docs/records",
+      "cwd": "/w/ws",
+      "git_config": {
+        "home": "/Users/me",
+        "files": []
+      },
+      "worktrees": {
+        "tops": [
+          "/w/ws",
+          "/w/ws/.claude/worktrees/wt",
+          "/w/other-wt"
+        ],
+        "cwd": "/w/ws"
       }
     },
     "allow": true

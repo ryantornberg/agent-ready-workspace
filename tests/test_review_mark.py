@@ -865,6 +865,21 @@ class CarriedRecordTests(Collecting):
                                 encoding="utf-8")
         self.refused("Carries: or Set aside: line")
 
+    def test_a_header_deleted_or_pointed_elsewhere_is_refused(self):
+        text = self.earlier.read_text(encoding="utf-8")
+        for name, changed in (("deleted", text.replace(f"### Review of {self.first}\n", "")),
+                              ("at the base", text.replace(f"### Review of {self.first}", f"### Review of {self.base}")),
+                              ("at the new tip", text.replace(f"### Review of {self.first}", f"### Review of {self.tip}"))):
+            with self.subTest(name):
+                self.earlier.write_text(changed, encoding="utf-8")
+                self.refused("`### Review of`")
+        self.earlier.write_text(text, encoding="utf-8")
+        self.assertTrue(self.collect()["earlier_findings"])
+
+    def test_a_findings_record_with_no_completion_record_is_refused(self):
+        c.completion_path(self.root, "work", self.first).unlink()
+        self.refused("has no completion record beside it")
+
     def test_a_set_aside_line_edited_is_refused(self):
         text = self.earlier.read_text(encoding="utf-8")
         self.earlier.write_text(text.replace("Set aside: none", "Set aside: docs/records/reviews/findings/x/y.md"),

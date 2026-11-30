@@ -571,7 +571,8 @@ def refusals(root, branch, reviewed, main=None):
             reasons.append(declined_without_basis(row, every_dimension=True))
     for number in sorted(set(blocking)):
         reasons.append(f"row {number} is open at a blocking severity, counted at the stricter of a duplicate's two "
-                       f"grades; a round that reports a blocking finding cannot be the marked round")
+                       f"grades: fix it, or decline it with a tracker key and a quote or comment id, or a person's "
+                       f"initials and an ISO date")
     for row in rows:
         if collects.state(row, every, settled) == "re-check":
             reasons.append(f"row {row[0]} is marked {row[7][:40]!r} and no re-check confirmed it: run a delta round")

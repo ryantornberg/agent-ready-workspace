@@ -750,8 +750,21 @@ def shell_event(root, event, hooks, tool, cwd):
             targets = lazy["targets"] if "targets" in makers else None    # worked out once, for every hook
             return marks.pull_request_facts(root, event["command"], cwd, targets=targets)
         makers["review"] = review_fact
+    if "worktrees" in needs:
+        makers["worktrees"] = lambda: worktrees_fact(root, cwd)
     lazy = LazyEvent(facts, makers)
     return lazy
+
+
+def worktrees_fact(root, cwd):
+    """{"tops": [...], "cwd": ...}: the top folder of every working copy of this repository, from `git worktree
+    list`, and the session's folder, each with symbolic links resolved and folded as a case-insensitive file system
+    reads it (M4 slice L3, fix round 3), so a guard can tell this repository's ws.py from another's."""
+    from . import gitrules
+    out = gitcall.run(root, "worktree", "list", "--porcelain") or ""
+    tops = [gitrules.fold(os.path.realpath(line[len("worktree "):])) for line in out.splitlines()
+            if line.startswith("worktree ")]
+    return {"tops": tops, "cwd": os.path.realpath(cwd) if cwd else None}
 
 
 def index_fact(event, hooks):

@@ -149,6 +149,16 @@ class Collecting(Workspace):
         self.commit("calc.py", "def add(a, b):\n    return b + a\n")
         self.tip = self.head()
 
+    def paired(self, path):
+        """Write the completion record a collect writes beside a findings record a test wrote by hand: the
+        collector reads an earlier record's tip from it (M4 slice L3, fix round 3)."""
+        info = c.read_findings(path)
+        place = c.completion_path(self.root, path.parent.name, info["tip"])
+        place.parent.mkdir(parents=True, exist_ok=True)
+        place.write_text(json.dumps({"tip": info["tip"], "rows": {r[0]: c.digest(r) for r in info["rows"]},
+                                     "earlier_findings": info["carries"], "set_aside": info["set_aside"]}),
+                         encoding="utf-8")
+
     def as_collected(self, path):
         """Write the completion record beside a findings record as the collector would have, after a test edited a
         row's cells: the row fingerprints follow the record (fix round 2 of M4 slice L3 checks them)."""
@@ -717,6 +727,7 @@ class EarlierRecordsTests(Collecting):
         old.parent.mkdir(parents=True, exist_ok=True)
         old.write_text(f"### Review of {self.base}\n\n| 1 | code | blocker | decision | a | b | c | open |\n",
                        encoding="utf-8")
+        self.paired(old)
         self.session()
         self.assertIsNone(self.collect()["earlier_findings"])
 
@@ -725,6 +736,7 @@ class EarlierRecordsTests(Collecting):
         twin = c.findings_path(self.root, "other", self.first)
         twin.parent.mkdir(parents=True, exist_ok=True)
         twin.write_text(self.earlier.read_text(encoding="utf-8"), encoding="utf-8")
+        self.paired(twin)
         self.session(values=self.values())
         with self.assertRaises(c.CollectError) as caught:
             self.collect()
@@ -753,6 +765,7 @@ class EarlierRecordsTests(Collecting):
         stray.parent.mkdir(parents=True, exist_ok=True)
         stray.write_text(self.earlier.read_text(encoding="utf-8").replace(self.tip, "f" * 40)
                          .replace("Patch id: ", "Patch id: 0"), encoding="utf-8")
+        self.paired(stray)
         self.commit("calc.py", "def add(a, b):\n    return b + a\n")
         self.tip = self.head()
         self.session(values=self.values())
@@ -763,6 +776,7 @@ class EarlierRecordsTests(Collecting):
         twin = c.findings_path(self.root, "pr-9", self.first)
         twin.parent.mkdir(parents=True, exist_ok=True)
         twin.write_text(self.earlier.read_text(encoding="utf-8"), encoding="utf-8")
+        self.paired(twin)
         completion = c.completion_path(self.root, "pr-9", self.first)      # a collect under a second name writes both
         completion.parent.mkdir(parents=True, exist_ok=True)
         completion.write_text(c.completion_path(self.root, "work", self.first).read_text(encoding="utf-8"),
@@ -784,6 +798,7 @@ class EarlierRecordsTests(Collecting):
         twin = c.findings_path(self.root, "pr-9", self.first)
         twin.parent.mkdir(parents=True, exist_ok=True)
         twin.write_text(self.earlier.read_text(encoding="utf-8"), encoding="utf-8")
+        self.paired(twin)
         self.session(values=self.values())
         second = self.collect(carry=self.earlier.relative_to(self.root).as_posix())
         middle = self.tip
@@ -803,6 +818,7 @@ class EarlierRecordsTests(Collecting):
         twin = c.findings_path(self.root, "pr-9", self.first)
         twin.parent.mkdir(parents=True, exist_ok=True)
         twin.write_text(self.earlier.read_text(encoding="utf-8"), encoding="utf-8")
+        self.paired(twin)
         middle = self.tip
         self.commit("calc.py", "def add(a, b):\n    return a + b\n")
         self.tip = self.head()

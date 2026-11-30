@@ -364,10 +364,31 @@ def _found(root, branch, tip, base, span):
     own = dispatches.slug(branch)
     renamed, live = old_names(root, branch), None
     found = []
+    records = {p.parent.name + "/" + p.stem: p for p in (pathlib.Path(root) / COMPLETIONS).glob("*/*.json")}
     for path in sorted((pathlib.Path(root) / FINDINGS).glob("*/*.md")):
-        info = read_findings(path)
-        if not info["tip"] or info["tip"] == tip:
+        if path.parent.name + "/" + path.stem not in records:
+            raise CollectError(f"{path.relative_to(root).as_posix()} has no completion record beside it, so the "
+                               f"commit it reviews cannot be read; only the collector writes one")
+    for key, place in sorted(records.items()):
+        # The tip comes from the completion record, which only the collector writes, never from the findings
+        # record's header, which the edit tool can change (M4 slice L3, fix round 3).
+        try:
+            written = json.loads(place.read_text(encoding="utf-8")).get("tip")
+        except (OSError, ValueError, AttributeError):
+            written = None
+        if written == tip:
             continue
+        path = pathlib.Path(root) / FINDINGS / f"{key}.md"
+        named = path.relative_to(root).as_posix()
+        if not isinstance(written, str) or not path.is_file():
+            raise CollectError(f"{place.relative_to(root).as_posix()} names no tip, or its findings record {named} "
+                               f"is missing; restore it from the commit that added it")
+        if written == tip:
+            continue
+        info = read_findings(path)
+        if info["tip"] != written:
+            raise CollectError(f"{named}'s line `### Review of` names {str(info['tip'])[:12] or 'no commit'}, but "
+                               f"its completion record reviews {written[:12]}; restore the line")
         folder = path.parent.name
         if info["tip"] in span:
             info["at"] = info["tip"]

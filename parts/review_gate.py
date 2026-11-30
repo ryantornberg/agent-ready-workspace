@@ -40,7 +40,7 @@ from wslib import wscalls
 
 KIND = "hook"
 EVENT = "before-shell"
-NEEDS = ("session", "git_config", "review")
+NEEDS = ("session", "git_config", "review", "worktrees")
 PAGE = "docs/playbooks/review-orchestrator.md"
 CLAUDE_LONG = ("--resume", "--continue", "--from-pr", "--session-id")
 CLAUDE_SHORT = set("rc")
@@ -54,8 +54,7 @@ MARK = "python3 ws.py review mark"
 # the dispatch or the mark writes them (M4 slice L3, fix round 1).
 OWN_COMMANDS = (("review", "round"), ("review", "collect"), ("review", "mark"), ("review", "status"), ("review", "gate"),
                 ("dispatch",))
-# A folder at or above the review's records: a write there moves, copies over or removes the records whole (round 2).
-ABOVE = re.compile(r"(?:^|/)docs/records(?:/reviews)?/?$")
+
 
 
 def evidence(path):
@@ -101,24 +100,40 @@ def _home(event):
     return (event.get("git_config") or {}).get("home")
 
 
-def _top(event):
-    top = event.get("own_working_copy")
-    return gitrules.fold(top) if isinstance(top, str) and top else None
+def _tops(event):
+    """The top folder of every working copy of this repository, symbolic links resolved (the `worktrees` fact)."""
+    fact = event.get("worktrees") or {}
+    return set(fact.get("tops") or ())
+
+
+def _cwd(event):
+    """The session's folder with symbolic links resolved, so a path placed from it lands under a top of `_tops`."""
+    return (event.get("worktrees") or {}).get("cwd") or event.get("cwd")
+
+
+def _own_top(path, tops):
+    """True when the path is ws.py or a launcher at the top of one of this repository's working copies."""
+    return any(path in (f"{top}/ws.py", f"{top}/wslib/launch.sh", f"{top}/wslib/start.py") for top in tops)
 
 
 def _own_command(call, event):
-    """True when the call runs one of the review's own commands with this working copy's ws.py: ws.py itself, or
-    its launcher `wslib/launch.sh` or `wslib/start.py`, read as `person_only` reads them (wslib/wscalls.py), and placed
-    from the call's folder, so a ws.py or a launcher elsewhere is not this one (fix round 2)."""
+    """True when the call runs one of the review's own commands with ws.py, `wslib/launch.sh` or `wslib/start.py`
+    at the top of a working copy of this repository, read as `person_only` reads them (wslib/wscalls.py). The program
+    is placed from the call's folder, or, when the parser could not follow a cd, from every folder `_bases` gives,
+    and each must land on such a top; a ws.py or a launcher elsewhere, another repository's clone included, is not
+    this one (fix rounds 2 and 3)."""
     words = [call.get("program") or ""] + list(call.get("args") or [])
     at = wscalls.starter(words)
     first = wscalls.ws_arguments(words, at) if at is not None else None
-    top = _top(event)
-    if first is None or top is None:
+    tops = _tops(event)
+    if first is None or not tops:
         return False
-    placed = gitrules.place(words[at], event.get("cwd"), call.get("cwd"), _home(event))
-    if placed not in {f"{top}/ws.py", f"{top}/wslib/launch.sh", f"{top}/wslib/start.py"}:
-        return False
+    bases = [call.get("cwd")] if call.get("cwd") is not None else (_bases(event, call) if
+                                                                     call.get("cd_folders") else [None])
+    for base in bases:
+        placed = gitrules.place(words[at], _cwd(event), base if base is not None else ".", _home(event))
+        if not placed or not _own_top(placed, tops):
+            return False
     rest, skip = [], False
     for word in words[first:]:
         if skip:
@@ -155,19 +170,18 @@ def _placed(text, event, call):
     for base in bases:
         if base and base.startswith("~/") and home:
             base = posixpath.join(home.replace("\\", "/"), base[2:])
-        found.append(gitrules.place(text, event.get("cwd"), base, home) or "")
+        found.append(gitrules.place(text, _cwd(event), base, home) or "")
     return found
 
 
 def _above(path, event):
-    """True when the path is a folder at or above the review's records in this working copy."""
-    folded = gitrules.fold(path)
-    if not folded:
+    """True when the path, placed, is `docs/`, `docs/records/` or `docs/records/reviews/` of a working copy of this
+    repository: a write there moves, copies over or removes the records whole. A path elsewhere is not judged here
+    (fix rounds 2 and 3)."""
+    folded = gitrules.fold(path).rstrip("/") if path else ""
+    if not folded.startswith("/"):
         return False
-    top = _top(event)
-    if top and folded.rstrip("/") in (f"{top}/docs", f"{top}/docs/records", f"{top}/docs/records/reviews"):
-        return True
-    return bool(ABOVE.search(folded))
+    return any(folded in (f"{top}/docs", f"{top}/docs/records", f"{top}/docs/records/reviews") for top in _tops(event))
 
 
 def _writes_evidence(call, event):
