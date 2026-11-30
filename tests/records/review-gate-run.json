@@ -66,7 +66,7 @@
    "command": "(in-process)",
    "exit": 0,
    "output": [
-    "Published o/r#5, whose head <sha> passed the review gate. Merge it with python3 ws.py merge 5 once CI passes."
+    "Published o/r#5, whose head <sha> passed the review gate. ws.py ready does not read CI: run it only once every required check has passed. Merge with python3 ws.py merge 5, which reads CI."
    ]
   },
   {

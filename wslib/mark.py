@@ -103,7 +103,7 @@ def left_out(path):
 
 def changed(repo, base, tip):
     """Each path the range changes, a rename as its old and its new path."""
-    out = _git(repo, "diff", "--name-only", "--no-renames", "-z", base, tip)
+    out = _git(repo, "diff", "--name-only", "--no-renames", "--ignore-submodules=none", "-z", base, tip)
     return [p for p in out.split("\0") if p]
 
 
@@ -113,9 +113,11 @@ def machinery_of(manifest):
 
 
 def needing(paths, machinery):
-    """The paths that make a range need a mark: a machinery path or code under src/. A record path never does."""
+    """The paths that make a range need a mark: a machinery path, code under src/, a pin, or .gitmodules, which
+    decides how git reads a pin. A record path never does."""
     from . import review as reviews
-    return [p for p in paths if not left_out(p) and (p.startswith(CODE) or reviews._matches(p, machinery))]
+    return [p for p in paths if not left_out(p) and (p.startswith(CODE) or p == ".gitmodules"
+                                                       or reviews._matches(p, machinery))]
 
 
 def fingerprint(repo, base, tip):
@@ -124,7 +126,8 @@ def fingerprint(repo, base, tip):
     file counts by its new content; a mode change and a pinned repository's commit count too."""
     excludes = [f":(exclude){p.rstrip('/')}" for p in LEFT_OUT]
     common = ("-c", "diff.noprefix=false", "-c", "diff.mnemonicPrefix=false", "-c", "diff.relative=false")
-    out = _git(repo, *common, "diff", "--raw", "--no-abbrev", "-p", "-U0", "--no-renames", "--no-color",
+    out = _git(repo, *common, "diff", "--raw", "--no-abbrev", "-p", "-U0", "--no-renames", "--ignore-submodules=none",
+               "--no-color",
                "--no-ext-diff", "--no-textconv", "--diff-algorithm=myers", "--src-prefix=a/", "--dst-prefix=b/",
                base, tip, "--", ".", *excludes)
     raw, lines, in_hunk, binary, path = {}, [], False, set(), None
@@ -310,7 +313,8 @@ def walk(repo, start, tip, main=None):
     does not)."""
     if start == tip:
         return True, "the mark is at the tip"
-    out = _git(repo, "log", "--first-parent", "--no-renames", "--format=%x01%H %P", "--name-only", f"{start}..{tip}",
+    out = _git(repo, "log", "--first-parent", "--no-renames", "--ignore-submodules=none", "--format=%x01%H %P",
+               "--name-only", f"{start}..{tip}",
                check=False)
     lines, names = [], {}
     for line in out.stdout.splitlines() if out.returncode == 0 else ():
@@ -344,8 +348,19 @@ def walk(repo, start, tip, main=None):
                  f"merge main with no conflict"
 
 
+def patch_id(repo, base, tip):
+    """git's own patch id of the change from base to tip, the record paths left out: line positions count, so a line
+    added in another function is another patch (fix round 1)."""
+    excludes = [f":(exclude){p.rstrip('/')}" for p in LEFT_OUT]
+    diff = _git(repo, "diff", "--no-renames", "--ignore-submodules=none", "--no-color", "--no-ext-diff", base, tip, "--",
+                ".", *excludes)
+    done = subprocess.run(["git", "-C", str(repo), "patch-id", "--stable"], input=diff, capture_output=True, text=True,
+                          encoding="utf-8", errors="replace")
+    return done.stdout.split()[0] if done.returncode == 0 and done.stdout.split() else None
+
+
 def _changed_tree(repo, older, newer):
-    out = _git(repo, "diff-tree", "-r", "--name-only", "--no-renames", "-z", older, newer)
+    out = _git(repo, "diff-tree", "-r", "--name-only", "--no-renames", "--ignore-submodules=none", "-z", older, newer)
     return [p for p in out.split("\0") if p]
 
 
@@ -394,7 +409,8 @@ def status(repo, tip="HEAD", source=None, main=None, base=None):
     mine = fingerprint(repo, base, tip) if base else None
     for path, mark in found:
         if isinstance(mark, dict) and mine and mark.get("fingerprint") == mine and mark.get("tip") not in span \
-                and check(path, mark):
+                and check(path, mark) and patch_id(repo, base, tip) is not None \
+                and patch_id(repo, base, tip) == patch_id(repo, mark["base"], mark["tip"]):
             return {"answer": "rebased", "mark": mark, "path": path,
                     "why": f"{mark['tip'][:12]}, which the tip's history does not reach, holds a mark with the tip's "
                            f"fingerprint", "forged": forged}
@@ -537,6 +553,13 @@ def refusals(root, branch, reviewed, main=None):
         row = every.get(str(number))
         if row is None or collects.state(row, every, settled) == "open":
             blocking.append(number)
+    reported = {int(n) for entry in completion.get("dimensions") or [] for n in entry.get("rows") or []}
+    reported |= {int(item["new_row"]) for item in completion.get("rechecked") or [] if item.get("new_row")}
+    rank = collects.grades(rows, reopens)
+    for number in sorted(reported):
+        if rank.get(str(number), 0) >= collects.RANK["blocker"]:
+            reasons.append(f"row {number} is a blocking finding this round reported, so this round cannot be the "
+                           f"marked round, whatever its disposition: fix it and review the new tip")
     for number in sorted(set(blocking)):
         reasons.append(f"row {number} is open at a blocking severity, counted at the stricter of a duplicate's two "
                        f"grades; a round that reports a blocking finding cannot be the marked round")
@@ -664,7 +687,9 @@ def gate(repo, base, head, publishing=False):
     mine = fingerprint(repo, mb, head_sha)
     if mine != found["mark"]["fingerprint"]:
         lines.append(f"the head {head_sha[:12]} reads reviewed from {found['path']}, but the branch's patch at the "
-                     f"head does not match the mark's fingerprint: something beyond the record paths changed")
+                     f"head does not match the mark's fingerprint: something beyond the record paths changed, or "
+                     f"the branch was stacked on another that has since merged, so its patch is now taken from a newer "
+                     f"base. Review the tip again")
         return 1, lines
     lines.append(f"the head {head_sha[:12]} reads reviewed: {found['why']} ({found['path']})")
     return 0, lines
@@ -759,7 +784,8 @@ def _pull_request_fact(root, call, found, cwd, target, gitrules, shellfacts, par
     main = refs.get(wanted[1]) or refs.get(wanted[2])
     if main is None:
         return {"unresolved": f"neither origin/{base} nor {base} is here, so the range cannot be read"}
-    done = _git(folder, "diff", "--name-only", "--no-renames", "-z", f"{main}...{pushed}", check=False)
+    done = _git(folder, "diff", "--name-only", "--no-renames", "--ignore-submodules=none", "-z", f"{main}...{pushed}",
+                check=False)
     if done.returncode != 0:
         return {"unresolved": f"the branch {head} shares no history with {base} here"}
     paths = [p for p in done.stdout.split("\0") if p]

@@ -118,5 +118,6 @@
     "marked": true
    }
   }
- }
+ },
+ {"name": "review_gate: a removal of a store after a cd into the records is refused", "tool": "claude-code", "payload": {"hook_event_name": "PreToolUse", "tool_name": "Bash", "tool_input": {"command": "cd docs/records/reviews && rm -rf completions"}, "cwd": "{root}", "session_id": "me"}, "exit": 2, "output": ["Refused by review_gate"]}
 ]

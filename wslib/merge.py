@@ -318,10 +318,10 @@ def review_gate(root, base, head, run=None):
     code, output = run(root, base, ["review", "gate", "--base", base, "--head", head, "--publishing"])
     if code == 0:
         return []
+    if code != 1 or "invalid choice" in output:
+        return [f"the base's engine at {base[:7]} has no review gate it can run (exit {code}), as on a base from "
+                f"before M4 slice L3, so a person publishes and merges this pull request after its own review"]
     lines = [line for line in output.splitlines() if line.strip() and line.strip() != "The review gate refuses."]
-    if not any("review" in line for line in lines) and code != 1:
-        lines.append(f"the base's engine at {base[:7]} could not run the review gate (exit {code}), so a person "
-                     f"publishes or merges this pull request after its own review")
     return lines or [f"the review gate refused (exit {code})"]
 
 
@@ -500,8 +500,8 @@ def ready(root, number, call=call_gh, say=print, environ=None, gate=review_gate)
     code, out, err = call(build_ready(repo, number))
     if code != 0:
         raise MergeError(f"gh did not publish pull request {number}: {(err or out).strip() or f'exit {code}'}")
-    say(f"Published {slug}#{number}, whose head {sha[:7]} passed the review gate. Merge it with "
-        f"python3 ws.py merge {number} once CI passes.")
+    say(f"Published {slug}#{number}, whose head {sha[:7]} passed the review gate. ws.py ready does not read CI: run it "
+        f"only once every required check has passed. Merge with python3 ws.py merge {number}, which reads CI.")
     return 0
 
 

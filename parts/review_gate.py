@@ -30,6 +30,7 @@ the same gate from the base commit's engine (wslib/mark.py). Before a shell comm
 It reads the command line with the shared parser, wslib/shell.py. It does not see a program started by another
 name, an interpreter's or a script's own writes, or a person's hand edit, as the README's limits say.
 """
+import posixpath
 import re
 
 from wslib import gitrules
@@ -38,7 +39,7 @@ from wslib import shell
 
 KIND = "hook"
 EVENT = "before-shell"
-NEEDS = ("review",)
+NEEDS = ("session", "git_config", "review")
 PAGE = "docs/playbooks/review-orchestrator.md"
 CLAUDE_LONG = ("--resume", "--continue", "--from-pr", "--session-id")
 CLAUDE_SHORT = set("rc")
@@ -48,6 +49,11 @@ TRANSCRIPT = re.compile(r"(?:^|/)\.claude/projects/[^/]+/[^/]+\.jsonl$|(?:^|/)\.
                         r"\.jsonl$")
 GIT_WRITERS = {"rm", "mv", "checkout", "restore", "clean", "apply", "am", "stash", "checkout-index", "update-index"}
 MARK = "python3 ws.py review mark"
+STARTERS = ("ws.py", "launch.sh", "start.py")
+RUNNERS = re.compile(r"^(?:python[\d.]*|py|sh|bash|zsh|dash|ksh)$")
+# The review's own commands, which name its records to read or carry them and write them only as the collector,
+# the dispatch or the mark writes them (M4 slice L3, fix round 1).
+OWN_COMMANDS = (("review", "collect"), ("review", "mark"), ("review", "status"), ("review", "gate"), ("dispatch",))
 
 
 def evidence(path):
@@ -89,25 +95,60 @@ def _resumes(command):
     return None
 
 
-def _writes_evidence(call):
+def _name(word):
+    return re.split(r"[\\/]", word or "")[-1].lower()
+
+
+def _own_command(call):
+    """True when the call runs one of the review's own ws.py commands, under any launcher spelling `person_only`
+    reads: ws.py, wslib/launch.sh or wslib/start.py, as the program or as the script a Python or a shell runs."""
+    words = [call.get("program") or ""] + list(call.get("args") or [])
+    at = next((i for i, w in enumerate(words[:3]) if _name(w) in STARTERS), None)
+    if at is None or (at and not RUNNERS.match(_name(words[0]))):
+        return False
+    rest = [w for w in words[at + 1:] if not w.startswith("-")]
+    if _name(words[at]) == "start.py":
+        rest = rest[1:]                                  # the workspace folder
+    if rest and _name(rest[0]) == "ws.py":
+        rest = rest[1:]
+    return any(tuple(rest[:len(command)]) == command for command in OWN_COMMANDS)
+
+
+def _placed(text, event, call):
+    """The path as written, and the absolute path it names, folded, from the session's folder and the command's own
+    folder after any cd, so a relative write after a cd is judged where it lands (fix round 1)."""
+    home = None
+    call_cwd = call.get("cwd")
+    if text.startswith("~") or (call_cwd or "").startswith("~"):
+        home = (event.get("git_config") or {}).get("home")
+        if call_cwd and call_cwd.startswith("~/") and home:
+            call_cwd = posixpath.join(home.replace("\\", "/"), call_cwd[2:])
+    return [text, gitrules.place(text, event.get("cwd"), call_cwd, home) or ""]
+
+
+def _writes_evidence(call, event):
     for write in call.get("writes") or ():
-        what = evidence(write.get("path") or "")
-        if what:
-            return (f"{write.get('path')} is {what}. Only ws.py dispatch, ws.py review collect and ws.py review mark "
-                    f"write the records, and the agent tool its transcripts, so a review is judged on what its "
-                    f"reviewers wrote. Write a finding's disposition with the edit tool. See {PAGE}")
-    for piece, _ in gitrules.named(call):
-        what = evidence(piece)
-        if what:
-            return (f"{call.get('program')} names {piece}, {what}, and only a program that only reads, such as cat, "
-                    f"grep or diff, may name it there. See {PAGE}")
+        for where in _placed(write.get("path") or "", event, call):
+            what = evidence(where)
+            if what:
+                return (f"{write.get('path')} is {what}. Only ws.py dispatch, ws.py review collect and ws.py review "
+                        f"mark write the records, and the agent tool its transcripts, so a review is judged on what "
+                        f"its reviewers wrote. Write a finding's disposition with the edit tool. See {PAGE}")
+    if not _own_command(call):
+        for piece, _ in gitrules.named(call):
+            for where in _placed(piece, event, call):
+                what = evidence(where)
+                if what:
+                    return (f"{call.get('program')} names {piece}, {what}, and only a program that only reads, such "
+                            f"as cat, grep or diff, or the review's own ws.py commands, may name it there. See {PAGE}")
     git = call.get("git") or {}
     if git.get("subcommand") in GIT_WRITERS:
         for word in git.get("args") or ():
-            what = evidence(word)
-            if what:
-                return (f"git {git['subcommand']} {word} writes {what}, which only the review's commands write. "
-                        f"Stage the records by name with git add, and leave them otherwise. See {PAGE}")
+            for where in _placed(word, event, call):
+                what = evidence(where)
+                if what:
+                    return (f"git {git['subcommand']} {word} writes {what}, which only the review's commands write. "
+                            f"Stage the records by name with git add, and leave them otherwise. See {PAGE}")
     return None
 
 
@@ -149,7 +190,7 @@ def decide(event, config):
     if resumed:
         return resumed
     for call in shell.analyze(command):
-        refused = _writes_evidence(call)
+        refused = _writes_evidence(call, event)
         if refused:
             return refused
         found = prcalls.pull_request(call.get("gh")) if call.get("gh") else None

@@ -159,8 +159,19 @@ class MarkRefusalTests(Marked):
         self.publish()
         self.refused("row 1 is open at a blocking severity")
 
-    def test_a_blocker_declined_with_a_reason_is_marked(self):
+    def test_a_blocker_this_round_reported_is_refused_whatever_its_disposition(self):
         self.review(REPLY.replace("should-fix", "blocker"))
+        for disposition in ("declined: the sum is defined this way by the spec; accepted by RT 2026-11-30",
+                            "deferred to the defect register"):
+            with self.subTest(disposition):
+                self.settle(1, disposition)
+                self.git("add", "--", "docs/records/reviews")
+                self.git("commit", "-q", "--allow-empty", "-m", "docs: settle")
+                self.push()
+                self.refused("row 1 is a blocking finding this round reported")
+
+    def test_a_should_fix_declined_at_its_round_is_marked(self):
+        self.review(REPLY)
         self.settle(1, "declined: the sum is defined this way by the spec")
         self.publish()
         self.mark()
@@ -377,6 +388,38 @@ class StatusTests(Marked):
         self.git("checkout", "-q", "-B", "work")
         self.assertEqual(self.status()["answer"], "none")
 
+    def test_a_patch_git_tells_apart_is_not_rebased(self):
+        self.write("wslib/two.py", "def f():\n    x = 1\n\n\ndef g():\n    x = 1\n")
+        self.git("add", "--", "wslib/two.py")
+        self.git("commit", "-q", "-m", "two")
+        self.git("push", "-q", "origin", "HEAD:main")
+        self.git("checkout", "-q", "-B", "main")
+        self.git("checkout", "-q", "-b", "in-f")
+        self.write("wslib/two.py", "def f():\n    x = 1\n    return x\n\n\ndef g():\n    x = 1\n")
+        self.git("add", "--", "wslib/two.py")
+        self.git("commit", "-q", "-m", "return in f")
+        self.tip = self.head()
+        self.git("push", "-q", "origin", "in-f")
+        self.base = self.git("rev-parse", "main").strip()
+        self.session(branch="in-f", values=self.values(), reply=NONE)
+        self.collect(branch="in-f")
+        self.git("add", "--", "docs/records/reviews")
+        self.git("commit", "-q", "-m", "records")
+        self.git("push", "-q", "origin", "in-f")
+        mk.write(self.root, out=quiet)
+        self.git("add", "--", "docs/records/reviews")
+        self.git("commit", "-q", "-m", "mark")
+        self.git("checkout", "-q", "-b", "in-g", "main")
+        self.git("checkout", "-q", "in-f", "--", "docs/records/reviews")
+        self.write("wslib/two.py", "def f():\n    x = 1\n\n\ndef g():\n    x = 1\n    return x\n")
+        self.git("add", "--", "wslib/two.py", "docs/records/reviews")
+        self.git("commit", "-q", "-m", "return in g")
+        mark = next((self.root / mk.MARKS).glob("in-f/*.json"))
+        data = json.loads(mark.read_text(encoding="utf-8"))
+        self.assertEqual(data["fingerprint"], mk.fingerprint(self.root, "main", "HEAD"))   # the same lines
+        self.assertNotEqual(mk.patch_id(self.root, "main", "HEAD"), mk.patch_id(self.root, data["base"], data["tip"]))
+        self.assertEqual(self.status()["answer"], "none")
+
     def test_accept_turns_rebased_into_reviewed(self):
         self.marked()
         self.git("checkout", "-q", "main")
@@ -540,6 +583,31 @@ class GateTests(Marked):
         code, lines = self.gate()
         self.assertEqual(code, 1)
         self.assertIn("does not match the mark's fingerprint", lines[-1])
+        self.assertIn("stacked on another that has since merged", lines[-1])
+
+    def pin(self, sha):
+        self.git("update-index", "--add", "--cacheinfo", f"160000,{sha},src/pinned")
+        self.git("commit", "-q", "-m", "pin")
+
+    def test_a_pin_bump_hidden_by_ignore_all_still_needs_a_mark(self):
+        self.git("checkout", "-q", "main")
+        self.write(".gitmodules", '[submodule "pinned"]\n\tpath = src/pinned\n\turl = ../p.git\n\tignore = all\n')
+        self.git("add", "--", ".gitmodules")
+        self.git("commit", "-q", "-m", "a pinned repository")
+        self.pin(self.base)
+        self.git("checkout", "-q", "-b", "bump")
+        self.pin(self.tip)
+        code, lines = self.gate()
+        self.assertEqual(code, 1, lines)
+        self.assertIn("the range changes src/pinned", lines[-1])
+        self.assertNotEqual(mk.fingerprint(self.root, "main", "HEAD"), mk.fingerprint(self.root, "main", "main"))
+
+    def test_a_change_to_gitmodules_needs_a_mark(self):
+        self.git("checkout", "-q", "-b", "modules", "main")
+        self.commit(".gitmodules", '[submodule "pinned"]\n\tpath = src/pinned\n\tignore = all\n')
+        code, lines = self.gate()
+        self.assertEqual(code, 1, lines)
+        self.assertIn(".gitmodules", lines[-1])
 
     def test_an_agent_s_publish_of_a_workflow_change_is_refused(self):
         self.commit(".github/workflows/ci.yml", "name: ci\n")
@@ -618,6 +686,14 @@ class ReadyAndMergeTests(Marked):
         call, calls = self.gh(draft=False)
         self.assertEqual(merge.merge(self.root, 5, call=call, say=said.append, gate=self.gate), 1)
         self.assertFalse(any(c[:3] == ["gh", "pr", "merge"] for c in calls))
+
+    def test_a_base_whose_engine_has_no_gate_says_a_person_merges(self):
+        usage = "usage: ws.py review [-h] {round,collect,status,cap} ...\nws.py review: error: argument " \
+                "review_command: invalid choice: 'gate'"
+        refused = merge.review_gate(self.root, self.base, self.tip, run=lambda root, base, argv: (2, usage))
+        self.assertEqual(len(refused), 1)
+        self.assertIn("has no review gate it can run", refused[0])
+        self.assertIn("a person publishes and merges", refused[0])
 
     def test_a_head_this_clone_does_not_hold_is_refused(self):
         self.assertIn("does not hold the head", merge.review_gate(self.root, "a" * 40, "b" * 40)[0])

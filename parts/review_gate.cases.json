@@ -518,5 +518,81 @@
       "command": "git clean -f docs/records/reviews"
     },
     "allow": false
+  },
+  {
+    "name": "sed -i in the completions folder after a cd is refused",
+    "event": {
+      "version": 1,
+      "command": "cd docs/records/reviews/completions && sed -i '' 's/false/true/' 0123456789ab.json",
+      "cwd": "/w/ws"
+    },
+    "allow": false
+  },
+  {
+    "name": "cp into the mark's store from a folder above it is refused",
+    "event": {
+      "version": 1,
+      "command": "cd docs/records && cp /tmp/f.json reviews/marks/m4-x/0123456789ab.json",
+      "cwd": "/w/ws"
+    },
+    "allow": false
+  },
+  {
+    "name": "rm -rf of a store from the records folder is refused",
+    "event": {
+      "version": 1,
+      "command": "cd docs/records/reviews && rm -rf completions",
+      "cwd": "/w/ws"
+    },
+    "allow": false
+  },
+  {
+    "name": "a redirect into a transcript after a cd into the projects folder is refused",
+    "event": {
+      "version": 1,
+      "command": "cd ~/.claude/projects/-tmp-ws && echo x >> 0000-aaaa.jsonl",
+      "cwd": "/w/ws",
+      "git_config": {
+        "home": "/Users/me",
+        "files": []
+      }
+    },
+    "allow": false
+  },
+  {
+    "name": "ws.py review collect --carry with a findings record passes",
+    "event": {
+      "version": 1,
+      "command": "python3 ws.py review collect --carry docs/records/reviews/findings/m4-x/0123456789ab.md",
+      "cwd": "/w/ws"
+    },
+    "allow": true
+  },
+  {
+    "name": "the launcher's review collect --carry passes",
+    "event": {
+      "version": 1,
+      "command": "bash wslib/launch.sh ws.py review collect --carry docs/records/reviews/findings/m4-x/0123456789ab.md",
+      "cwd": "/w/ws"
+    },
+    "allow": true
+  },
+  {
+    "name": "ws.py review status --tip passes beside a records path",
+    "event": {
+      "version": 1,
+      "command": "python3 ws.py review status --tip HEAD && cat docs/records/reviews/marks/m4-x/0123456789ab.json",
+      "cwd": "/w/ws"
+    },
+    "allow": true
+  },
+  {
+    "name": "another ws.py command that names the records is refused",
+    "event": {
+      "version": 1,
+      "command": "python3 ws.py ledger --add docs/records/reviews/marks/m4-x/0123456789ab.json",
+      "cwd": "/w/ws"
+    },
+    "allow": false
   }
 ]
