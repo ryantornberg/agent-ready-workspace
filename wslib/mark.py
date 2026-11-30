@@ -285,8 +285,17 @@ class _CatFile:
 
     def ask(self, names):
         """{name: (type, bytes) or None} for each object name."""
-        self.process.stdin.write("".join(f"{n}\n" for n in names).encode("utf-8"))
-        self.process.stdin.flush()
+        import threading
+        data = "".join(f"{n}\n" for n in names).encode("utf-8")
+
+        def feed():          # from a thread of its own: written whole first, a full pipe each way would hang both
+            try:
+                self.process.stdin.write(data)
+                self.process.stdin.flush()
+            except OSError:
+                pass
+        writer = threading.Thread(target=feed)
+        writer.start()
         found = {}
         for name in names:
             header = self.process.stdout.readline().decode("utf-8", "replace").split()
@@ -295,6 +304,7 @@ class _CatFile:
                 found[name] = (header[1], data)
             else:
                 found[name] = None
+        writer.join()
         return found
 
     def close(self):
@@ -965,9 +975,14 @@ def _side_by_side(folder, head=None, pushed=None, main=None, reads_refs=True):
     import threading
     found, threads = {}, []
 
+    failed = []
+
     def run(name, function, *args):
         def work():
-            found[name] = function(*args)
+            try:
+                found[name] = function(*args)
+            except Exception as error:        # raised again below, so the caller reads it as unresolved
+                failed.append(error)
         threads.append(threading.Thread(target=work))
 
     if reads_refs:
@@ -982,6 +997,8 @@ def _side_by_side(folder, head=None, pushed=None, main=None, reads_refs=True):
         thread.start()
     for thread in threads:
         thread.join()
+    if failed:
+        raise failed[0]
     return found
 
 
@@ -1037,7 +1054,10 @@ def _pull_request_fact(root, call, found, cwd, target, gitrules, shellfacts, par
     main = refs.get(wanted[1]) or refs.get(wanted[2])
     if main is None:
         return {"unresolved": f"neither origin/{base} nor {base} is here, so the range cannot be read"}
-    results = jobs if guessed and head == guess and refs.get(wanted[1]) else \
+    order = (jobs.get("history") or {}).get("order") or []
+    # The guessed wave read by ref name; a fetch that moved the ref between it and for-each-ref mixes two states, so
+    # unless the wave's newest commit is the pushed one, it is read again by commit (perf round 3).
+    results = jobs if guessed and head == guess and refs.get(wanted[1]) and order[:1] == [pushed] else \
         _side_by_side(folder, head, pushed, main, reads_refs=False)
     source, done, history, found_marks = results["source"], results["diff"], results["history"], results["marks"]
     if done.returncode != 0:

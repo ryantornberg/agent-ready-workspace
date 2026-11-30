@@ -816,11 +816,22 @@ class GateHookTests(unittest.TestCase):
     def test_a_windows_path_in_any_spelling_is_one_path(self):
         from parts import review_gate
         forms = ("C:\\Users\\x\\ws", "c:/users/x/ws", "/c/Users/x/ws", "C:/Users/x/ws/")
-        self.assertEqual({review_gate._norm(f) for f in forms}, {"c:/users/x/ws"})
+        self.assertEqual({review_gate._norm(f, windows=True) for f in forms}, {"c:/users/x/ws"})
         event = {"worktrees": {"tops": ["/c/Users/x/ws"], "cwd": "C:\\Users\\x\\ws"}}
-        self.assertTrue(review_gate._own_top("C:\\Users\\x\\ws\\ws.py", review_gate._tops(event)))
+        self.assertTrue(review_gate._own_top("C:\\Users\\x\\ws\\ws.py", review_gate._tops(event), windows=True))
         self.assertTrue(review_gate._above("c:/users/x/ws/docs/records", event))
         self.assertFalse(review_gate._above("c:/users/x/elsewhere/docs/records", event))
+
+    def test_on_posix_a_one_letter_folder_is_no_drive(self):
+        from parts import review_gate
+        self.assertEqual(review_gate._norm("/c/Users/x/ws"), "/c/users/x/ws")
+        event = {"version": 1, "cwd": "/w", "worktrees": {"tops": ["/w"], "cwd": "/w"}}
+        self.assertTrue(review_gate._above("/w/docs", event))
+        self.assertTrue(review_gate._own_top("/w/ws.py", review_gate._tops(event)))
+        for command in ("rm -rf docs", "rm -rf /w/docs", "mv docs/records /tmp/x"):
+            self.assertIsNotNone(review_gate.decide(dict(event, command=command), {}), command)
+        carry = "python3 ws.py review collect --carry docs/records/reviews/findings/m4-x/0123456789ab.md"
+        self.assertIsNone(review_gate.decide(dict(event, command=carry), {}))
 
     def test_the_options_of_gh_pr_create_are_read_as_gh_reads_them(self):
         from wslib import prcalls, shell
@@ -952,6 +963,61 @@ class TranscriptPlaceTests(unittest.TestCase):
     def test_with_no_home_given_it_reads_python_s_home_folder(self):
         with unittest.mock.patch("pathlib.Path.home", return_value=pathlib.Path("/nowhere")):
             self.assertIsNone(d.ClaudeCode().transcript("abc"))
+
+
+class StoreReaderTests(Marked):
+    """Perf round 3: the store reader, the wave's errors and a ref that moves under it."""
+
+    def test_a_thousand_marks_are_read_without_hanging(self):
+        import threading
+        for number in range(1000):
+            path = self.root / mk.MARKS / "junk" / f"{number:012x}.json"
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text(json.dumps({"filler": "x" * 2000}), encoding="utf-8")
+        self.git("add", "--", "docs/records/reviews")
+        self.git("commit", "-q", "-m", "junk marks")
+        found = []
+        reader = threading.Thread(target=lambda: found.append(mk.marks(mk.Source(self.root, self.head()))), daemon=True)
+        reader.start()
+        reader.join(30)
+        self.assertFalse(reader.is_alive(), "reading the store hung")
+        self.assertEqual(len(found[0]), 1000)
+
+    def facts(self):
+        from wslib import gitrules, shell
+        self.git("remote", "set-url", "origin", "git@github.com:o/r.git")
+        command = "gh pr create --draft"
+        call = shell.analyze(command)[0]
+        target = {"destinations": [{"host": "github.com", "owner": "o", "name": "r", "url": None}]}
+        return next(iter(mk.pull_request_facts(self.root, command, str(self.root),
+                                               targets={gitrules.target_key(call): target}).values()))
+
+    def test_a_reader_that_raises_leaves_the_pull_request_unresolved(self):
+        with unittest.mock.patch.object(mk, "_history", side_effect=OSError("git vanished")):
+            self.assertIn("git vanished", self.facts().get("unresolved") or "")
+
+    def test_a_ref_that_moves_under_the_wave_is_read_again_by_commit(self):
+        import threading
+        real, real_refs, calls, read = mk._history, mk._refs, [], threading.Event()
+
+        def refs_then_signal(folder):
+            found = real_refs(folder)
+            read.set()
+            return found
+
+        def move_then_read(folder, tip, exclude):
+            calls.append(tip)
+            if len(calls) == 1:    # a fetch moves origin/work after for-each-ref read it, before the wave reads it
+                read.wait(10)
+                self.git("update-ref", "refs/remotes/origin/work", self.base)
+            return real(folder, tip, exclude)
+        with unittest.mock.patch.object(mk, "_history", side_effect=move_then_read), \
+                unittest.mock.patch.object(mk, "_refs", side_effect=refs_then_signal):
+            fact = self.facts()
+        self.git("update-ref", "refs/remotes/origin/work", self.tip)
+        self.assertEqual(calls, ["refs/remotes/origin/work", self.tip], "the wave was not read again by commit")
+        self.assertEqual(fact.get("pushed"), self.tip)
+        self.assertEqual(fact.get("needs"), ["wslib/extra.py"], fact)
 
 
 class FirstPushTests(Marked):

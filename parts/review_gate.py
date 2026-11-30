@@ -100,20 +100,27 @@ def _home(event):
     return (event.get("git_config") or {}).get("home")
 
 
-DRIVE = re.compile(r"^/([a-z])(/|$)")
+DRIVE = re.compile(r"^/([a-z])(?=/|$)")
+WINDOWS = re.compile(r"^[a-z]:/")
 
 
-def _norm(path):
-    """A path in one form for comparing: folded, forward slashes, no trailing slash, and Git Bash's /c/... read as
-    c:/..., so C:\\Users\\x, c:/users/x and /c/Users/x are one path (Windows, perf round 2)."""
+def _windows(event):
+    """True when the session runs on Windows, read from its resolved folder, which has a drive letter only there."""
+    return bool(WINDOWS.match(gitrules.fold(str((event.get("worktrees") or {}).get("cwd") or event.get("cwd") or ""))))
+
+
+def _norm(path, windows=False):
+    """A path in one form for comparing: folded, forward slashes and no trailing slash; on Windows, Git Bash's /c/...
+    is read as c:/..., so C:\\Users\\x, c:/users/x and /c/Users/x are one path, while on POSIX a folder /c stays
+    /c (perf rounds 2 and 3)."""
     folded = gitrules.fold(path or "").rstrip("/")
-    return DRIVE.sub(lambda m: f"{m.group(1)}:/", folded, count=1) if folded else ""
+    return DRIVE.sub(lambda m: f"{m.group(1)}:", folded, count=1) if folded and windows else folded
 
 
 def _tops(event):
     """The top folder of every working copy of this repository, symbolic links resolved (the `worktrees` fact)."""
     fact = event.get("worktrees") or {}
-    return {_norm(top) for top in fact.get("tops") or ()}
+    return {_norm(top, _windows(event)) for top in fact.get("tops") or ()}
 
 
 def _cwd(event):
@@ -121,9 +128,9 @@ def _cwd(event):
     return (event.get("worktrees") or {}).get("cwd") or event.get("cwd")
 
 
-def _own_top(path, tops):
+def _own_top(path, tops, windows=False):
     """True when the path is ws.py or a launcher at the top of one of this repository's working copies."""
-    path = _norm(path)
+    path = _norm(path, windows)
     return any(path in (f"{top}/ws.py", f"{top}/wslib/launch.sh", f"{top}/wslib/start.py") for top in tops)
 
 
@@ -143,7 +150,7 @@ def _own_command(call, event):
                                                                      call.get("cd_folders") else [None])
     for base in bases:
         placed = gitrules.place(words[at], _cwd(event), _folder(base, event) if base is not None else ".", _home(event))
-        if not placed or not _own_top(placed, tops):
+        if not placed or not _own_top(placed, tops, _windows(event)):
             return False
     rest, skip = [], False
     for word in words[first:]:
@@ -198,8 +205,8 @@ def _above(path, event):
     """True when the path, placed, is `docs/`, `docs/records/` or `docs/records/reviews/` of a working copy of this
     repository: a write there moves, copies over or removes the records whole. A path elsewhere is not judged here
     (fix rounds 2 and 3)."""
-    folded = _norm(path)
-    if not (folded.startswith("/") or re.match(r"^[a-z]:/", folded)):
+    folded = _norm(path, _windows(event))
+    if not (folded.startswith("/") or WINDOWS.match(folded)):
         return False
     return any(folded in (f"{top}/docs", f"{top}/docs/records", f"{top}/docs/records/reviews") for top in _tops(event))
 
