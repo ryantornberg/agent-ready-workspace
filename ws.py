@@ -21,7 +21,10 @@
     python3 ws.py dispatch TEMPLATE --tier TIER --input NAME=VALUE ...   # one fresh session from a template file
     python3 ws.py review round --request FILE   # the pre-pass, then a session per dimension the range calls for
     python3 ws.py review collect             # judge each session from its transcript; write the completion record
-    python3 ws.py review status              # the branch's review sessions against its cap
+    python3 ws.py review status              # the tip's review status, and the branch's review sessions against its cap
+    python3 ws.py review mark                # write the review mark for the reviewed commit, or say why not
+    python3 ws.py review gate --base B --head H   # a pull request's review gate, as CI, ready and merge run it
+    python3 ws.py ready NUMBER               # publish a draft pull request once its head passes the review gate
     python3 ws.py with-secrets NAME -- PROGRAM ...   # run PROGRAM with NAME from the secrets file, in its environment only
     python3 ws.py kit                        # the kit manifest: each file with its class and hash, and the proof states
     python3 ws.py adopt PATH                 # make an instance of this kit in PATH, an empty folder

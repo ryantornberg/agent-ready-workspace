@@ -286,7 +286,7 @@ def ancestor(root, older, newer):
 
 
 def patch_id(root, base, tip):
-    diff = _git(root, "diff", base, tip)
+    diff = _git(root, "diff", "--ignore-submodules=none", base, tip)
     done = subprocess.run(["git", "-C", str(root), "patch-id", "--stable"], input=diff, capture_output=True,
                           text=True, encoding="utf-8", errors="replace")
     return done.stdout.split()[0] if done.returncode == 0 and done.stdout.split() else "none"
@@ -327,21 +327,79 @@ def _span(root, base, tip):
     return set(_git(root, "rev-list", f"{base}..{tip}").split())
 
 
+def old_names(root, branch):
+    """The folder names this branch's own reflog shows it had before a rename: `git branch -m A B` leaves the line
+    "Branch: renamed refs/heads/A to refs/heads/B" there (M4 slice L3). A clone with no reflog shows none."""
+    done = _git(root, "reflog", "show", "--format=%gs", f"refs/heads/{branch}", "--", check=False)
+    found = set()
+    for line in done.stdout.splitlines() if done.returncode == 0 else ():
+        renamed = re.match(r"Branch: renamed refs/heads/(.+) to refs/heads/(.+)$", line.strip())
+        if renamed:
+            found.add(dispatches.slug(renamed.group(1)))
+    found.discard(dispatches.slug(branch))
+    return found
+
+
+def live_names(root, branch):
+    """The folder names of the other branches that exist now, local or on a remote, such as the branch this one is
+    stacked on."""
+    done = _git(root, "for-each-ref", "--format=%(refname)", "refs/heads", "refs/remotes", check=False)
+    found = set()
+    for ref in done.stdout.split() if done.returncode == 0 else ():
+        name = ref[len("refs/heads/"):] if ref.startswith("refs/heads/") else ref.split("/", 3)[-1]
+        if name and name != "HEAD" and not ref.endswith("/HEAD"):
+            found.add(dispatches.slug(name))
+    found.discard(dispatches.slug(branch))
+    return found
+
+
 def _found(root, branch, tip, base, span):
     """The findings records an earlier round of this branch may have left: in any branch's folder, each at a commit
     after the merge base, as the cap counts sessions; and in any branch's folder, each at a commit the tip's history
-    does not reach, such as one a rebase or an amend replaced. Such a record is "optional" when it sits in another
-    branch's folder: placed by its patch id it is carried, and left unplaced it belongs to another branch's work."""
+    does not reach, such as one a rebase or an amend replaced. A record in another branch's folder is "optional",
+    carried when the chain reaches it and never asked about otherwise, when it is left unplaced, or when its folder
+    names another branch that exists now, as the branch this one is stacked on (M4 slice L3): that record is the
+    other branch's review. A folder this branch's reflog shows as its own old name is never optional, so a rename
+    and a rewrite cannot drop its rows unasked."""
     own = dispatches.slug(branch)
+    renamed, live = old_names(root, branch), None
     found = []
+    records = {p.parent.name + "/" + p.stem: p for p in (pathlib.Path(root) / COMPLETIONS).glob("*/*.json")}
     for path in sorted((pathlib.Path(root) / FINDINGS).glob("*/*.md")):
-        info = read_findings(path)
-        if not info["tip"] or info["tip"] == tip:
+        if path.parent.name + "/" + path.stem not in records:
+            raise CollectError(f"{path.relative_to(root).as_posix()} has no completion record beside it, so the "
+                               f"commit it reviews cannot be read. Only the collector writes one, and the guards "
+                               f"refuse an agent's write there: ask a person to restore it from the commit that "
+                               f"added it, or to remove this findings record")
+    for key, place in sorted(records.items()):
+        # The tip comes from the completion record, which only the collector writes, never from the findings
+        # record's header, which the edit tool can change (M4 slice L3, fix round 3).
+        try:
+            written = json.loads(place.read_text(encoding="utf-8")).get("tip")
+        except (OSError, ValueError, AttributeError):
+            written = None
+        if written == tip:
             continue
+        path = pathlib.Path(root) / FINDINGS / f"{key}.md"
+        named = path.relative_to(root).as_posix()
+        if not isinstance(written, str) or not path.is_file():
+            raise CollectError(f"{place.relative_to(root).as_posix()} names no tip, or its findings record {named} "
+                               f"is missing. The guards refuse an agent's write there: ask a person to restore it "
+                               f"from the commit that added it")
+        if written == tip:
+            continue
+        info = read_findings(path)
+        if info["tip"] != written:
+            raise CollectError(f"{named}'s line `### Review of` names {str(info['tip'])[:12] or 'no commit'}, but "
+                               f"its completion record reviews {written[:12]}; restore the line")
+        folder = path.parent.name
         if info["tip"] in span:
             info["at"] = info["tip"]
+            if folder != own and folder not in renamed:
+                live = live_names(root, branch) if live is None else live
+                info["optional"] = folder in live
         elif not ancestor(root, info["tip"], base):
-            info["at"], info["optional"] = None, path.parent.name != own
+            info["at"], info["optional"] = None, folder != own and folder not in renamed
         else:
             continue
         found.append(info)
@@ -353,7 +411,8 @@ def previous(root, branch, tip, base, carry=None):
     `carry` set aside this round). A record at a commit
     the tip's history no longer reaches is placed at the commit whose patch from the merge base has its patch id. It
     fails closed when a record is left that the newest does not carry, so no earlier row is lost: after a rebase
-    that changed the patch, `carry` names the record whose rows to carry."""
+    that changed the patch, `carry` names the record whose rows to carry. An optional record (see `_found`) is never
+    left: the newest is chosen from the others first."""
     span = _span(root, base, tip)
     found = _found(root, branch, tip, base, span)
     if any(info["at"] is None for info in found):
@@ -369,9 +428,16 @@ def previous(root, branch, tip, base, carry=None):
         if chosen is None:
             raise CollectError(f"--carry {carry} is not an earlier findings record of this branch")
     else:
-        placed = [info for info in found if info["at"]]
+        placed = [info for info in found if info["at"] and not info.get("optional")] or \
+            [info for info in found if info["at"]]
         newest = [info for info in placed if not any(other["at"] != info["at"] and ancestor(
             root, info["at"], other["at"]) for other in placed)]
+        if len(newest) > 1 and len({info["at"] for info in newest}) == 1:
+            raise CollectError(f"{len(newest)} earlier findings records review the same commit "
+                               f"{newest[0]['at'][:12]}: {', '.join(named(info) for info in newest)}, as after a "
+                               f"collect under a second branch name. Give --carry with the one whose rows and "
+                               f"dispositions to keep; the others are set aside, and the new record's Set aside: line "
+                               f"names them")
         if len(newest) > 1:
             raise CollectError(f"the branch has {len(newest)} earlier findings records, none after the others: "
                                f"{', '.join(named(info) for info in newest)}; give --carry with the one to carry")
@@ -384,7 +450,8 @@ def previous(root, branch, tip, base, carry=None):
     handled = {path for info in chain for path in info["set_aside"]}
     aside = [info for info in found if info not in chain and named(info) not in handled
              and carry and info["tip"] in reviewed]
-    left = [info for info in found if info not in chain and named(info) not in handled and info not in aside]
+    left = [info for info in found if info not in chain and named(info) not in handled and info not in aside
+            and not info.get("optional")]
     if left:
         raise CollectError(f"the findings record{'s' if len(left) > 1 else ''} "
                            f"{', '.join(named(info) for info in left)} review{'' if len(left) > 1 else 's'} an "
@@ -443,9 +510,105 @@ def state(row, rows, settled=()):
     return "re-check"
 
 
+RANK = {"nit": 0, "should-fix": 1, "blocker": 2}
+
+
+def _end(row, rows):
+    """The number of the row a duplicate's chain ends at, or None when the chain loops or ends at a missing row."""
+    current, seen = row, {row[0]}
+    while True:
+        duplicate = re.match(r"duplicate of row (\d+)\b", _disposition(current))
+        if not duplicate:
+            return current[0]
+        number = duplicate.group(1)
+        if number in seen or number not in rows:
+            return None
+        seen.add(number)
+        current = rows[number]
+
+
+def grades(rows, reopens=()):
+    """{number: rank} of each row, a duplicate counted at the stricter severity (M4 slice L3). The row a duplicate's
+    chain ends at takes the stricter of the two grades, and so does each row a re-check reopened it as. reopens:
+    (old row, new row) pairs, read from the completion records the collector wrote, never from a disposition's text.
+    A severity off the labels ranks as a blocker, so nothing it hides is lost."""
+    every = {row[0]: row for row in rows}
+    rank = {row[0]: RANK.get(_plain(row[2]), RANK["blocker"]) for row in rows}
+    pairs = [(str(old), str(new)) for old, new in reopens if str(old) in every and str(new) in every]
+    changed = True
+    while changed:
+        changed = False
+        for row in rows:
+            end = _end(row, every)
+            if end is not None and rank[end] < rank[row[0]]:
+                rank[end], changed = rank[row[0]], True
+        for old, new in pairs:
+            if rank[new] < rank[old]:
+                rank[new], changed = rank[old], True
+    return rank
+
+
+def open_blocking(rows, settled=(), reopens=()):
+    """The numbers of the rows still open at a blocking severity, a duplicate at the stricter of the two grades."""
+    every = {row[0]: row for row in rows}
+    rank = grades(rows, reopens)
+    return [int(row[0]) for row in rows if rank[row[0]] >= RANK["blocker"] and state(row, every, settled) == "open"]
+
+
+def reopened_as(root, chain):
+    """(old row, new row) for each row an earlier re-check reopened, read from the chain's completion records."""
+    found = []
+    for info in chain:
+        place = pathlib.Path(root) / COMPLETIONS / info["path"].parent.name / f"{info['tip'][:12]}.json"
+        try:
+            record = json.loads(place.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            continue
+        for item in record.get("rechecked") or []:
+            if isinstance(item, dict) and item.get("new_row"):
+                found.append((item.get("row"), item["new_row"]))
+    return found
+
+
+def digest(row):
+    """A row's fingerprint: its first seven cells, all but the disposition, which the author writes."""
+    text = "\x1f".join(" ".join(str(cell).split()) for cell in row[:7])
+    return hashlib.sha256(text.encode("utf-8")).hexdigest()
+
+
 def needs_recheck(row, settled, rows=None):
     """True for a carried row a re-check must read: see `state`."""
     return state(row, rows if rows is not None else {row[0]: row}, settled) == "re-check"
+
+
+def check_chain(root, chain):
+    """Refuse an earlier findings record that differs from what the collector wrote (M4 slice L3, fix round 2): a row
+    changed beyond its disposition, such as a blocker lowered to a nit, a row deleted or added, or a `Carries:` or
+    `Set aside:` line that is not the completion record's. Each record is read against the completion record beside
+    it, which only the collector writes. A record from before L3, whose completion record holds no row fingerprints,
+    is read as it is."""
+    for info in chain:
+        place = pathlib.Path(root) / COMPLETIONS / info["path"].parent.name / f"{info['tip'][:12]}.json"
+        named = info["path"].relative_to(root).as_posix()
+        try:
+            record = json.loads(place.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            raise CollectError(f"{named} has no completion record beside it, so its rows cannot be checked: ask a person to "
+                               f"restore it from the commit that added it")
+        written = record.get("rows")
+        if not isinstance(written, dict):
+            continue
+        mine = {row[0]: row for row in info["rows"]}
+        changed = [n for n, value in written.items() if n not in mine or digest(mine[n]) != value]
+        changed += [n for n in mine if n not in written]
+        if changed:
+            raise CollectError(f"{named} differs from what the collector wrote: row "
+                               f"{', '.join(sorted(changed, key=int))} changed, beyond its disposition, or was deleted "
+                               f"or added. Restore the row from the commit that added the record; only its "
+                               f"disposition is the author's")
+        if (info["carries"] or None) != (record.get("earlier_findings") or None) or \
+                sorted(info["set_aside"]) != sorted(record.get("set_aside") or []):
+            raise CollectError(f"{named}'s Carries: or Set aside: line is not what the collector wrote; restore it")
 
 
 def _escape(text):
@@ -535,6 +698,7 @@ def collect(root, base=None, tip=None, branch=None, adapters=None, home=None, ou
 
     # The earlier rows, carried, and the re-check of each one marked fixed.
     earlier, chain, set_aside = previous(root, branch, tip, base, carry)
+    check_chain(root, chain)
     carried = [list(row) for row in earlier["rows"]] if earlier else []
     settled = rechecked_before(root, chain)
     covered = {}
@@ -578,9 +742,8 @@ def collect(root, base=None, tip=None, branch=None, adapters=None, home=None, ou
             if row[0] not in annotated and kept.get(tuple(row[:7]), "open") != "open":
                 row[7] = kept[tuple(row[:7])]
 
-    every = {row[0]: row for row in rows_out}
-    open_blocking = [int(row[0]) for row in rows_out
-                     if _plain(row[2]) == "blocker" and state(row, every, settled) == "open"]
+    reopens = reopened_as(root, chain) + [(item["row"], item["new_row"]) for item in rechecked if item.get("new_row")]
+    blocking = open_blocking(rows_out, settled, reopens)
     started = sum(len(attempts) for attempts in labels.values())
     retried = sum(1 for attempts in labels.values() for record, _ in attempts if (record.get("attempt") or 1) > 1)
     not_complete = [e["label"] for e in dimensions if not e["complete"]]
@@ -606,7 +769,8 @@ def collect(root, base=None, tip=None, branch=None, adapters=None, home=None, ou
         "dimensions": [{k: v for k, v in e.items() if k not in ("dimension", "base")} for e in dimensions],
         "earlier_findings": earlier["path"].relative_to(root).as_posix() if earlier else None,
         "set_aside": set_aside,
-        "rechecked": rechecked, "not_rechecked": not_rechecked, "open_blocking_rows": open_blocking,
+        "rechecked": rechecked, "not_rechecked": not_rechecked, "open_blocking_rows": blocking,
+        "rows": {row[0]: digest(row) for row in rows_out},
         "skipped": skipped,
         "findings_record": path_findings.relative_to(root).as_posix(),
     }

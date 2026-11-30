@@ -318,12 +318,33 @@ def push_tutorials(root, local, remote):
     return failed
 
 
+ZERO = "0" * 40
+
+
+def first_push_base(root, base, head="HEAD"):
+    """The base a branch's first push is judged from: a push event names no earlier commit, only forty zeros, so its
+    commits are those after the merge base with origin/main, or main (M4 slice L3). Any other base is kept, and so is
+    the zeros when there is no main to start from, or when the head is on main's line, as when main itself is
+    created: then nothing shows what the push brings, and each check fails closed as before."""
+    if base != ZERO:
+        return base
+    for target in ("refs/remotes/origin/main", "refs/heads/main"):
+        found, tip = (subprocess.run(["git", "-C", str(root), *args], capture_output=True, text=True,
+                                     env=gitcall.environment(), stdin=subprocess.DEVNULL).stdout.strip()
+                      for args in (("merge-base", target, head or "HEAD"), ("rev-parse", "--verify", "-q",
+                                                                            f"{head or 'HEAD'}^{{commit}}")))
+        if found:
+            return base if found == tip else found
+    return base
+
+
 def command_commits(root, args):
     """CI: every check that reads a commit message, run over each commit of a range, BASE..HEAD: a pull request's
     commits, or a push to main's. Each commit is judged with its own message, identities, paths and tree. The
     checks that set COMMIT_DIFF, `deny_list` among them, also run on the lines each commit adds (M3 slice Z, Q8),
     so a branch committed with --no-verify is scanned before it is pushed."""
     base, _, head = args.commits.partition("..")
+    base = first_push_base(root, base, head)
     if not base or set(base) == {"0"} or not head:
         print(f"warning: the range {args.commits!r} has no base commit, so no commit message was checked")
         return 0
@@ -723,7 +744,49 @@ def shell_event(root, event, hooks, tool, cwd):
                        if "repositories" in getattr(part.module, "NEEDS", ())), {})
         name = config.get("list", "outward-repos.json")
         makers["repositories"] = lambda: shellfacts.repositories(root, name)
-    return LazyEvent(facts, makers)
+    if "review" in needs:
+        def review_fact():
+            from . import mark as marks      # read only for a command that opens a pull request
+            targets = lazy["targets"] if "targets" in makers else None    # worked out once, for every hook
+            return marks.pull_request_facts(root, event["command"], cwd, targets=targets)
+        makers["review"] = review_fact
+    if "worktrees" in needs:
+        makers["worktrees"] = lambda: worktrees_fact(root, cwd)
+    lazy = LazyEvent(facts, makers)
+    return lazy
+
+
+class Worktrees(dict):
+    """The `worktrees` fact: "cwd" at once, with no git call, and "tops" the first time a hook reads it."""
+
+    def __init__(self, root, cwd):
+        super().__init__(cwd=os.path.realpath(cwd) if cwd else None)
+        self._root = root
+
+    def _tops(self):
+        if not dict.__contains__(self, "tops"):
+            from . import gitrules
+            out = gitcall.run(self._root, "worktree", "list", "--porcelain") or ""
+            self["tops"] = [gitrules.fold(os.path.realpath(line[len("worktree "):])) for line in out.splitlines()
+                            if line.startswith("worktree ")]
+
+    def get(self, key, default=None):
+        if key == "tops":
+            self._tops()
+        return dict.get(self, key, default)
+
+    def __getitem__(self, key):
+        if key == "tops":
+            self._tops()
+        return dict.__getitem__(self, key)
+
+
+def worktrees_fact(root, cwd):
+    """{"tops": [...], "cwd": ...}: the top folder of every working copy of this repository, from `git worktree
+    list`, and the session's folder, each with symbolic links resolved and folded as a case-insensitive file system
+    reads it (M4 slice L3, fix round 3), so a guard can tell this repository's ws.py from another's. "cwd" costs no
+    git call, and "tops" is worked out only when read (perf round 1)."""
+    return Worktrees(root, cwd)
 
 
 def index_fact(event, hooks):
@@ -851,6 +914,9 @@ def _command_hook(root, args):
         config = next(part.config for part in hooks if "repositories" in getattr(part.module, "NEEDS", ()))
         listed = shellfacts.repositories(root, config.get("list", "outward-repos.json"))
         found = [dict(event, repositories=listed) for event in found]
+    if args.event == "before-edit" and any("exists" in getattr(part.module, "NEEDS", ()) for part in hooks):
+        found = [dict(event, exists=os.path.lexists(event["absolute"])) if event.get("absolute") else event
+                 for event in found]
     if args.event == "before-shell":
         found = [shell_event(root, event, hooks, tool, cwd) for event in found]
     # The lease is taken only for an edit every other hook allows, so a refused edit takes no lease.
@@ -1004,6 +1070,18 @@ def command_merge(root, args):
         raise partlib.PartError(str(error))
 
 
+def command_ready(root, args):
+    """Publish a draft pull request once its head passes the review gate (wslib/merge.py, M4 slice L3)."""
+    from . import merge as merges
+    if not ROOT.samefile(root):
+        raise partlib.PartError(f"ready acts only on the repository that holds this ws.py ({ROOT}), so --root "
+                                f"cannot point it at another one")
+    try:
+        return merges.ready(root, args.number)
+    except merges.MergeError as error:
+        raise partlib.PartError(str(error))
+
+
 def command_dispatch(root, args):
     """Start one fresh session from a template file, and record it (wslib/dispatch.py)."""
     from . import dispatch as dispatches
@@ -1092,6 +1170,8 @@ def main(argv=None):
     merge = commands.add_parser("merge", help="merge a pull request with a merge commit, once every required check "
                                               "passed on its head commit")
     merge.add_argument("number", type=int, help="the pull request's number; the repository is always origin's")
+    ready = commands.add_parser("ready", help="publish a draft pull request once its head passes the review gate")
+    ready.add_argument("number", type=int, help="the pull request's number; the repository is always origin's")
     handoff = commands.add_parser("handoff", help="write, clear or list this working copy's handoff markers")
     handoff.add_argument("note", nargs="?", help="the handoff note to name in the marker for the branch checked out")
     handoff.add_argument("--done", nargs="?", const="", metavar="BRANCH",
@@ -1109,7 +1189,7 @@ def main(argv=None):
                           help="the repository pinned under src/ whose commits the inputs name (default: this one)")
     dispatch.add_argument("--branch", help="record and count the session under this branch, such as pr-61 for "
                                            "someone else's pull request (default: the branch checked out)")
-    review = commands.add_parser("review", help="a review round, its sessions against the cap, and the cap")
+    review = commands.add_parser("review", help="a review round, its collection, its mark, its status and the cap")
     reviews = review.add_subparsers(dest="review_command", required=True)
     round_ = reviews.add_parser("round", help="the pre-pass, then one session per dimension the range calls for")
     round_.add_argument("--request", required=True, metavar="FILE", help="a file holding the request, word for word")
@@ -1131,8 +1211,21 @@ def main(argv=None):
     collect.add_argument("--tip", help="the reviewed commit (default: HEAD)")
     collect.add_argument("--branch", help="the branch the sessions were recorded under, such as pr-61 "
                                           "(default: the branch checked out)")
-    status = reviews.add_parser("status", help="the branch's review sessions against its cap")
-    status.add_argument("--branch", help="another branch than the one checked out")
+    status = reviews.add_parser("status", help="the tip's review status, reviewed, delta, rebased or none, and the "
+                                               "branch's review sessions against its cap")
+    status.add_argument("--branch", help="another branch than the one checked out: its sessions alone")
+    status.add_argument("--tip", help="the commit whose status to read (default: HEAD)")
+    mark = reviews.add_parser("mark", help="write the review mark for the reviewed commit, or say why not")
+    mark.add_argument("--tip", help="the reviewed commit (default: the newest one with a completion record on "
+                                    "HEAD's first-parent line, reached over record-only commits)")
+    reviews.add_parser("accept", help="accept a rebased mark at the tip; a person runs it from a terminal")
+    gate = reviews.add_parser("gate", help="the review gate of a pull request: its head must read reviewed when "
+                                           "its range changes a machinery path or code under src/")
+    gate.add_argument("--base", required=True, help="the pull request's base commit")
+    gate.add_argument("--head", required=True, help="the pull request's head commit")
+    gate.add_argument("--from-base", action="store_true", help="run the gate with the engine as --base holds it")
+    gate.add_argument("--publishing", action="store_true",
+                      help="an agent's publish or merge: a range that changes .github/workflows/ is refused")
     raise_cap = reviews.add_parser("cap", help="raise the cap of review sessions for one branch; a person runs it")
     raise_cap.add_argument("count", type=int)
     raise_cap.add_argument("--branch", help="another branch than the one checked out")
@@ -1153,12 +1246,14 @@ def main(argv=None):
     args = parser.parse_args(argv)
 
     root = pathlib.Path(args.root).resolve()
+    if args.command == "check" and args.changed_from:
+        args.changed_from = first_push_base(root, args.changed_from)
     if args.command == "hook" and args.event in partlib.QUIET_EVENTS:
         return command_hook(root, args)         # never fails, so not under the error handling below
     try:
         return {"list": command_list, "selftest": command_selftest, "check": command_check, "baseline": command_baseline,
                 "hook": command_hook, "ledger": command_ledger, "rules": command_rules, "pins": command_pins,
-                "merge": command_merge, "handoff": command_handoff, "dispatch": command_dispatch,
+                "merge": command_merge, "ready": command_ready, "handoff": command_handoff, "dispatch": command_dispatch,
                 "review": command_review,
                 "with-secrets": command_with_secrets, "kit": command_kit, "adopt": command_kit,
                 "upgrade": command_kit, "drift": command_kit}[args.command](root, args)

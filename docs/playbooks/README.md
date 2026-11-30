@@ -1,6 +1,6 @@
 ---
 kind: reference
-last-reviewed: 2026-11-23
+last-reviewed: 2026-11-30
 ---
 
 # Playbooks
@@ -67,7 +67,7 @@ The playbook page is the procedure in each case. Only the way you reach it diffe
 
 1. **Read the page and follow it.** Open the page from the table above and work its steps in order. A person running a procedure by hand does this.
 2. **Ask the agent in one line.** Name the task and the playbook, such as "find why the export test fails, following the debugging playbook". The agent opens the page and follows it.
-3. **Use a wrapper.** A wrapper is a skill an agent tool loads, whose description fires on a matching request and whose body points the agent at the page. A core playbook or how-to is one with no `lane` key, or a lane page once it is marked proven. Each one has a wrapper, in `plugin/skills/`, named after its page's file without `.md`, such as `workspace:debugging`, unless the `wrappers` entry in [workspace.json](../../workspace.json) lists it as waiting. Three pages wait there: the review orchestrator, for M4's review machinery, and tracker operations and git-host operations, for M8's providers. The review orchestrator runs by hand today, as its page says; its wrapper waits until M4 builds that machinery, so a plain review request is reached through its row above. A lane draft gets none. Claude Code loads the wrappers as the plugin `workspace`, once a person runs the two commands in the [README's setup](../../README.md#try-it) on their machine. Codex CLI 0.169 reads a repository's skills only from `.agents/skills/`, so it does not load these; there, use the first two ways.
+3. **Use a wrapper.** A wrapper is a skill an agent tool loads, whose description fires on a matching request and whose body points the agent at the page. A core playbook or how-to is one with no `lane` key, or a lane page once it is marked proven. Each one has a wrapper, in `plugin/skills/`, named after its page's file without `.md`, such as `workspace:debugging`, unless the `wrappers` entry in [workspace.json](../../workspace.json) lists it as waiting. Three pages wait there: the review orchestrator, on the review machinery M4 is building, and tracker operations and git-host operations, for M8's providers. The review orchestrator's commands are built, from `python3 ws.py review round` to `review mark`, as its page says; its wrapper waits for M6, the milestone that proves the page, and slice L5 of M4 moves its waiting entry in `workspace.json` to M6, so a plain review request is reached through its row above. A lane draft gets none. Claude Code loads the wrappers as the plugin `workspace`, once a person runs the two commands in the [README's setup](../../README.md#try-it) on their machine. Codex CLI 0.169 reads a repository's skills only from `.agents/skills/`, so it does not load these; there, use the first two ways.
 
 ## Rules
 

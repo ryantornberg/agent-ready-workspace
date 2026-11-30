@@ -400,7 +400,18 @@ parse_url = gitrules.parse_url
 
 
 def _remotes(where, config_args=(), env_extra=None):
-    """{name: {"url", "gh-resolved"}} from the folder's git config, or None when git cannot say."""
+    """{name: {"url", "gh-resolved"}} from the folder's git config, or None when git cannot say. Within one hook
+    call, a folder's remotes are asked of git once, as its git folders are (M4 slice L3, round 4)."""
+    key = ("remotes", tuple(where), tuple(config_args))
+    if _FOLDERS is not None and env_extra is None and key in _FOLDERS:
+        return _FOLDERS[key]
+    found = _remotes_uncached(where, config_args, env_extra)
+    if _FOLDERS is not None and env_extra is None:
+        _FOLDERS[key] = found
+    return found
+
+
+def _remotes_uncached(where, config_args=(), env_extra=None):
     found = _run(where, [*config_args, "config", "--get-regexp", r"^remote\."], env_extra)
     if found is None:
         return None

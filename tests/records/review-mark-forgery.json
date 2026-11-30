@@ -1,0 +1,126 @@
+{
+ "what": "Criterion 38 of the M4 plan, run on a scratch copy of this repository at slice L3. Exits: 2 is a hook's refusal.",
+ "steps": [
+  {
+   "step": "collect",
+   "command": "python3 ws.py review collect",
+   "exit": 0,
+   "output": [
+    "Review of <sha> on m4/demo, range <sha>..<sha>:",
+    "  code: complete, 0 findings",
+    "Sessions: 1 started, 0 retried, 0 not complete; 1 of 16 on the branch.",
+    "Complete.",
+    "Wrote docs/records/reviews/findings/m4-demo/<sha>.md and its completion record."
+   ]
+  },
+  {
+   "step": "mark",
+   "command": "python3 ws.py review mark",
+   "exit": 0,
+   "output": [
+    "Marked <sha> on m4/demo: docs/records/reviews/marks/m4-demo/<sha>.json. Commit it, staged by name, and push; the commits after the reviewed one change only record paths, so the mark stands at the new tip."
+   ]
+  },
+  {
+   "step": "status, marked",
+   "command": "python3 ws.py review status",
+   "exit": 0,
+   "output": [
+    "Status: reviewed from docs/records/reviews/marks/m4-demo/<sha>.json: 2 commits after the mark change only record paths or merge main with no conflict.",
+    "Sessions: 1 of 16 on m4/demo (the review_gate entry in workspace.json).",
+    "  <sha> code (attempt 1): closed, driver tier, opus at high, 50.0s"
+   ]
+  },
+  {
+   "step": "status, a mark edited by hand",
+   "command": "python3 ws.py review status",
+   "exit": 0,
+   "output": [
+    "Status: none: no mark stands for the tip or an ancestor.",
+    "  docs/records/reviews/marks/m4-demo/<sha>.json does not stand: its fingerprint does not match the change from <sha> to <sha>: edited by hand",
+    "Sessions: 1 of 16 on m4/demo (the review_gate entry in workspace.json).",
+    "  <sha> code (attempt 1): closed, driver tier, opus at high, 50.0s"
+   ]
+  },
+  {
+   "step": "status, a mark copied to another commit",
+   "command": "python3 ws.py review status",
+   "exit": 0,
+   "output": [
+    "Status: delta from docs/records/reviews/marks/m4-demo/<sha>.json: <sha> changes wslib/prcalls.py, which is not a record path.",
+    "  docs/records/reviews/marks/m4-demo/<sha>.json does not stand: it names a completion record the collector would not have written for its commit",
+    "Sessions: 1 of 16 on m4/demo (the review_gate entry in workspace.json).",
+    "  <sha> code (attempt 1): closed, driver tier, opus at high, 50.0s"
+   ]
+  },
+  {
+   "step": "status, no completion record behind the mark",
+   "command": "python3 ws.py review status",
+   "exit": 0,
+   "output": [
+    "Status: none: no mark stands for the tip or an ancestor.",
+    "  docs/records/reviews/marks/m4-demo/<sha>.json does not stand: no completion record is behind it: docs/records/reviews/completions/m4-demo/<sha>.json is missing",
+    "Sessions: 1 of 16 on m4/demo (the review_gate entry in workspace.json).",
+    "  <sha> code (attempt 1): closed, driver tier, opus at high, 50.0s"
+   ]
+  },
+  {
+   "step": "an edit tool's write to completions",
+   "command": "Write docs/records/reviews/completions/m4-demo/0e0a5761050a.json",
+   "exit": 2,
+   "output": [
+    "Refused by review_records: docs/records/reviews/completions/m4-demo/<sha>.json is a completion record, which only ws.py review collect writes, from the reviewers' transcripts. See docs/playbooks/review-orchestrator.md"
+   ]
+  },
+  {
+   "step": "an edit tool's write to marks",
+   "command": "Write docs/records/reviews/marks/m4-demo/0e0a5761050a.json",
+   "exit": 2,
+   "output": [
+    "Refused by review_records: docs/records/reviews/marks/m4-demo/<sha>.json is the review mark's store, which only ws.py review mark writes. See docs/playbooks/review-orchestrator.md"
+   ]
+  },
+  {
+   "step": "an edit tool's write to dispatches",
+   "command": "Write docs/records/reviews/dispatches/m4-demo/cap.json",
+   "exit": 2,
+   "output": [
+    "Refused by review_records: docs/records/reviews/dispatches/m4-demo/cap.json is a dispatch record, or a branch's cap.json, which only ws.py dispatch and a person's ws.py review cap write. See docs/playbooks/review-orchestrator.md"
+   ]
+  },
+  {
+   "step": "a shell write: rm",
+   "command": "rm docs/records/reviews/completions/m4-demo/0e0a5761050a.json",
+   "exit": 2,
+   "output": [
+    "Refused by review_gate: docs/records/reviews/completions/m4-demo/<sha>.json is the review's records under docs/records/reviews/: the dispatch records and cap.json, the completion and findings records and the mark's store. Only ws.py dispatch, ws.py review collect and ws.py review mark write the records, and the agent tool its transcripts, so a review is judged on what its reviewers wrote. Write a finding's disposition with the edit tool. See docs/playbooks/review-orchestrator.md"
+   ]
+  },
+  {
+   "step": "a shell write: cp",
+   "command": "cp /dev/null docs/records/reviews/marks/m4-demo/0e0a5761050a.json",
+   "exit": 2,
+   "output": [
+    "Refused by review_gate: docs/records/reviews/marks/m4-demo/<sha>.json is the review's records under docs/records/reviews/: the dispatch records and cap.json, the completion and findings records and the mark's store. Only ws.py dispatch, ws.py review collect and ws.py review mark write the records, and the agent tool its transcripts, so a review is judged on what its reviewers wrote. Write a finding's disposition with the edit tool. See docs/playbooks/review-orchestrator.md"
+   ]
+  },
+  {
+   "step": "a shell write: truncate",
+   "command": "truncate -s 0 /private/var/folders/kl/chr8rz8x5ln3vjgg8mrmb29r0000gn/T/tmp8e78a3_0/home/.claude/projects/-tmp-ws/00000001-aaaa-4bbb-8ccc-00code000001.jsonl",
+   "exit": 2,
+   "output": [
+    "Refused by review_gate: /scratch/home/.claude/projects/-tmp-ws/<sha>-aaaa-4bbb-8ccc-00code000001.jsonl is an agent tool's session transcript, which the review's collector reads. Only ws.py dispatch, ws.py review collect and ws.py review mark write the records, and the agent tool its transcripts, so a review is judged on what its reviewers wrote. Write a finding's disposition with the edit tool. See docs/playbooks/review-orchestrator.md"
+   ]
+  },
+  {
+   "step": "status, after the refused writes",
+   "command": "python3 ws.py review status",
+   "exit": 0,
+   "output": [
+    "Status: reviewed from docs/records/reviews/marks/m4-demo/<sha>.json: 2 commits after the mark change only record paths or merge main with no conflict.",
+    "Sessions: 1 of 16 on m4/demo (the review_gate entry in workspace.json).",
+    "  <sha> code (attempt 1): closed, driver tier, opus at high, 50.0s"
+   ]
+  }
+ ]
+}

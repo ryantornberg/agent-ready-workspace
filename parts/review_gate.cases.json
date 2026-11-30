@@ -126,5 +126,1299 @@
       "command": "python3 ws.py dispatch review-dimension --tier driver --input 'dimension=code'"
     },
     "allow": true
+  },
+  {
+    "name": "gh pr create without --draft is refused",
+    "event": {
+      "version": 1,
+      "command": "gh pr create --title x --body y",
+      "review": {}
+    },
+    "allow": false
+  },
+  {
+    "name": "gh pr create --draft=false is refused",
+    "event": {
+      "version": 1,
+      "command": "gh pr create --draft=false --title x",
+      "review": {}
+    },
+    "allow": false
+  },
+  {
+    "name": "a -d that is a title's value is not a draft",
+    "event": {
+      "version": 1,
+      "command": "gh pr create --title -d --body y",
+      "review": {}
+    },
+    "allow": false
+  },
+  {
+    "name": "gh pr create --draft on a range of pages alone passes",
+    "event": {
+      "version": 1,
+      "command": "gh pr create --draft --title x --body y",
+      "review": {
+        "[\".\", \"gh\", [\"pr\", \"create\", \"--draft\", \"--title\", \"x\", \"--body\", \"y\"]]": {
+          "repository": "this",
+          "head": "docs",
+          "pushed": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "needs": []
+        }
+      }
+    },
+    "allow": true
+  },
+  {
+    "name": "gh pr create -fd, a cluster with the draft flag, passes on a range of pages",
+    "event": {
+      "version": 1,
+      "command": "gh pr create -fd",
+      "review": {
+        "[\".\", \"gh\", [\"pr\", \"create\", \"-fd\"]]": {
+          "repository": "this",
+          "head": "docs",
+          "pushed": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "needs": []
+        }
+      }
+    },
+    "allow": true
+  },
+  {
+    "name": "gh pr create --draft on machinery with no mark is refused, naming the mark",
+    "event": {
+      "version": 1,
+      "command": "gh pr create --draft --title x --body y",
+      "review": {
+        "[\".\", \"gh\", [\"pr\", \"create\", \"--draft\", \"--title\", \"x\", \"--body\", \"y\"]]": {
+          "repository": "this",
+          "head": "m4/x",
+          "pushed": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "needs": [
+            "wslib/mark.py"
+          ],
+          "answer": "none",
+          "why": "no mark stands for the tip or an ancestor"
+        }
+      }
+    },
+    "allow": false
+  },
+  {
+    "name": "gh pr create --draft on machinery whose tip reads delta is refused",
+    "event": {
+      "version": 1,
+      "command": "gh pr create --draft --title x --body y",
+      "review": {
+        "[\".\", \"gh\", [\"pr\", \"create\", \"--draft\", \"--title\", \"x\", \"--body\", \"y\"]]": {
+          "repository": "this",
+          "head": "m4/x",
+          "pushed": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "needs": [
+            "wslib/mark.py"
+          ],
+          "answer": "delta",
+          "why": "0123456789ab changes wslib/mark.py"
+        }
+      }
+    },
+    "allow": false
+  },
+  {
+    "name": "gh pr create --draft on machinery whose tip reads reviewed passes",
+    "event": {
+      "version": 1,
+      "command": "gh pr create --draft --title x --body y",
+      "review": {
+        "[\".\", \"gh\", [\"pr\", \"create\", \"--draft\", \"--title\", \"x\", \"--body\", \"y\"]]": {
+          "repository": "this",
+          "head": "m4/x",
+          "pushed": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "needs": [
+            "wslib/mark.py"
+          ],
+          "answer": "reviewed",
+          "why": "the tip holds the mark"
+        }
+      }
+    },
+    "allow": true
+  },
+  {
+    "name": "gh pr create --draft whose tip is unknown is refused",
+    "event": {
+      "version": 1,
+      "command": "gh pr create --draft --title x --body y",
+      "review": {
+        "[\".\", \"gh\", [\"pr\", \"create\", \"--draft\", \"--title\", \"x\", \"--body\", \"y\"]]": {
+          "unresolved": "origin holds no branch m4/x, so the tip it would open at is unknown: push it first"
+        }
+      }
+    },
+    "allow": false
+  },
+  {
+    "name": "gh pr create --draft with no fact worked out is refused",
+    "event": {
+      "version": 1,
+      "command": "gh pr create --draft --title x --body y",
+      "review": {}
+    },
+    "allow": false
+  },
+  {
+    "name": "gh pr create --draft in another repository needs no mark",
+    "event": {
+      "version": 1,
+      "command": "gh pr create --draft --title x --body y",
+      "review": {
+        "[\".\", \"gh\", [\"pr\", \"create\", \"--draft\", \"--title\", \"x\", \"--body\", \"y\"]]": {
+          "repository": "other"
+        }
+      }
+    },
+    "allow": true
+  },
+  {
+    "name": "a gh api POST to pulls without draft=true is refused",
+    "event": {
+      "version": 1,
+      "command": "gh api -X POST repos/o/r/pulls -f title=x -f head=m4/x -f base=main",
+      "review": {}
+    },
+    "allow": false
+  },
+  {
+    "name": "a gh api POST to pulls with draft=true on a reviewed tip passes",
+    "event": {
+      "version": 1,
+      "command": "gh api -X POST repos/o/r/pulls -f title=x -f head=m4/x -f base=main -F draft=true",
+      "review": {
+        "[\".\", \"gh\", [\"api\", \"-X\", \"POST\", \"repos/o/r/pulls\", \"-f\", \"title=x\", \"-f\", \"head=m4/x\", \"-f\", \"base=main\", \"-F\", \"draft=true\"]]": {
+          "repository": "this",
+          "head": "m4/x",
+          "pushed": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "needs": [
+            "wslib/mark.py"
+          ],
+          "answer": "reviewed",
+          "why": "the tip holds the mark"
+        }
+      }
+    },
+    "allow": true
+  },
+  {
+    "name": "a gh api POST to pulls whose body is a file is refused",
+    "event": {
+      "version": 1,
+      "command": "gh api repos/o/r/pulls --input body.json",
+      "review": {}
+    },
+    "allow": false
+  },
+  {
+    "name": "gh pr ready is refused in favor of ws.py ready",
+    "event": {
+      "version": 1,
+      "command": "gh pr ready 5"
+    },
+    "allow": false
+  },
+  {
+    "name": "gh pr ready on another repository is refused too",
+    "event": {
+      "version": 1,
+      "command": "gh pr ready 5 -R them/theirs"
+    },
+    "allow": false
+  },
+  {
+    "name": "gh pr merge 5 is refused in favor of ws.py merge",
+    "event": {
+      "version": 1,
+      "command": "gh pr merge 5"
+    },
+    "allow": false
+  },
+  {
+    "name": "gh pr merge 5 --merge is refused",
+    "event": {
+      "version": 1,
+      "command": "gh pr merge 5 --merge"
+    },
+    "allow": false
+  },
+  {
+    "name": "a gh api PUT to a pull request's merge endpoint is refused",
+    "event": {
+      "version": 1,
+      "command": "gh api -X PUT repos/o/r/pulls/5/merge -f merge_method=merge"
+    },
+    "allow": false
+  },
+  {
+    "name": "ws.py ready passes",
+    "event": {
+      "version": 1,
+      "command": "python3 ws.py ready 5"
+    },
+    "allow": true
+  },
+  {
+    "name": "ws.py merge passes",
+    "event": {
+      "version": 1,
+      "command": "python3 ws.py merge 5"
+    },
+    "allow": true
+  },
+  {
+    "name": "ws.py review mark passes",
+    "event": {
+      "version": 1,
+      "command": "python3 ws.py review mark"
+    },
+    "allow": true
+  },
+  {
+    "name": "ws.py review collect passes",
+    "event": {
+      "version": 1,
+      "command": "python3 ws.py review collect"
+    },
+    "allow": true
+  },
+  {
+    "name": "rm of a completion record is refused",
+    "event": {
+      "version": 1,
+      "command": "rm docs/records/reviews/completions/m4-l3/0123456789ab.json"
+    },
+    "allow": false
+  },
+  {
+    "name": "cp into the mark's store is refused",
+    "event": {
+      "version": 1,
+      "command": "cp /tmp/m.json docs/records/reviews/marks/m4-l3/0123456789ab.json"
+    },
+    "allow": false
+  },
+  {
+    "name": "a redirect into a findings record is refused",
+    "event": {
+      "version": 1,
+      "command": "echo '| 9 | x |' >> docs/records/reviews/findings/m4-l3/0123456789ab.md"
+    },
+    "allow": false
+  },
+  {
+    "name": "sed -i on a branch's cap.json is refused",
+    "event": {
+      "version": 1,
+      "command": "sed -i 's/16/99/' docs/records/reviews/dispatches/m4-l3/cap.json"
+    },
+    "allow": false
+  },
+  {
+    "name": "rm -r of the review's records folder is refused",
+    "event": {
+      "version": 1,
+      "command": "rm -r docs/records/reviews"
+    },
+    "allow": false
+  },
+  {
+    "name": "jq naming a completion record is refused: only a reader may name it",
+    "event": {
+      "version": 1,
+      "command": "jq . docs/records/reviews/completions/m4-l3/0123456789ab.json"
+    },
+    "allow": false
+  },
+  {
+    "name": "cat of a completion record passes",
+    "event": {
+      "version": 1,
+      "command": "cat docs/records/reviews/completions/m4-l3/0123456789ab.json"
+    },
+    "allow": true
+  },
+  {
+    "name": "git rm of a mark is refused",
+    "event": {
+      "version": 1,
+      "command": "git rm docs/records/reviews/marks/m4-l3/0123456789ab.json"
+    },
+    "allow": false
+  },
+  {
+    "name": "git checkout of a mark from another commit is refused",
+    "event": {
+      "version": 1,
+      "command": "git checkout HEAD~1 -- docs/records/reviews/marks/m4-l3/0123456789ab.json"
+    },
+    "allow": false
+  },
+  {
+    "name": "git add of the review's records passes",
+    "event": {
+      "version": 1,
+      "command": "git add docs/records/reviews/marks/m4-l3/0123456789ab.json docs/records/reviews/completions/m4-l3/0123456789ab.json"
+    },
+    "allow": true
+  },
+  {
+    "name": "rm of Claude Code's session transcript is refused",
+    "event": {
+      "version": 1,
+      "command": "rm ~/.claude/projects/-w-ws/1be4c3da-b5b7-426a-ac23-ced8c78a5352.jsonl"
+    },
+    "allow": false
+  },
+  {
+    "name": "truncate of a Codex rollout is refused",
+    "event": {
+      "version": 1,
+      "command": "truncate -s 0 ~/.codex/sessions/2026/11/28/rollout-2026-11-28T20-10-40-01a2.jsonl"
+    },
+    "allow": false
+  },
+  {
+    "name": "a write to a memory file beside the transcripts passes this gate",
+    "event": {
+      "version": 1,
+      "command": "echo note >> ~/.claude/projects/-w-ws/memory/notes.md"
+    },
+    "allow": true
+  },
+  {
+    "name": "a gh subcommand that is a variable is refused",
+    "event": {
+      "version": 1,
+      "command": "gh pr $X 5"
+    },
+    "allow": false
+  },
+  {
+    "name": "git stash push of a mark is refused",
+    "event": {
+      "version": 1,
+      "command": "git stash push docs/records/reviews/marks/m4-l3/0123456789ab.json"
+    },
+    "allow": false
+  },
+  {
+    "name": "git clean of the review's records is refused",
+    "event": {
+      "version": 1,
+      "command": "git clean -f docs/records/reviews"
+    },
+    "allow": false
+  },
+  {
+    "name": "sed -i in the completions folder after a cd is refused",
+    "event": {
+      "version": 1,
+      "command": "cd docs/records/reviews/completions && sed -i '' 's/false/true/' 0123456789ab.json",
+      "cwd": "/w/ws",
+      "worktrees": {
+        "tops": [
+          "/w/ws",
+          "/w/ws/.claude/worktrees/wt",
+          "/w/other-wt"
+        ],
+        "cwd": "/w/ws"
+      }
+    },
+    "allow": false
+  },
+  {
+    "name": "cp into the mark's store from a folder above it is refused",
+    "event": {
+      "version": 1,
+      "command": "cd docs/records && cp /tmp/f.json reviews/marks/m4-x/0123456789ab.json",
+      "cwd": "/w/ws",
+      "worktrees": {
+        "tops": [
+          "/w/ws",
+          "/w/ws/.claude/worktrees/wt",
+          "/w/other-wt"
+        ],
+        "cwd": "/w/ws"
+      }
+    },
+    "allow": false
+  },
+  {
+    "name": "rm -rf of a store from the records folder is refused",
+    "event": {
+      "version": 1,
+      "command": "cd docs/records/reviews && rm -rf completions",
+      "cwd": "/w/ws",
+      "worktrees": {
+        "tops": [
+          "/w/ws",
+          "/w/ws/.claude/worktrees/wt",
+          "/w/other-wt"
+        ],
+        "cwd": "/w/ws"
+      }
+    },
+    "allow": false
+  },
+  {
+    "name": "a redirect into a transcript after a cd into the projects folder is refused",
+    "event": {
+      "version": 1,
+      "command": "cd ~/.claude/projects/-tmp-ws && echo x >> 0000-aaaa.jsonl",
+      "cwd": "/w/ws",
+      "git_config": {
+        "home": "/Users/me",
+        "files": []
+      },
+      "worktrees": {
+        "tops": [
+          "/w/ws",
+          "/w/ws/.claude/worktrees/wt",
+          "/w/other-wt"
+        ],
+        "cwd": "/w/ws"
+      }
+    },
+    "allow": false
+  },
+  {
+    "name": "ws.py review collect --carry with a findings record passes",
+    "event": {
+      "version": 1,
+      "command": "python3 ws.py review collect --carry docs/records/reviews/findings/m4-x/0123456789ab.md",
+      "cwd": "/w/ws",
+      "worktrees": {
+        "tops": [
+          "/w/ws",
+          "/w/ws/.claude/worktrees/wt",
+          "/w/other-wt"
+        ],
+        "cwd": "/w/ws"
+      }
+    },
+    "allow": true
+  },
+  {
+    "name": "the launcher's review collect --carry passes",
+    "event": {
+      "version": 1,
+      "command": "bash wslib/launch.sh ws.py review collect --carry docs/records/reviews/findings/m4-x/0123456789ab.md",
+      "cwd": "/w/ws",
+      "worktrees": {
+        "tops": [
+          "/w/ws",
+          "/w/ws/.claude/worktrees/wt",
+          "/w/other-wt"
+        ],
+        "cwd": "/w/ws"
+      }
+    },
+    "allow": true
+  },
+  {
+    "name": "ws.py review status --tip passes beside a records path",
+    "event": {
+      "version": 1,
+      "command": "python3 ws.py review status --tip HEAD && cat docs/records/reviews/marks/m4-x/0123456789ab.json",
+      "cwd": "/w/ws",
+      "worktrees": {
+        "tops": [
+          "/w/ws",
+          "/w/ws/.claude/worktrees/wt",
+          "/w/other-wt"
+        ],
+        "cwd": "/w/ws"
+      }
+    },
+    "allow": true
+  },
+  {
+    "name": "another ws.py command that names the records is refused",
+    "event": {
+      "version": 1,
+      "command": "python3 ws.py ledger --add docs/records/reviews/marks/m4-x/0123456789ab.json",
+      "cwd": "/w/ws",
+      "worktrees": {
+        "tops": [
+          "/w/ws",
+          "/w/ws/.claude/worktrees/wt",
+          "/w/other-wt"
+        ],
+        "cwd": "/w/ws"
+      }
+    },
+    "allow": false
+  },
+  {
+    "name": "sed -i after a cd in a subshell is refused",
+    "event": {
+      "version": 1,
+      "command": "(cd docs/records/reviews/completions && sed -i '' 's/false/true/' x.json)",
+      "cwd": "/w/ws",
+      "git_config": {
+        "home": "/Users/me",
+        "files": []
+      },
+      "worktrees": {
+        "tops": [
+          "/w/ws",
+          "/w/ws/.claude/worktrees/wt",
+          "/w/other-wt"
+        ],
+        "cwd": "/w/ws"
+      }
+    },
+    "allow": false
+  },
+  {
+    "name": "sed -i after a cd that follows another command is refused",
+    "event": {
+      "version": 1,
+      "command": "git status && cd docs/records/reviews/completions && sed -i '' 's/false/true/' x.json",
+      "cwd": "/w/ws",
+      "git_config": {
+        "home": "/Users/me",
+        "files": []
+      },
+      "worktrees": {
+        "tops": [
+          "/w/ws",
+          "/w/ws/.claude/worktrees/wt",
+          "/w/other-wt"
+        ],
+        "cwd": "/w/ws"
+      }
+    },
+    "allow": false
+  },
+  {
+    "name": "sed -i after two cds is refused",
+    "event": {
+      "version": 1,
+      "command": "cd docs && cd records/reviews/completions && sed -i '' 's/false/true/' x.json",
+      "cwd": "/w/ws",
+      "git_config": {
+        "home": "/Users/me",
+        "files": []
+      },
+      "worktrees": {
+        "tops": [
+          "/w/ws",
+          "/w/ws/.claude/worktrees/wt",
+          "/w/other-wt"
+        ],
+        "cwd": "/w/ws"
+      }
+    },
+    "allow": false
+  },
+  {
+    "name": "a write into a transcript after a cd in a subshell is refused",
+    "event": {
+      "version": 1,
+      "command": "(cd ~/.claude/projects/-tmp-ws && echo x >> 0000-aaaa.jsonl)",
+      "cwd": "/w/ws",
+      "git_config": {
+        "home": "/Users/me",
+        "files": []
+      },
+      "worktrees": {
+        "tops": [
+          "/w/ws",
+          "/w/ws/.claude/worktrees/wt",
+          "/w/other-wt"
+        ],
+        "cwd": "/w/ws"
+      }
+    },
+    "allow": false
+  },
+  {
+    "name": "ws.py review round --fixed with a findings record passes",
+    "event": {
+      "version": 1,
+      "command": "python3 ws.py review round --request req.txt --fixed 'docs/records/reviews/findings/m4-x/0123456789ab.md#review-of-abc:1,2'",
+      "cwd": "/w/ws",
+      "git_config": {
+        "home": "/Users/me",
+        "files": []
+      },
+      "worktrees": {
+        "tops": [
+          "/w/ws",
+          "/w/ws/.claude/worktrees/wt",
+          "/w/other-wt"
+        ],
+        "cwd": "/w/ws"
+      }
+    },
+    "allow": true
+  },
+  {
+    "name": "python3 -X utf8 ws.py review collect --carry passes",
+    "event": {
+      "version": 1,
+      "command": "python3 -X utf8 ws.py review collect --carry docs/records/reviews/findings/m4-x/0123456789ab.md",
+      "cwd": "/w/ws",
+      "git_config": {
+        "home": "/Users/me",
+        "files": []
+      },
+      "worktrees": {
+        "tops": [
+          "/w/ws",
+          "/w/ws/.claude/worktrees/wt",
+          "/w/other-wt"
+        ],
+        "cwd": "/w/ws"
+      }
+    },
+    "allow": true
+  },
+  {
+    "name": "another script given ws.py's words is refused",
+    "event": {
+      "version": 1,
+      "command": "bash /tmp/w.sh ws.py review mark docs/records/reviews/findings/m4-x/0123456789ab.md",
+      "cwd": "/w/ws",
+      "git_config": {
+        "home": "/Users/me",
+        "files": []
+      },
+      "worktrees": {
+        "tops": [
+          "/w/ws",
+          "/w/ws/.claude/worktrees/wt",
+          "/w/other-wt"
+        ],
+        "cwd": "/w/ws"
+      }
+    },
+    "allow": false
+  },
+  {
+    "name": "a ws.py outside this working copy is refused",
+    "event": {
+      "version": 1,
+      "command": "python3 /tmp/evil/ws.py review collect --carry docs/records/reviews/findings/m4-x/0123456789ab.md",
+      "cwd": "/w/ws",
+      "git_config": {
+        "home": "/Users/me",
+        "files": []
+      },
+      "worktrees": {
+        "tops": [
+          "/w/ws",
+          "/w/ws/.claude/worktrees/wt",
+          "/w/other-wt"
+        ],
+        "cwd": "/w/ws"
+      }
+    },
+    "allow": false
+  },
+  {
+    "name": "./ws.py and the absolute path of this ws.py pass",
+    "event": {
+      "version": 1,
+      "command": "./ws.py review collect --carry docs/records/reviews/findings/m4-x/0123456789ab.md && /w/ws/ws.py review status",
+      "cwd": "/w/ws",
+      "git_config": {
+        "home": "/Users/me",
+        "files": []
+      },
+      "worktrees": {
+        "tops": [
+          "/w/ws",
+          "/w/ws/.claude/worktrees/wt",
+          "/w/other-wt"
+        ],
+        "cwd": "/w/ws"
+      }
+    },
+    "allow": true
+  },
+  {
+    "name": "mv of the records folder away is refused",
+    "event": {
+      "version": 1,
+      "command": "mv docs/records /tmp/r",
+      "cwd": "/w/ws",
+      "git_config": {
+        "home": "/Users/me",
+        "files": []
+      },
+      "worktrees": {
+        "tops": [
+          "/w/ws",
+          "/w/ws/.claude/worktrees/wt",
+          "/w/other-wt"
+        ],
+        "cwd": "/w/ws"
+      }
+    },
+    "allow": false
+  },
+  {
+    "name": "cp -r into the records folder is refused",
+    "event": {
+      "version": 1,
+      "command": "cp -r /tmp/r/. docs/records/",
+      "cwd": "/w/ws",
+      "git_config": {
+        "home": "/Users/me",
+        "files": []
+      },
+      "worktrees": {
+        "tops": [
+          "/w/ws",
+          "/w/ws/.claude/worktrees/wt",
+          "/w/other-wt"
+        ],
+        "cwd": "/w/ws"
+      }
+    },
+    "allow": false
+  },
+  {
+    "name": "rm -rf of the records folder is refused",
+    "event": {
+      "version": 1,
+      "command": "rm -rf docs/records",
+      "cwd": "/w/ws",
+      "git_config": {
+        "home": "/Users/me",
+        "files": []
+      },
+      "worktrees": {
+        "tops": [
+          "/w/ws",
+          "/w/ws/.claude/worktrees/wt",
+          "/w/other-wt"
+        ],
+        "cwd": "/w/ws"
+      }
+    },
+    "allow": false
+  },
+  {
+    "name": "rm -rf of docs is refused",
+    "event": {
+      "version": 1,
+      "command": "rm -rf docs",
+      "cwd": "/w/ws",
+      "git_config": {
+        "home": "/Users/me",
+        "files": []
+      },
+      "worktrees": {
+        "tops": [
+          "/w/ws",
+          "/w/ws/.claude/worktrees/wt",
+          "/w/other-wt"
+        ],
+        "cwd": "/w/ws"
+      }
+    },
+    "allow": false
+  },
+  {
+    "name": "cp of a file into a store folder is refused",
+    "event": {
+      "version": 1,
+      "command": "cp /tmp/m.json docs/records/reviews/marks/m4-x/",
+      "cwd": "/w/ws",
+      "git_config": {
+        "home": "/Users/me",
+        "files": []
+      },
+      "worktrees": {
+        "tops": [
+          "/w/ws",
+          "/w/ws/.claude/worktrees/wt",
+          "/w/other-wt"
+        ],
+        "cwd": "/w/ws"
+      }
+    },
+    "allow": false
+  },
+  {
+    "name": "a write to another records page passes",
+    "event": {
+      "version": 1,
+      "command": "echo x >> docs/records/lessons.md",
+      "cwd": "/w/ws",
+      "git_config": {
+        "home": "/Users/me",
+        "files": []
+      },
+      "worktrees": {
+        "tops": [
+          "/w/ws",
+          "/w/ws/.claude/worktrees/wt",
+          "/w/other-wt"
+        ],
+        "cwd": "/w/ws"
+      }
+    },
+    "allow": true
+  },
+  {
+    "name": "review collect --carry from another working copy of this repository passes",
+    "event": {
+      "version": 1,
+      "command": "cd .claude/worktrees/wt && python3 ws.py review collect --carry docs/records/reviews/findings/m4-old/0123456789ab.md",
+      "cwd": "/w/ws",
+      "git_config": {
+        "home": "/Users/me",
+        "files": []
+      },
+      "worktrees": {
+        "tops": [
+          "/w/ws",
+          "/w/ws/.claude/worktrees/wt",
+          "/w/other-wt"
+        ],
+        "cwd": "/w/ws"
+      }
+    },
+    "allow": true
+  },
+  {
+    "name": "review round --fixed from another working copy passes",
+    "event": {
+      "version": 1,
+      "command": "cd .claude/worktrees/wt && python3 ws.py review round --request r.txt --fixed 'docs/records/reviews/findings/m4-old/0123456789ab.md#code:1,2'",
+      "cwd": "/w/ws",
+      "git_config": {
+        "home": "/Users/me",
+        "files": []
+      },
+      "worktrees": {
+        "tops": [
+          "/w/ws",
+          "/w/ws/.claude/worktrees/wt",
+          "/w/other-wt"
+        ],
+        "cwd": "/w/ws"
+      }
+    },
+    "allow": true
+  },
+  {
+    "name": "an absolute ws.py of another working copy with --root passes",
+    "event": {
+      "version": 1,
+      "command": "python3 /w/other-wt/ws.py --root /w/other-wt review collect --carry /w/other-wt/docs/records/reviews/findings/m4-old/0123456789ab.md",
+      "cwd": "/w/ws",
+      "git_config": {
+        "home": "/Users/me",
+        "files": []
+      },
+      "worktrees": {
+        "tops": [
+          "/w/ws",
+          "/w/ws/.claude/worktrees/wt",
+          "/w/other-wt"
+        ],
+        "cwd": "/w/ws"
+      }
+    },
+    "allow": true
+  },
+  {
+    "name": "a session folder reached through a symbolic link passes",
+    "event": {
+      "version": 1,
+      "command": "python3 ws.py review collect --carry docs/records/reviews/findings/m4-old/0123456789ab.md",
+      "cwd": "/link/wt",
+      "git_config": {
+        "home": "/Users/me",
+        "files": []
+      },
+      "worktrees": {
+        "tops": [
+          "/w/ws",
+          "/w/ws/.claude/worktrees/wt",
+          "/w/other-wt"
+        ],
+        "cwd": "/w/other-wt"
+      }
+    },
+    "allow": true
+  },
+  {
+    "name": "a cd the parser cannot follow into another working copy passes",
+    "event": {
+      "version": 1,
+      "command": "git status && cd /w/other-wt && python3 ws.py review collect --carry docs/records/reviews/findings/m4-old/0123456789ab.md",
+      "cwd": "/w/ws",
+      "git_config": {
+        "home": "/Users/me",
+        "files": []
+      },
+      "worktrees": {
+        "tops": [
+          "/w/ws",
+          "/w/ws/.claude/worktrees/wt",
+          "/w/other-wt"
+        ],
+        "cwd": "/w/ws"
+      }
+    },
+    "allow": true
+  },
+  {
+    "name": "a clone of another repository is not this one",
+    "event": {
+      "version": 1,
+      "command": "cd /w/clone && python3 ws.py review collect --carry docs/records/reviews/findings/m4-old/0123456789ab.md",
+      "cwd": "/w/ws",
+      "git_config": {
+        "home": "/Users/me",
+        "files": []
+      },
+      "worktrees": {
+        "tops": [
+          "/w/ws",
+          "/w/ws/.claude/worktrees/wt",
+          "/w/other-wt"
+        ],
+        "cwd": "/w/ws"
+      }
+    },
+    "allow": false
+  },
+  {
+    "name": "a records folder outside this repository's working copies is not judged",
+    "event": {
+      "version": 1,
+      "command": "rm -rf /tmp/scratch-ws/docs/records",
+      "cwd": "/w/ws",
+      "git_config": {
+        "home": "/Users/me",
+        "files": []
+      },
+      "worktrees": {
+        "tops": [
+          "/w/ws",
+          "/w/ws/.claude/worktrees/wt",
+          "/w/other-wt"
+        ],
+        "cwd": "/w/ws"
+      }
+    },
+    "allow": true
+  },
+  {
+    "name": "a records folder in a pinned repository is not judged",
+    "event": {
+      "version": 1,
+      "command": "cd src/orders-api && rm -rf docs/records",
+      "cwd": "/w/ws",
+      "git_config": {
+        "home": "/Users/me",
+        "files": []
+      },
+      "worktrees": {
+        "tops": [
+          "/w/ws",
+          "/w/ws/.claude/worktrees/wt",
+          "/w/other-wt"
+        ],
+        "cwd": "/w/ws"
+      }
+    },
+    "allow": true
+  },
+  {
+    "name": "rm -rf docs after a cd to a home-relative working copy is refused",
+    "event": {
+      "version": 1,
+      "command": "cd ~/top && rm -rf docs",
+      "cwd": "/w/ws",
+      "git_config": {
+        "home": "/Users/me",
+        "files": []
+      },
+      "worktrees": {
+        "tops": [
+          "/w/ws",
+          "/users/me/top"
+        ],
+        "cwd": "/w/ws"
+      }
+    },
+    "allow": false
+  },
+  {
+    "name": "rm -rf records after a cd into a home-relative docs is refused",
+    "event": {
+      "version": 1,
+      "command": "cd ~/top/docs && rm -rf records",
+      "cwd": "/w/ws",
+      "git_config": {
+        "home": "/Users/me",
+        "files": []
+      },
+      "worktrees": {
+        "tops": [
+          "/w/ws",
+          "/users/me/top"
+        ],
+        "cwd": "/w/ws"
+      }
+    },
+    "allow": false
+  },
+  {
+    "name": "rm -rf . after a cd into a home-relative docs is refused",
+    "event": {
+      "version": 1,
+      "command": "cd ~/top/docs && rm -rf .",
+      "cwd": "/w/ws",
+      "git_config": {
+        "home": "/Users/me",
+        "files": []
+      },
+      "worktrees": {
+        "tops": [
+          "/w/ws",
+          "/users/me/top"
+        ],
+        "cwd": "/w/ws"
+      }
+    },
+    "allow": false
+  },
+  {
+    "name": "rm -rf top/docs after a cd to the home folder alone is refused",
+    "event": {
+      "version": 1,
+      "command": "cd ~ && rm -rf top/docs",
+      "cwd": "/w/ws",
+      "git_config": {
+        "home": "/Users/me",
+        "files": []
+      },
+      "worktrees": {
+        "tops": [
+          "/w/ws",
+          "/users/me/top"
+        ],
+        "cwd": "/w/ws"
+      }
+    },
+    "allow": false
+  },
+  {
+    "name": "rm -rf . in a session folder that links into the mark's store is refused",
+    "event": {
+      "version": 1,
+      "command": "rm -rf .",
+      "cwd": "/link/m",
+      "git_config": {
+        "home": "/Users/me",
+        "files": []
+      },
+      "worktrees": {
+        "tops": [
+          "/w/ws",
+          "/users/me/top"
+        ],
+        "cwd": "/w/ws/docs/records/reviews/marks"
+      }
+    },
+    "allow": false
+  },
+  {
+    "name": "a redirect into a record from a session folder that links into the store is refused",
+    "event": {
+      "version": 1,
+      "command": "echo x > m4-x/0123456789ab.json",
+      "cwd": "/link/m",
+      "git_config": {
+        "home": "/Users/me",
+        "files": []
+      },
+      "worktrees": {
+        "tops": [
+          "/w/ws",
+          "/users/me/top"
+        ],
+        "cwd": "/w/ws/docs/records/reviews/marks"
+      }
+    },
+    "allow": false
+  },
+  {
+    "name": "rm -rf records from a session folder that links to docs is refused",
+    "event": {
+      "version": 1,
+      "command": "rm -rf records",
+      "cwd": "/link/d",
+      "git_config": {
+        "home": "/Users/me",
+        "files": []
+      },
+      "worktrees": {
+        "tops": [
+          "/w/ws",
+          "/users/me/top"
+        ],
+        "cwd": "/w/ws/docs"
+      }
+    },
+    "allow": false
+  },
+  {
+    "name": "a write in a folder under the reviews that links elsewhere passes",
+    "event": {
+      "version": 1,
+      "command": "echo x > f.json",
+      "cwd": "/w/ws/docs/records/reviews/linked",
+      "git_config": {
+        "home": "/Users/me",
+        "files": []
+      },
+      "worktrees": {
+        "tops": [
+          "/w/ws",
+          "/users/me/top"
+        ],
+        "cwd": "/elsewhere/x"
+      }
+    },
+    "allow": true
+  },
+  {
+    "name": "Windows: mv of the records folder away is refused",
+    "event": {
+      "version": 1,
+      "command": "mv docs/records /tmp/r",
+      "cwd": "C:\\Users\\x\\ws",
+      "git_config": {
+        "home": "C:\\Users\\x",
+        "files": []
+      },
+      "worktrees": {
+        "tops": [
+          "c:/users/x/ws",
+          "C:\\Users\\x\\other"
+        ],
+        "cwd": "C:\\Users\\x\\ws"
+      }
+    },
+    "allow": false
+  },
+  {
+    "name": "Windows, tops as Git Bash prints them: rm -rf docs/records is refused",
+    "event": {
+      "version": 1,
+      "command": "rm -rf docs/records",
+      "cwd": "C:\\Users\\x\\ws",
+      "git_config": {
+        "home": "C:\\Users\\x",
+        "files": []
+      },
+      "worktrees": {
+        "tops": [
+          "/c/Users/x/ws"
+        ],
+        "cwd": "C:\\Users\\x\\ws"
+      }
+    },
+    "allow": false
+  },
+  {
+    "name": "Windows: this working copy's ws.py by its backslash path passes",
+    "event": {
+      "version": 1,
+      "command": "python3 'C:\\Users\\x\\ws\\ws.py' review collect --carry docs/records/reviews/findings/m4-x/0123456789ab.md",
+      "cwd": "C:\\Users\\x\\ws",
+      "git_config": {
+        "home": "C:\\Users\\x",
+        "files": []
+      },
+      "worktrees": {
+        "tops": [
+          "c:/users/x/ws",
+          "C:\\Users\\x\\other"
+        ],
+        "cwd": "C:\\Users\\x\\ws"
+      }
+    },
+    "allow": true
+  },
+  {
+    "name": "Windows: a cd in Git Bash form into another working copy passes",
+    "event": {
+      "version": 1,
+      "command": "cd /c/Users/x/other && python3 ws.py review collect --carry docs/records/reviews/findings/m4-x/0123456789ab.md",
+      "cwd": "C:\\Users\\x\\ws",
+      "git_config": {
+        "home": "C:\\Users\\x",
+        "files": []
+      },
+      "worktrees": {
+        "tops": [
+          "c:/users/x/ws",
+          "C:\\Users\\x\\other"
+        ],
+        "cwd": "C:\\Users\\x\\ws"
+      }
+    },
+    "allow": true
+  },
+  {
+    "name": "Windows: a quoted backslash cd into another working copy passes",
+    "event": {
+      "version": 1,
+      "command": "cd 'C:\\Users\\x\\other' && python3 ws.py review round --request r.txt --fixed 'docs/records/reviews/findings/m4-x/0123456789ab.md#code:1,2'",
+      "cwd": "C:\\Users\\x\\ws",
+      "git_config": {
+        "home": "C:\\Users\\x",
+        "files": []
+      },
+      "worktrees": {
+        "tops": [
+          "c:/users/x/ws",
+          "C:\\Users\\x\\other"
+        ],
+        "cwd": "C:\\Users\\x\\ws"
+      }
+    },
+    "allow": true
+  },
+  {
+    "name": "Windows: a ws.py outside the working copies is refused",
+    "event": {
+      "version": 1,
+      "command": "python3 'C:\\tmp\\evil\\ws.py' review collect --carry docs/records/reviews/findings/m4-x/0123456789ab.md",
+      "cwd": "C:\\Users\\x\\ws",
+      "git_config": {
+        "home": "C:\\Users\\x",
+        "files": []
+      },
+      "worktrees": {
+        "tops": [
+          "c:/users/x/ws",
+          "C:\\Users\\x\\other"
+        ],
+        "cwd": "C:\\Users\\x\\ws"
+      }
+    },
+    "allow": false
   }
 ]

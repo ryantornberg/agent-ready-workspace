@@ -404,7 +404,7 @@ def _expands(skeleton, assignment):
 
 
 class Word:
-    """One shell word: its text with quotes removed, whether it is literal, and the command lists of the
+    r"""One shell word: its text with quotes removed, whether it is literal, and the command lists of the
     substitutions inside it.
 
     literal   the one rule (decision 0022): True when bash and zsh would both hand the program exactly `text`.

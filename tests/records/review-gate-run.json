@@ -1,0 +1,145 @@
+{
+ "what": "Criterion 40 of the M4 plan, run on a scratch copy of this repository at slice L3, whose origin reads as github.com/o/r and pushes to a local bare repository. Exits: 2 is a hook's refusal, 1 a command's.",
+ "steps": [
+  {
+   "step": "gh pr create --draft, no mark",
+   "command": "gh pr create --draft --title 'feat: demo' --body 'A demo.'",
+   "exit": 2,
+   "output": [
+    "Refused by review_gate: the branch m4/demo changes wslib/prcalls.py, a machinery path or code under src/, and its pushed tip <sha> reads none: no mark stands for the tip or an ancestor. Review it through the review orchestrator, docs/playbooks/review-orchestrator.md: `python3 ws.py review round`, then `python3 ws.py review collect`; commit and push the records, run `python3 ws.py review mark`, and commit and push the mark. Then open the draft"
+   ]
+  },
+  {
+   "step": "gh pr create without --draft",
+   "command": "gh pr create --title 'feat: demo' --body 'A demo.'",
+   "exit": 2,
+   "output": [
+    "Refused by review_gate: a pull request opens as a draft: add --draft (or the field draft=true). It is published with `python3 ws.py ready NUMBER` once CI passes and its head passes the review gate. See docs/playbooks/review-orchestrator.md"
+   ]
+  },
+  {
+   "step": "CI's gate, no mark",
+   "command": "python3 ws.py review gate --base main --head HEAD",
+   "exit": 1,
+   "output": [
+    "the range changes wslib/prcalls.py, and its head <sha> reads none: no mark stands for the tip or an ancestor. Review it through the review orchestrator (docs/playbooks/review-orchestrator.md), then mark it with `python3 ws.py review mark`",
+    "The review gate refuses."
+   ]
+  },
+  {
+   "step": "collect",
+   "command": "python3 ws.py review collect",
+   "exit": 0,
+   "output": [
+    "Review of <sha> on m4/demo, range <sha>..<sha>:",
+    "  code: complete, 1 finding",
+    "Sessions: 1 started, 0 retried, 0 not complete; 1 of 16 on the branch.",
+    "Complete.",
+    "Wrote docs/records/reviews/findings/m4-demo/<sha>.md and its completion record."
+   ]
+  },
+  {
+   "step": "mark",
+   "command": "python3 ws.py review mark",
+   "exit": 0,
+   "output": [
+    "Marked <sha> on m4/demo: docs/records/reviews/marks/m4-demo/<sha>.json. Commit it, staged by name, and push; the commits after the reviewed one change only record paths, so the mark stands at the new tip."
+   ]
+  },
+  {
+   "step": "gh pr create --draft, marked",
+   "command": "gh pr create --draft --title 'feat: demo' --body 'A demo.'",
+   "exit": 0,
+   "output": []
+  },
+  {
+   "step": "CI's gate, marked, from the base's engine",
+   "command": "python3 ws.py review gate --from-base --base main --head HEAD",
+   "exit": 0,
+   "output": [
+    "the head <sha> reads reviewed: 2 commits after the mark change only record paths or merge main with no conflict (docs/records/reviews/marks/m4-demo/<sha>.json)",
+    "The review gate passes."
+   ]
+  },
+  {
+   "step": "ws.py ready, marked",
+   "command": "(in-process)",
+   "exit": 0,
+   "output": [
+    "Published o/r#5, whose head <sha> passed the review gate. ws.py ready does not read CI: run it only once every required check has passed. Merge with python3 ws.py merge 5, which reads CI."
+   ]
+  },
+  {
+   "step": "gh pr create --draft, a code commit past the mark",
+   "command": "gh pr create --draft --title 'feat: demo' --body 'A demo.'",
+   "exit": 2,
+   "output": [
+    "Refused by review_gate: the branch m4/demo changes wslib/prcalls.py, a machinery path or code under src/, and its pushed tip <sha> reads delta: <sha> changes wslib/prcalls.py, which is not a record path. Review it through the review orchestrator, docs/playbooks/review-orchestrator.md: `python3 ws.py review round`, then `python3 ws.py review collect`; commit and push the records, run `python3 ws.py review mark`, and commit and push the mark. Then open the draft"
+   ]
+  },
+  {
+   "step": "CI's gate, a code commit past the mark",
+   "command": "python3 ws.py review gate --from-base --base main --head HEAD",
+   "exit": 1,
+   "output": [
+    "the range changes wslib/prcalls.py, and its head <sha> reads delta: <sha> changes wslib/prcalls.py, which is not a record path. Review it through the review orchestrator (docs/playbooks/review-orchestrator.md), then mark it with `python3 ws.py review mark`",
+    "The review gate refuses."
+   ]
+  },
+  {
+   "step": "ws.py ready, a code commit past the mark",
+   "command": "(in-process)",
+   "exit": 1,
+   "output": [
+    "Not published: o/r#5.",
+    "  the range changes wslib/prcalls.py, and its head <sha> reads delta: <sha> changes wslib/prcalls.py, which is not a record path. Review it through the review orchestrator (docs/playbooks/review-orchestrator.md), then mark it with `python3 ws.py review mark`"
+   ]
+  },
+  {
+   "step": "ws.py merge, a code commit past the mark",
+   "command": "(in-process)",
+   "exit": 1,
+   "output": [
+    "Not merged: o/r#5.",
+    "  the range changes wslib/prcalls.py, and its head <sha> reads delta: <sha> changes wslib/prcalls.py, which is not a record path. Review it through the review orchestrator (docs/playbooks/review-orchestrator.md), then mark it with `python3 ws.py review mark`",
+    "Every check the branch rule requires must pass on the head commit, and the head must pass the review gate, first; see docs/changing-the-machinery.md"
+   ]
+  },
+  {
+   "step": "gh pr ready",
+   "command": "gh pr ready 5",
+   "exit": 2,
+   "output": [
+    "Refused by review_gate: gh pr ready publishes a pull request past the review gate. In this repository publish with `python3 ws.py ready NUMBER`, which runs the gate from the base commit's engine; in any other repository a person publishes. See docs/playbooks/review-orchestrator.md"
+   ]
+  },
+  {
+   "step": "gh pr merge",
+   "command": "gh pr merge 5 --merge",
+   "exit": 2,
+   "output": [
+    "Refused by outward_write: gh pr merge is not one of the gh writes an agent makes, even on a listed repository: creating, editing, commenting on, closing and reopening a pull request or an issue, marking a pull request ready, updating its branch, a review that does not approve, creating and editing labels and setting an issue's labels, rerunning or cancelling a workflow run, and gh repo set-default. Anything else may move main or its checks, or change the repository's settings. An agent merges with python3 ws.py merge NUMBER; for anything else, give the person the command. A write the list allows on another listed repository names it with -R OWNER/REPO. See docs/decisions/0004-the-hook-contract.md"
+   ]
+  },
+  {
+   "step": "gh api merge",
+   "command": "gh api -X PUT repos/o/r/pulls/5/merge -f merge_method=merge",
+   "exit": 2,
+   "output": [
+    "Refused by outward_write: gh api PUT repos/o/r/pulls/5/merge is not one of the gh writes an agent makes, even on a listed repository: creating, editing, commenting on, closing and reopening a pull request or an issue, marking a pull request ready, updating its branch, a review that does not approve, creating and editing labels and setting an issue's labels, rerunning or cancelling a workflow run, and gh repo set-default. Anything else may move main or its checks, or change the repository's settings. An agent merges with python3 ws.py merge NUMBER; for anything else, give the person the command. A write the list allows on another listed repository names it with -R OWNER/REPO. See docs/decisions/0004-the-hook-contract.md"
+   ]
+  },
+  {
+   "step": "collect, a resumed reviewer",
+   "command": "python3 ws.py review collect",
+   "exit": 1,
+   "output": [
+    "Review of <sha> on m4/demo, range <sha>..<sha>:",
+    "  code: not complete: its transcript holds 2 person's turns: a turn after the prompt, as a resumed or continued session has",
+    "Sessions: 1 started, 0 retried, 1 not complete; 2 of 16 on the branch.",
+    "Not complete: code, the whole-branch pass.",
+    "Wrote docs/records/reviews/findings/m4-demo/<sha>.md and its completion record."
+   ]
+  }
+ ]
+}

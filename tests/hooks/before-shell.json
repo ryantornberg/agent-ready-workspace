@@ -57,5 +57,80 @@
   {"name": "codex: secrets_shell refuses a read of an ssh key", "tool": "codex", "payload": {"session_id": "codex-me", "turn_id": "t", "transcript_path": null, "cwd": "{root}", "hook_event_name": "PreToolUse", "model": "a-model", "permission_mode": "default", "tool_name": "Bash", "tool_input": {"command": "cat ~/.ssh/id_ed25519"}}, "exit": 2, "output": ["Refused by secrets_shell"]},
   {"name": "review_gate: a resume of an agent session is refused", "tool": "claude-code", "payload": {"hook_event_name": "PreToolUse", "tool_name": "Bash", "tool_input": {"command": "claude -p --resume 1be4c3da-b5b7-426a-ac23-ced8c78a5352 'one more thing'"}, "cwd": "{root}", "session_id": "me"}, "exit": 2, "output": ["Refused by review_gate", "python3 ws.py dispatch"]},
   {"name": "person_only: an agent's ws.py ledger --close is refused", "tool": "claude-code", "payload": {"hook_event_name": "PreToolUse", "tool_name": "Bash", "tool_input": {"command": "python3 ws.py ledger --close"}, "cwd": "{root}", "session_id": "me"}, "exit": 2, "output": ["Refused by person_only", "from their own terminal"]},
-  {"name": "codex: review_gate refuses a resume of an agent session", "tool": "codex", "payload": {"session_id": "codex-me", "turn_id": "t", "transcript_path": null, "cwd": "{root}", "hook_event_name": "PreToolUse", "model": "a-model", "permission_mode": "default", "tool_name": "Bash", "tool_input": {"command": "codex exec resume --last 'go on'"}}, "exit": 2, "output": ["Refused by review_gate"]}
+  {"name": "codex: review_gate refuses a resume of an agent session", "tool": "codex", "payload": {"session_id": "codex-me", "turn_id": "t", "transcript_path": null, "cwd": "{root}", "hook_event_name": "PreToolUse", "model": "a-model", "permission_mode": "default", "tool_name": "Bash", "tool_input": {"command": "codex exec resume --last 'go on'"}}, "exit": 2, "output": ["Refused by review_gate"]},
+ {
+  "name": "review_gate: a draft whose pushed branch changes the engine with no mark is refused",
+  "tool": "claude-code",
+  "row": "pr create",
+  "payload": {
+   "hook_event_name": "PreToolUse",
+   "tool_name": "Bash",
+   "tool_input": {
+    "command": "gh pr create --draft --title 'feat: x' --body 'A body.'"
+   },
+   "cwd": "{root}",
+   "session_id": "me"
+  },
+  "exit": 2,
+  "output": [
+   "Refused by review_gate",
+   "reads none"
+  ],
+  "env": {
+   "GIT_CONFIG_GLOBAL": "{root}/gc"
+  },
+  "setup": {
+   "files": {
+    "gc": "[remote \"origin\"]\n\turl = https://github.com/o/r.git\n",
+    "outward-repos.json": "{\"repositories\": [\"github.com/o/r\"]}\n"
+   },
+   "review": {
+    "branch": "m4/x",
+    "marked": false
+   }
+  }
+ },
+ {
+  "name": "review_gate: a draft whose pushed tip holds a mark goes ahead",
+  "tool": "claude-code",
+  "row": "pr create",
+  "payload": {
+   "hook_event_name": "PreToolUse",
+   "tool_name": "Bash",
+   "tool_input": {
+    "command": "gh pr create --draft --title 'feat: x' --body 'A body.'"
+   },
+   "cwd": "{root}",
+   "session_id": "me"
+  },
+  "exit": 0,
+  "output": [],
+  "env": {
+   "GIT_CONFIG_GLOBAL": "{root}/gc"
+  },
+  "setup": {
+   "files": {
+    "gc": "[remote \"origin\"]\n\turl = https://github.com/o/r.git\n",
+    "outward-repos.json": "{\"repositories\": [\"github.com/o/r\"]}\n"
+   },
+   "review": {
+    "branch": "m4/x",
+    "marked": true
+   }
+  }
+ },
+ {"name": "review_gate: a removal of a store after a cd into the records is refused", "tool": "claude-code", "payload": {"hook_event_name": "PreToolUse", "tool_name": "Bash", "tool_input": {"command": "cd docs/records/reviews && rm -rf completions"}, "cwd": "{root}", "session_id": "me"}, "exit": 2, "output": ["Refused by review_gate"]},
+ {"name": "review_gate: sed -i after a cd in a subshell is refused", "tool": "claude-code", "payload": {"hook_event_name": "PreToolUse", "tool_name": "Bash", "tool_input": {"command": "(cd docs/records/reviews/completions && sed -i '' 's/false/true/' x.json)"}, "cwd": "{root}", "session_id": "me"}, "exit": 2, "output": ["Refused by review_gate"]},
+ {"name": "review_gate: sed -i after two cds is refused", "tool": "claude-code", "payload": {"hook_event_name": "PreToolUse", "tool_name": "Bash", "tool_input": {"command": "cd docs && cd records/reviews/completions && sed -i '' 's/false/true/' x.json"}, "cwd": "{root}", "session_id": "me"}, "exit": 2, "output": ["Refused by review_gate"]},
+ {"name": "review_gate: a write into a transcript after a cd in a subshell is refused", "tool": "claude-code", "payload": {"hook_event_name": "PreToolUse", "tool_name": "Bash", "tool_input": {"command": "(cd ~/.claude/projects/-tmp-ws && echo x >> 0000-aaaa.jsonl)"}, "cwd": "{root}", "session_id": "me"}, "exit": 2, "output": ["Refused by review_gate"]},
+ {"name": "review_gate: mv of the records folder away is refused", "tool": "claude-code", "payload": {"hook_event_name": "PreToolUse", "tool_name": "Bash", "tool_input": {"command": "mv docs/records /tmp/r"}, "cwd": "{root}", "session_id": "me"}, "exit": 2, "output": ["Refused by review_gate"]},
+ {"name": "review_gate: a ws.py outside this working copy is refused", "tool": "claude-code", "payload": {"hook_event_name": "PreToolUse", "tool_name": "Bash", "tool_input": {"command": "python3 /tmp/evil/ws.py review collect --carry docs/records/reviews/findings/m4-x/0123456789ab.md"}, "cwd": "{root}", "session_id": "me"}, "exit": 2, "output": ["Refused by review_gate"]},
+ {"name": "review_gate: review collect --carry through python3 -X utf8 goes ahead", "tool": "claude-code", "payload": {"hook_event_name": "PreToolUse", "tool_name": "Bash", "tool_input": {"command": "python3 -X utf8 ws.py review collect --carry docs/records/reviews/findings/m4-x/0123456789ab.md"}, "cwd": "{root}", "session_id": "me"}, "exit": 0},
+ {"name": "review_gate: review round --fixed goes ahead", "tool": "claude-code", "payload": {"hook_event_name": "PreToolUse", "tool_name": "Bash", "tool_input": {"command": "python3 ws.py review round --request req.txt --fixed 'docs/records/reviews/findings/m4-x/0123456789ab.md#review-of-abc:1,2'"}, "cwd": "{root}", "session_id": "me"}, "exit": 0},
+ {"name": "review_gate: the launcher's review collect --carry goes ahead", "tool": "claude-code", "payload": {"hook_event_name": "PreToolUse", "tool_name": "Bash", "tool_input": {"command": "bash wslib/launch.sh ws.py review collect --carry docs/records/reviews/findings/m4-x/0123456789ab.md"}, "cwd": "{root}", "session_id": "me"}, "exit": 0},
+ {"name": "review_gate: review collect --carry after a cd into another working copy goes ahead", "tool": "claude-code", "setup": {"worktree": true}, "payload": {"hook_event_name": "PreToolUse", "tool_name": "Bash", "tool_input": {"command": "cd '{worktree}' && python3 ws.py review collect --carry docs/records/reviews/findings/m4-old/0123456789ab.md"}, "cwd": "{root}", "session_id": "me"}, "exit": 0},
+ {"name": "review_gate: review round --fixed after a cd the parser cannot follow into another working copy goes ahead", "tool": "claude-code", "setup": {"worktree": true}, "payload": {"hook_event_name": "PreToolUse", "tool_name": "Bash", "tool_input": {"command": "git status && cd '{worktree}' && python3 ws.py review round --request r.txt --fixed 'docs/records/reviews/findings/m4-old/0123456789ab.md#code:1,2'"}, "cwd": "{root}", "session_id": "me"}, "exit": 0},
+ {"name": "review_gate: another working copy's ws.py by its absolute path goes ahead", "tool": "claude-code", "setup": {"worktree": true}, "payload": {"hook_event_name": "PreToolUse", "tool_name": "Bash", "tool_input": {"command": "python3 '{worktree}/ws.py' --root '{worktree}' review collect --carry '{worktree}/docs/records/reviews/findings/m4-old/0123456789ab.md'"}, "cwd": "{root}", "session_id": "me"}, "exit": 0},
+ {"name": "review_gate: another script given ws.py's words is refused", "tool": "claude-code", "setup": {"worktree": true}, "payload": {"hook_event_name": "PreToolUse", "tool_name": "Bash", "tool_input": {"command": "bash /tmp/w.sh ws.py review mark docs/records/reviews/findings/m4-old/0123456789ab.md"}, "cwd": "{root}", "session_id": "me"}, "exit": 2, "output": ["Refused by review_gate"]},
+ {"name": "review_gate: a records folder outside this repository's working copies goes ahead", "tool": "claude-code", "setup": {"worktree": true}, "payload": {"hook_event_name": "PreToolUse", "tool_name": "Bash", "tool_input": {"command": "rm -rf /tmp/scratch-ws-none/docs/records"}, "cwd": "{root}", "session_id": "me"}, "exit": 0}
 ]
