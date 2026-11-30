@@ -94,14 +94,19 @@ class ArmFilesTests(unittest.TestCase):
         self.assertEqual(sorted(harness.arms_for(harness.load_case("nightly-job"))["guided"])[-1], "docs/rules/orders-api.md")
 
     def test_criterion_56_a_one_time_arm_is_in_no_cases_hash(self):
+        needed = set()
         for name in CASES:
             with self.subTest(name):
                 files, digest = harness.covered(name)
                 self.assertNotIn("evals/one-time.json", files)
+                needed.update(files)
         with tempfile.TemporaryDirectory() as scratch:
             copy = pathlib.Path(scratch)
+            # The files each case's hash covers, and the harness's own folder: copying the whole repository made
+            # this test grow with every slice, past the stop gate's fast-set time (M4 slice L3).
             for path in subprocess.run(["git", "-C", str(ROOT), "ls-files"], capture_output=True, text=True).stdout.split():
-                if (ROOT / path).is_file() and not path.startswith(("evals/runs/", "src/")):
+                if (ROOT / path).is_file() and not path.startswith(("evals/runs/", "src/")) and \
+                        (path in needed or path.startswith("evals/")):
                     (copy / path).parent.mkdir(parents=True, exist_ok=True)
                     shutil.copy(ROOT / path, copy / path)
             before = {name: harness.covered(name, copy)[1] for name in CASES}

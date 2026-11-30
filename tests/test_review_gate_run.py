@@ -85,7 +85,8 @@ class Scenario(Collecting):
         return env
 
     def redact(self, text):
-        text = text.replace(str(self.scratch), "/scratch").replace(str(self.root), "/scratch/ws")
+        for place, name in ((self.root, "/scratch/ws"), (self.scratch, "/scratch")):    # Windows prints either slash
+            text = text.replace(str(place), name).replace(str(place).replace("\\", "/"), name)
         return re.sub(r"\b[0-9a-f]{7,40}\b", "<sha>", text)
 
     def step(self, name, argv, stdin=None):
