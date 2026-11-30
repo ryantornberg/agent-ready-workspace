@@ -40,8 +40,29 @@ import subprocess
 import sys
 import tempfile
 
-from . import collect as collects
-from . import dispatch as dispatches
+import fnmatch
+import importlib
+
+from .dispatch_template import DispatchError
+
+
+class _Later:
+    """A module imported the first time it is used: the review gate's hook reads marks with neither the collector
+    nor the dispatch loaded, so a `gh pr create` costs no more than it must (M4 slice L3, round 4)."""
+
+    def __init__(self, name):
+        self._name, self._module = name, None
+
+    def __getattr__(self, attr):
+        if self._module is None:
+            self._module = importlib.import_module(self._name, __package__)
+        return getattr(self._module, attr)
+
+
+collects = _Later(".collect")
+dispatches = _Later(".dispatch")
+COMPLETIONS = "docs/records/reviews/completions"       # as wslib/collect.py names them; a test holds them equal
+FINDINGS = "docs/records/reviews/findings"
 
 MARKS = "docs/records/reviews/marks"
 LEFT_OUT = ("docs/records/", "docs/plans/", "evals/runs/")
@@ -58,14 +79,32 @@ COMMENT = re.compile(r"(?i)\bcomment(?:\s+id)?\s*[:#]?\s*\d+\b|#issuecomment-\d+
 ACCEPTED = re.compile(r"(?i:accepted)\s+by\s+([A-Z]{2,4})\b\D{0,8}?(\d{4}-\d{2}-\d{2})\b")
 
 
-class MarkError(dispatches.DispatchError):
+class MarkError(DispatchError):
     pass
 
 
 # ---------------------------------------------------------------- git
 
 def _git(repo, *args, check=True):
-    return dispatches._git(repo, *args, check=check)
+    done = subprocess.run(["git", "-C", str(repo), "-c", "core.quotePath=false", *args], capture_output=True,
+                          text=True, encoding="utf-8", errors="replace", stdin=subprocess.DEVNULL)
+    if check and done.returncode != 0:
+        raise DispatchError(f"git {' '.join(args)} failed: {done.stderr.strip() or done.stdout.strip()}")
+    return done.stdout if check else done
+
+
+def _slug(text):
+    return re.sub(r"[^a-z0-9]+", "-", text.lower()).strip("-") or "x"
+
+
+def _matches(path, entries):
+    """As wslib/review.py matches a path against the machinery list."""
+    for entry in entries:
+        if entry.endswith("/") and path.startswith(entry):
+            return True
+        if not entry.endswith("/") and fnmatch.fnmatchcase(path, entry):
+            return True
+    return False
 
 
 def _ok(repo, *args):
@@ -115,9 +154,8 @@ def machinery_of(manifest):
 def needing(paths, machinery):
     """The paths that make a range need a mark: a machinery path, code under src/, a pin, or .gitmodules, which
     decides how git reads a pin. A record path never does."""
-    from . import review as reviews
     return [p for p in paths if not left_out(p) and (p.startswith(CODE) or p == ".gitmodules"
-                                                       or reviews._matches(p, machinery))]
+                                                       or _matches(p, machinery))]
 
 
 def fingerprint(repo, base, tip):
@@ -222,14 +260,16 @@ def text_hash(text):
 
 
 def mark_path(branch, tip):
-    return f"{MARKS}/{dispatches.slug(branch)}/{tip[:12]}.json"
+    return f"{MARKS}/{_slug(branch)}/{tip[:12]}.json"
 
 
 def marks(source):
     """[(path, mark or None)] of every file in the mark's store."""
     found = []
     paths = [p for p in source.files(MARKS) if re.fullmatch(rf"{MARKS}/[^/]+/[0-9a-f]{{12}}\.json", p)]
-    source.fetch(paths)
+    beside = [f"{root}/{p[len(MARKS) + 1:-len('.json')]}{ext}" for p in paths
+              for root, ext in ((COMPLETIONS, ".json"), (FINDINGS, ".md"))]
+    source.fetch(paths + beside)     # each mark's completion and findings records in the same git call (perf, round 4)
     for path in paths:
         try:
             data = json.loads(source.read(path) or "")
@@ -276,7 +316,7 @@ def verify(repo, source, path, mark, depth=0):
         reviewed = tip
     completion_path = mark.get("completion_record")
     source.fetch([completion_path, mark.get("findings_record")])
-    if completion_path != f"{collects.COMPLETIONS}/{dispatches.slug(mark['branch'] if accepted is None else earlier['branch'])}/{reviewed[:12]}.json":
+    if completion_path != f"{COMPLETIONS}/{_slug(mark['branch'] if accepted is None else earlier['branch'])}/{reviewed[:12]}.json":
         return "it names a completion record the collector would not have written for its commit"
     text = source.read(completion_path)
     if text is None:
@@ -300,19 +340,42 @@ def verify(repo, source, path, mark, depth=0):
         return f"its findings record does not name {reviewed[:12]}"
     try:
         mine = fingerprint(repo, base, tip)
-    except dispatches.DispatchError:
+    except DispatchError:
         return f"it names {base[:12]} or {tip[:12]}, which this clone does not hold as commits"
     if mine != mark["fingerprint"]:
         return f"its fingerprint does not match the change from {base[:12]} to {tip[:12]}: edited by hand"
     return None
 
 
-def walk(repo, start, tip, main=None):
+def _history(repo, tip, exclude):
+    """{"order": newest first, "parents": {sha: [...]}, "names": {sha: [paths]}} of the commits the tip holds and
+    `exclude` does not, in one git log: the span the status reads, and what each commit changes (round 4)."""
+    out = _git(repo, "log", "--no-renames", "--ignore-submodules=none", "--format=%x01%H %P", "--name-only", tip,
+               *([f"^{exclude}"] if exclude else []), check=False)
+    found = {"order": [], "parents": {}, "names": {}}
+    for line in out.stdout.splitlines() if out.returncode == 0 else ():
+        if line.startswith("\x01"):
+            sha, *parents = line[1:].split()
+            found["order"].append(sha)
+            found["parents"][sha], found["names"][sha] = parents, []
+        elif line.strip() and found["order"]:
+            found["names"][found["order"][-1]].append(line)
+    return found
+
+
+def walk(repo, start, tip, main=None, history=None):
     """(True, why) when every commit after start, on the tip's first-parent line, changes only record paths or merges
     main with no conflict resolved and nothing changed beyond what main brings; else (False, the first commit that
     does not)."""
     if start == tip:
         return True, "the mark is at the tip"
+    if history is not None and tip in history["parents"]:
+        lines, names, commit = [], history["names"], tip
+        while commit in history["parents"] and commit != start:
+            lines.append([commit, *history["parents"][commit]])
+            commit = history["parents"][commit][0] if history["parents"][commit] else None
+        if lines and lines[-1][1:2] == [start]:
+            return _walk_lines(repo, start, lines, names, main)
     out = _git(repo, "log", "--first-parent", "--no-renames", "--ignore-submodules=none", "--format=%x01%H %P",
                "--name-only", f"{start}..{tip}",
                check=False)
@@ -325,6 +388,10 @@ def walk(repo, start, tip, main=None):
             names[lines[-1][0]].append(line)
     if not lines or lines[-1][1:2] != [start]:
         return False, f"the marked commit {start[:12]} is not on the tip's first-parent line"
+    return _walk_lines(repo, start, lines, names, main)
+
+
+def _walk_lines(repo, start, lines, names, main):
     for commit, *parents in reversed(lines):
         short = commit[:12]
         if len(parents) == 1:
@@ -374,8 +441,8 @@ def status(repo, tip="HEAD", source=None, main=None, base=None):
         raise MarkError("no such commit to read a status for")
     source = source or Source(repo)
     main = main if SHA.fullmatch(main or "") else main_ref(repo, main)
-    span_out = _git(repo, "rev-list", tip, *([f"^{base}"] if base else [f"^{main}"] if main else []), check=False)
-    span = set(span_out.stdout.split()) | {tip}
+    history = _history(repo, tip, base or main)
+    span = set(history["order"]) | {tip}
     found = marks(source)
     forged, valid = [], {}
 
@@ -387,7 +454,7 @@ def status(repo, tip="HEAD", source=None, main=None, base=None):
                 forged.append((path, why))
         return valid[path]
 
-    order = span_out.stdout.split()
+    order = history["order"]
     position = {sha: index for index, sha in enumerate(order)}
     here = [(p, m) for p, m in found if isinstance(m, dict) and m.get("tip") in span]
     here.sort(key=lambda pm: position.get(pm[1]["tip"], -1))
@@ -399,7 +466,7 @@ def status(repo, tip="HEAD", source=None, main=None, base=None):
     for path, mark in here:
         if mark["tip"] == tip or not check(path, mark):
             continue
-        ok, why = walk(repo, mark["tip"], tip, main)
+        ok, why = walk(repo, mark["tip"], tip, main, history)
         if ok:
             return {"answer": "reviewed", "mark": mark, "path": path, "why": why, "forged": forged}
         delta = delta or {"answer": "delta", "mark": mark, "path": path, "why": why, "forged": forged}
@@ -758,7 +825,7 @@ def pull_request_facts(root, command, cwd, environ=None, targets=None):
             target = (targets or {}).get(gitrules.target_key(call)) or shellfacts._gh_target(call, cwd, environ)
             facts[prcalls.key(call)] = _pull_request_fact(root, call, found, cwd, target, gitrules, shellfacts,
                                                           partlib)
-        except (dispatches.DispatchError, OSError, ValueError) as error:
+        except (DispatchError, OSError, ValueError) as error:
             facts[prcalls.key(call)] = {"unresolved": f"git could not answer: {error}"}
     return facts
 
@@ -770,25 +837,31 @@ def _same(one, other):
 def _pull_request_fact(root, call, found, cwd, target, gitrules, shellfacts, partlib):
     if target.get("unresolved"):
         return {"unresolved": f"the repository it opens in is unknown ({target['unresolved']})"}
-    done = _git(root, "config", "--get", "remote.origin.url", check=False)
-    origin = gitrules.parse_url(done.stdout.strip()) if done.returncode == 0 and done.stdout.strip() else {}
+    remotes = shellfacts._remotes(["-C", str(root)]) or {}     # read once per hook call, with gh's target
+    url = (remotes.get("origin") or {}).get("url") or ""
+    origin = gitrules.parse_url(url.strip()) if url.strip() else {}
     if not origin.get("owner") or not any(_same(d, origin) for d in target.get("destinations") or ()):
         return {"repository": "other"}
     folder = shellfacts._place(cwd, call.get("cwd"))
     if folder is None or not folder.is_dir():
         return {"unresolved": "the folder gh runs in cannot be placed"}
-    head = found["head"]
-    if head is None:
-        done = _git(folder, "symbolic-ref", "-q", "--short", "HEAD", check=False)
-        head = done.stdout.strip() if done.returncode == 0 else None
+    # One git call reads the branch checked out (%(HEAD) marks it) and every ref the gate needs (perf, round 4).
+    listed = _git(folder, "for-each-ref", "--format=%(HEAD)%09%(refname)%09%(objectname)", "refs/heads",
+                  "refs/remotes/origin", check=False).stdout
+    refs, current = {}, None
+    for line in listed.splitlines():
+        mark, name, sha = (line.split("\t") + ["", "", ""])[:3]
+        if name and sha:
+            refs[name] = sha
+            if mark == "*" and name.startswith("refs/heads/"):
+                current = name[len("refs/heads/"):]
+    head = found["head"] or current
     if not head or ":" in head:
         return {"unresolved": "the branch it opens from is not one of this repository's branches by name"}
     base = found["base"] or "main"
     if head == base:
         return {"repository": "this", "head": head, "needs": []}
     wanted = (f"refs/remotes/origin/{head}", f"refs/remotes/origin/{base}", f"refs/heads/{base}")
-    listed = _git(folder, "for-each-ref", "--format=%(refname) %(objectname)", *wanted, check=False).stdout
-    refs = dict(line.split(" ", 1) for line in listed.splitlines() if " " in line)
     pushed = refs.get(wanted[0])
     if pushed is None:
         return {"unresolved": f"origin holds no branch {head}, so the tip it would open at is unknown: push it first"}

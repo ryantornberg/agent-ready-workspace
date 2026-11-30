@@ -170,8 +170,18 @@ def _placed(text, event, call):
     for base in bases:
         if base and base.startswith("~/") and home:
             base = posixpath.join(home.replace("\\", "/"), base[2:])
-        found.append(gitrules.place(text, _cwd(event), base, home) or "")
+        found.append(gitrules.place(text, event.get("cwd"), base, home) or "")
     return found
+
+
+NEAR_ABOVE = re.compile(r"(?:^|/)docs(?:/records(?:/reviews)?)?/?$", re.I)
+
+
+def _placed_resolved(text, event, call):
+    """As `_placed`, from the session's folder with symbolic links resolved; read only for a path that may be a
+    folder above the records, so the `worktrees` fact, which runs git, is worked out only then (perf, fix round 4)."""
+    home = _home(event) if text.startswith("~") else None
+    return [gitrules.place(text, _cwd(event), base, home) or "" for base in _bases(event, call)]
 
 
 def _above(path, event):
@@ -186,21 +196,23 @@ def _above(path, event):
 
 def _writes_evidence(call, event):
     for write in call.get("writes") or ():
-        for where in _placed(write.get("path") or "", event, call):
-            if _above(where, event):
-                return (f"{write.get('path')} is a folder that holds the review's records, so a write to it moves, "
-                        f"copies over or removes them whole. Only the review's commands write them. See {PAGE}")
+        path = write.get("path") or ""
+        placed = _placed(path, event, call)
+        if any(NEAR_ABOVE.search(where) for where in placed if where) and \
+                any(_above(where, event) for where in _placed_resolved(path, event, call)):
+            return (f"{write.get('path')} is a folder that holds the review's records, so a write to it moves, "
+                    f"copies over or removes them whole. Only the review's commands write them. See {PAGE}")
+        for where in placed:
             what = evidence(where)
             if what:
                 return (f"{write.get('path')} is {what}. Only ws.py dispatch, ws.py review collect and ws.py review "
                         f"mark write the records, and the agent tool its transcripts, so a review is judged on what "
                         f"its reviewers wrote. Write a finding's disposition with the edit tool. See {PAGE}")
-    if not _own_command(call, event):
-        for piece, _ in gitrules.named(call):
-            for where in _placed(piece, event, call):
-                what = evidence(where)
-                if what:
-                    return (f"{call.get('program')} names {piece}, {what}, and only a program that only reads, such "
+    for piece, _ in gitrules.named(call):
+        for where in _placed(piece, event, call):
+            what = evidence(where)
+            if what and not _own_command(call, event):     # the worktrees fact, read only when a record is named
+                return (f"{call.get('program')} names {piece}, {what}, and only a program that only reads, such "
                             f"as cat, grep or diff, or the review's own ws.py commands, may name it there. See {PAGE}")
     git = call.get("git") or {}
     if git.get("subcommand") in GIT_WRITERS:

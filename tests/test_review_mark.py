@@ -891,6 +891,15 @@ class CarriedRecordTests(Collecting):
         self.assertTrue(self.collect()["complete"])
 
 
+class LaterImportTests(unittest.TestCase):
+    """mark.py names the collector's folders and slugs without loading it (round 4); they must stay the same."""
+
+    def test_the_names_mark_py_keeps_are_the_collector_s(self):
+        self.assertEqual((mk.COMPLETIONS, mk.FINDINGS), (c.COMPLETIONS, c.FINDINGS))
+        for text in ("m4/l3", "Feature_X  y", "--"):
+            self.assertEqual(mk._slug(text), d.slug(text))
+
+
 class FirstPushTests(Marked):
     """A branch's first push names no earlier commit, so CI judges its commits from the merge base with main."""
 
