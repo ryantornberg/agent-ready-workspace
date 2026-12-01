@@ -395,3 +395,4 @@ A class is counted from a record's findings, leaving out a finding the author de
 | [2026-12-01-loopfix-instruction-review.md](2026-12-01-loopfix-instruction-review.md) | `docs/playbooks/instruction-review.md` | none |
 | [2026-12-01-loopfix-architecture-review.md](2026-12-01-loopfix-architecture-review.md) | `docs/playbooks/architecture-review.md` | contradiction |
 | [2026-12-01-loopfix-orchestration.md](2026-12-01-loopfix-orchestration.md) | `docs/orchestration.md` | contradiction |
+| [2026-12-01-loopfix-machine-self-check.md](2026-12-01-loopfix-machine-self-check.md) | `docs/machine-self-check.md` | contradiction, step |
