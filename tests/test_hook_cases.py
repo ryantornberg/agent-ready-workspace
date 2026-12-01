@@ -17,24 +17,32 @@ from wslib import parts as partlib  # noqa: E402
 
 
 class BudgetTests(unittest.TestCase):
-    def test_a_before_tool_hook_and_the_two_rows_fail_over_200_milliseconds_on_linux_and_macos(self):
-        for row in ("before-shell", "before-edit", "before-handoff", "after-edit", "git push", "gh write"):
+    def test_a_before_tool_hook_and_the_three_rows_fail_over_200_milliseconds_on_linux(self):
+        for row in ("before-shell", "before-edit", "before-handoff", "after-edit", "git push", "gh write", "pr create"):
             with self.subTest(row):
-                self.assertEqual(hook_cases.budget_verdict(row, 0.199, "posix"), "ok")
-                self.assertEqual(hook_cases.budget_verdict(row, 0.201, "posix"), "over")
+                self.assertEqual(hook_cases.budget_verdict(row, 0.199, "linux"), "ok")
+                self.assertEqual(hook_cases.budget_verdict(row, 0.201, "linux"), "over")
 
     def test_session_start_gets_2_seconds_and_stop_20(self):
-        self.assertEqual(hook_cases.budget_verdict("session-start", 1.9, "posix"), "ok")
-        self.assertEqual(hook_cases.budget_verdict("session-start", 2.1, "posix"), "over")
-        self.assertEqual(hook_cases.budget_verdict("stop", 19.0, "posix"), "ok")
-        self.assertEqual(hook_cases.budget_verdict("stop", 21.0, "posix"), "over")
+        self.assertEqual(hook_cases.budget_verdict("session-start", 1.9, "linux"), "ok")
+        self.assertEqual(hook_cases.budget_verdict("session-start", 2.1, "linux"), "over")
+        self.assertEqual(hook_cases.budget_verdict("stop", 19.0, "linux"), "ok")
+        self.assertEqual(hook_cases.budget_verdict("stop", 21.0, "linux"), "over")
 
-    def test_windows_reports_and_does_not_fail(self):
-        self.assertEqual(hook_cases.budget_verdict("before-shell", 0.9, "nt"), "report")
-        self.assertEqual(hook_cases.budget_verdict("before-shell", 0.1, "nt"), "ok")
+    def test_macos_and_windows_report_and_do_not_fail(self):
+        # CI's macOS runner, about twice as slow as a laptop, put the pr create row at 209 ms on noise alone.
+        for platform in ("darwin", "win32"):
+            with self.subTest(platform):
+                self.assertEqual(hook_cases.budget_verdict("pr create", 0.209, platform), "report")
+                self.assertEqual(hook_cases.budget_verdict("stop", 21.0, platform), "report")
+                self.assertEqual(hook_cases.budget_verdict("before-shell", 0.1, platform), "ok")
+
+    def test_the_platform_defaults_to_this_system(self):
+        expected = "over" if sys.platform.startswith("linux") else "report"
+        self.assertEqual(hook_cases.budget_verdict("before-shell", 0.9), expected)
 
     def test_a_row_with_no_budget_is_printed_only(self):
-        self.assertEqual(hook_cases.budget_verdict("session-end", 5.0, "posix"), "report")
+        self.assertEqual(hook_cases.budget_verdict("session-end", 5.0, "linux"), "report")
 
 
 class CaseFileTests(unittest.TestCase):
