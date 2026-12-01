@@ -1,0 +1,298 @@
+{
+ "version": 1,
+ "branch": "m4/l3-ci",
+ "tip": "b9b59f6f60a0c3092df0cff247fbb97c2524e3ec",
+ "base": "ca815a72ee222905bd6d8298095e000b207b0941",
+ "range": "ca815a72ee222905bd6d8298095e000b207b0941..b9b59f6f60a0c3092df0cff247fbb97c2524e3ec",
+ "patch_id": "935edfc735765b922b8d698e15f642f78f52db1d",
+ "collected": "2026-12-01T03:27:19Z",
+ "complete": false,
+ "not_complete": [
+  "docs drift",
+  "test adequacy"
+ ],
+ "sessions": {
+  "started": 8,
+  "retried": 3,
+  "not_complete": 5,
+  "branch_used": 8,
+  "cap": 16
+ },
+ "whole_branch_pass": "code",
+ "dimensions": [
+  {
+   "label": "architecture",
+   "template": "review-dimension",
+   "complete": true,
+   "why_not": null,
+   "findings": 2,
+   "rows": [
+    1,
+    2
+   ],
+   "inputs": {
+    "dimension": "architecture",
+    "guide": "step 4 of docs/playbooks/architecture-review.md",
+    "base commit": "ca815a72ee222905bd6d8298095e000b207b0941",
+    "tip commit": "b9b59f6f60a0c3092df0cff247fbb97c2524e3ec",
+    "request text": "Review the workflow half of M4 slice L3: plan docs/plans/m4-fail-closed-guards-review-loop-and-evals.md, section \"L3\", criterion 40, and Q117.",
+    "plan": "docs/plans/m4-fail-closed-guards-review-loop-and-evals.md",
+    "path": "other",
+    "reuse line": "none"
+   },
+   "attempts": [
+    {
+     "record": "docs/records/reviews/dispatches/m4-l3-ci/b9b59f6f60a0-architecture-1.json",
+     "attempt": 1,
+     "outcome": "closed",
+     "tier": "driver",
+     "session": "5f8aa478-69a5-43bf-a5d4-b5e0c8d342c7",
+     "accepted": true,
+     "complete": true,
+     "why_not": null,
+     "inputs": {
+      "dimension": "architecture",
+      "guide": "step 4 of docs/playbooks/architecture-review.md",
+      "base commit": "ca815a72ee222905bd6d8298095e000b207b0941",
+      "tip commit": "b9b59f6f60a0c3092df0cff247fbb97c2524e3ec",
+      "request text": "Review the workflow half of M4 slice L3: plan docs/plans/m4-fail-closed-guards-review-loop-and-evals.md, section \"L3\", criterion 40, and Q117.",
+      "plan": "docs/plans/m4-fail-closed-guards-review-loop-and-evals.md",
+      "path": "other",
+      "reuse line": "none"
+     }
+    }
+   ]
+  },
+  {
+   "label": "code",
+   "template": "review-dimension",
+   "complete": true,
+   "why_not": null,
+   "findings": 5,
+   "rows": [
+    3,
+    4,
+    5,
+    6,
+    7
+   ],
+   "inputs": {
+    "dimension": "code",
+    "guide": "none",
+    "base commit": "ca815a72ee222905bd6d8298095e000b207b0941",
+    "tip commit": "b9b59f6f60a0c3092df0cff247fbb97c2524e3ec",
+    "request text": "Review the workflow half of M4 slice L3: plan docs/plans/m4-fail-closed-guards-review-loop-and-evals.md, section \"L3\", criterion 40, and Q117.",
+    "plan": "docs/plans/m4-fail-closed-guards-review-loop-and-evals.md",
+    "path": "other",
+    "reuse line": "none"
+   },
+   "attempts": [
+    {
+     "record": "docs/records/reviews/dispatches/m4-l3-ci/b9b59f6f60a0-code-1.json",
+     "attempt": 1,
+     "outcome": "no-closed-report",
+     "tier": "driver",
+     "session": "c3c5aac8-f38a-4305-a4ce-1dbf308c436d",
+     "accepted": true,
+     "complete": false,
+     "why_not": "its reply lacks the closing line 'Findings:'",
+     "inputs": {
+      "dimension": "code",
+      "guide": "none",
+      "base commit": "ca815a72ee222905bd6d8298095e000b207b0941",
+      "tip commit": "b9b59f6f60a0c3092df0cff247fbb97c2524e3ec",
+      "request text": "Review the workflow half of M4 slice L3: plan docs/plans/m4-fail-closed-guards-review-loop-and-evals.md, section \"L3\", criterion 40, and Q117.",
+      "plan": "docs/plans/m4-fail-closed-guards-review-loop-and-evals.md",
+      "path": "other",
+      "reuse line": "none"
+     }
+    },
+    {
+     "record": "docs/records/reviews/dispatches/m4-l3-ci/b9b59f6f60a0-code-2.json",
+     "attempt": 2,
+     "outcome": "closed",
+     "tier": "driver",
+     "session": "698c334b-baec-4553-a67c-e9c961beadf3",
+     "accepted": true,
+     "complete": true,
+     "why_not": null,
+     "inputs": {
+      "dimension": "code",
+      "guide": "none",
+      "base commit": "ca815a72ee222905bd6d8298095e000b207b0941",
+      "tip commit": "b9b59f6f60a0c3092df0cff247fbb97c2524e3ec",
+      "request text": "Review the workflow half of M4 slice L3: plan docs/plans/m4-fail-closed-guards-review-loop-and-evals.md, section \"L3\", criterion 40, and Q117.",
+      "plan": "docs/plans/m4-fail-closed-guards-review-loop-and-evals.md",
+      "path": "other",
+      "reuse line": "none"
+     }
+    }
+   ]
+  },
+  {
+   "label": "docs drift",
+   "template": "advisory-dimension",
+   "complete": false,
+   "why_not": "its reply lacks the closing line 'Findings:'",
+   "findings": null,
+   "rows": [],
+   "inputs": null,
+   "attempts": [
+    {
+     "record": "docs/records/reviews/dispatches/m4-l3-ci/b9b59f6f60a0-docs-drift-1.json",
+     "attempt": 1,
+     "outcome": "no-closed-report",
+     "tier": "worker",
+     "session": "620d861c-9760-4c1b-8ac7-585c0bea8a71",
+     "accepted": true,
+     "complete": false,
+     "why_not": "its reply lacks the closing line 'Findings:'",
+     "inputs": {
+      "dimension": "docs drift",
+      "guide": "steps 1 and 5 of docs/playbooks/impact-analysis.md, step 1 on the change named here and step 5 for the pages likely stale; skip its step 7 offer and its step 8 return, and put any offer in your reply",
+      "base commit": "ca815a72ee222905bd6d8298095e000b207b0941",
+      "tip commit": "b9b59f6f60a0c3092df0cff247fbb97c2524e3ec",
+      "request text": "Review the workflow half of M4 slice L3: plan docs/plans/m4-fail-closed-guards-review-loop-and-evals.md, section \"L3\", criterion 40, and Q117.",
+      "plan": "docs/plans/m4-fail-closed-guards-review-loop-and-evals.md",
+      "path": "other",
+      "reuse line": "none"
+     }
+    },
+    {
+     "record": "docs/records/reviews/dispatches/m4-l3-ci/b9b59f6f60a0-docs-drift-2.json",
+     "attempt": 2,
+     "outcome": "no-closed-report",
+     "tier": "worker",
+     "session": "8fc803e7-7fc4-4e6d-af47-615d7b4fe564",
+     "accepted": true,
+     "complete": false,
+     "why_not": "its reply lacks the closing line 'Findings:'",
+     "inputs": {
+      "dimension": "docs drift",
+      "guide": "steps 1 and 5 of docs/playbooks/impact-analysis.md, step 1 on the change named here and step 5 for the pages likely stale; skip its step 7 offer and its step 8 return, and put any offer in your reply",
+      "base commit": "ca815a72ee222905bd6d8298095e000b207b0941",
+      "tip commit": "b9b59f6f60a0c3092df0cff247fbb97c2524e3ec",
+      "request text": "Review the workflow half of M4 slice L3: plan docs/plans/m4-fail-closed-guards-review-loop-and-evals.md, section \"L3\", criterion 40, and Q117.",
+      "plan": "docs/plans/m4-fail-closed-guards-review-loop-and-evals.md",
+      "path": "other",
+      "reuse line": "none"
+     }
+    }
+   ]
+  },
+  {
+   "label": "security",
+   "template": "review-dimension",
+   "complete": true,
+   "why_not": null,
+   "findings": 3,
+   "rows": [
+    8,
+    9,
+    10
+   ],
+   "inputs": {
+    "dimension": "security",
+    "guide": "none",
+    "base commit": "ca815a72ee222905bd6d8298095e000b207b0941",
+    "tip commit": "b9b59f6f60a0c3092df0cff247fbb97c2524e3ec",
+    "request text": "Review the workflow half of M4 slice L3: plan docs/plans/m4-fail-closed-guards-review-loop-and-evals.md, section \"L3\", criterion 40, and Q117.",
+    "plan": "docs/plans/m4-fail-closed-guards-review-loop-and-evals.md",
+    "path": "other",
+    "reuse line": "none"
+   },
+   "attempts": [
+    {
+     "record": "docs/records/reviews/dispatches/m4-l3-ci/b9b59f6f60a0-security-1.json",
+     "attempt": 1,
+     "outcome": "closed",
+     "tier": "driver",
+     "session": "cf656a69-624a-4a32-92a1-97ec98bb7a6d",
+     "accepted": true,
+     "complete": true,
+     "why_not": null,
+     "inputs": {
+      "dimension": "security",
+      "guide": "none",
+      "base commit": "ca815a72ee222905bd6d8298095e000b207b0941",
+      "tip commit": "b9b59f6f60a0c3092df0cff247fbb97c2524e3ec",
+      "request text": "Review the workflow half of M4 slice L3: plan docs/plans/m4-fail-closed-guards-review-loop-and-evals.md, section \"L3\", criterion 40, and Q117.",
+      "plan": "docs/plans/m4-fail-closed-guards-review-loop-and-evals.md",
+      "path": "other",
+      "reuse line": "none"
+     }
+    }
+   ]
+  },
+  {
+   "label": "test adequacy",
+   "template": "review-dimension",
+   "complete": false,
+   "why_not": "its reply lacks the closing line 'Findings:'",
+   "findings": null,
+   "rows": [],
+   "inputs": null,
+   "attempts": [
+    {
+     "record": "docs/records/reviews/dispatches/m4-l3-ci/b9b59f6f60a0-test-adequacy-1.json",
+     "attempt": 1,
+     "outcome": "no-closed-report",
+     "tier": "driver",
+     "session": "c17a1523-589e-47b9-a462-cad4cb0c5e8f",
+     "accepted": true,
+     "complete": false,
+     "why_not": "its reply lacks the closing line 'Findings:'",
+     "inputs": {
+      "dimension": "test adequacy",
+      "guide": "the sections \"A bug fix: the red-green proof\" and \"Writing a good test\" of docs/playbooks/test-first.md, read as what to check, not steps to run",
+      "base commit": "ca815a72ee222905bd6d8298095e000b207b0941",
+      "tip commit": "b9b59f6f60a0c3092df0cff247fbb97c2524e3ec",
+      "request text": "Review the workflow half of M4 slice L3: plan docs/plans/m4-fail-closed-guards-review-loop-and-evals.md, section \"L3\", criterion 40, and Q117.",
+      "plan": "docs/plans/m4-fail-closed-guards-review-loop-and-evals.md",
+      "path": "other",
+      "reuse line": "none"
+     }
+    },
+    {
+     "record": "docs/records/reviews/dispatches/m4-l3-ci/b9b59f6f60a0-test-adequacy-2.json",
+     "attempt": 2,
+     "outcome": "no-closed-report",
+     "tier": "driver",
+     "session": "8447fbc6-c912-4816-87a1-2c43c7acc69e",
+     "accepted": true,
+     "complete": false,
+     "why_not": "its reply lacks the closing line 'Findings:'",
+     "inputs": {
+      "dimension": "test adequacy",
+      "guide": "the sections \"A bug fix: the red-green proof\" and \"Writing a good test\" of docs/playbooks/test-first.md, read as what to check, not steps to run",
+      "base commit": "ca815a72ee222905bd6d8298095e000b207b0941",
+      "tip commit": "b9b59f6f60a0c3092df0cff247fbb97c2524e3ec",
+      "request text": "Review the workflow half of M4 slice L3: plan docs/plans/m4-fail-closed-guards-review-loop-and-evals.md, section \"L3\", criterion 40, and Q117.",
+      "plan": "docs/plans/m4-fail-closed-guards-review-loop-and-evals.md",
+      "path": "other",
+      "reuse line": "none"
+     }
+    }
+   ]
+  }
+ ],
+ "earlier_findings": null,
+ "set_aside": [],
+ "rechecked": [],
+ "not_rechecked": [],
+ "open_blocking_rows": [],
+ "rows": {
+  "1": "ee3d0296310859e812c6fe891f472cfc8368a188c77c7f0288ac79193bec34da",
+  "2": "a62e4abd09d5c538727f723bd20a288fe6f04e4e378ad43a21935083e38e2bb6",
+  "3": "da098e353ae004f36aa783afe05b5f3a42ccc39577b89316036fcef364efcb71",
+  "4": "1fcb3462bfb773f6cf7b8830b488c9508d88623e9db1fa51979db6f21099dffd",
+  "5": "0979892533b7aed8ffdf34bf6f1350fc6d74a3890195570e7c0a62f0d8da8650",
+  "6": "34eb761a2fc613850674a38f458330a355ec702a0381d67e30f362418d0045bd",
+  "7": "d1b86a8243526d8c3c80ab132a568c0c33c0923d69f1ec4528ac2d2d9ea33894",
+  "8": "adaf9c74f112ad964836a533efc1ac3d00c1977b28d6e9d4a4764bea2d4b0958",
+  "9": "27685d35d09a15a95ac71e9535d238603344c680bde498ea6d685d2dd7b679aa",
+  "10": "3e912886a66b59ef4e91d811f61e322bce5dea0c2dd6ccd9c0054cde9e8df2ac"
+ },
+ "skipped": [],
+ "findings_record": "docs/records/reviews/findings/m4-l3-ci/b9b59f6f60a0.md"
+}
