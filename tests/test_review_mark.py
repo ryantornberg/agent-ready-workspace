@@ -1046,6 +1046,24 @@ class FirstPushTests(Marked):
         self.assertEqual(runner.first_push_base(self.root, self.base), self.base)    # on the branch's line: kept
         self.assertEqual(runner.first_push_base(self.root, missing, "main"), missing)   # main itself: kept, fails closed
 
+    def test_a_branch_pushed_on_main_s_line_brings_nothing_main_lacks(self):
+        """A new branch pushed at main's tip or behind it, and a force-push that resets a branch onto main's line, are
+        judged from the head itself when the ref pushed is not main; main's own creation still fails closed."""
+        from wslib import runner
+        main = self.git("rev-parse", "main").strip()
+        missing = "1234567890abcdef1234567890abcdef12345678"
+        for base in ("0" * 40, missing):
+            with self.subTest(base=base[:8]):
+                self.assertEqual(runner.first_push_base(self.root, base, "main", "refs/heads/feature"), main)
+                self.assertEqual(runner.first_push_base(self.root, base, "main", "refs/heads/main"), base)
+                self.assertEqual(runner.first_push_base(self.root, base, "main", "refs/pull/5/merge"), base)
+                self.assertEqual(runner.first_push_base(self.root, base, "main"), base)
+
+    def test_a_base_that_reads_as_an_option_is_kept_unread(self):
+        from wslib import runner
+        self.assertEqual(runner.first_push_base(self.root, "--output=x", ref="refs/heads/feature"), "--output=x")
+        self.assertFalse((self.root / "x").exists())
+
 
 if __name__ == "__main__":
     unittest.main()

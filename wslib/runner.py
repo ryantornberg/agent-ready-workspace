@@ -322,12 +322,14 @@ def push_tutorials(root, local, remote):
 ZERO = "0" * 40
 
 
-def first_push_base(root, base, head="HEAD"):
+def first_push_base(root, base, head="HEAD", ref=None):
     """The base a push is judged from. A branch's first push names no earlier commit, only forty zeros, and a
     force-push names the old tip, which the rewritten branch does not hold and the clone may not have: either way its
-    commits are those after the merge base with origin/main, or main (M4 slice L3). A base on the head's line is kept,
-    and so is any base when there is no main to start from, or when the head is on main's line, as when main itself
-    is created: then nothing shows what the push brings, and each check fails closed as before."""
+    commits are those after the merge base with origin/main, or main (M4 slice L3). A base on the head's line is kept.
+    A head already on main's line brings nothing main lacks, so when ref, the ref pushed (GitHub's GITHUB_REF), names
+    a branch other than main, the base is the head itself. Any other base is kept when there is no main to start
+    from, or when the head is on main's line and ref names main or nothing, as when main itself is created: then
+    nothing shows what the push brings, and each check fails closed as before."""
     head = head or "HEAD"
 
     def git(*args):
@@ -340,8 +342,10 @@ def first_push_base(root, base, head="HEAD"):
     for target in ("refs/remotes/origin/main", "refs/heads/main"):
         found = git("merge-base", target, head).stdout.strip()
         tip = git("rev-parse", "--verify", "-q", f"{head}^{{commit}}").stdout.strip()
+        if found and found != tip:
+            return found
         if found:
-            return base if found == tip else found
+            return tip if ref and ref.startswith("refs/heads/") and ref != "refs/heads/main" else base
     return base
 
 
@@ -351,7 +355,7 @@ def command_commits(root, args):
     checks that set COMMIT_DIFF, `deny_list` among them, also run on the lines each commit adds (M3 slice Z, Q8),
     so a branch committed with --no-verify is scanned before it is pushed."""
     base, _, head = args.commits.partition("..")
-    base = first_push_base(root, base, head)
+    base = first_push_base(root, base, head, os.environ.get("GITHUB_REF"))
     if not base or set(base) == {"0"} or not head:
         print(f"warning: the range {args.commits!r} has no base commit, so no commit message was checked")
         return 0
@@ -1254,7 +1258,7 @@ def main(argv=None):
 
     root = pathlib.Path(args.root).resolve()
     if args.command == "check" and args.changed_from:
-        args.changed_from = first_push_base(root, args.changed_from)
+        args.changed_from = first_push_base(root, args.changed_from, ref=os.environ.get("GITHUB_REF"))
     if args.command == "hook" and args.event in partlib.QUIET_EVENTS:
         return command_hook(root, args)         # never fails, so not under the error handling below
     try:
