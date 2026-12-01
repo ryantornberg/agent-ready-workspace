@@ -26,4 +26,7 @@ The author's reuse line: <reuse line>
 Check each finding against the code at the tip before you report it, and mark its evidence verified or inferred.
 Label each finding obvious-fix or decision, and blocker, should-fix or nit.
 Edit nothing.
-Reply with a table | # | Severity | Kind | Where | Finding | Evidence |, one numbered row per finding, then the line Findings: followed by the number of rows, then any closing lines your guide asks for, then the line: Dimension complete: <dimension>
+Reply with a table | # | Severity | Kind | Where | Finding | Evidence |, one numbered row per finding. Put any other note before the closing lines.
+End the reply with these closing lines, each on a line of its own, where N is the number of rows in your table; for the architecture dimension only, put your guide's two lines, Invariants checked: and Big picture:, between these two. Write nothing after the last line.
+Findings: N
+Dimension complete: <dimension>

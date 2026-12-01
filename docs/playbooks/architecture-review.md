@@ -15,7 +15,7 @@ How a fresh reviewer checks a code change against what this system has already d
 
 It fits a diff of code: a branch or a pull request that changes files under `src/` or the [machinery](../changing-the-machinery.md#what-counts-as-machinery). It runs whether or not the diff looks architectural, because a one-file patch is the usual shape of a fix for a symptom.
 
-- It runs as one dimension of a full review, which the [review orchestrator](review-orchestrator.md) runs, and its round starts. There the dispatched reviewer does step 4 only, and replies in the table that page's template gives, with the "Traces to" value at the start of each Finding cell, then the two closing lines below, then the `Dimension complete: <dimension>` line that template ends with. The orchestrator and the author do the rest, as that page says.
+- It runs as one dimension of a full review, which the [review orchestrator](review-orchestrator.md) runs, and its round starts. There the dispatched reviewer does step 4 only, and replies in the table that page's template gives, with the "Traces to" value at the start of each Finding cell, then that template's `Findings: N` line, then the two closing lines below, then the `Dimension complete: <dimension>` line that template ends with. The orchestrator and the author do the rest, as that page says.
 - The steps below, in full, are for a request for an architecture review alone, of a branch or pull request.
 - When the change is a hand-off plan or a requirements document, not a diff, use [red team review](red-team-review.md) instead.
 - When the diff changes guidance pages, those pages go to the [instruction review](instruction-review.md); this review takes the code in the same diff.
@@ -54,7 +54,7 @@ The request, word for word: <request>
 The plan: <plan>
 The path: <path>
 Edit nothing and post nothing.
-Reply in the shape under "The reply" on that page.
+Reply in the shape under "The reply" on that page. End the reply with its two closing lines, Invariants checked: and then Big picture:, each on a line of its own, and write nothing after them.
 ```
 
 ## The invariants
@@ -102,7 +102,7 @@ The table teaches misframings in general. Never add the answer to a past case to
 
 ## The reply
 
-The reviewer replies with a findings table, then the two closing lines, and nothing else, except when the review orchestrator dispatched it: then its template's `Dimension complete:` line follows them.
+The reviewer replies with a findings table, then the two closing lines, and nothing else, except when the review orchestrator dispatched it: then its template's `Findings: N` line, giving the number of rows, comes before the two lines, and its `Dimension complete:` line follows them.
 
 ```text
 | # | Traces to | Finding | Evidence |

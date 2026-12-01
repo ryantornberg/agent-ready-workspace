@@ -101,7 +101,7 @@ There are seven events. The event a hook's `decide` gets:
 | `before-edit` | Before an edit tool writes a file | `path`: relative to the working copy of this repository that holds the file, the main one or a linked worktree, else absolute; `working_copy`, `main` and `absolute`. See [decision 0004](decisions/0004-the-hook-contract.md). |
 | `before-handoff` | Before a task is handed to a helper session | `prompt`; and `model` and `effort` when the tool lets a task set them, `None` when left unset |
 | `after-edit` | After an edit tool wrote a file | The same fields as `before-edit` |
-| `session-start` | When an agent session opens | `session`, `cwd`, `tool`; and the facts the hook declares in `NEEDS` |
+| `session-start` | When an agent session opens, except one that `ws.py dispatch` started: with `WS_DISPATCH` set, the runner runs no session-start hook and gathers none of their facts, so a dispatched critic never sees one | `session`, `cwd`, `tool`; and the facts the hook declares in `NEEDS` |
 | `session-end` | When an agent session closes | The same |
 | `stop` | When the agent tries to finish its turn | `session`, `cwd`, `tool`, and `stop_hook_active`: true on the stop that follows one a stop hook refused |
 
@@ -232,11 +232,11 @@ python3 tests/hook_cases.py
 
 Each case in `tests/hooks/<event>.json` builds a scratch repository from this repository's tracked files. It seeds what the case needs: a lease held by a live or a dead process, a local remote that is ahead, a linked worktree, uncommitted files, edit ledger entries, or a pending handoff marker. Then it runs the command the agent tool's own settings wire for the event, through `wslib/launch.sh`, with that tool's payload on standard input. It checks the exit code, the output and who holds the lease afterwards. The file `tests/hook_cases.py` documents the case format.
 
-Every call is timed, and the runner prints each event's median. A push (`git push`) and a `gh` write are timed as rows of their own. On Linux and macOS the run fails when a median is over its budget. On Windows it only reports, because starting a process there costs several times more.
+Every call is timed, and the runner prints each event's median. A push (`git push`), a `gh` write and `gh pr create` are timed as rows of their own. On Linux the run fails when a median is over its budget. On macOS and Windows it only reports. Starting a process on Windows costs several times more. CI's macOS runner is about twice as slow as a laptop, so a row near its budget passed or failed there on noise alone. The cost: a slowdown that shows only on macOS goes unnoticed by CI.
 
 | Event or row | Budget |
 |---|---|
-| A before-tool hook, an after-edit hook, the push row, the `gh` write row | 200 milliseconds |
+| A before-tool hook, an after-edit hook, the push row, the `gh` write row, the `gh pr create` row | 200 milliseconds |
 | `session-start`, against a local remote | 2 seconds |
 | `stop` | 20 seconds, the stop gate's own limit |
 | `session-end` | none; reported only |
