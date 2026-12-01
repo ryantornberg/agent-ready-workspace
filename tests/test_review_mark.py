@@ -1032,6 +1032,20 @@ class FirstPushTests(Marked):
         self.git("branch", "-D", "main")
         self.assertEqual(runner.first_push_base(self.root, "0" * 40), "0" * 40)
 
+    def test_a_force_push_s_old_tip_becomes_the_merge_base(self):
+        """A force-push names, as the commit before it, the old tip, which the rewritten branch does not hold: the
+        clone may not have it, or has it off the branch's line. Its commits are judged from the merge base too."""
+        from wslib import runner
+        missing = "1234567890abcdef1234567890abcdef12345678"
+        self.assertEqual(runner.first_push_base(self.root, missing), self.base)
+        self.git("checkout", "-q", "-b", "old", self.base)
+        self.commit("old.txt", "the tip before the force-push\n")
+        old = self.head()
+        self.git("checkout", "-q", "work")
+        self.assertEqual(runner.first_push_base(self.root, old), self.base)
+        self.assertEqual(runner.first_push_base(self.root, self.base), self.base)    # on the branch's line: kept
+        self.assertEqual(runner.first_push_base(self.root, missing, "main"), missing)   # main itself: kept, fails closed
+
 
 if __name__ == "__main__":
     unittest.main()

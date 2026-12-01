@@ -322,17 +322,23 @@ ZERO = "0" * 40
 
 
 def first_push_base(root, base, head="HEAD"):
-    """The base a branch's first push is judged from: a push event names no earlier commit, only forty zeros, so its
-    commits are those after the merge base with origin/main, or main (M4 slice L3). Any other base is kept, and so is
-    the zeros when there is no main to start from, or when the head is on main's line, as when main itself is
-    created: then nothing shows what the push brings, and each check fails closed as before."""
-    if base != ZERO:
+    """The base a push is judged from. A branch's first push names no earlier commit, only forty zeros, and a
+    force-push names the old tip, which the rewritten branch does not hold and the clone may not have: either way its
+    commits are those after the merge base with origin/main, or main (M4 slice L3). A base on the head's line is kept,
+    and so is any base when there is no main to start from, or when the head is on main's line, as when main itself
+    is created: then nothing shows what the push brings, and each check fails closed as before."""
+    head = head or "HEAD"
+
+    def git(*args):
+        return subprocess.run(["git", "-C", str(root), *args], capture_output=True, text=True,
+                              env=gitcall.environment(), stdin=subprocess.DEVNULL)
+    if not base or base.startswith("-"):
+        return base
+    if base != ZERO and git("merge-base", "--is-ancestor", base, head).returncode == 0:
         return base
     for target in ("refs/remotes/origin/main", "refs/heads/main"):
-        found, tip = (subprocess.run(["git", "-C", str(root), *args], capture_output=True, text=True,
-                                     env=gitcall.environment(), stdin=subprocess.DEVNULL).stdout.strip()
-                      for args in (("merge-base", target, head or "HEAD"), ("rev-parse", "--verify", "-q",
-                                                                            f"{head or 'HEAD'}^{{commit}}")))
+        found = git("merge-base", target, head).stdout.strip()
+        tip = git("rev-parse", "--verify", "-q", f"{head}^{{commit}}").stdout.strip()
         if found:
             return base if found == tip else found
     return base
