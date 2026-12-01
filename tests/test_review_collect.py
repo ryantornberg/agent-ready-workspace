@@ -489,11 +489,42 @@ class ClosingBlockTests(unittest.TestCase):
         self.assertFalse(complete)
         self.assertIn("'Findings:' 2 times", why)
 
-    def test_the_count_is_read_from_the_closing_line_not_from_a_count_quoted_earlier(self):
+    def test_a_count_above_the_last_block_does_not_stand_in_for_the_closing_line_s(self):
+        # The closing line has no number; a count quoted earlier in the reply, above the last block, is not read.
         quoted = "Findings: 1\n" + "\n".join(f"note {n}" for n in range(c.BLOCK)) + "\n"
-        complete, why, _ = self.judge(quoted + self.TABLE + "\n\nFindings: 3\nDimension complete: {dimension}")
+        complete, why, _ = self.judge(quoted + self.TABLE + "\n\nFindings: one\nDimension complete: {dimension}")
         self.assertFalse(complete)
-        self.assertIn("counts 3 findings and its table holds 1", why)
+        self.assertIn("gives no count of findings", why)
+
+    def edge(self, notes):
+        """A reply whose Findings: line is the (notes + 2)th line from the end that holds text, blank lines between."""
+        between = "\n\n".join(f"note {n}" for n in range(notes))
+        return self.TABLE + f"\n\nFindings: 1\n\n{between}\n\n\nDimension complete: {{dimension}}\n\n"
+
+    def test_a_closing_line_that_is_the_12th_line_with_text_counts(self):
+        self.assertEqual(self.judge(self.edge(c.BLOCK - 2))[:2], (True, None))
+
+    def test_a_closing_line_that_is_the_13th_line_with_text_does_not(self):
+        complete, why, _ = self.judge(self.edge(c.BLOCK - 1))
+        self.assertFalse(complete)
+        self.assertIn("lacks the closing line 'Findings:'", why)
+
+    RECHECK = {"rows": "| 4 | code | should-fix | obvious-fix | a.py:1 | x | y | fixed |"}
+
+    def recheck(self, reply):
+        return c.judge(d.load_template(ROOT, "review-recheck"), self.RECHECK, reply)
+
+    def test_a_re_check_with_a_note_after_its_closing_line_is_complete(self):
+        complete, why, verdicts = self.recheck("4: confirmed, test_x guards it, verified\nRe-check complete\n\n"
+                                               "A note after the line.")
+        self.assertTrue(complete, why)
+        self.assertEqual(verdicts[0][:2], ("4", "confirmed"))
+
+    def test_a_re_check_with_its_closing_line_twice_or_missing_is_not_complete(self):
+        twice = self.recheck("4: confirmed, verified\nRe-check complete\nRe-check complete")
+        self.assertIn("'Re-check complete' 2 times", twice[1])
+        missing = self.recheck("4: confirmed, verified\nDone.")
+        self.assertIn("lacks the closing line 'Re-check complete'", missing[1])
 
     def test_a_missing_line_a_wrong_count_and_half_of_architecture_are_still_refused(self):
         self.assertIn("lacks the closing line 'Dimension complete: code'", self.judge(self.TABLE + "\n\nFindings: 1")[1])

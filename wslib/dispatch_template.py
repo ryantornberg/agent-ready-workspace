@@ -14,10 +14,20 @@ PLACEHOLDER = re.compile(r"<([a-z][a-z ]*[a-z])>")
 HEADER = re.compile(r"^(about|tier|cap|page|closes|close|writes|carries|diff|input ([a-z][a-z ]*[a-z])|owes ([^:]+)): (.+)$")
 TYPES = ("commit", "path", "paths", "record path", "record paths", "date", "rows", "text file", "choice")
 AUTOMATIC = ("tier",)
+BLOCK = 12          # lines: a reply's closing lines stand among its last 12 lines that hold text, each once
 
 
 class DispatchError(RuntimeError):
     pass
+
+
+def last_block(reply):
+    """The reply's last BLOCK lines that hold text, where its closing lines must stand."""
+    return [line for line in (reply or "").splitlines() if line.strip()][-BLOCK:]
+
+
+def _bare(line):
+    return line.strip().lstrip("*_` ").rstrip("*_` ")
 
 
 class Input:
@@ -109,18 +119,39 @@ class Template:
         texts += self.owes.get(values.get("dimension"), [])
         return texts
 
+    def closing_lines(self, values, reply):
+        """{text: [lines]}: for each closing text, the lines of the reply's last block that close it. A line closes a
+        text when it starts with it, past any markup, and for a label such as "Big picture:" has something after it:
+        two labels on one line, a label after other words, or a label with nothing after it, do not close a reply.
+        The lines may come in any order, and notes may stand between them or after them."""
+        lines = [_bare(line) for line in last_block(reply)]
+        return {text: [line for line in lines if line.startswith(text) and (not text.endswith(":") or
+                                                                             line[len(text):].strip())]
+                for text in self.closing(values)}
+
+    def unclosed(self, values, reply):
+        """Why the reply is not closed, or None: each closing text once among its last BLOCK lines that hold text.
+        Every template's reply is judged by this, the review templates' through `ws.py review collect`'s judge."""
+        found = self.closing_lines(values, reply)
+        missing = [text for text, lines in found.items() if not lines]
+        if missing:
+            return f"lacks the closing line{'s' if len(missing) > 1 else ''} " \
+                   f"{', '.join(repr(m) for m in missing)} in its last {BLOCK} lines"
+        twice = next(((text, len(lines)) for text, lines in found.items() if len(lines) > 1), None)
+        if twice:
+            return f"gives the closing line {twice[0]!r} {twice[1]} times in its last {BLOCK} lines"
+        return None
+
     def closed(self, reply, values):
-        """True when the reply holds every closing text, each on one of its last non-empty lines, as many lines as
-        there are texts: a reply missing a line its dimension owes is not closed, and neither is a line quoted
-        earlier in the reply. A template whose header says "close: anywhere", such as the red team's, whose reply
-        opens with its record's path, has its texts looked for on every line."""
-        if not isinstance(reply, str):
+        """True when the reply holds every closing text once among its last BLOCK lines that hold text (unclosed). A
+        template whose header says "close: anywhere", such as the red team's, whose reply opens with its record's
+        path, has its texts looked for within every line instead."""
+        if not isinstance(reply, str) or not reply.strip():
             return False
-        texts = self.closing(values)
-        lines = [line for line in reply.splitlines() if line.strip()]
-        if self.header.get("close") != "anywhere":
-            lines = lines[-len(texts):] if texts else []
-        return all(any(text in line for line in lines) for text in texts)
+        if self.header.get("close") == "anywhere":
+            lines = [line for line in reply.splitlines() if line.strip()]
+            return all(any(text in line for line in lines) for text in self.closing(values))
+        return self.unclosed(values, reply) is None
 
     def pattern(self):
         pieces, seen, at = [], set(), 0

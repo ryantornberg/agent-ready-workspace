@@ -343,6 +343,25 @@ class ClosingLineTests(Workspace):
                          ["Findings:", "Dimension complete: code"])
         self.assertIn("Invariants checked:", template.closing({"dimension": "architecture"}))
 
+    def test_every_template_s_reply_is_judged_by_the_one_block_rule(self):
+        review = d.load_template(ROOT, "instruction-review")
+        self.assertTrue(review.closed("a.md: 1 contradiction\nInstruction review complete\n\nA note after it.", {}))
+        self.assertFalse(review.closed("a.md: 1\nInstruction review complete\nInstruction review complete", {}))
+        self.assertFalse(review.closed("a.md: 1\nAll done; Instruction review complete", {}))
+        alone = d.load_template(ROOT, "architecture-review")
+        self.assertTrue(alone.closed("| # |\nInvariants checked: 1\nBig picture: fine\nA note.", {}))
+        self.assertFalse(alone.closed("| # |\nInvariants checked: 1\nA note.", {}))
+
+    def test_an_instruction_review_with_a_note_after_its_closing_line_closes_with_no_retry(self):
+        self.write("docs/playbooks/a.md", "# A, edited\n")
+        path = "docs/records/instruction-reviews/2026-11-28-a.md"
+        agent = self.agent(reply=f"{path}: 0 findings\nInstruction review complete\n\nA note after the line.",
+                           write={path: "# Instruction review: a\n"})
+        record, _ = self.dispatch("instruction-review", "driver", {"pages": "docs/playbooks/a.md", "base commit":
+                                                                   self.base, "date": "2026-11-28", "record paths": path},
+                                  agent)
+        self.assertEqual((record["attempt"], record["outcome"]), (1, "closed"))
+
     def test_the_red_team_s_record_path_closes_its_reply_on_any_line(self):
         template = d.load_template(ROOT, "red-team")
         values = {"record path": "docs/records/adversarial-reviews/x.md"}
@@ -939,9 +958,8 @@ class CleanStartTests(SessionRepository):
     """A dispatched session's start holds no notice about the author's state: with WS_DISPATCH set, the runner runs no
     session-start hook, so neither the handoff loader nor any other reaches a critic."""
 
-    def test_no_session_start_hook_runs_in_a_dispatched_session(self):
+    def notice(self, ran):
         from wslib import parts as partlib
-        ran = []
 
         class Notice:
             name, config = "notice", {}
@@ -951,12 +969,30 @@ class CleanStartTests(SessionRepository):
                 ran.append(event)
                 return "a notice about the author's state"
 
-        with unittest.mock.patch.object(partlib, "load_hooks", lambda root, event, manifest: [Notice()]):
+        return unittest.mock.patch.object(partlib, "load_hooks", lambda root, event, manifest: [Notice()])
+
+    def test_no_session_start_hook_runs_in_a_dispatched_session(self):
+        ran = []
+        with self.notice(ran):
             self.assertIn("the author's state", self.start())
             with unittest.mock.patch.dict(os.environ, {d.ENVIRONMENT: "x.json"}):
                 ran.clear()
                 self.assertEqual(self.start(), "")
                 self.assertEqual(ran, [])
+
+    def test_session_end_hooks_still_run_in_a_dispatched_session(self):
+        from tests.test_session_notices import SESSIONS
+        ran = []
+        with self.notice(ran), unittest.mock.patch.dict(os.environ, {d.ENVIRONMENT: "x.json"}):
+            for tool in ("claude-code", "codex"):
+                with self.subTest(tool):
+                    call = next(c for c in SESSIONS["calls"]
+                                if c["tool"] == tool and c["payload"]["hook_event_name"] == "SessionEnd")
+                    ran.clear()
+                    code, _ = self.ws("hook", "session-end", "--tool", tool,
+                                      stdin=json.dumps(dict(call["payload"], cwd=str(self.root))))
+                    self.assertEqual(code, 0)
+                    self.assertEqual(len(ran), 1)
 
     def test_a_pending_note_is_not_shown_to_a_dispatched_session(self):
         self.ws("handoff", str(self.note("author")))

@@ -879,7 +879,8 @@ def _run(root, repository, template, values, record, record_path, writes, carrie
 def replied(template, values, reply):
     """True when a reply is a closed report. A review template's reply is judged by the rule `ws.py review collect`
     judges it by (wslib/collect.py), so a reply the collector would count not complete gets its one retry here, and
-    never closes the dimension at the tip; any other template's by its closing lines."""
+    never closes the dimension at the tip; any other template's by its closing lines alone. Both read the closing
+    lines by one rule, Template.unclosed: each once among the reply's last 12 lines that hold text."""
     from . import collect as collects      # collect reads this module's records and adapters
     if template.name in collects.REVIEWED:
         return collects.judge(template, values, reply)[0]

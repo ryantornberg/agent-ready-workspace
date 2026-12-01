@@ -44,6 +44,7 @@ import subprocess
 
 from . import dispatch as dispatches
 from . import ledger as ledgers
+from .dispatch_template import BLOCK, last_block  # noqa: F401  (BLOCK: the block's size, as tests read it)
 
 COMPLETIONS = "docs/records/reviews/completions"
 FINDINGS = "docs/records/reviews/findings"
@@ -55,7 +56,6 @@ KINDS = ("obvious-fix", "decision")
 HEADER = "| # | Dimension | Severity | Kind | Where | Finding | Evidence | Disposition |"
 SLACK = 5             # seconds: a record's start and end are written to the second
 COUNT = re.compile(r"^[\s*_`]*Findings:[\s*_`]*(\d+)\b", re.M)
-BLOCK = 12            # lines: a reply's closing lines stand among its last 12 lines that hold text, each once
 VERDICT = re.compile(r"\b(confirmed|reopened)\b", re.I)
 CONFIRMED = "; confirmed by the re-check at "
 REOPENED = "; reopened by the re-check at "
@@ -122,44 +122,15 @@ def finding_rows(reply):
     return rows, problems
 
 
-def _bare(line):
-    return line.strip().lstrip("*_` ").rstrip("*_` ")
-
-
-def last_block(reply):
-    """The reply's last BLOCK lines that hold text, where its closing lines must stand."""
-    return [line for line in (reply or "").splitlines() if line.strip()][-BLOCK:]
-
-
-def closing_lines(template, values, reply):
-    """{text: [lines]}: for each closing text the template owes, the lines of the reply's last block that close it.
-    A line closes a text when it starts with it, and for a label such as "Big picture:" has something after it: two
-    labels on one line, a label after other words, or a label with nothing after it, do not close a reply. The lines
-    may come in any order, and notes may stand between them."""
-    lines = [_bare(line) for line in last_block(reply)]
-    return {text: [line for line in lines if line.startswith(text) and (not text.endswith(":") or
-                                                                         line[len(text):].strip())]
-            for text in template.closing(values)}
-
-
-def missing_lines(template, values, reply):
-    """The closing texts the reply's last block lacks."""
-    return [text for text, lines in closing_lines(template, values, reply).items() if not lines]
-
-
 def judge(template, values, reply):
-    """(complete, why not, rows): a reply judged by the lines its template owes, each once in its last block, and its
-    findings counted by its own Findings: line there."""
+    """(complete, why not, rows): a reply judged by the lines its template owes, each once in its last block, by the
+    rule every template's reply is judged by (Template.unclosed), and its findings counted by its own Findings: line
+    there."""
     if not isinstance(reply, str) or not reply.strip():
         return False, "the transcript holds no reply", []
-    found = closing_lines(template, values, reply)
-    missing = [text for text, lines in found.items() if not lines]
-    if missing:
-        return False, f"its reply lacks the closing line{'s' if len(missing) > 1 else ''} " \
-                      f"{', '.join(repr(m) for m in missing)} in its last {BLOCK} lines", []
-    twice = next(((text, len(lines)) for text, lines in found.items() if len(lines) > 1), None)
-    if twice:
-        return False, f"its reply gives the closing line {twice[0]!r} {twice[1]} times in its last {BLOCK} lines", []
+    why = template.unclosed(values, reply)
+    if why:
+        return False, f"its reply {why}", []
     if template.name == RECHECK:
         return _judge_recheck(values, reply)
     rows, problems = finding_rows(reply)
