@@ -1,5 +1,5 @@
 """CI's base-commit judge of a grade.py change, wslib/base_grade.py (Q117; findings 1, 4, 5 and 9 of m4/l3-ci's
-review at b9b59f6).
+review at b9b59f6, and rows 11, 15, 21, 22, 25 and 27 at aac3bb2).
 
 The base commit's grade.py judges only the runs the base holds, by path and content; a run recorded since then is
 left to the tree's own grade.py. It runs the base's text once, never the checkout's, and it starts from the base's
@@ -8,6 +8,8 @@ and wslib/, committed as its own base.
 
 Run: python3 -m unittest discover -b tests
 """
+import contextlib
+import io
 import json
 import os
 import pathlib
@@ -183,7 +185,7 @@ class BaseGradeTests(unittest.TestCase):
 
     def test_which_lines_stand(self):
         records = {"evals/runs/x/record.json"}
-        new = {"evals/runs/x/guided-16.json"}
+        new = {"evals/runs/x/guided-16.json", "evals/runs/y/guided-16.json"}
         arms = {("evals/runs/x/record.json", "guided")}
         line = "evals/runs/{}/record.json: {}"
         for text, stands in ((line.format("x", "guided guided-1.json: g is recorded as True and grades as False"), True),
@@ -193,7 +195,8 @@ class BaseGradeTests(unittest.TestCase):
                              (line.format("x", "bare: the counts per grader differ from the runs"), True),
                              (line.format("x", "the transcripts on disk are not the ones the record lists"), True),
                              (line.format("x", "cannot be read with its case: No such file: 'a.json'"), True),
-                             (line.format("y", "guided guided-1.json: g is recorded as True and grades as False"), False),
+                             (line.format("y", "guided guided-1.json: g is recorded as True and grades as False"), True),
+                             (line.format("y", "guided guided-16.json: g is recorded as True and grades as False"), False),
                              (line.format("y", "cannot be read with its case: bad"), False),
                              ("no eval record found under evals/runs", True)):
             with self.subTest(text):
@@ -207,9 +210,84 @@ class BaseGradeTests(unittest.TestCase):
         actions = json.loads(content.read_text(encoding="utf-8")) + [{"kind": "read", "target": "x", "ok": True}]
         content.write_text(json.dumps(actions, indent=2) + "\n", encoding="utf-8")
         (folder / "bare-16.json").write_text("[]\n", encoding="utf-8")
+        (folder / "bare-17.json").write_bytes((folder / "bare-3.json").read_bytes())   # an old run under a new name
         records, new = base_grade.held(self.root, self.base)
         self.assertEqual(new, {f"{NIGHTLY}/bare-2.json", f"{NIGHTLY}/bare-16.json"})
         self.assertIn(f"{NIGHTLY}/record.json", records)
+
+    def flip(self, record_path, transcript=None):
+        """Flip the first grade of the guided arm's first run, after renaming its transcript when given a name."""
+        record = json.loads(record_path.read_text(encoding="utf-8"))
+        run = record["arms"]["guided"]["runs"][0]
+        if transcript:
+            (record_path.parent / run["transcript"]).rename(record_path.parent / transcript)
+            run["transcript"] = transcript
+        grader = sorted(run["graders"])[0]
+        run["graders"][grader] = not run["graders"][grader]
+        record_path.write_text(json.dumps(record, indent=2) + "\n", encoding="utf-8")
+        return run["transcript"], grader
+
+    def test_a_run_the_base_holds_is_judged_under_a_new_name_or_in_a_moved_folder(self):
+        """Row 21: an old run copied to a new name, or its record's folder moved, stays the base's to judge."""
+        self.edit("evals/grade.py", '    differences = []\n    runs = root / "evals" / "runs"\n', '    return []\n')
+        transcript, grader = self.flip(self.root / NIGHTLY / "record.json", "guided-99.json")
+        code, output = self.judge()
+        self.assertEqual(code, 1, output)
+        self.assertIn(f"{NIGHTLY}/record.json: guided {transcript}: {grader} is recorded as", output)
+        self.git("checkout", "-q", "--", ".")
+        self.git("clean", "-q", "-fd", "--", "evals")
+        moved = self.root / "evals/runs/nightly-job-moved"
+        (self.root / NIGHTLY).rename(moved)
+        transcript, grader = self.flip(moved / "record.json")
+        code, output = self.judge()
+        self.assertEqual(code, 1, output)
+        self.assertIn(f"evals/runs/nightly-job-moved/record.json: guided {transcript}: {grader} is recorded as", output)
+
+    def test_an_arm_or_transcript_name_that_is_not_one_word_is_refused(self):
+        """Row 22: an arm named "guided new.json: x" would make a line on an old run read as one on new.json."""
+        path = self.root / NIGHTLY / "record.json"
+        record = json.loads(path.read_text(encoding="utf-8"))
+        record["arms"]["guided new.json: x"] = record["arms"].pop("guided")
+        path.write_text(json.dumps(record, indent=2) + "\n", encoding="utf-8")
+        code, output = self.judge()
+        self.assertEqual(code, 1, output)
+        self.assertIn("'guided new.json: x' is not one word", output)
+
+    def test_no_module_at_the_root_or_beside_the_engine_stands_in_for_the_standard_library(self):
+        """Rows 11 and 25: the tree's parser imports shlex once the hook loads; neither a shlex.py at the tree's
+        root nor one in the engine's own folder is the one loaded."""
+        marker = self.scratch / "shadowed"
+        self.addCleanup(lambda: marker.unlink() if marker.exists() else None)
+        body = f"open({str(marker)!r}, 'a').write('shadowed')\nraise SystemExit(0)\n"
+        for planted in (self.root / "shlex.py", self.engine / "wslib" / "shlex.py"):
+            with self.subTest(str(planted.parent.name)):
+                planted.write_text(body, encoding="utf-8")
+                self.addCleanup(lambda planted=planted: planted.unlink() if planted.exists() else None)
+                code, output = self.judge()
+                self.assertFalse(marker.exists(), output)
+                self.assertEqual(code, 0, output)
+                planted.unlink()
+
+    def test_an_exit_a_hook_raises_fails_closed(self):
+        """Row 15: a hook's SystemExit(0) would otherwise end the step with exit 0."""
+        self.edit("parts/no_stage_all.py", "def decide(event, config):\n",
+                  "raise SystemExit(0)\n\n\ndef decide(event, config):\n")
+        code, output = self.judge()
+        self.assertEqual(code, 1, output)
+        self.assertIn("it cannot re-grade: SystemExit", output)
+
+    def test_a_bad_call_or_an_answer_that_is_not_lines_fails(self):
+        """Row 27: an argument read as an option is refused, and a regrade_records that answers anything but a list
+        of lines fails closed."""
+        with contextlib.redirect_stderr(io.StringIO()):
+            self.assertEqual(base_grade.main(["--root", self.base]), 2)
+        text = (self.root / "evals/grade.py").read_text(encoding="utf-8").replace(
+            "def regrade_records(root=ROOT):\n", "def regrade_records(root=ROOT):\n    return 'no difference'\n", 1)
+        (self.root / "evals/grade.py").write_text(text, encoding="utf-8")
+        self.git("commit", "-q", "--no-verify", "-am", "a base whose regrade_records answers a string")
+        code, output = self.judge(self.git("rev-parse", "HEAD").stdout.strip())
+        self.assertEqual(code, 1, output)
+        self.assertIn("returned str, not a list of lines", output)
 
 
 if __name__ == "__main__":
