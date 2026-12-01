@@ -1,0 +1,309 @@
+{
+ "version": 1,
+ "branch": "m4/loop-fix",
+ "tip": "8d7c5109d9f9ed6d436efe5cb50ed89635224249",
+ "base": "487daa53afa67a7e93699c771f3b06147c0e0a11",
+ "range": "487daa53afa67a7e93699c771f3b06147c0e0a11..8d7c5109d9f9ed6d436efe5cb50ed89635224249",
+ "patch_id": "8c286b35af1580662fd6c790e3f3a092c8f2aba1",
+ "collected": "2026-12-01T05:21:36Z",
+ "complete": true,
+ "not_complete": [],
+ "sessions": {
+  "started": 6,
+  "retried": 0,
+  "not_complete": 0,
+  "branch_used": 6,
+  "cap": 16
+ },
+ "whole_branch_pass": "code",
+ "dimensions": [
+  {
+   "label": "architecture",
+   "template": "review-dimension",
+   "complete": true,
+   "why_not": null,
+   "findings": 2,
+   "rows": [
+    1,
+    2
+   ],
+   "inputs": {
+    "dimension": "architecture",
+    "guide": "step 4 of docs/playbooks/architecture-review.md",
+    "base commit": "487daa53afa67a7e93699c771f3b06147c0e0a11",
+    "tip commit": "8d7c5109d9f9ed6d436efe5cb50ed89635224249",
+    "request text": "Fix the review loop's first-use defects and the hook time budget after M4 slice L3, as the maintainer approved on 2026-11-30: hook time budgets fail the run on Linux only and are reported on macOS and Windows; each closing line of a reviewer's reply is accepted once anywhere in its last block of lines; a session ws.py dispatch starts runs no session-start hook.",
+    "plan": "none",
+    "path": "fix",
+    "reuse line": "none"
+   },
+   "attempts": [
+    {
+     "record": "docs/records/reviews/dispatches/m4-loop-fix/8d7c5109d9f9-architecture-1.json",
+     "attempt": 1,
+     "outcome": "closed",
+     "tier": "driver",
+     "session": "8f9f88ad-39b9-418c-b5c2-de748d8745c4",
+     "accepted": true,
+     "complete": true,
+     "why_not": null,
+     "inputs": {
+      "dimension": "architecture",
+      "guide": "step 4 of docs/playbooks/architecture-review.md",
+      "base commit": "487daa53afa67a7e93699c771f3b06147c0e0a11",
+      "tip commit": "8d7c5109d9f9ed6d436efe5cb50ed89635224249",
+      "request text": "Fix the review loop's first-use defects and the hook time budget after M4 slice L3, as the maintainer approved on 2026-11-30: hook time budgets fail the run on Linux only and are reported on macOS and Windows; each closing line of a reviewer's reply is accepted once anywhere in its last block of lines; a session ws.py dispatch starts runs no session-start hook.",
+      "plan": "none",
+      "path": "fix",
+      "reuse line": "none"
+     }
+    }
+   ]
+  },
+  {
+   "label": "code",
+   "template": "review-dimension",
+   "complete": true,
+   "why_not": null,
+   "findings": 3,
+   "rows": [
+    3,
+    4,
+    5
+   ],
+   "inputs": {
+    "dimension": "code",
+    "guide": "none",
+    "base commit": "487daa53afa67a7e93699c771f3b06147c0e0a11",
+    "tip commit": "8d7c5109d9f9ed6d436efe5cb50ed89635224249",
+    "request text": "Fix the review loop's first-use defects and the hook time budget after M4 slice L3, as the maintainer approved on 2026-11-30: hook time budgets fail the run on Linux only and are reported on macOS and Windows; each closing line of a reviewer's reply is accepted once anywhere in its last block of lines; a session ws.py dispatch starts runs no session-start hook.",
+    "plan": "none",
+    "path": "fix",
+    "reuse line": "none"
+   },
+   "attempts": [
+    {
+     "record": "docs/records/reviews/dispatches/m4-loop-fix/8d7c5109d9f9-code-1.json",
+     "attempt": 1,
+     "outcome": "closed",
+     "tier": "driver",
+     "session": "2238074c-b4af-463f-b6f4-3ebbed588ac5",
+     "accepted": true,
+     "complete": true,
+     "why_not": null,
+     "inputs": {
+      "dimension": "code",
+      "guide": "none",
+      "base commit": "487daa53afa67a7e93699c771f3b06147c0e0a11",
+      "tip commit": "8d7c5109d9f9ed6d436efe5cb50ed89635224249",
+      "request text": "Fix the review loop's first-use defects and the hook time budget after M4 slice L3, as the maintainer approved on 2026-11-30: hook time budgets fail the run on Linux only and are reported on macOS and Windows; each closing line of a reviewer's reply is accepted once anywhere in its last block of lines; a session ws.py dispatch starts runs no session-start hook.",
+      "plan": "none",
+      "path": "fix",
+      "reuse line": "none"
+     }
+    }
+   ]
+  },
+  {
+   "label": "docs drift",
+   "template": "advisory-dimension",
+   "complete": true,
+   "why_not": null,
+   "findings": 4,
+   "rows": [
+    6,
+    7,
+    8,
+    9
+   ],
+   "inputs": {
+    "dimension": "docs drift",
+    "guide": "steps 1 and 5 of docs/playbooks/impact-analysis.md, step 1 on the change named here and step 5 for the pages likely stale; skip its step 7 offer and its step 8 return, and put any offer in your reply",
+    "base commit": "487daa53afa67a7e93699c771f3b06147c0e0a11",
+    "tip commit": "8d7c5109d9f9ed6d436efe5cb50ed89635224249",
+    "request text": "Fix the review loop's first-use defects and the hook time budget after M4 slice L3, as the maintainer approved on 2026-11-30: hook time budgets fail the run on Linux only and are reported on macOS and Windows; each closing line of a reviewer's reply is accepted once anywhere in its last block of lines; a session ws.py dispatch starts runs no session-start hook.",
+    "plan": "none",
+    "path": "fix",
+    "reuse line": "none"
+   },
+   "attempts": [
+    {
+     "record": "docs/records/reviews/dispatches/m4-loop-fix/8d7c5109d9f9-docs-drift-1.json",
+     "attempt": 1,
+     "outcome": "closed",
+     "tier": "worker",
+     "session": "e05f817c-9273-420b-b071-85b4577bd003",
+     "accepted": true,
+     "complete": true,
+     "why_not": null,
+     "inputs": {
+      "dimension": "docs drift",
+      "guide": "steps 1 and 5 of docs/playbooks/impact-analysis.md, step 1 on the change named here and step 5 for the pages likely stale; skip its step 7 offer and its step 8 return, and put any offer in your reply",
+      "base commit": "487daa53afa67a7e93699c771f3b06147c0e0a11",
+      "tip commit": "8d7c5109d9f9ed6d436efe5cb50ed89635224249",
+      "request text": "Fix the review loop's first-use defects and the hook time budget after M4 slice L3, as the maintainer approved on 2026-11-30: hook time budgets fail the run on Linux only and are reported on macOS and Windows; each closing line of a reviewer's reply is accepted once anywhere in its last block of lines; a session ws.py dispatch starts runs no session-start hook.",
+      "plan": "none",
+      "path": "fix",
+      "reuse line": "none"
+     }
+    }
+   ]
+  },
+  {
+   "label": "reuse",
+   "template": "advisory-dimension",
+   "complete": true,
+   "why_not": null,
+   "findings": 3,
+   "rows": [
+    10,
+    11,
+    12
+   ],
+   "inputs": {
+    "dimension": "reuse",
+    "guide": "steps 2 to 4 of the reviewer's steps in docs/playbooks/reuse-checklist.md",
+    "base commit": "487daa53afa67a7e93699c771f3b06147c0e0a11",
+    "tip commit": "8d7c5109d9f9ed6d436efe5cb50ed89635224249",
+    "request text": "Fix the review loop's first-use defects and the hook time budget after M4 slice L3, as the maintainer approved on 2026-11-30: hook time budgets fail the run on Linux only and are reported on macOS and Windows; each closing line of a reviewer's reply is accepted once anywhere in its last block of lines; a session ws.py dispatch starts runs no session-start hook.",
+    "plan": "none",
+    "path": "fix",
+    "reuse line": "none"
+   },
+   "attempts": [
+    {
+     "record": "docs/records/reviews/dispatches/m4-loop-fix/8d7c5109d9f9-reuse-1.json",
+     "attempt": 1,
+     "outcome": "closed",
+     "tier": "worker",
+     "session": "9e69d1ae-d608-43cd-8641-c891bb93ad35",
+     "accepted": true,
+     "complete": true,
+     "why_not": null,
+     "inputs": {
+      "dimension": "reuse",
+      "guide": "steps 2 to 4 of the reviewer's steps in docs/playbooks/reuse-checklist.md",
+      "base commit": "487daa53afa67a7e93699c771f3b06147c0e0a11",
+      "tip commit": "8d7c5109d9f9ed6d436efe5cb50ed89635224249",
+      "request text": "Fix the review loop's first-use defects and the hook time budget after M4 slice L3, as the maintainer approved on 2026-11-30: hook time budgets fail the run on Linux only and are reported on macOS and Windows; each closing line of a reviewer's reply is accepted once anywhere in its last block of lines; a session ws.py dispatch starts runs no session-start hook.",
+      "plan": "none",
+      "path": "fix",
+      "reuse line": "none"
+     }
+    }
+   ]
+  },
+  {
+   "label": "security",
+   "template": "review-dimension",
+   "complete": true,
+   "why_not": null,
+   "findings": 0,
+   "rows": [],
+   "inputs": {
+    "dimension": "security",
+    "guide": "none",
+    "base commit": "487daa53afa67a7e93699c771f3b06147c0e0a11",
+    "tip commit": "8d7c5109d9f9ed6d436efe5cb50ed89635224249",
+    "request text": "Fix the review loop's first-use defects and the hook time budget after M4 slice L3, as the maintainer approved on 2026-11-30: hook time budgets fail the run on Linux only and are reported on macOS and Windows; each closing line of a reviewer's reply is accepted once anywhere in its last block of lines; a session ws.py dispatch starts runs no session-start hook.",
+    "plan": "none",
+    "path": "fix",
+    "reuse line": "none"
+   },
+   "attempts": [
+    {
+     "record": "docs/records/reviews/dispatches/m4-loop-fix/8d7c5109d9f9-security-1.json",
+     "attempt": 1,
+     "outcome": "closed",
+     "tier": "driver",
+     "session": "1731abf7-618b-461e-84e2-b32b19550746",
+     "accepted": true,
+     "complete": true,
+     "why_not": null,
+     "inputs": {
+      "dimension": "security",
+      "guide": "none",
+      "base commit": "487daa53afa67a7e93699c771f3b06147c0e0a11",
+      "tip commit": "8d7c5109d9f9ed6d436efe5cb50ed89635224249",
+      "request text": "Fix the review loop's first-use defects and the hook time budget after M4 slice L3, as the maintainer approved on 2026-11-30: hook time budgets fail the run on Linux only and are reported on macOS and Windows; each closing line of a reviewer's reply is accepted once anywhere in its last block of lines; a session ws.py dispatch starts runs no session-start hook.",
+      "plan": "none",
+      "path": "fix",
+      "reuse line": "none"
+     }
+    }
+   ]
+  },
+  {
+   "label": "test adequacy",
+   "template": "review-dimension",
+   "complete": true,
+   "why_not": null,
+   "findings": 5,
+   "rows": [
+    13,
+    14,
+    15,
+    16,
+    17
+   ],
+   "inputs": {
+    "dimension": "test adequacy",
+    "guide": "the sections \"A bug fix: the red-green proof\" and \"Writing a good test\" of docs/playbooks/test-first.md, read as what to check, not steps to run",
+    "base commit": "487daa53afa67a7e93699c771f3b06147c0e0a11",
+    "tip commit": "8d7c5109d9f9ed6d436efe5cb50ed89635224249",
+    "request text": "Fix the review loop's first-use defects and the hook time budget after M4 slice L3, as the maintainer approved on 2026-11-30: hook time budgets fail the run on Linux only and are reported on macOS and Windows; each closing line of a reviewer's reply is accepted once anywhere in its last block of lines; a session ws.py dispatch starts runs no session-start hook.",
+    "plan": "none",
+    "path": "fix",
+    "reuse line": "none"
+   },
+   "attempts": [
+    {
+     "record": "docs/records/reviews/dispatches/m4-loop-fix/8d7c5109d9f9-test-adequacy-1.json",
+     "attempt": 1,
+     "outcome": "closed",
+     "tier": "driver",
+     "session": "2469fbc0-cffa-4256-a3b8-ef436889eb2e",
+     "accepted": true,
+     "complete": true,
+     "why_not": null,
+     "inputs": {
+      "dimension": "test adequacy",
+      "guide": "the sections \"A bug fix: the red-green proof\" and \"Writing a good test\" of docs/playbooks/test-first.md, read as what to check, not steps to run",
+      "base commit": "487daa53afa67a7e93699c771f3b06147c0e0a11",
+      "tip commit": "8d7c5109d9f9ed6d436efe5cb50ed89635224249",
+      "request text": "Fix the review loop's first-use defects and the hook time budget after M4 slice L3, as the maintainer approved on 2026-11-30: hook time budgets fail the run on Linux only and are reported on macOS and Windows; each closing line of a reviewer's reply is accepted once anywhere in its last block of lines; a session ws.py dispatch starts runs no session-start hook.",
+      "plan": "none",
+      "path": "fix",
+      "reuse line": "none"
+     }
+    }
+   ]
+  }
+ ],
+ "earlier_findings": null,
+ "set_aside": [],
+ "rechecked": [],
+ "not_rechecked": [],
+ "open_blocking_rows": [],
+ "rows": {
+  "1": "e6bafbf2369159b90c8eeafd91c729281e520a72216eed7cfc2dff7428cb2242",
+  "2": "72c5fb5e883e07dd98546b46de7ba11901f19b7906036cdd2cb0ec5466cf9c58",
+  "3": "ff2f589c912680713c40eee55f1c086b890e68476ad8a1c9be472bb8673365a5",
+  "4": "4c578cdc48566472d50e07db0720ec0caec52c31bf7c7aa16d8f7adf713abb0f",
+  "5": "2e625dca4e867ec9b1b5174da4eeae6bc42a8759eaf0cd7d7a443d60c5f2508b",
+  "6": "413eee6d270727701713c07e1e29a708874154373716ffc68709042cae9b9f1c",
+  "7": "6aeb8a0af9b8f68b38f72db31930ba317e604642e733791960a60711f91f8829",
+  "8": "22a528e9fcce06f79bdafb4de33be6e3d9615b960493c6d4408661bf6e9bfe5b",
+  "9": "18ec082c31ba9ad1e75b5bb576ff739c75ca0041b2681f2c3e2e972ea96fb25f",
+  "10": "dce48f00ce59535cefbb63f425fcfb49b01ed8cb36c90230ca6f77bbd749bae2",
+  "11": "3408613b371055e553c786f72951fc602217c9d801c39e69c292ee494a4d86dc",
+  "12": "83d5060e0467c9fe929cd62550ac442ebd558a5838984fbfc668af8ee0e2519c",
+  "13": "d99e5c233a986f8c3c7c807710e654c414bd81f524e91384146cbcd5722d28e7",
+  "14": "cd10cd6b091af1a34e57ad41cad321fd90f101f5187342baa9cc347320eb0fa4",
+  "15": "d5e0d569af8304413488e99969fa5563dfcb873ddf6a0e2152a54a0e0ceef171",
+  "16": "8c27dc6c854fd4d52417c066eabcb3c6dc8c64d6ba00e29781fc7912a79e38fc",
+  "17": "6c06a4e8cbfa7516c21837b2641e0f1b37d1159dadcdb177e6b9d693e5a48191"
+ },
+ "skipped": [],
+ "findings_record": "docs/records/reviews/findings/m4-loop-fix/8d7c5109d9f9.md"
+}

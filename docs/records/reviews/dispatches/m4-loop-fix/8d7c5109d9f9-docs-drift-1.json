@@ -1,0 +1,79 @@
+{
+ "version": 1,
+ "template": "advisory-dimension",
+ "label": "docs drift",
+ "branch": "m4/loop-fix",
+ "tip": "8d7c5109d9f9ed6d436efe5cb50ed89635224249",
+ "base": "487daa53afa67a7e93699c771f3b06147c0e0a11",
+ "repository": ".",
+ "worktree": "dispatch-8d7c5109d9f9-docs-drift-97288-6416",
+ "round": "full-8d7c5109d9f9",
+ "tier": "worker",
+ "model": "opus",
+ "effort": "medium",
+ "tool": "claude-code",
+ "attempt": 1,
+ "counts": true,
+ "whole_branch": false,
+ "inputs": {
+  "dimension": "docs drift",
+  "guide": "steps 1 and 5 of docs/playbooks/impact-analysis.md, step 1 on the change named here and step 5 for the pages likely stale; skip its step 7 offer and its step 8 return, and put any offer in your reply",
+  "base commit": "487daa53afa67a7e93699c771f3b06147c0e0a11",
+  "tip commit": "8d7c5109d9f9ed6d436efe5cb50ed89635224249",
+  "request text": "Fix the review loop's first-use defects and the hook time budget after M4 slice L3, as the maintainer approved on 2026-11-30: hook time budgets fail the run on Linux only and are reported on macOS and Windows; each closing line of a reviewer's reply is accepted once anywhere in its last block of lines; a session ws.py dispatch starts runs no session-start hook.",
+  "plan": "none",
+  "path": "fix",
+  "reuse line": "none"
+ },
+ "prompt": "Tier: worker\n\nReview one advisory dimension of a change: docs drift.\nUse steps 1 and 5 of docs/playbooks/impact-analysis.md, step 1 on the change named here and step 5 for the pages likely stale; skip its step 7 offer and its step 8 return, and put any offer in your reply.\nYour working folder holds the code at the tip. The change, git diff 487daa53afa67a7e93699c771f3b06147c0e0a11..8d7c5109d9f9ed6d436efe5cb50ed89635224249, is in the file .dispatch/change.diff there.\nThe request it answers, word for word: Fix the review loop's first-use defects and the hook time budget after M4 slice L3, as the maintainer approved on 2026-11-30: hook time budgets fail the run on Linux only and are reported on macOS and Windows; each closing line of a reviewer's reply is accepted once anywhere in its last block of lines; a session ws.py dispatch starts runs no session-start hook.\nThe plan: none\nThe path: fix\nThe author's reuse line: none\nCheck each finding against the code at the tip before you report it, and mark its evidence verified or inferred.\nYour findings are advisory: label each obvious-fix or decision, and should-fix or nit, never blocker.\nEdit nothing.\nReply with a table | # | Severity | Kind | Where | Finding | Evidence |, one numbered row per finding. Put any other note before the closing lines.\nEnd the reply with these closing lines, each on a line of its own, where N is the number of rows in your table; for the reuse dimension only, put your guide's line Reuse: searched between these two. Write nothing after the last line.\nFindings: N\nDimension complete: docs drift",
+ "prompt_sha256": "5b222ea3bff3237e341311ba6fa7f1e87041a378aba2f2b1f59230b5059e27da",
+ "session": "e05f817c-9273-420b-b071-85b4577bd003",
+ "started": "2026-12-01T05:19:33Z",
+ "limit_seconds": 1800,
+ "ended": "2026-12-01T05:21:09Z",
+ "duration_seconds": 95.0,
+ "outcome": "closed",
+ "reply": "I found 4 docs-drift findings, none blocking. I read files only. I couldn't run commands, so each \"verified\" below means I read the code or page at the tip, and nothing was run.\n\nPages I checked (step 1): the 31 files in `.dispatch/change.diff`, plus the names and phrases the change touches: `WS_DISPATCH`, `held`, `SYSTEMS`, `budget_verdict`, `BLOCK`, `last_block`, `closing_lines`, the closing-line wording, and \"Linux and macOS\", \"handoff loader\" and \"takes about a minute\". In step 5 I left out `docs/records/`, `docs/plans/`, `docs/milestones/` and the question log, as the playbook says. The pages this change edited agree with the code at the tip.\n\n| # | Severity | Kind | Where | Finding | Evidence |\n|---|---|---|---|---|---|\n| 1 | should-fix | obvious-fix | `docs/playbooks/reuse-checklist.md:17` and `:52` (reviewer's step 4, \"Reply\") | When the orchestrator dispatches a reuse reviewer, this page tells it to end with `Reuse: searched …` and then `Dimension complete:`. It never mentions `Findings: N`. The advisory template now asks for `Findings: N`, then `Reuse: searched`, then `Dimension complete:`, and the collector rejects a reply with no count. This change fixed the same gap in `architecture-review.md` but not in the reuse page. A reviewer that follows this page leaves out the count and uses up the dimension's one retry. The gap partly predates the change: the old template also asked for `Findings:`. | Verified, read: reuse-checklist.md:17 and :52; `wslib/templates/advisory-dimension.txt:21-25`; `wslib/collect.py`, where `judge` returns \"its reply gives no count of findings\" when `COUNT` finds nothing in `last_block`. The same fix landed at architecture-review.md:18 and \"The reply\" (diff lines 76 and 94). That a reviewer would follow the page rather than the template is inferred. |\n| 2 | nit | obvious-fix | `EVIDENCE.md:28`, Evidence column | The claim now says the budget is held on Linux, while macOS and Windows are only timed and reported. The only figures the row gives are macOS medians (before-shell 66 ms, `git push` 82 ms against 200), which no longer back a held budget. It gives no Linux median, and the page's \"Last run\" line (`EVIDENCE.md:5`) is still 2026-11-25, before this change. | Verified, read: EVIDENCE.md:5 and :28; `tests/hook_cases.py`, where `held` is true only on Linux (diff lines 481-495). |\n| 3 | nit | decision | `README.md:112-113`, guarantees table rows for `fast_forward` and `ci_notice` | These rows say every session starts on an up-to-date main copy and is told when CI on main is red. Since this change, a session started by `ws.py dispatch` runs no session-start hook. `docs/parts.md:104` states that exception, but the README rows still read as covering every session. Whether a README guarantee row should name the exception is a call for the author. | Verified, read: README.md:112-113; `wslib/runner.py` `command_session` sets `hooks = []` when `WS_DISPATCH` is set at session-start (diff lines 825-826). That a reader is misled is inferred. |\n| 4 | nit | decision | `CHANGELOG.md:30` (0.4.0 entry) | The entry says the case runner holds a time budget per hook \"on three systems\". It now holds the budget on Linux only. The changelog has no Unreleased section, so this change adds no line saying that budgets now fail only on Linux. Whether to add that line now or at M4's version entry is a decision. | Verified, read: CHANGELOG.md:1-30 (no Unreleased heading). Whether M4's entry will cover it is inferred. |\n\nI didn't find any other drift. The handoff playbook's \"The marker and the loader\" section and decision 0004 don't name the dispatch exception, but the handoff loader was already skipped in dispatched sessions before this change, so the change didn't make them stale (verified, read).\n\nI can offer one cross-cutting chain row for INDEX.md. It would wait for an eval run and is not written: \"Change a dispatch template's closing lines: `wslib/templates/*.txt`, `wslib/collect.py`, and the 'reply' step of each guide the template sends a reviewer to (`docs/playbooks/architecture-review.md`, `docs/playbooks/reuse-checklist.md`)\". Finding 1 is the kind of gap this row would catch.\n\nFindings: 4\nDimension complete: docs drift",
+ "usage": {
+  "input_tokens": 36,
+  "cache_creation_input_tokens": 102192,
+  "cache_read_input_tokens": 1218704,
+  "output_tokens": 10315,
+  "output_tokens_details": {
+   "thinking_tokens": 2845
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 102192,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 1698,
+    "cache_read_input_tokens": 106572,
+    "cache_creation_input_tokens": 708,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 708
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null,
+  "total_cost_usd": 1.2677207999999998
+ },
+ "transcript_sha256": "131814015d160f1c4e2328351d3ba4259e8e1dee91c1be701b4b882b00c103b8",
+ "writes": [],
+ "reported_model": "claude-opus-5-5",
+ "owner": {
+  "pid": 97288,
+  "host": "457220f46293"
+ }
+}
