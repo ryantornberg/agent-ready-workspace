@@ -1,0 +1,79 @@
+{
+ "version": 1,
+ "template": "review-dimension",
+ "label": "whole-branch",
+ "branch": "m4/loop-fix",
+ "tip": "d48153275470093f66c69feb28f56ec60a691ec3",
+ "base": "487daa53afa67a7e93699c771f3b06147c0e0a11",
+ "repository": ".",
+ "worktree": "dispatch-d48153275470-whole-branch-99660-6192",
+ "round": "delta-d48153275470",
+ "tier": "driver",
+ "model": "opus",
+ "effort": "high",
+ "tool": "claude-code",
+ "attempt": 1,
+ "counts": true,
+ "whole_branch": true,
+ "inputs": {
+  "dimension": "code",
+  "guide": "none",
+  "base commit": "487daa53afa67a7e93699c771f3b06147c0e0a11",
+  "tip commit": "d48153275470093f66c69feb28f56ec60a691ec3",
+  "request text": "Fix the review loop's first-use defects and the hook time budget after M4 slice L3, as the maintainer approved on 2026-11-30: hook time budgets fail the run on Linux only and are reported on macOS and Windows; each closing line of a reviewer's reply is accepted once anywhere in its last block of lines; a session ws.py dispatch starts runs no session-start hook.",
+  "plan": "none",
+  "path": "fix",
+  "reuse line": "none"
+ },
+ "prompt": "Tier: driver\n\nReview one dimension of a change: code.\nUse none where one is named; otherwise judge the change for code alone.\nYour working folder holds the code at the tip. The change, git diff 487daa53afa67a7e93699c771f3b06147c0e0a11..d48153275470093f66c69feb28f56ec60a691ec3, is in the file .dispatch/change.diff there.\nThe request it answers, word for word: Fix the review loop's first-use defects and the hook time budget after M4 slice L3, as the maintainer approved on 2026-11-30: hook time budgets fail the run on Linux only and are reported on macOS and Windows; each closing line of a reviewer's reply is accepted once anywhere in its last block of lines; a session ws.py dispatch starts runs no session-start hook.\nThe plan: none\nThe path: fix\nThe author's reuse line: none\nCheck each finding against the code at the tip before you report it, and mark its evidence verified or inferred.\nLabel each finding obvious-fix or decision, and blocker, should-fix or nit.\nEdit nothing.\nReply with a table | # | Severity | Kind | Where | Finding | Evidence |, one numbered row per finding. Put any other note before the closing lines.\nEnd the reply with these closing lines, each on a line of its own, where N is the number of rows in your table; for the architecture dimension only, put your guide's two lines, Invariants checked: and Big picture:, between these two. Write nothing after the last line.\nFindings: N\nDimension complete: code",
+ "prompt_sha256": "277c5a8775cee030202852a3c1c6188a0098f7e45e32cee43fc47d504bdcc349",
+ "session": "db767c2b-fb08-4ddc-b7ec-b4bec236d28c",
+ "started": "2026-12-01T05:55:17Z",
+ "limit_seconds": 1800,
+ "ended": "2026-12-01T05:57:13Z",
+ "duration_seconds": 115.0,
+ "outcome": "closed",
+ "reply": "I found one nit and no blockers. I had no shell, so I ran no tests. Every finding comes from reading the code at the tip.\n\nChecked and clean:\n- **Dispatched sessions:** `wslib/runner.py:634` now skips every session-start hook when `WS_DISPATCH` is set. Session-end still runs, including the lease release at line 637. Only `handoff_loader` declares `NEEDS = (\"handoffs\",)`, and it is a session-start hook, so no session-end hook loses anything by the narrower condition (verified).\n- **Closing lines:** `Template.unclosed` (`wslib/dispatch_template.py:132`) gives one rule. Each closing text must appear once among the last 12 lines that hold text, in any order. It is used both by `Template.closed` and through `collect.judge`, so the dispatch and the collector agree. Nothing else referenced the removed `collect.missing_lines` (verified with Grep).\n- **The findings count:** the count is now read only from that last block (`wslib/collect.py:139`), and its pattern accepts the same markup that `_bare` strips (verified).\n- **Prefix clashes:** no dimension name in the templates is a prefix of another, so `startswith` cannot let one dimension's closing line close another's (verified).\n- **Time budgets:** `held()` and `budget_verdict` fail an over-budget run on Linux only. The summary line names macOS or Windows from `SYSTEMS`. `run` already took a `platform` argument at `tests/hook_cases.py:371`, so `main` passes it correctly (verified).\n\n| # | Severity | Kind | Where | Finding | Evidence |\n|---|---|---|---|---|---|\n| 1 | nit | obvious-fix | `tests/hook_cases.py:371`, `tests/test_hook_cases.py` `BudgetTests.summary` | The new `summary` helper captures `main`'s output with `contextlib.redirect_stdout`. But `run(cases, out=sys.stdout, ...)` fixes its default `out` to the `sys.stdout` that existed at import time, and `main` calls `run(cases, platform=platform)` without passing `out`. So the timing table goes past the redirect, and past `unittest -b`'s buffering, to the real console, three times per test run (once each for linux, darwin and win32). The assertions still pass, since they read only the `FAIL` lines and the summary line, which `main` prints itself. Fix: make the default `out=None`, resolve it to `sys.stdout` when called, or have `main` pass `out=sys.stdout`. | verified: read `run`'s signature at line 371, the `print(..., file=out)` calls at lines 400–405, and `main`'s call at line 430. That the table reaches the console during the test is inferred from Python binding default arguments at definition time; I did not run the test. |\n\nFindings: 1\nDimension complete: code",
+ "usage": {
+  "input_tokens": 24,
+  "cache_creation_input_tokens": 70328,
+  "cache_read_input_tokens": 565478,
+  "output_tokens": 12101,
+  "output_tokens_details": {
+   "thinking_tokens": 8344
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 70328,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 3163,
+    "cache_read_input_tokens": 69453,
+    "cache_creation_input_tokens": 5963,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 5963
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null,
+  "total_cost_usd": 0.9178356000000001
+ },
+ "transcript_sha256": "6471f2bf855454b90f2d5f4b226d15d52821982fd52d6ab08ae9391a86e5eb63",
+ "writes": [],
+ "reported_model": "claude-opus-5-5",
+ "owner": {
+  "pid": 99660,
+  "host": "457220f46293"
+ }
+}

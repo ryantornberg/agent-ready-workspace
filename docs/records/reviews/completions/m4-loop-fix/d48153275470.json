@@ -1,0 +1,597 @@
+{
+ "version": 1,
+ "branch": "m4/loop-fix",
+ "tip": "d48153275470093f66c69feb28f56ec60a691ec3",
+ "base": "487daa53afa67a7e93699c771f3b06147c0e0a11",
+ "range": "8d7c5109d9f9ed6d436efe5cb50ed89635224249..d48153275470093f66c69feb28f56ec60a691ec3",
+ "patch_id": "68c46c008fc98c7a3b73f835c88b8b63392a9f05",
+ "collected": "2026-12-01T05:57:14Z",
+ "complete": true,
+ "not_complete": [],
+ "sessions": {
+  "started": 8,
+  "retried": 0,
+  "not_complete": 0,
+  "branch_used": 14,
+  "cap": 16
+ },
+ "whole_branch_pass": "whole-branch",
+ "dimensions": [
+  {
+   "label": "architecture",
+   "template": "review-dimension",
+   "complete": true,
+   "why_not": null,
+   "findings": 0,
+   "rows": [],
+   "inputs": {
+    "dimension": "architecture",
+    "guide": "step 4 of docs/playbooks/architecture-review.md",
+    "base commit": "8d7c5109d9f9ed6d436efe5cb50ed89635224249",
+    "tip commit": "d48153275470093f66c69feb28f56ec60a691ec3",
+    "request text": "Fix the review loop's first-use defects and the hook time budget after M4 slice L3, as the maintainer approved on 2026-11-30: hook time budgets fail the run on Linux only and are reported on macOS and Windows; each closing line of a reviewer's reply is accepted once anywhere in its last block of lines; a session ws.py dispatch starts runs no session-start hook.",
+    "plan": "none",
+    "path": "fix",
+    "reuse line": "none"
+   },
+   "attempts": [
+    {
+     "record": "docs/records/reviews/dispatches/m4-loop-fix/d48153275470-architecture-1.json",
+     "attempt": 1,
+     "outcome": "closed",
+     "tier": "driver",
+     "session": "2d56fcad-5fb2-4ae0-8877-2c07209d4fbd",
+     "accepted": true,
+     "complete": true,
+     "why_not": null,
+     "inputs": {
+      "dimension": "architecture",
+      "guide": "step 4 of docs/playbooks/architecture-review.md",
+      "base commit": "8d7c5109d9f9ed6d436efe5cb50ed89635224249",
+      "tip commit": "d48153275470093f66c69feb28f56ec60a691ec3",
+      "request text": "Fix the review loop's first-use defects and the hook time budget after M4 slice L3, as the maintainer approved on 2026-11-30: hook time budgets fail the run on Linux only and are reported on macOS and Windows; each closing line of a reviewer's reply is accepted once anywhere in its last block of lines; a session ws.py dispatch starts runs no session-start hook.",
+      "plan": "none",
+      "path": "fix",
+      "reuse line": "none"
+     }
+    }
+   ]
+  },
+  {
+   "label": "code",
+   "template": "review-dimension",
+   "complete": true,
+   "why_not": null,
+   "findings": 3,
+   "rows": [
+    18,
+    19,
+    20
+   ],
+   "inputs": {
+    "dimension": "code",
+    "guide": "none",
+    "base commit": "8d7c5109d9f9ed6d436efe5cb50ed89635224249",
+    "tip commit": "d48153275470093f66c69feb28f56ec60a691ec3",
+    "request text": "Fix the review loop's first-use defects and the hook time budget after M4 slice L3, as the maintainer approved on 2026-11-30: hook time budgets fail the run on Linux only and are reported on macOS and Windows; each closing line of a reviewer's reply is accepted once anywhere in its last block of lines; a session ws.py dispatch starts runs no session-start hook.",
+    "plan": "none",
+    "path": "fix",
+    "reuse line": "none"
+   },
+   "attempts": [
+    {
+     "record": "docs/records/reviews/dispatches/m4-loop-fix/d48153275470-code-1.json",
+     "attempt": 1,
+     "outcome": "closed",
+     "tier": "driver",
+     "session": "f138a57a-a052-4951-acb6-054a20a91715",
+     "accepted": true,
+     "complete": true,
+     "why_not": null,
+     "inputs": {
+      "dimension": "code",
+      "guide": "none",
+      "base commit": "8d7c5109d9f9ed6d436efe5cb50ed89635224249",
+      "tip commit": "d48153275470093f66c69feb28f56ec60a691ec3",
+      "request text": "Fix the review loop's first-use defects and the hook time budget after M4 slice L3, as the maintainer approved on 2026-11-30: hook time budgets fail the run on Linux only and are reported on macOS and Windows; each closing line of a reviewer's reply is accepted once anywhere in its last block of lines; a session ws.py dispatch starts runs no session-start hook.",
+      "plan": "none",
+      "path": "fix",
+      "reuse line": "none"
+     }
+    }
+   ]
+  },
+  {
+   "label": "docs drift",
+   "template": "advisory-dimension",
+   "complete": true,
+   "why_not": null,
+   "findings": 2,
+   "rows": [
+    21,
+    22
+   ],
+   "inputs": {
+    "dimension": "docs drift",
+    "guide": "steps 1 and 5 of docs/playbooks/impact-analysis.md, step 1 on the change named here and step 5 for the pages likely stale; skip its step 7 offer and its step 8 return, and put any offer in your reply",
+    "base commit": "8d7c5109d9f9ed6d436efe5cb50ed89635224249",
+    "tip commit": "d48153275470093f66c69feb28f56ec60a691ec3",
+    "request text": "Fix the review loop's first-use defects and the hook time budget after M4 slice L3, as the maintainer approved on 2026-11-30: hook time budgets fail the run on Linux only and are reported on macOS and Windows; each closing line of a reviewer's reply is accepted once anywhere in its last block of lines; a session ws.py dispatch starts runs no session-start hook.",
+    "plan": "none",
+    "path": "fix",
+    "reuse line": "none"
+   },
+   "attempts": [
+    {
+     "record": "docs/records/reviews/dispatches/m4-loop-fix/d48153275470-docs-drift-1.json",
+     "attempt": 1,
+     "outcome": "closed",
+     "tier": "worker",
+     "session": "f86f4a92-0753-4bce-9a61-39a15fff0824",
+     "accepted": true,
+     "complete": true,
+     "why_not": null,
+     "inputs": {
+      "dimension": "docs drift",
+      "guide": "steps 1 and 5 of docs/playbooks/impact-analysis.md, step 1 on the change named here and step 5 for the pages likely stale; skip its step 7 offer and its step 8 return, and put any offer in your reply",
+      "base commit": "8d7c5109d9f9ed6d436efe5cb50ed89635224249",
+      "tip commit": "d48153275470093f66c69feb28f56ec60a691ec3",
+      "request text": "Fix the review loop's first-use defects and the hook time budget after M4 slice L3, as the maintainer approved on 2026-11-30: hook time budgets fail the run on Linux only and are reported on macOS and Windows; each closing line of a reviewer's reply is accepted once anywhere in its last block of lines; a session ws.py dispatch starts runs no session-start hook.",
+      "plan": "none",
+      "path": "fix",
+      "reuse line": "none"
+     }
+    }
+   ]
+  },
+  {
+   "label": "re-check",
+   "template": "review-recheck",
+   "complete": true,
+   "why_not": null,
+   "findings": 15,
+   "rows": [],
+   "inputs": {
+    "rows": "| 1 | architecture | should-fix | decision | `wslib/dispatch.py:884-886`, `wslib/dispatch_template.py:112-123` | Traces to: restated problem. Two rules now decide whether a reviewer's reply is closed, and they no longer agree. The diff relaxes `collect.judge`: each closing line may appear once anywhere in the reply's last 12 lines that hold text. That rule only covers templates in `collect.REVIEWED`, meaning the dimensions and the review re-check. Three other reviewers' replies still go through `Template.closed`: the instruction reviewer, its re-check and the standalone architecture reviewer. `Template.closed` still needs each closing text on the reply's last N lines that hold text. So a note after `Instruction review complete` still records `no-closed-report` and uses up the one retry. That is the same first-use defect the request names (\"a reviewer's reply\"). For those templates the diff changes the wording (\"write nothing after it\") but leaves the rule as it was. The fix belongs in one place: `Template.closed` should use the block rule, or the diff should say why those reviewers get the strict one. | Verified, read: `replied` sends only `REVIEWED` templates to `collect.judge` and every other template to `Template.closed`, which keeps `lines[-len(texts):]`. `REVIEWED = DIMENSIONS + (RECHECK,)` at `wslib/collect.py:52`. The diff's own record `2026-12-01-loopfix-instruction-review.md` notes \"A reply with a note after the line is judged not closed\" and lists it under no finding. Inferred: that \"a reviewer's reply\" in the request covers the instruction reviewer and the standalone architecture reviewer. | fixed in 5027c78: `Template.unclosed` holds the one block rule and both `Template.closed` and `collect.judge` call it, `test_every_template_s_reply_is_judged_by_the_one_block_rule` and `test_an_instruction_review_with_a_note_after_its_closing_line_closes_with_no_retry` |\n| 2 | architecture | nit | obvious-fix | `docs/decisions/0004-the-hook-contract.md`, \"Session events\" (line 128) and its amendment log | Traces to: decision 0004. This record owns the session-event contract and logs each engine change to what a session hook gets as a dated amendment. The diff adds an engine-wide exception: with `WS_DISPATCH` set, `command_session` runs no session-start hook and gathers no session-start fact. `docs/parts.md` and the runner's docstring now record this; 0004 does not. The diff otherwise keeps 0004: session hooks are remind-only, so the skip drops only reminders. It also keeps 0005: the start-of-session fast-forward acts only in the main copy on main, so a dispatched session in a worktree loses nothing. | Verified, read: `wslib/runner.py:634-635` sets `hooks = []` for `session-start` under `WS_DISPATCH`. Grep for `WS_DISPATCH` under `docs/decisions/` finds no match. The five session-start parts (`ci_notice`, `fast_forward`, `handoff_loader`, `stale_pages`, `stale_pins`) are notices. 0005 line 53 limits the fast-forward to the main copy on main. | fixed in d55ee3c: a dated amendment of 2026-12-01 in decision 0004 records the dispatched-session skip; a page, so no test |\n| 3 | code | nit | obvious-fix | `wslib/collect.py:145-147` | Nothing calls `missing_lines` anymore: `judge` now uses `closing_lines` directly. Remove the function, or have `judge` call it. | Verified, grep: `missing_lines` appears in `wslib/` only where it is defined, and nowhere in `tests/`. | fixed in 5027c78: `missing_lines` and collect's copy of the block helpers are removed, `judge` calls `Template.unclosed`; the mutation that accepts a missing line fails `ClosingBlockTests` |\n| 4 | code | nit | obvious-fix | `tests/hook_cases.py:435` | No test checks the summary line's ending, which now covers every system except Linux rather than Windows alone. `docs/machine-self-check.md` step 6 quotes that text exactly, so a rewording or a wrong `SYSTEMS` entry would go unnoticed. A test that runs `main` with `sys.platform` patched to `darwin` and a case list that is empty or filtered would pin it. | Verified, grep: the text \"times are reported\" appears only in `tests/hook_cases.py:435` and in no test. | fixed in 5027c78: `main` takes the platform, and the test runs it on linux, darwin and win32 with an over-budget row, checking the exit code and the summary's ending, `test_main_fails_an_over_budget_row_on_linux_and_reports_it_on_macos_and_windows` |\n| 5 | code | nit | obvious-fix | `tests/hook_cases.py:31` | The rewrite of the module docstring left a line broken after \"...own 20 seconds; a\", with \"session-start hook's is 2 seconds...\" on the next line. The text is intact; only the wrap is off. | Verified, read. | fixed in 5027c78: the docstring is rewrapped; text only, so no test |\n| 6 | docs drift | should-fix | obvious-fix | `docs/playbooks/reuse-checklist.md:17` and `:52` (reviewer's step 4, \"Reply\") | When the orchestrator dispatches a reuse reviewer, this page tells it to end with `Reuse: searched …` and then `Dimension complete:`. It never mentions `Findings: N`. The advisory template now asks for `Findings: N`, then `Reuse: searched`, then `Dimension complete:`, and the collector rejects a reply with no count. This change fixed the same gap in `architecture-review.md` but not in the reuse page. A reviewer that follows this page leaves out the count and uses up the dimension's one retry. The gap partly predates the change: the old template also asked for `Findings:`. | Verified, read: reuse-checklist.md:17 and :52; `wslib/templates/advisory-dimension.txt:21-25`; `wslib/collect.py`, where `judge` returns \"its reply gives no count of findings\" when `COUNT` finds nothing in `last_block`. The same fix landed at architecture-review.md:18 and \"The reply\" (diff lines 76 and 94). That a reviewer would follow the page rather than the template is inferred. | fixed in d55ee3c: \"When it runs\" and step 4 put the template's `Findings: N` line before `Reuse: searched` and `Dimension complete:` after it, and step 4 sends a dispatched reviewer to the template's table; a page, so no test |\n| 7 | docs drift | nit | obvious-fix | `EVIDENCE.md:28`, Evidence column | The claim now says the budget is held on Linux, while macOS and Windows are only timed and reported. The only figures the row gives are macOS medians (before-shell 66 ms, `git push` 82 ms against 200), which no longer back a held budget. It gives no Linux median, and the page's \"Last run\" line (`EVIDENCE.md:5`) is still 2026-11-25, before this change. | Verified, read: EVIDENCE.md:5 and :28; `tests/hook_cases.py`, where `held` is true only on Linux (diff lines 481-495). | fixed in 5027c78: the macOS medians are dropped as evidence, since no CI run on this branch gives a Linux median yet; the row now cites the Linux rule and `test_main_fails_an_over_budget_row_on_linux_and_reports_it_on_macos_and_windows` |\n| 8 | docs drift | nit | decision | `README.md:112-113`, guarantees table rows for `fast_forward` and `ci_notice` | These rows say every session starts on an up-to-date main copy and is told when CI on main is red. Since this change, a session started by `ws.py dispatch` runs no session-start hook. `docs/parts.md:104` states that exception, but the README rows still read as covering every session. Whether a README guarantee row should name the exception is a call for the author. | Verified, read: README.md:112-113; `wslib/runner.py` `command_session` sets `hooks = []` when `WS_DISPATCH` is set at session-start (diff lines 825-826). That a reader is misled is inferred. | fixed in d55ee3c: the README's session-start rows, these two and the `stale_pages`, `stale_pins` and `handoff_loader` rows, say a session `ws.py dispatch` starts runs no session-start hook; a page, so no test |\n| 11 | reuse | nit | decision | `wslib/collect.py:134` `closing_lines` against `wslib/dispatch_template.py:112` `Template.closed` | **Repeated logic.** Two functions now decide whether a reply ends with its closing lines, using different rules. `closing_lines`/`judge` look at the last 12 lines that hold text, accept the lines in any order, require each exactly once, strip markup with `_bare` and need text after a label. `Template.closed` looks at the last N lines, where N is the number of closing texts, matches anywhere in a line, and has no once-only rule or markup stripping. The change widened the first and left the second alone. A reviewer reply goes through `judge`; every other template goes through `closed`, through `replied` in `wslib/dispatch.py:879`. This split predates the change, which only widened the gap. The templates' new \"write nothing after it\" wording keeps the two in step for now. Merging them would be a separate refactor, not part of this change. | Both definitions read at the tip, and `replied` sends the two kinds of reply apart. **Verified**, read. That the new template wording keeps them consistent is **inferred** from reading `closed` alongside the new template lines. | fixed in 5027c78: one rule, `Template.unclosed`, which `Template.closed` and `collect.judge` both call, `test_every_template_s_reply_is_judged_by_the_one_block_rule` |\n| 12 | reuse | nit | obvious-fix | `wslib/collect.py:145` `missing_lines` and `wslib/collect.py:155-156` in `judge` | **Repeated logic.** `judge` used to call `missing_lines`. It now repeats that function's one-line body inline: it builds `missing` from the result of `closing_lines`. As a result `missing_lines` has no caller left in `wslib/` or `tests/`. Either `judge` should call it, or it should be removed. | A Grep for `missing_lines` across `*.py` returns only its definition at `collect.py:145`. **Verified**, ran. That nothing outside `*.py` calls it is **inferred**. | fixed in 5027c78: `missing_lines` is removed and `judge` calls `Template.unclosed`; the mutation that accepts a missing line fails `ClosingBlockTests` |\n| 13 | test adequacy | nit | obvious-fix | `tests/test_review_collect.py:669`, `wslib/collect.py:786` | `test_the_count_is_read_from_the_closing_line_not_from_a_count_quoted_earlier` passes on the old code too, so it proves nothing about the change. The old `judge` already took the last count in the whole reply, `COUNT.findall(reply)[-1]`, and that is the closing `Findings: 3`, giving the same \"counts 3 findings\" refusal. The change to read the count only from the last block behaves the same way: the last block is the end of the reply, so the last count match is the same line either way. Either rename the test so it doesn't claim a fix, or drop it. | Inferred: worked through the old line `counts = COUNT.findall(reply)` in the diff against the test's input; not run. | fixed in 5027c78: the test now gives a closing `Findings: one` with `Findings: 1` above the last block, which 487daa5's judge accepts and the block rule refuses, `test_a_count_above_the_last_block_does_not_stand_in_for_the_closing_line_s` |\n| 14 | test adequacy | nit | obvious-fix | `tests/test_review_collect.py:647-662`, `wslib/collect.py:58,129-131` | No test sits on the edge of the 12-line block, though three pages now state \"last 12 lines that hold text\". In the refusal test the `Findings:` line is 14th from the end. In the acceptance test it is 9th of the lines with text, or 11th counting blank lines. An off-by-one in `last_block` (11 or 13), or counting blank lines, would pass every test. Add a pair: a closing line as exactly the 12th line with text is accepted, and as the 13th is refused, with blank lines in between. | Verified, read: counted the lines each test builds against `BLOCK = 12` and `last_block`. That those mutations pass is inferred. | fixed in 5027c78: a closing line as the 12th line with text closes and as the 13th does not, blank lines between; the 11-line, 13-line and blank-lines-counted mutations each fail `test_a_closing_line_that_is_the_12th_line_with_text_counts` or `test_a_closing_line_that_is_the_13th_line_with_text_does_not` |\n| 15 | test adequacy | nit | obvious-fix | `tests/hook_cases.py:434-436`, `tests/test_hook_cases.py` | Only `budget_verdict` is tested. Nothing tests `main`'s new summary-line ending (`; macOS: times are reported, not held to the budget`, via `SYSTEMS`), which `docs/machine-self-check.md` step 6 now tells agents to look for word for word. Nothing tests `main`'s exit code per platform either. A broken `SYSTEMS` entry or a changed wording would reach the docs unnoticed. The authors' records show it was only run by hand. | Verified, grep: no test mentions \"reported, not held\", `SYSTEMS`, `held(` or `hook_cases.main`. | fixed in 5027c78: duplicate of row 4, same test, `test_main_fails_an_over_budget_row_on_linux_and_reports_it_on_macos_and_windows` |\n| 16 | test adequacy | nit | obvious-fix | `wslib/collect.py:771-781`, `tests/test_review_collect.py` | The re-check's `Re-check complete` line now falls under the new block rule too: `closing_lines` and the twice check run before `_judge_recheck`. But no test covers that type of reply under the new rule. Every re-check reply in the tests ends with the line last and once. Nothing tests a note after it, the line given twice, or the line missing. | Verified, grep: all 13 \"Re-check complete\" replies in `tests/` put it last; `collect.py:780` sends re-checks on only after the closing-line checks. | fixed in 5027c78: tests for a re-check with a note after `Re-check complete`, the line twice and the line missing, `test_a_re_check_with_a_note_after_its_closing_line_is_complete` and `test_a_re_check_with_its_closing_line_twice_or_missing_is_not_complete` |\n| 17 | test adequacy | nit | obvious-fix | `wslib/runner.py:634` | The new condition adds `and args.event == \"session-start\"`, so session-end hooks now run in a dispatched session. The old filter applied to session-end as well. No test pins either half: a version without the event check, which blanks session-end hooks too, passes every test. No part has `EVENT = \"session-end\"` today, so this is latent. | Verified, read `command_session`; grep of `parts/` shows no session-end part. That no test breaks is inferred from grep: no WS_DISPATCH test runs session-end. | fixed in 5027c78: `test_session_end_hooks_still_run_in_a_dispatched_session`, which the mutation dropping the event check fails |",
+    "base commit": "8d7c5109d9f9ed6d436efe5cb50ed89635224249",
+    "tip commit": "d48153275470093f66c69feb28f56ec60a691ec3"
+   },
+   "attempts": [
+    {
+     "record": "docs/records/reviews/dispatches/m4-loop-fix/d48153275470-re-check-1.json",
+     "attempt": 1,
+     "outcome": "closed",
+     "tier": "driver",
+     "session": "b624c703-5489-4b5f-9519-d9dab532202c",
+     "accepted": true,
+     "complete": true,
+     "why_not": null,
+     "inputs": {
+      "rows": "| 1 | architecture | should-fix | decision | `wslib/dispatch.py:884-886`, `wslib/dispatch_template.py:112-123` | Traces to: restated problem. Two rules now decide whether a reviewer's reply is closed, and they no longer agree. The diff relaxes `collect.judge`: each closing line may appear once anywhere in the reply's last 12 lines that hold text. That rule only covers templates in `collect.REVIEWED`, meaning the dimensions and the review re-check. Three other reviewers' replies still go through `Template.closed`: the instruction reviewer, its re-check and the standalone architecture reviewer. `Template.closed` still needs each closing text on the reply's last N lines that hold text. So a note after `Instruction review complete` still records `no-closed-report` and uses up the one retry. That is the same first-use defect the request names (\"a reviewer's reply\"). For those templates the diff changes the wording (\"write nothing after it\") but leaves the rule as it was. The fix belongs in one place: `Template.closed` should use the block rule, or the diff should say why those reviewers get the strict one. | Verified, read: `replied` sends only `REVIEWED` templates to `collect.judge` and every other template to `Template.closed`, which keeps `lines[-len(texts):]`. `REVIEWED = DIMENSIONS + (RECHECK,)` at `wslib/collect.py:52`. The diff's own record `2026-12-01-loopfix-instruction-review.md` notes \"A reply with a note after the line is judged not closed\" and lists it under no finding. Inferred: that \"a reviewer's reply\" in the request covers the instruction reviewer and the standalone architecture reviewer. | fixed in 5027c78: `Template.unclosed` holds the one block rule and both `Template.closed` and `collect.judge` call it, `test_every_template_s_reply_is_judged_by_the_one_block_rule` and `test_an_instruction_review_with_a_note_after_its_closing_line_closes_with_no_retry` |\n| 2 | architecture | nit | obvious-fix | `docs/decisions/0004-the-hook-contract.md`, \"Session events\" (line 128) and its amendment log | Traces to: decision 0004. This record owns the session-event contract and logs each engine change to what a session hook gets as a dated amendment. The diff adds an engine-wide exception: with `WS_DISPATCH` set, `command_session` runs no session-start hook and gathers no session-start fact. `docs/parts.md` and the runner's docstring now record this; 0004 does not. The diff otherwise keeps 0004: session hooks are remind-only, so the skip drops only reminders. It also keeps 0005: the start-of-session fast-forward acts only in the main copy on main, so a dispatched session in a worktree loses nothing. | Verified, read: `wslib/runner.py:634-635` sets `hooks = []` for `session-start` under `WS_DISPATCH`. Grep for `WS_DISPATCH` under `docs/decisions/` finds no match. The five session-start parts (`ci_notice`, `fast_forward`, `handoff_loader`, `stale_pages`, `stale_pins`) are notices. 0005 line 53 limits the fast-forward to the main copy on main. | fixed in d55ee3c: a dated amendment of 2026-12-01 in decision 0004 records the dispatched-session skip; a page, so no test |\n| 3 | code | nit | obvious-fix | `wslib/collect.py:145-147` | Nothing calls `missing_lines` anymore: `judge` now uses `closing_lines` directly. Remove the function, or have `judge` call it. | Verified, grep: `missing_lines` appears in `wslib/` only where it is defined, and nowhere in `tests/`. | fixed in 5027c78: `missing_lines` and collect's copy of the block helpers are removed, `judge` calls `Template.unclosed`; the mutation that accepts a missing line fails `ClosingBlockTests` |\n| 4 | code | nit | obvious-fix | `tests/hook_cases.py:435` | No test checks the summary line's ending, which now covers every system except Linux rather than Windows alone. `docs/machine-self-check.md` step 6 quotes that text exactly, so a rewording or a wrong `SYSTEMS` entry would go unnoticed. A test that runs `main` with `sys.platform` patched to `darwin` and a case list that is empty or filtered would pin it. | Verified, grep: the text \"times are reported\" appears only in `tests/hook_cases.py:435` and in no test. | fixed in 5027c78: `main` takes the platform, and the test runs it on linux, darwin and win32 with an over-budget row, checking the exit code and the summary's ending, `test_main_fails_an_over_budget_row_on_linux_and_reports_it_on_macos_and_windows` |\n| 5 | code | nit | obvious-fix | `tests/hook_cases.py:31` | The rewrite of the module docstring left a line broken after \"...own 20 seconds; a\", with \"session-start hook's is 2 seconds...\" on the next line. The text is intact; only the wrap is off. | Verified, read. | fixed in 5027c78: the docstring is rewrapped; text only, so no test |\n| 6 | docs drift | should-fix | obvious-fix | `docs/playbooks/reuse-checklist.md:17` and `:52` (reviewer's step 4, \"Reply\") | When the orchestrator dispatches a reuse reviewer, this page tells it to end with `Reuse: searched …` and then `Dimension complete:`. It never mentions `Findings: N`. The advisory template now asks for `Findings: N`, then `Reuse: searched`, then `Dimension complete:`, and the collector rejects a reply with no count. This change fixed the same gap in `architecture-review.md` but not in the reuse page. A reviewer that follows this page leaves out the count and uses up the dimension's one retry. The gap partly predates the change: the old template also asked for `Findings:`. | Verified, read: reuse-checklist.md:17 and :52; `wslib/templates/advisory-dimension.txt:21-25`; `wslib/collect.py`, where `judge` returns \"its reply gives no count of findings\" when `COUNT` finds nothing in `last_block`. The same fix landed at architecture-review.md:18 and \"The reply\" (diff lines 76 and 94). That a reviewer would follow the page rather than the template is inferred. | fixed in d55ee3c: \"When it runs\" and step 4 put the template's `Findings: N` line before `Reuse: searched` and `Dimension complete:` after it, and step 4 sends a dispatched reviewer to the template's table; a page, so no test |\n| 7 | docs drift | nit | obvious-fix | `EVIDENCE.md:28`, Evidence column | The claim now says the budget is held on Linux, while macOS and Windows are only timed and reported. The only figures the row gives are macOS medians (before-shell 66 ms, `git push` 82 ms against 200), which no longer back a held budget. It gives no Linux median, and the page's \"Last run\" line (`EVIDENCE.md:5`) is still 2026-11-25, before this change. | Verified, read: EVIDENCE.md:5 and :28; `tests/hook_cases.py`, where `held` is true only on Linux (diff lines 481-495). | fixed in 5027c78: the macOS medians are dropped as evidence, since no CI run on this branch gives a Linux median yet; the row now cites the Linux rule and `test_main_fails_an_over_budget_row_on_linux_and_reports_it_on_macos_and_windows` |\n| 8 | docs drift | nit | decision | `README.md:112-113`, guarantees table rows for `fast_forward` and `ci_notice` | These rows say every session starts on an up-to-date main copy and is told when CI on main is red. Since this change, a session started by `ws.py dispatch` runs no session-start hook. `docs/parts.md:104` states that exception, but the README rows still read as covering every session. Whether a README guarantee row should name the exception is a call for the author. | Verified, read: README.md:112-113; `wslib/runner.py` `command_session` sets `hooks = []` when `WS_DISPATCH` is set at session-start (diff lines 825-826). That a reader is misled is inferred. | fixed in d55ee3c: the README's session-start rows, these two and the `stale_pages`, `stale_pins` and `handoff_loader` rows, say a session `ws.py dispatch` starts runs no session-start hook; a page, so no test |\n| 11 | reuse | nit | decision | `wslib/collect.py:134` `closing_lines` against `wslib/dispatch_template.py:112` `Template.closed` | **Repeated logic.** Two functions now decide whether a reply ends with its closing lines, using different rules. `closing_lines`/`judge` look at the last 12 lines that hold text, accept the lines in any order, require each exactly once, strip markup with `_bare` and need text after a label. `Template.closed` looks at the last N lines, where N is the number of closing texts, matches anywhere in a line, and has no once-only rule or markup stripping. The change widened the first and left the second alone. A reviewer reply goes through `judge`; every other template goes through `closed`, through `replied` in `wslib/dispatch.py:879`. This split predates the change, which only widened the gap. The templates' new \"write nothing after it\" wording keeps the two in step for now. Merging them would be a separate refactor, not part of this change. | Both definitions read at the tip, and `replied` sends the two kinds of reply apart. **Verified**, read. That the new template wording keeps them consistent is **inferred** from reading `closed` alongside the new template lines. | fixed in 5027c78: one rule, `Template.unclosed`, which `Template.closed` and `collect.judge` both call, `test_every_template_s_reply_is_judged_by_the_one_block_rule` |\n| 12 | reuse | nit | obvious-fix | `wslib/collect.py:145` `missing_lines` and `wslib/collect.py:155-156` in `judge` | **Repeated logic.** `judge` used to call `missing_lines`. It now repeats that function's one-line body inline: it builds `missing` from the result of `closing_lines`. As a result `missing_lines` has no caller left in `wslib/` or `tests/`. Either `judge` should call it, or it should be removed. | A Grep for `missing_lines` across `*.py` returns only its definition at `collect.py:145`. **Verified**, ran. That nothing outside `*.py` calls it is **inferred**. | fixed in 5027c78: `missing_lines` is removed and `judge` calls `Template.unclosed`; the mutation that accepts a missing line fails `ClosingBlockTests` |\n| 13 | test adequacy | nit | obvious-fix | `tests/test_review_collect.py:669`, `wslib/collect.py:786` | `test_the_count_is_read_from_the_closing_line_not_from_a_count_quoted_earlier` passes on the old code too, so it proves nothing about the change. The old `judge` already took the last count in the whole reply, `COUNT.findall(reply)[-1]`, and that is the closing `Findings: 3`, giving the same \"counts 3 findings\" refusal. The change to read the count only from the last block behaves the same way: the last block is the end of the reply, so the last count match is the same line either way. Either rename the test so it doesn't claim a fix, or drop it. | Inferred: worked through the old line `counts = COUNT.findall(reply)` in the diff against the test's input; not run. | fixed in 5027c78: the test now gives a closing `Findings: one` with `Findings: 1` above the last block, which 487daa5's judge accepts and the block rule refuses, `test_a_count_above_the_last_block_does_not_stand_in_for_the_closing_line_s` |\n| 14 | test adequacy | nit | obvious-fix | `tests/test_review_collect.py:647-662`, `wslib/collect.py:58,129-131` | No test sits on the edge of the 12-line block, though three pages now state \"last 12 lines that hold text\". In the refusal test the `Findings:` line is 14th from the end. In the acceptance test it is 9th of the lines with text, or 11th counting blank lines. An off-by-one in `last_block` (11 or 13), or counting blank lines, would pass every test. Add a pair: a closing line as exactly the 12th line with text is accepted, and as the 13th is refused, with blank lines in between. | Verified, read: counted the lines each test builds against `BLOCK = 12` and `last_block`. That those mutations pass is inferred. | fixed in 5027c78: a closing line as the 12th line with text closes and as the 13th does not, blank lines between; the 11-line, 13-line and blank-lines-counted mutations each fail `test_a_closing_line_that_is_the_12th_line_with_text_counts` or `test_a_closing_line_that_is_the_13th_line_with_text_does_not` |\n| 15 | test adequacy | nit | obvious-fix | `tests/hook_cases.py:434-436`, `tests/test_hook_cases.py` | Only `budget_verdict` is tested. Nothing tests `main`'s new summary-line ending (`; macOS: times are reported, not held to the budget`, via `SYSTEMS`), which `docs/machine-self-check.md` step 6 now tells agents to look for word for word. Nothing tests `main`'s exit code per platform either. A broken `SYSTEMS` entry or a changed wording would reach the docs unnoticed. The authors' records show it was only run by hand. | Verified, grep: no test mentions \"reported, not held\", `SYSTEMS`, `held(` or `hook_cases.main`. | fixed in 5027c78: duplicate of row 4, same test, `test_main_fails_an_over_budget_row_on_linux_and_reports_it_on_macos_and_windows` |\n| 16 | test adequacy | nit | obvious-fix | `wslib/collect.py:771-781`, `tests/test_review_collect.py` | The re-check's `Re-check complete` line now falls under the new block rule too: `closing_lines` and the twice check run before `_judge_recheck`. But no test covers that type of reply under the new rule. Every re-check reply in the tests ends with the line last and once. Nothing tests a note after it, the line given twice, or the line missing. | Verified, grep: all 13 \"Re-check complete\" replies in `tests/` put it last; `collect.py:780` sends re-checks on only after the closing-line checks. | fixed in 5027c78: tests for a re-check with a note after `Re-check complete`, the line twice and the line missing, `test_a_re_check_with_a_note_after_its_closing_line_is_complete` and `test_a_re_check_with_its_closing_line_twice_or_missing_is_not_complete` |\n| 17 | test adequacy | nit | obvious-fix | `wslib/runner.py:634` | The new condition adds `and args.event == \"session-start\"`, so session-end hooks now run in a dispatched session. The old filter applied to session-end as well. No test pins either half: a version without the event check, which blanks session-end hooks too, passes every test. No part has `EVENT = \"session-end\"` today, so this is latent. | Verified, read `command_session`; grep of `parts/` shows no session-end part. That no test breaks is inferred from grep: no WS_DISPATCH test runs session-end. | fixed in 5027c78: `test_session_end_hooks_still_run_in_a_dispatched_session`, which the mutation dropping the event check fails |",
+      "base commit": "8d7c5109d9f9ed6d436efe5cb50ed89635224249",
+      "tip commit": "d48153275470093f66c69feb28f56ec60a691ec3"
+     }
+    }
+   ]
+  },
+  {
+   "label": "reuse",
+   "template": "advisory-dimension",
+   "complete": true,
+   "why_not": null,
+   "findings": 3,
+   "rows": [
+    23,
+    24,
+    25
+   ],
+   "inputs": {
+    "dimension": "reuse",
+    "guide": "steps 2 to 4 of the reviewer's steps in docs/playbooks/reuse-checklist.md",
+    "base commit": "8d7c5109d9f9ed6d436efe5cb50ed89635224249",
+    "tip commit": "d48153275470093f66c69feb28f56ec60a691ec3",
+    "request text": "Fix the review loop's first-use defects and the hook time budget after M4 slice L3, as the maintainer approved on 2026-11-30: hook time budgets fail the run on Linux only and are reported on macOS and Windows; each closing line of a reviewer's reply is accepted once anywhere in its last block of lines; a session ws.py dispatch starts runs no session-start hook.",
+    "plan": "none",
+    "path": "fix",
+    "reuse line": "none"
+   },
+   "attempts": [
+    {
+     "record": "docs/records/reviews/dispatches/m4-loop-fix/d48153275470-reuse-1.json",
+     "attempt": 1,
+     "outcome": "closed",
+     "tier": "worker",
+     "session": "449c7695-39fa-4412-a3ce-340b0caddea5",
+     "accepted": true,
+     "complete": true,
+     "why_not": null,
+     "inputs": {
+      "dimension": "reuse",
+      "guide": "steps 2 to 4 of the reviewer's steps in docs/playbooks/reuse-checklist.md",
+      "base commit": "8d7c5109d9f9ed6d436efe5cb50ed89635224249",
+      "tip commit": "d48153275470093f66c69feb28f56ec60a691ec3",
+      "request text": "Fix the review loop's first-use defects and the hook time budget after M4 slice L3, as the maintainer approved on 2026-11-30: hook time budgets fail the run on Linux only and are reported on macOS and Windows; each closing line of a reviewer's reply is accepted once anywhere in its last block of lines; a session ws.py dispatch starts runs no session-start hook.",
+      "plan": "none",
+      "path": "fix",
+      "reuse line": "none"
+     }
+    }
+   ]
+  },
+  {
+   "label": "security",
+   "template": "review-dimension",
+   "complete": true,
+   "why_not": null,
+   "findings": 0,
+   "rows": [],
+   "inputs": {
+    "dimension": "security",
+    "guide": "none",
+    "base commit": "8d7c5109d9f9ed6d436efe5cb50ed89635224249",
+    "tip commit": "d48153275470093f66c69feb28f56ec60a691ec3",
+    "request text": "Fix the review loop's first-use defects and the hook time budget after M4 slice L3, as the maintainer approved on 2026-11-30: hook time budgets fail the run on Linux only and are reported on macOS and Windows; each closing line of a reviewer's reply is accepted once anywhere in its last block of lines; a session ws.py dispatch starts runs no session-start hook.",
+    "plan": "none",
+    "path": "fix",
+    "reuse line": "none"
+   },
+   "attempts": [
+    {
+     "record": "docs/records/reviews/dispatches/m4-loop-fix/d48153275470-security-1.json",
+     "attempt": 1,
+     "outcome": "closed",
+     "tier": "driver",
+     "session": "ce2b543c-3d76-49ae-be04-e0f053baf64f",
+     "accepted": true,
+     "complete": true,
+     "why_not": null,
+     "inputs": {
+      "dimension": "security",
+      "guide": "none",
+      "base commit": "8d7c5109d9f9ed6d436efe5cb50ed89635224249",
+      "tip commit": "d48153275470093f66c69feb28f56ec60a691ec3",
+      "request text": "Fix the review loop's first-use defects and the hook time budget after M4 slice L3, as the maintainer approved on 2026-11-30: hook time budgets fail the run on Linux only and are reported on macOS and Windows; each closing line of a reviewer's reply is accepted once anywhere in its last block of lines; a session ws.py dispatch starts runs no session-start hook.",
+      "plan": "none",
+      "path": "fix",
+      "reuse line": "none"
+     }
+    }
+   ]
+  },
+  {
+   "label": "test adequacy",
+   "template": "review-dimension",
+   "complete": true,
+   "why_not": null,
+   "findings": 3,
+   "rows": [
+    26,
+    27,
+    28
+   ],
+   "inputs": {
+    "dimension": "test adequacy",
+    "guide": "the sections \"A bug fix: the red-green proof\" and \"Writing a good test\" of docs/playbooks/test-first.md, read as what to check, not steps to run",
+    "base commit": "8d7c5109d9f9ed6d436efe5cb50ed89635224249",
+    "tip commit": "d48153275470093f66c69feb28f56ec60a691ec3",
+    "request text": "Fix the review loop's first-use defects and the hook time budget after M4 slice L3, as the maintainer approved on 2026-11-30: hook time budgets fail the run on Linux only and are reported on macOS and Windows; each closing line of a reviewer's reply is accepted once anywhere in its last block of lines; a session ws.py dispatch starts runs no session-start hook.",
+    "plan": "none",
+    "path": "fix",
+    "reuse line": "none"
+   },
+   "attempts": [
+    {
+     "record": "docs/records/reviews/dispatches/m4-loop-fix/d48153275470-test-adequacy-1.json",
+     "attempt": 1,
+     "outcome": "closed",
+     "tier": "driver",
+     "session": "f41eee6a-2c81-4e56-a2a8-ad836c161d56",
+     "accepted": true,
+     "complete": true,
+     "why_not": null,
+     "inputs": {
+      "dimension": "test adequacy",
+      "guide": "the sections \"A bug fix: the red-green proof\" and \"Writing a good test\" of docs/playbooks/test-first.md, read as what to check, not steps to run",
+      "base commit": "8d7c5109d9f9ed6d436efe5cb50ed89635224249",
+      "tip commit": "d48153275470093f66c69feb28f56ec60a691ec3",
+      "request text": "Fix the review loop's first-use defects and the hook time budget after M4 slice L3, as the maintainer approved on 2026-11-30: hook time budgets fail the run on Linux only and are reported on macOS and Windows; each closing line of a reviewer's reply is accepted once anywhere in its last block of lines; a session ws.py dispatch starts runs no session-start hook.",
+      "plan": "none",
+      "path": "fix",
+      "reuse line": "none"
+     }
+    }
+   ]
+  },
+  {
+   "label": "whole-branch",
+   "template": "review-dimension",
+   "complete": true,
+   "why_not": null,
+   "findings": 1,
+   "rows": [
+    29
+   ],
+   "inputs": {
+    "dimension": "code",
+    "guide": "none",
+    "base commit": "487daa53afa67a7e93699c771f3b06147c0e0a11",
+    "tip commit": "d48153275470093f66c69feb28f56ec60a691ec3",
+    "request text": "Fix the review loop's first-use defects and the hook time budget after M4 slice L3, as the maintainer approved on 2026-11-30: hook time budgets fail the run on Linux only and are reported on macOS and Windows; each closing line of a reviewer's reply is accepted once anywhere in its last block of lines; a session ws.py dispatch starts runs no session-start hook.",
+    "plan": "none",
+    "path": "fix",
+    "reuse line": "none"
+   },
+   "attempts": [
+    {
+     "record": "docs/records/reviews/dispatches/m4-loop-fix/d48153275470-whole-branch-1.json",
+     "attempt": 1,
+     "outcome": "closed",
+     "tier": "driver",
+     "session": "db767c2b-fb08-4ddc-b7ec-b4bec236d28c",
+     "accepted": true,
+     "complete": true,
+     "why_not": null,
+     "inputs": {
+      "dimension": "code",
+      "guide": "none",
+      "base commit": "487daa53afa67a7e93699c771f3b06147c0e0a11",
+      "tip commit": "d48153275470093f66c69feb28f56ec60a691ec3",
+      "request text": "Fix the review loop's first-use defects and the hook time budget after M4 slice L3, as the maintainer approved on 2026-11-30: hook time budgets fail the run on Linux only and are reported on macOS and Windows; each closing line of a reviewer's reply is accepted once anywhere in its last block of lines; a session ws.py dispatch starts runs no session-start hook.",
+      "plan": "none",
+      "path": "fix",
+      "reuse line": "none"
+     }
+    }
+   ]
+  }
+ ],
+ "earlier_findings": "docs/records/reviews/findings/m4-loop-fix/8d7c5109d9f9.md",
+ "set_aside": [],
+ "rechecked": [
+  {
+   "row": 1,
+   "verdict": "confirmed",
+   "line": "1: confirmed. Guarded by `test_every_template_s_reply_is_judged_by_the_one_block_rule` and `test_an_instruction_review_with_a_note_after_its_closing_line_closes_with_no_retry` (`tests/test_dispatch.py:346,355`). Verified, read: `Template.closed` now calls `self.unclosed` (`wslib/dispatch_template.py:154`); `collect.judge` calls `template.unclosed` (`wslib/collect.py:131`); `replied` sends both kinds of reply to that one rule (`wslib/dispatch.py:885-887`). Verified, grep: no `[-len(` tail rule is left in `wslib/`. The only other closing rule is the red team's `close: anywhere`, which is intended. Inferred: both tests pass, since a note after `Instruction review complete` is still inside the 12-line block.",
+   "cells": [
+    "1",
+    "architecture",
+    "should-fix",
+    "decision",
+    "`wslib/dispatch.py:884-886`, `wslib/dispatch_template.py:112-123`",
+    "Traces to: restated problem. Two rules now decide whether a reviewer's reply is closed, and they no longer agree. The diff relaxes `collect.judge`: each closing line may appear once anywhere in the reply's last 12 lines that hold text. That rule only covers templates in `collect.REVIEWED`, meaning the dimensions and the review re-check. Three other reviewers' replies still go through `Template.closed`: the instruction reviewer, its re-check and the standalone architecture reviewer. `Template.closed` still needs each closing text on the reply's last N lines that hold text. So a note after `Instruction review complete` still records `no-closed-report` and uses up the one retry. That is the same first-use defect the request names (\"a reviewer's reply\"). For those templates the diff changes the wording (\"write nothing after it\") but leaves the rule as it was. The fix belongs in one place: `Template.closed` should use the block rule, or the diff should say why those reviewers get the strict one.",
+    "Verified, read: `replied` sends only `REVIEWED` templates to `collect.judge` and every other template to `Template.closed`, which keeps `lines[-len(texts):]`. `REVIEWED = DIMENSIONS + (RECHECK,)` at `wslib/collect.py:52`. The diff's own record `2026-12-01-loopfix-instruction-review.md` notes \"A reply with a note after the line is judged not closed\" and lists it under no finding. Inferred: that \"a reviewer's reply\" in the request covers the instruction reviewer and the standalone architecture reviewer."
+   ]
+  },
+  {
+   "row": 2,
+   "verdict": "confirmed",
+   "line": "2: confirmed. No test, since this is a page. Verified, read: `docs/decisions/0004-the-hook-contract.md:224` has an amendment dated 2026-12-01. It records that a `WS_DISPATCH` session runs no session-start hook and gathers no session-start facts. It notes that session hooks only remind, that `fast_forward` acts on nothing in a worktree, and that session-end hooks still run.",
+   "cells": [
+    "2",
+    "architecture",
+    "nit",
+    "obvious-fix",
+    "`docs/decisions/0004-the-hook-contract.md`, \"Session events\" (line 128) and its amendment log",
+    "Traces to: decision 0004. This record owns the session-event contract and logs each engine change to what a session hook gets as a dated amendment. The diff adds an engine-wide exception: with `WS_DISPATCH` set, `command_session` runs no session-start hook and gathers no session-start fact. `docs/parts.md` and the runner's docstring now record this; 0004 does not. The diff otherwise keeps 0004: session hooks are remind-only, so the skip drops only reminders. It also keeps 0005: the start-of-session fast-forward acts only in the main copy on main, so a dispatched session in a worktree loses nothing.",
+    "Verified, read: `wslib/runner.py:634-635` sets `hooks = []` for `session-start` under `WS_DISPATCH`. Grep for `WS_DISPATCH` under `docs/decisions/` finds no match. The five session-start parts (`ci_notice`, `fast_forward`, `handoff_loader`, `stale_pages`, `stale_pins`) are notices. 0005 line 53 limits the fast-forward to the main copy on main."
+   ]
+  },
+  {
+   "row": 3,
+   "verdict": "confirmed",
+   "line": "3: confirmed. Guarded by `ClosingBlockTests` (`tests/test_review_collect.py:455`), in particular the \"lacks the closing line\" assertions at :485, :510, :527 and :530. Verified, grep: `missing_lines` appears nowhere in `wslib/` or `tests/`, and `collect.py` now imports only `BLOCK` and `last_block` from `dispatch_template`. Inferred: a mutation that accepts a missing line fails those assertions.",
+   "cells": [
+    "3",
+    "code",
+    "nit",
+    "obvious-fix",
+    "`wslib/collect.py:145-147`",
+    "Nothing calls `missing_lines` anymore: `judge` now uses `closing_lines` directly. Remove the function, or have `judge` call it.",
+    "Verified, grep: `missing_lines` appears in `wslib/` only where it is defined, and nowhere in `tests/`."
+   ]
+  },
+  {
+   "row": 4,
+   "verdict": "confirmed",
+   "line": "4: confirmed. Guarded by `test_main_fails_an_over_budget_row_on_linux_and_reports_it_on_macos_and_windows` (`tests/test_hook_cases.py:54`). Verified, read: `main(argv, platform)` (`tests/hook_cases.py:415`) builds its ending from `SYSTEMS` (:62, :437). The test checks exit 1 and a `FAIL` line on linux, then exit 0, no `FAIL` and the exact ending `; macOS: …` and `; Windows: times are reported, not held to the budget`. Inferred: it passes.",
+   "cells": [
+    "4",
+    "code",
+    "nit",
+    "obvious-fix",
+    "`tests/hook_cases.py:435`",
+    "No test checks the summary line's ending, which now covers every system except Linux rather than Windows alone. `docs/machine-self-check.md` step 6 quotes that text exactly, so a rewording or a wrong `SYSTEMS` entry would go unnoticed. A test that runs `main` with `sys.platform` patched to `darwin` and a case list that is empty or filtered would pin it.",
+    "Verified, grep: the text \"times are reported\" appears only in `tests/hook_cases.py:435` and in no test."
+   ]
+  },
+  {
+   "row": 5,
+   "verdict": "confirmed",
+   "line": "5: confirmed. No test, since this is text. Verified, read: the docstring at `tests/hook_cases.py:27-33` wraps cleanly. The sentence starting \"A stop hook's budget…\" runs on unbroken into \"…a session-start hook's is 2 seconds\".",
+   "cells": [
+    "5",
+    "code",
+    "nit",
+    "obvious-fix",
+    "`tests/hook_cases.py:31`",
+    "The rewrite of the module docstring left a line broken after \"...own 20 seconds; a\", with \"session-start hook's is 2 seconds...\" on the next line. The text is intact; only the wrap is off.",
+    "Verified, read."
+   ]
+  },
+  {
+   "row": 6,
+   "verdict": "confirmed",
+   "line": "6: confirmed. No test, since this is a page. Verified, read: `docs/playbooks/reuse-checklist.md:17` and :52 put the template's `Findings: N` line before `Reuse: searched` and `Dimension complete:` after it. Step 4 sends a dispatched reviewer to the template's table. This matches `wslib/templates/advisory-dimension.txt:30-32`.",
+   "cells": [
+    "6",
+    "docs drift",
+    "should-fix",
+    "obvious-fix",
+    "`docs/playbooks/reuse-checklist.md:17` and `:52` (reviewer's step 4, \"Reply\")",
+    "When the orchestrator dispatches a reuse reviewer, this page tells it to end with `Reuse: searched …` and then `Dimension complete:`. It never mentions `Findings: N`. The advisory template now asks for `Findings: N`, then `Reuse: searched`, then `Dimension complete:`, and the collector rejects a reply with no count. This change fixed the same gap in `architecture-review.md` but not in the reuse page. A reviewer that follows this page leaves out the count and uses up the dimension's one retry. The gap partly predates the change: the old template also asked for `Findings:`.",
+    "Verified, read: reuse-checklist.md:17 and :52; `wslib/templates/advisory-dimension.txt:21-25`; `wslib/collect.py`, where `judge` returns \"its reply gives no count of findings\" when `COUNT` finds nothing in `last_block`. The same fix landed at architecture-review.md:18 and \"The reply\" (diff lines 76 and 94). That a reviewer would follow the page rather than the template is inferred."
+   ]
+  },
+  {
+   "row": 7,
+   "verdict": "confirmed",
+   "line": "7: confirmed. Guarded by `test_main_fails_an_over_budget_row_on_linux_and_reports_it_on_macos_and_windows`. Verified, read: `EVIDENCE.md:28` gives no macOS medians now and cites the Linux rule and that test. Inferred: the page's \"Last run\" line (`EVIDENCE.md:5`, 2026-11-25) is still older than this change, but the row no longer leans on figures from that run.",
+   "cells": [
+    "7",
+    "docs drift",
+    "nit",
+    "obvious-fix",
+    "`EVIDENCE.md:28`, Evidence column",
+    "The claim now says the budget is held on Linux, while macOS and Windows are only timed and reported. The only figures the row gives are macOS medians (before-shell 66 ms, `git push` 82 ms against 200), which no longer back a held budget. It gives no Linux median, and the page's \"Last run\" line (`EVIDENCE.md:5`) is still 2026-11-25, before this change.",
+    "Verified, read: EVIDENCE.md:5 and :28; `tests/hook_cases.py`, where `held` is true only on Linux (diff lines 481-495)."
+   ]
+  },
+  {
+   "row": 8,
+   "verdict": "confirmed",
+   "line": "8: confirmed. No test, since this is a page. Verified, read: README rows 105 (`stale_pages`/`stale_pins`), 112 (`fast_forward`) and 113 (`ci_notice`) say a session `ws.py dispatch` starts runs no session-start hook. Verified, grep: the `handoff_loader` row (114) names `ws.py dispatch` as well.",
+   "cells": [
+    "8",
+    "docs drift",
+    "nit",
+    "decision",
+    "`README.md:112-113`, guarantees table rows for `fast_forward` and `ci_notice`",
+    "These rows say every session starts on an up-to-date main copy and is told when CI on main is red. Since this change, a session started by `ws.py dispatch` runs no session-start hook. `docs/parts.md:104` states that exception, but the README rows still read as covering every session. Whether a README guarantee row should name the exception is a call for the author.",
+    "Verified, read: README.md:112-113; `wslib/runner.py` `command_session` sets `hooks = []` when `WS_DISPATCH` is set at session-start (diff lines 825-826). That a reader is misled is inferred."
+   ]
+  },
+  {
+   "row": 11,
+   "verdict": "confirmed",
+   "line": "11: confirmed. Guarded by `test_every_template_s_reply_is_judged_by_the_one_block_rule`. Verified, read: there is now one rule, `Template.unclosed` (`wslib/dispatch_template.py:132-143`), which `closed` and `collect.judge` both call. Collect's old copies of `closing_lines` and `_bare` are gone, and it imports only `BLOCK` and `last_block`. Verified, grep: nothing else in `wslib/` judges a closing line (the `lines[-1]` hits in `mark.py`, `merge.py` and `pins.py` do other work).",
+   "cells": [
+    "11",
+    "reuse",
+    "nit",
+    "decision",
+    "`wslib/collect.py:134` `closing_lines` against `wslib/dispatch_template.py:112` `Template.closed`",
+    "**Repeated logic.** Two functions now decide whether a reply ends with its closing lines, using different rules. `closing_lines`/`judge` look at the last 12 lines that hold text, accept the lines in any order, require each exactly once, strip markup with `_bare` and need text after a label. `Template.closed` looks at the last N lines, where N is the number of closing texts, matches anywhere in a line, and has no once-only rule or markup stripping. The change widened the first and left the second alone. A reviewer reply goes through `judge`; every other template goes through `closed`, through `replied` in `wslib/dispatch.py:879`. This split predates the change, which only widened the gap. The templates' new \"write nothing after it\" wording keeps the two in step for now. Merging them would be a separate refactor, not part of this change.",
+    "Both definitions read at the tip, and `replied` sends the two kinds of reply apart. **Verified**, read. That the new template wording keeps them consistent is **inferred** from reading `closed` alongside the new template lines."
+   ]
+  },
+  {
+   "row": 12,
+   "verdict": "confirmed",
+   "line": "12: confirmed. Guarded by `ClosingBlockTests`, which tests a missing line (`test_a_missing_line_a_wrong_count_and_half_of_architecture_are_still_refused`, :529). Verified, grep: `missing_lines` has no definition or caller left anywhere in `wslib/` or `tests/`.",
+   "cells": [
+    "12",
+    "reuse",
+    "nit",
+    "obvious-fix",
+    "`wslib/collect.py:145` `missing_lines` and `wslib/collect.py:155-156` in `judge`",
+    "**Repeated logic.** `judge` used to call `missing_lines`. It now repeats that function's one-line body inline: it builds `missing` from the result of `closing_lines`. As a result `missing_lines` has no caller left in `wslib/` or `tests/`. Either `judge` should call it, or it should be removed.",
+    "A Grep for `missing_lines` across `*.py` returns only its definition at `collect.py:145`. **Verified**, ran. That nothing outside `*.py` calls it is **inferred**."
+   ]
+  },
+  {
+   "row": 13,
+   "verdict": "confirmed",
+   "line": "13: confirmed. Guarded by `test_a_count_above_the_last_block_does_not_stand_in_for_the_closing_line_s` (`tests/test_review_collect.py:492`). Verified, read: `Findings: 1` sits above 12 note lines. The closing line is `Findings: one`, which `COUNT`'s `(\\d+)` cannot match, so the last block holds no count, and the test expects \"gives no count of findings\". Inferred: the old `COUNT.findall(reply)[-1]` would read the quoted 1, match the table's single row and accept the reply, so the test separates the old code from the new.",
+   "cells": [
+    "13",
+    "test adequacy",
+    "nit",
+    "obvious-fix",
+    "`tests/test_review_collect.py:669`, `wslib/collect.py:786`",
+    "`test_the_count_is_read_from_the_closing_line_not_from_a_count_quoted_earlier` passes on the old code too, so it proves nothing about the change. The old `judge` already took the last count in the whole reply, `COUNT.findall(reply)[-1]`, and that is the closing `Findings: 3`, giving the same \"counts 3 findings\" refusal. The change to read the count only from the last block behaves the same way: the last block is the end of the reply, so the last count match is the same line either way. Either rename the test so it doesn't claim a fix, or drop it.",
+    "Inferred: worked through the old line `counts = COUNT.findall(reply)` in the diff against the test's input; not run."
+   ]
+  },
+  {
+   "row": 14,
+   "verdict": "confirmed",
+   "line": "14: confirmed. Guarded by `test_a_closing_line_that_is_the_12th_line_with_text_counts` and `test_a_closing_line_that_is_the_13th_line_with_text_does_not` (:504, :507). Verified, read and counted: in `edge(10)`, `Findings: 1` is exactly the 12th line with text from the end. In `edge(11)` it is the 13th, with blank lines between every note. Inferred: block sizes of 11 or 13, and counting blank lines, each fail one of the pair.",
+   "cells": [
+    "14",
+    "test adequacy",
+    "nit",
+    "obvious-fix",
+    "`tests/test_review_collect.py:647-662`, `wslib/collect.py:58,129-131`",
+    "No test sits on the edge of the 12-line block, though three pages now state \"last 12 lines that hold text\". In the refusal test the `Findings:` line is 14th from the end. In the acceptance test it is 9th of the lines with text, or 11th counting blank lines. An off-by-one in `last_block` (11 or 13), or counting blank lines, would pass every test. Add a pair: a closing line as exactly the 12th line with text is accepted, and as the 13th is refused, with blank lines in between.",
+    "Verified, read: counted the lines each test builds against `BLOCK = 12` and `last_block`. That those mutations pass is inferred."
+   ]
+  },
+  {
+   "row": 15,
+   "verdict": "confirmed",
+   "line": "15: confirmed. Duplicate of row 4, same test. Verified, read: `hook_cases.main` is now called under `platform=` patches and its `SYSTEMS` ending is checked word for word. Inferred: it passes.",
+   "cells": [
+    "15",
+    "test adequacy",
+    "nit",
+    "obvious-fix",
+    "`tests/hook_cases.py:434-436`, `tests/test_hook_cases.py`",
+    "Only `budget_verdict` is tested. Nothing tests `main`'s new summary-line ending (`; macOS: times are reported, not held to the budget`, via `SYSTEMS`), which `docs/machine-self-check.md` step 6 now tells agents to look for word for word. Nothing tests `main`'s exit code per platform either. A broken `SYSTEMS` entry or a changed wording would reach the docs unnoticed. The authors' records show it was only run by hand.",
+    "Verified, grep: no test mentions \"reported, not held\", `SYSTEMS`, `held(` or `hook_cases.main`."
+   ]
+  },
+  {
+   "row": 16,
+   "verdict": "confirmed",
+   "line": "16: confirmed. Guarded by `test_a_re_check_with_a_note_after_its_closing_line_is_complete` and `test_a_re_check_with_its_closing_line_twice_or_missing_is_not_complete` (:517, :523). Verified, read: they cover a note after `Re-check complete` (complete, verdict `4 confirmed`), the line given twice (\"2 times\") and the line missing (\"lacks the closing line\"), all through `collect.judge` with the `review-recheck` template. Inferred: they pass.",
+   "cells": [
+    "16",
+    "test adequacy",
+    "nit",
+    "obvious-fix",
+    "`wslib/collect.py:771-781`, `tests/test_review_collect.py`",
+    "The re-check's `Re-check complete` line now falls under the new block rule too: `closing_lines` and the twice check run before `_judge_recheck`. But no test covers that type of reply under the new rule. Every re-check reply in the tests ends with the line last and once. Nothing tests a note after it, the line given twice, or the line missing.",
+    "Verified, grep: all 13 \"Re-check complete\" replies in `tests/` put it last; `collect.py:780` sends re-checks on only after the closing-line checks."
+   ]
+  },
+  {
+   "row": 17,
+   "verdict": "confirmed",
+   "line": "17: confirmed. Guarded by `test_session_end_hooks_still_run_in_a_dispatched_session` (`tests/test_dispatch.py:983`). Verified, read: `wslib/runner.py:634` blanks hooks only when `args.event == \"session-start\"`. The test patches `partlib.load_hooks`, which the runner calls at :631, sets `WS_DISPATCH`, and runs `hook session-end` in process for both tools, asserting the hook ran once. Inferred: the mutation that drops the event check leaves `ran` empty and fails the test. Verified, read: `command_after_edit` (`runner.py:819-820`) also reads `WS_DISPATCH`, but it filters only parts that need `handoffs`, which is a separate rule and not this fault.",
+   "cells": [
+    "17",
+    "test adequacy",
+    "nit",
+    "obvious-fix",
+    "`wslib/runner.py:634`",
+    "The new condition adds `and args.event == \"session-start\"`, so session-end hooks now run in a dispatched session. The old filter applied to session-end as well. No test pins either half: a version without the event check, which blanks session-end hooks too, passes every test. No part has `EVENT = \"session-end\"` today, so this is latent.",
+    "Verified, read `command_session`; grep of `parts/` shows no session-end part. That no test breaks is inferred from grep: no WS_DISPATCH test runs session-end."
+   ]
+  }
+ ],
+ "not_rechecked": [],
+ "open_blocking_rows": [],
+ "rows": {
+  "1": "e6bafbf2369159b90c8eeafd91c729281e520a72216eed7cfc2dff7428cb2242",
+  "2": "72c5fb5e883e07dd98546b46de7ba11901f19b7906036cdd2cb0ec5466cf9c58",
+  "3": "ff2f589c912680713c40eee55f1c086b890e68476ad8a1c9be472bb8673365a5",
+  "4": "4c578cdc48566472d50e07db0720ec0caec52c31bf7c7aa16d8f7adf713abb0f",
+  "5": "2e625dca4e867ec9b1b5174da4eeae6bc42a8759eaf0cd7d7a443d60c5f2508b",
+  "6": "413eee6d270727701713c07e1e29a708874154373716ffc68709042cae9b9f1c",
+  "7": "6aeb8a0af9b8f68b38f72db31930ba317e604642e733791960a60711f91f8829",
+  "8": "22a528e9fcce06f79bdafb4de33be6e3d9615b960493c6d4408661bf6e9bfe5b",
+  "9": "18ec082c31ba9ad1e75b5bb576ff739c75ca0041b2681f2c3e2e972ea96fb25f",
+  "10": "dce48f00ce59535cefbb63f425fcfb49b01ed8cb36c90230ca6f77bbd749bae2",
+  "11": "3408613b371055e553c786f72951fc602217c9d801c39e69c292ee494a4d86dc",
+  "12": "83d5060e0467c9fe929cd62550ac442ebd558a5838984fbfc668af8ee0e2519c",
+  "13": "d99e5c233a986f8c3c7c807710e654c414bd81f524e91384146cbcd5722d28e7",
+  "14": "cd10cd6b091af1a34e57ad41cad321fd90f101f5187342baa9cc347320eb0fa4",
+  "15": "d5e0d569af8304413488e99969fa5563dfcb873ddf6a0e2152a54a0e0ceef171",
+  "16": "8c27dc6c854fd4d52417c066eabcb3c6dc8c64d6ba00e29781fc7912a79e38fc",
+  "17": "6c06a4e8cbfa7516c21837b2641e0f1b37d1159dadcdb177e6b9d693e5a48191",
+  "18": "f6861faa8767f3e3d9c8c92ab696f1150c934d6522c7a0e2bcd8ae832dd12532",
+  "19": "844f2076c826be8a5fea13fd239ceb71645c065dcc3a3c58de72a3deb3f907fd",
+  "20": "9f7c05f232daccd240a315b9bc1cc6cb03a9238c4b67cbd4b21ff5f0cf3863f6",
+  "21": "b0336bbcdb27312df45218e3cb279835ea6af4648ddbfa605e0e30c0e944ec29",
+  "22": "fc8af83729356bf73b0a1cfca60ef88fbb1a7523cd60675e3909a1e7bc509573",
+  "23": "fa16e742cfdef9ba7333efe2a1d8424a51761a8131b853a7a82732dd03ac3de0",
+  "24": "7a690ba515f06181647436b7174a93e7394bddb6bba37cd7755eec4e5323d20d",
+  "25": "6fa90883d9b20667677c9ff1be36728ffd4fd85cc988a217c321eb5ab676f02c",
+  "26": "2432ee37370af635206e10b020807c1b6be5af327eaa7c6b9c4bf48057409f34",
+  "27": "b68fe7a029c477138c3772e6535825a8061139730d7e3ed5a218c2b644820782",
+  "28": "d8fe9391c5e7ecd379580aa0eb080e11dd04d7e0d2027025a4d97b831755fc0d",
+  "29": "b4c23853f32b098b3d770b86fe889e8b033d3914013bf1828fe14305395d08cf"
+ },
+ "skipped": [],
+ "findings_record": "docs/records/reviews/findings/m4-loop-fix/d48153275470.md"
+}

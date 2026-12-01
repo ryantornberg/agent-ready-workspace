@@ -1,0 +1,79 @@
+{
+ "version": 1,
+ "template": "review-dimension",
+ "label": "test adequacy",
+ "branch": "m4/loop-fix",
+ "tip": "d48153275470093f66c69feb28f56ec60a691ec3",
+ "base": "487daa53afa67a7e93699c771f3b06147c0e0a11",
+ "repository": ".",
+ "worktree": "dispatch-d48153275470-test-adequacy-99660-3456",
+ "round": "delta-d48153275470",
+ "tier": "driver",
+ "model": "opus",
+ "effort": "high",
+ "tool": "claude-code",
+ "attempt": 1,
+ "counts": true,
+ "whole_branch": false,
+ "inputs": {
+  "dimension": "test adequacy",
+  "guide": "the sections \"A bug fix: the red-green proof\" and \"Writing a good test\" of docs/playbooks/test-first.md, read as what to check, not steps to run",
+  "base commit": "8d7c5109d9f9ed6d436efe5cb50ed89635224249",
+  "tip commit": "d48153275470093f66c69feb28f56ec60a691ec3",
+  "request text": "Fix the review loop's first-use defects and the hook time budget after M4 slice L3, as the maintainer approved on 2026-11-30: hook time budgets fail the run on Linux only and are reported on macOS and Windows; each closing line of a reviewer's reply is accepted once anywhere in its last block of lines; a session ws.py dispatch starts runs no session-start hook.",
+  "plan": "none",
+  "path": "fix",
+  "reuse line": "none"
+ },
+ "prompt": "Tier: driver\n\nReview one dimension of a change: test adequacy.\nUse the sections \"A bug fix: the red-green proof\" and \"Writing a good test\" of docs/playbooks/test-first.md, read as what to check, not steps to run where one is named; otherwise judge the change for test adequacy alone.\nYour working folder holds the code at the tip. The change, git diff 8d7c5109d9f9ed6d436efe5cb50ed89635224249..d48153275470093f66c69feb28f56ec60a691ec3, is in the file .dispatch/change.diff there.\nThe request it answers, word for word: Fix the review loop's first-use defects and the hook time budget after M4 slice L3, as the maintainer approved on 2026-11-30: hook time budgets fail the run on Linux only and are reported on macOS and Windows; each closing line of a reviewer's reply is accepted once anywhere in its last block of lines; a session ws.py dispatch starts runs no session-start hook.\nThe plan: none\nThe path: fix\nThe author's reuse line: none\nCheck each finding against the code at the tip before you report it, and mark its evidence verified or inferred.\nLabel each finding obvious-fix or decision, and blocker, should-fix or nit.\nEdit nothing.\nReply with a table | # | Severity | Kind | Where | Finding | Evidence |, one numbered row per finding. Put any other note before the closing lines.\nEnd the reply with these closing lines, each on a line of its own, where N is the number of rows in your table; for the architecture dimension only, put your guide's two lines, Invariants checked: and Big picture:, between these two. Write nothing after the last line.\nFindings: N\nDimension complete: test adequacy",
+ "prompt_sha256": "9c2a316176b3515735b50c726684d8b1f1abde7d13fa3e8b67f7cbfe8153b0bf",
+ "session": "f41eee6a-2c81-4e56-a2a8-ad836c161d56",
+ "started": "2026-12-01T05:55:17Z",
+ "limit_seconds": 1800,
+ "ended": "2026-12-01T05:57:14Z",
+ "duration_seconds": 116.0,
+ "outcome": "closed",
+ "reply": "I found three test gaps in this change, all nits and none blocking. I couldn't run anything here, so the red runs described below are reasoned from the diff, not observed.\n\n**What holds** (inferred: worked through the old code in the diff against each test's input):\n- **The `Template.closed` fix has tests that would fail on the old code.** These are `test_every_template_s_reply_is_judged_by_the_one_block_rule` and `test_an_instruction_review_with_a_note_after_its_closing_line_closes_with_no_retry`. Before the fix, `closed` checked only the reply's last N lines and accepted a closing line anywhere inside a line. So a note after the line, the line given twice, the line after other words, and the architecture reply with a note after it would each have given the opposite result.\n- **The session-end test catches the mutation it is meant to catch.** `test_session_end_hooks_still_run_in_a_dispatched_session` runs the hook in the same process through `ws`, so the patched `load_hooks` takes effect. Dropping `args.event == \"session-start\"` at `wslib/runner.py:634` empties `ran`, and the test fails (verified, read: `tests/test_session_notices.py:105`, `wslib/runner.py:631-635`).\n- **The `hook_cases.main` test is deterministic.** Every budget is set to 1 µs, so no wall-clock time is pinned. With `-k` set, `problems` is empty, so the exit code depends only on the platform (verified, read: `tests/hook_cases.py:426`).\n- **The renamed count test now tells the two rules apart.** `Findings: one` closes the reply, and the only number, `Findings: 1`, stands above the block. The 487daa5 judge would read it and the block rule does not.\n\n| # | Severity | Kind | Where | Finding | Evidence |\n|---|---|---|---|---|---|\n| 1 | nit | obvious-fix | `tests/test_review_collect.py:504-510`, `wslib/dispatch_template.py:17` | The two edge tests measure from `c.BLOCK`, not from 12. A test pins the block's size only relative to `BLOCK` itself, so changing the constant to 11 or 13 would pass every test. Yet `docs/playbooks/architecture-review.md` step 5, `docs/playbooks/review-orchestrator.md` (twice) and the `replied` docstring all state \"last 12 lines\". The finding-14 fix says the 11-line and 13-line mutations fail; that holds for an off-by-one in `last_block`'s slice, not for the constant. Add `self.assertEqual(c.BLOCK, 12)`, or use 10 and 11 as literals in the edge calls. | Verified, grep: no test in `tests/` uses the literal 12 for the block, and every use reads `c.BLOCK` (`test_review_collect.py:482, 494, 505, 508`). The pages say \"last 12 lines\" (`architecture-review.md:36`, `review-orchestrator.md:64, 154`). Inferred, not run: that `BLOCK = 11` or `13` passes the suite. |\n| 2 | nit | obvious-fix | `tests/test_dispatch.py:346` | `test_every_template_s_reply_is_judged_by_the_one_block_rule` covers only `instruction-review` and `architecture-review`. Two other templates also moved from the old rule to the new one: `instruction-recheck`, whose only reply in the tests ends with its line, once, last; and `teach-back-grader`, which no test gives a reply. The shared code path makes a real gap unlikely, but the name claims more than the test checks. Either loop over every template whose header lacks `close: anywhere`, or rename the test to the two it covers. | Verified, grep: the templates' `closes:` headers in `wslib/templates/`; `.closed(` is called in tests only at `test_dispatch.py:348-353` and `:368`; `teach-back-grader` appears in tests only in a list at `test_dispatch.py:170`; the one `instruction-recheck` reply is at `:630`. |\n| 3 | nit | obvious-fix | `docs/records/reviews/findings/m4-loop-fix/8d7c5109d9f9.md`, the dispositions of rows 1, 11 and 16 | Rows 1 and 11 change behavior: `Template.closed` now uses the block rule. Their dispositions name the new tests but no run of them on the code before the fix. Row 16 adds re-check tests that would also pass on 8d7c510, and names no mutation they catch. Rows 3, 12, 14 and 17 each name the failing mutation. The red-green proof asks for both runs on record. That 8d7c510 fails the row 1 and 11 tests is shown only by reasoning here. | Verified, read: the dispositions in the diff, lines 1122, 1132 and 1137. Inferred: that the commit messages of 5027c78 or d481532 don't record the red run, since I had no way to read them. |\n\nThese tests only add coverage, so a red run isn't expected for them, though a named mutation (as for the other rows) would show they bite. The Linux test checks both the over-budget `FAIL` line and the plain `1 of 1 cases pass` ending. Nothing tests `main`'s default platform when none is passed. That is a one-line `sys.platform` fallback, the same as the one `test_the_platform_defaults_to_this_system` already covers for `budget_verdict`, so I left it out of the table.\n\nFindings: 3\nDimension complete: test adequacy",
+ "usage": {
+  "input_tokens": 20,
+  "cache_creation_input_tokens": 88639,
+  "cache_read_input_tokens": 602465,
+  "output_tokens": 12512,
+  "output_tokens_details": {
+   "thinking_tokens": 7350
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 88639,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 2840,
+    "cache_read_input_tokens": 90344,
+    "cache_creation_input_tokens": 3383,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 3383
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null,
+  "total_cost_usd": 1.079925
+ },
+ "transcript_sha256": "eee7ebfe438968024952722e79d3be54b590e1fe3f637d192f962d4e4da065a5",
+ "writes": [],
+ "reported_model": "claude-opus-5-5",
+ "owner": {
+  "pid": 99660,
+  "host": "457220f46293"
+ }
+}

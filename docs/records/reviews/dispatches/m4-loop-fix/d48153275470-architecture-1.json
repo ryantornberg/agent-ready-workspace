@@ -1,0 +1,79 @@
+{
+ "version": 1,
+ "template": "review-dimension",
+ "label": "architecture",
+ "branch": "m4/loop-fix",
+ "tip": "d48153275470093f66c69feb28f56ec60a691ec3",
+ "base": "487daa53afa67a7e93699c771f3b06147c0e0a11",
+ "repository": ".",
+ "worktree": "dispatch-d48153275470-architecture-99660-4352",
+ "round": "delta-d48153275470",
+ "tier": "driver",
+ "model": "opus",
+ "effort": "high",
+ "tool": "claude-code",
+ "attempt": 1,
+ "counts": true,
+ "whole_branch": false,
+ "inputs": {
+  "dimension": "architecture",
+  "guide": "step 4 of docs/playbooks/architecture-review.md",
+  "base commit": "8d7c5109d9f9ed6d436efe5cb50ed89635224249",
+  "tip commit": "d48153275470093f66c69feb28f56ec60a691ec3",
+  "request text": "Fix the review loop's first-use defects and the hook time budget after M4 slice L3, as the maintainer approved on 2026-11-30: hook time budgets fail the run on Linux only and are reported on macOS and Windows; each closing line of a reviewer's reply is accepted once anywhere in its last block of lines; a session ws.py dispatch starts runs no session-start hook.",
+  "plan": "none",
+  "path": "fix",
+  "reuse line": "none"
+ },
+ "prompt": "Tier: driver\n\nReview one dimension of a change: architecture.\nUse step 4 of docs/playbooks/architecture-review.md where one is named; otherwise judge the change for architecture alone.\nYour working folder holds the code at the tip. The change, git diff 8d7c5109d9f9ed6d436efe5cb50ed89635224249..d48153275470093f66c69feb28f56ec60a691ec3, is in the file .dispatch/change.diff there.\nThe request it answers, word for word: Fix the review loop's first-use defects and the hook time budget after M4 slice L3, as the maintainer approved on 2026-11-30: hook time budgets fail the run on Linux only and are reported on macOS and Windows; each closing line of a reviewer's reply is accepted once anywhere in its last block of lines; a session ws.py dispatch starts runs no session-start hook.\nThe plan: none\nThe path: fix\nThe author's reuse line: none\nCheck each finding against the code at the tip before you report it, and mark its evidence verified or inferred.\nLabel each finding obvious-fix or decision, and blocker, should-fix or nit.\nEdit nothing.\nReply with a table | # | Severity | Kind | Where | Finding | Evidence |, one numbered row per finding. Put any other note before the closing lines.\nEnd the reply with these closing lines, each on a line of its own, where N is the number of rows in your table; for the architecture dimension only, put your guide's two lines, Invariants checked: and Big picture:, between these two. Write nothing after the last line.\nFindings: N\nDimension complete: architecture",
+ "prompt_sha256": "79911ce84a40e6acd7c77b6c7d1343406f1a3109250e0e0b6e48e9d8f4f6d4ef",
+ "session": "2d56fcad-5fb2-4ae0-8877-2c07209d4fbd",
+ "started": "2026-12-01T05:55:17Z",
+ "limit_seconds": 1800,
+ "ended": "2026-12-01T05:56:43Z",
+ "duration_seconds": 85.5,
+ "outcome": "closed",
+ "reply": "Notes before the table:\n\n- **Invariant 1** (`src/orders-service-v1` never changes) isn't touched. The diff covers only `wslib/`, `tests/`, `docs/` and the top-level pages. **Verified**, read from the file list in `.dispatch/change.diff`.\n- **Decision 0003** (engine code lives only in `wslib/`) holds. The shared closing-line rule moved into `wslib/dispatch_template.py`, and `wslib/collect.py` now imports `BLOCK` and `last_block` from there. That puts the rule in the lowest module both callers already share. **Verified**, read: `dispatch_template.py:9`, `collect.py:47` and `collect.py:139`.\n- **Decision 0004's exception table** lets the `dispatch_templates` check import `wslib.dispatch_template`, because that module \"imports only `re`, and starts nothing\". That still holds: its only import is `re`, and the new `last_block`, `_bare`, `closing_lines` and `unclosed` only read text. The \"a module of the parser alone\" wording in the L1 amendment (0004:207) and the module's own docstring no longer mention that it also judges replies. That's wording, so it goes to the code dimension. **Verified**, read: `dispatch_template.py:1-14` and 0004:145 and :207.\n- **Decision 0004's new amendment** says that with `WS_DISPATCH` set, the runner runs no session-start hook and still runs session-end hooks. The code matches. **Verified**, read: `runner.py:634-635`.\n- **Decision 0005**: the amendment says a dispatched session \"runs in a worktree of its own, where `fast_forward` acts on nothing\". That matches 0005, where the fast-forward runs only in the main copy, on main. It also matches how dispatch starts a session: `git worktree add --detach`. **Verified**, read: 0005:53 and `dispatch.py:653`.\n- **Decision 0021**: the review records for 8d7c510 (completion, dispatches and findings under `docs/records/reviews/`) are committed on the branch they review, as 0021 requires. **Verified**, read from the diff's paths.\n- **Decision 0002**: session hooks still only remind, so skipping them in a dispatched session drops reminders only. **Inferred**, from 0004's \"Session events\" rule that session hooks set `MODE = \"remind\"`.\n- **One second rule is left, on purpose.** In `Template.closed`, a template with `close: anywhere` still uses the old matching: the text can appear anywhere in any line, with no once-only check. Only the red team uses it. This is documented, and it's looser than the block rule, so it can't cause the reported defect of a trailing note burning a retry. Two docstrings say every template is judged by `Template.unclosed`, which overstates it (`dispatch_template.py:133-134`, `dispatch.py:885-886`). That's wording, so it goes to the code dimension, not here. **Verified**, read: `dispatch_template.py:145-154`.\n- **Other templates are now stricter.** Teach-back, instruction review and re-check replies used to close if their closing text appeared anywhere inside one of the last lines. Now it must start a line, after any markup is stripped, and appear only once. That matches the request's \"each closing line … accepted once\". All three templates tell the reviewer to end with that line on its own. **Verified**, read: `wslib/templates/teach-back-grader.txt:21-22` and the `closes:` headers.\n\n| # | Severity | Kind | Where | Finding | Evidence |\n|---|---|---|---|---|---|\n\nNo findings.\n\nFindings: 0\nInvariants checked: 1 not touched; decision records read: 0002, 0003, 0004, 0005, 0021\nBig picture: Two closing-line rules had drifted apart, so a well-formed reviewer reply with a trailing note used up its one retry; this round makes `Template.unclosed` the one rule that both the dispatch and the collector call. Alternative: none, since the fix already puts the rule where both callers meet, and the one exception left, the red team's `close: anywhere`, is deliberate and looser.\nDimension complete: architecture",
+ "usage": {
+  "input_tokens": 26,
+  "cache_creation_input_tokens": 71098,
+  "cache_read_input_tokens": 691070,
+  "output_tokens": 9231,
+  "output_tokens_details": {
+   "thinking_tokens": 4345
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 71098,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 1731,
+    "cache_read_input_tokens": 75380,
+    "cache_creation_input_tokens": 806,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 806
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null,
+  "total_cost_usd": 0.8917220000000001
+ },
+ "transcript_sha256": "9f842aa99e9f1d590ff324b2798e48e904427e7551c1461ac716ecc1a1de17a9",
+ "writes": [],
+ "reported_model": "claude-opus-5-5",
+ "owner": {
+  "pid": 99660,
+  "host": "457220f46293"
+ }
+}

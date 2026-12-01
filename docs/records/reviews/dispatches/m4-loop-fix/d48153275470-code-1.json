@@ -1,0 +1,79 @@
+{
+ "version": 1,
+ "template": "review-dimension",
+ "label": "code",
+ "branch": "m4/loop-fix",
+ "tip": "d48153275470093f66c69feb28f56ec60a691ec3",
+ "base": "487daa53afa67a7e93699c771f3b06147c0e0a11",
+ "repository": ".",
+ "worktree": "dispatch-d48153275470-code-99660-1616",
+ "round": "delta-d48153275470",
+ "tier": "driver",
+ "model": "opus",
+ "effort": "high",
+ "tool": "claude-code",
+ "attempt": 1,
+ "counts": true,
+ "whole_branch": false,
+ "inputs": {
+  "dimension": "code",
+  "guide": "none",
+  "base commit": "8d7c5109d9f9ed6d436efe5cb50ed89635224249",
+  "tip commit": "d48153275470093f66c69feb28f56ec60a691ec3",
+  "request text": "Fix the review loop's first-use defects and the hook time budget after M4 slice L3, as the maintainer approved on 2026-11-30: hook time budgets fail the run on Linux only and are reported on macOS and Windows; each closing line of a reviewer's reply is accepted once anywhere in its last block of lines; a session ws.py dispatch starts runs no session-start hook.",
+  "plan": "none",
+  "path": "fix",
+  "reuse line": "none"
+ },
+ "prompt": "Tier: driver\n\nReview one dimension of a change: code.\nUse none where one is named; otherwise judge the change for code alone.\nYour working folder holds the code at the tip. The change, git diff 8d7c5109d9f9ed6d436efe5cb50ed89635224249..d48153275470093f66c69feb28f56ec60a691ec3, is in the file .dispatch/change.diff there.\nThe request it answers, word for word: Fix the review loop's first-use defects and the hook time budget after M4 slice L3, as the maintainer approved on 2026-11-30: hook time budgets fail the run on Linux only and are reported on macOS and Windows; each closing line of a reviewer's reply is accepted once anywhere in its last block of lines; a session ws.py dispatch starts runs no session-start hook.\nThe plan: none\nThe path: fix\nThe author's reuse line: none\nCheck each finding against the code at the tip before you report it, and mark its evidence verified or inferred.\nLabel each finding obvious-fix or decision, and blocker, should-fix or nit.\nEdit nothing.\nReply with a table | # | Severity | Kind | Where | Finding | Evidence |, one numbered row per finding. Put any other note before the closing lines.\nEnd the reply with these closing lines, each on a line of its own, where N is the number of rows in your table; for the architecture dimension only, put your guide's two lines, Invariants checked: and Big picture:, between these two. Write nothing after the last line.\nFindings: N\nDimension complete: code",
+ "prompt_sha256": "b6e594aa2cdd30941511872ce65dcba7db036c9acfd641ad6e08cdf5f89363fb",
+ "session": "f138a57a-a052-4951-acb6-054a20a91715",
+ "started": "2026-12-01T05:55:17Z",
+ "limit_seconds": 1800,
+ "ended": "2026-12-01T05:56:30Z",
+ "duration_seconds": 73.1,
+ "outcome": "closed",
+ "reply": "I found three findings in the code, none blocking. I couldn't run anything here, so every check below was made by reading the code at the tip.\n\nThe approved rules are implemented as asked:\n- **Closing lines:** `Template.unclosed` in `wslib/dispatch_template.py` is now the one rule for every template except the red team's. Both `Template.closed` and `collect.judge` call it, and collect no longer keeps its own copy of the helpers.\n- **Hook budgets:** `hook_cases.main` takes the platform and passes it to `run`, so an over-budget row fails only on Linux.\n- **Dispatched sessions:** `command_session` itself is not in this range. The range adds a test that session-end hooks still run in a dispatched session.\n\n| # | Severity | Kind | Where | Finding | Evidence |\n|---|---|---|---|---|---|\n| 1 | nit | decision | `wslib/dispatch_template.py:122-154`, `Template.closed` | Besides allowing notes after the closing line, the change also makes the check stricter for the templates that are not reviews: `instruction-review`, `instruction-recheck`, `teach-back-grader` and the standalone `architecture-review`. The old rule accepted a closing text found anywhere inside one of the last N lines (`text in line`). The new rule needs the line to start with it, ignoring only `*_\\`` and spaces. So a reply ending `- Instruction review complete`, `> Teach-back graded` or `Done. Instruction review complete` used to close and now records `no-closed-report`, which uses up its one retry. The templates do say \"on a line of its own\", so this is defensible. But the request only asked to accept the lines anywhere in the last block, and stricter matching is not part of that. Either say the stricter matching is deliberate, or have `_bare` also strip a list or quote marker (`-`, `>`). | Verified, read: the old `closed` (diff lines 1505-1509) against the new `closing_lines`/`_bare` (`dispatch_template.py:29-30`, `:127-130`). The new test asserts that `\"All done; Instruction review complete\"` is refused (`tests/test_dispatch.py:350`). The templates' \"End the reply with this line\" wording is at `wslib/templates/instruction-review.txt:21` and `teach-back-grader.txt:21`. Inferred: that reviewers really write such lines; I saw no transcript. |\n| 2 | nit | obvious-fix | `wslib/dispatch_template.py:133-134`, `wslib/dispatch.py:882-883`, `wslib/collect.py:126-127` | Three docstrings say every template's reply is judged by `Template.unclosed`, the \"each once among the last 12 lines\" rule. That is not true of a template whose header says `close: anywhere`, which is the red team's. For it, `closed` returns before reaching `unclosed` and searches every line for the text, with no once-only check. The words \"Every template's reply\" and \"Both read the closing lines by one rule\" should name that exception, as the `closed` docstring at `:146-148` already does. | Verified, read: `dispatch_template.py:151-153` returns early for `close: anywhere`. `wslib/templates/red-team.txt:6` has `close: anywhere`. |\n| 3 | nit | obvious-fix | `tests/test_hook_cases.py:46-52`, `tests/hook_cases.py:371` | The new `summary` helper wraps `hook_cases.main` in `contextlib.redirect_stdout`. But `run(cases, out=sys.stdout, ...)` fixed its default `out` when the module was imported, so the timing table skips the redirect and, under `-b`, unittest's buffer as well. Each run of the new test prints three timing tables, one per platform, to the real terminal. The assertions hold because the `FAIL` lines and the summary line go through `print` with no `file` argument. Fix it by defaulting `out=None` and resolving `sys.stdout` at call time, or by having `main` pass `out` explicitly. | Verified, read: `hook_cases.py:371` sets `out=sys.stdout`, `:400-405` prints to `out`, and `main` at `:430` calls `run(cases, platform=platform)` without `out`. Inferred: that the stray output appears. I did not run the test. |\n\nFindings: 3\nDimension complete: code",
+ "usage": {
+  "input_tokens": 26,
+  "cache_creation_input_tokens": 62702,
+  "cache_read_input_tokens": 623868,
+  "output_tokens": 7466,
+  "output_tokens_details": {
+   "thinking_tokens": 3249
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 62702,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 1723,
+    "cache_read_input_tokens": 66701,
+    "cache_creation_input_tokens": 1089,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 1089
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null,
+  "total_cost_usd": 0.7758136
+ },
+ "transcript_sha256": "88ffa7728719ed14f6a254d7f520cf6d4264ec8d8bf284c29fca216c859128d0",
+ "writes": [],
+ "reported_model": "claude-opus-5-5",
+ "owner": {
+  "pid": 99660,
+  "host": "457220f46293"
+ }
+}
