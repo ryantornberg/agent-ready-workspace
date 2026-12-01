@@ -19,6 +19,7 @@ import sys
 import tempfile
 import time
 import unittest
+import unittest.mock
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
@@ -325,6 +326,11 @@ class ClosingLineTests(Workspace):
         self.dispatch(branch="pr-61")
         self.assertEqual(len(d.records(self.root, "pr-61")), 1)
         self.assertEqual(d.records(self.root, "work"), [])
+
+    def test_a_note_between_the_count_and_the_last_line_closes_the_report_with_no_retry(self):
+        record, _ = self.dispatch(agent=self.agent(
+            reply="| # |\n\nFindings: 0\n\nSeparately, CI on main is red.\n\nDimension complete: code"))
+        self.assertEqual((record["attempt"], record["outcome"]), (1, "closed"))
 
     def test_a_closing_line_quoted_earlier_in_the_reply_does_not_close_it(self):
         record, _ = self.dispatch(agent=self.agent(
@@ -930,7 +936,27 @@ class PrepassTests(unittest.TestCase):
 
 
 class CleanStartTests(SessionRepository):
-    """A dispatched session's start holds no handoff text: the runner skips the loader when WS_DISPATCH is set."""
+    """A dispatched session's start holds no notice about the author's state: with WS_DISPATCH set, the runner runs no
+    session-start hook, so neither the handoff loader nor any other reaches a critic."""
+
+    def test_no_session_start_hook_runs_in_a_dispatched_session(self):
+        from wslib import parts as partlib
+        ran = []
+
+        class Notice:
+            name, config = "notice", {}
+            module = type("module", (), {"NEEDS": ()})
+
+            def decide(self, event):
+                ran.append(event)
+                return "a notice about the author's state"
+
+        with unittest.mock.patch.object(partlib, "load_hooks", lambda root, event, manifest: [Notice()]):
+            self.assertIn("the author's state", self.start())
+            with unittest.mock.patch.dict(os.environ, {d.ENVIRONMENT: "x.json"}):
+                ran.clear()
+                self.assertEqual(self.start(), "")
+                self.assertEqual(ran, [])
 
     def test_a_pending_note_is_not_shown_to_a_dispatched_session(self):
         self.ws("handoff", str(self.note("author")))

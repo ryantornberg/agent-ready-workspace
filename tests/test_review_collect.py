@@ -452,6 +452,58 @@ class OwnWordsTests(Collecting):
         self.assertIn("code: not complete", out.getvalue())
 
 
+class ClosingBlockTests(unittest.TestCase):
+    """The closing lines may stand anywhere among the reply's last lines, each once. The shapes are the ones the
+    first real round (m4/l3-ci at b9b59f6) judged not complete: a note between the count and the last line."""
+
+    TABLE = REPLY.split("\n\nFindings:")[0]
+
+    def judge(self, reply, dimension="code", template="review-dimension"):
+        values = {"dimension": dimension}
+        return c.judge(d.load_template(ROOT, template), values, reply.replace("{dimension}", dimension))
+
+    def test_a_note_between_the_count_and_the_last_line_still_closes(self):
+        reply = self.TABLE + "\n\nFindings: 1\n\nSeparately, a startup notice says CI on main is red.\n\n" \
+                             "Dimension complete: {dimension}"
+        self.assertEqual(self.judge(reply)[:2], (True, None))
+
+    def test_seven_lines_of_notes_after_the_count_still_close(self):
+        notes = "\n".join(f"- note {n}, verified" for n in range(7))
+        complete, why, rows = self.judge(self.TABLE + f"\n\nFindings: 1\n\n{notes}\n\nDimension complete: docs drift",
+                                         "docs drift", "advisory-dimension")
+        self.assertTrue(complete, why)
+        self.assertEqual(len(rows), 1)
+
+    def test_the_closing_lines_may_come_in_any_order(self):
+        reply = self.TABLE + "\n\nDimension complete: {dimension}\nFindings: 1"
+        self.assertTrue(self.judge(reply)[0])
+
+    def test_a_closing_line_above_the_last_block_does_not_count(self):
+        notes = "\n".join(f"note {n}" for n in range(c.BLOCK))
+        complete, why, _ = self.judge(self.TABLE + f"\n\nFindings: 1\n{notes}\nDimension complete: {{dimension}}")
+        self.assertFalse(complete)
+        self.assertIn("lacks the closing line 'Findings:'", why)
+
+    def test_a_closing_line_given_twice_in_the_last_block_does_not_close(self):
+        complete, why, _ = self.judge(self.TABLE + "\n\nFindings: 1\nFindings: 2\nDimension complete: {dimension}")
+        self.assertFalse(complete)
+        self.assertIn("'Findings:' 2 times", why)
+
+    def test_the_count_is_read_from_the_closing_line_not_from_a_count_quoted_earlier(self):
+        quoted = "Findings: 1\n" + "\n".join(f"note {n}" for n in range(c.BLOCK)) + "\n"
+        complete, why, _ = self.judge(quoted + self.TABLE + "\n\nFindings: 3\nDimension complete: {dimension}")
+        self.assertFalse(complete)
+        self.assertIn("counts 3 findings and its table holds 1", why)
+
+    def test_a_missing_line_a_wrong_count_and_half_of_architecture_are_still_refused(self):
+        self.assertIn("lacks the closing line 'Dimension complete: code'", self.judge(self.TABLE + "\n\nFindings: 1")[1])
+        self.assertIn("counts 2 findings", self.judge(self.TABLE + "\n\nFindings: 2\nDimension complete: {dimension}")[1])
+        half = self.TABLE + "\n\nFindings: 1\nBig picture: the sum\nnote\nDimension complete: {dimension}"
+        self.assertIn("'Invariants checked:'", self.judge(half, "architecture")[1])
+        both = half.replace("note\n", "Invariants checked: none touched\nnote\n")
+        self.assertTrue(self.judge(both, "architecture")[0])
+
+
 class TableTests(Collecting):
     """The findings table and the closing lines, read as the template asks for them."""
 
