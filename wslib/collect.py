@@ -11,8 +11,9 @@ through its agent tool's adapter (wslib/dispatch.py) and accepts it only when al
 - the session ended cleanly, and the dispatch did not stop it at its time limit.
 
 A dimension is complete only on the reply in that transcript, never on the record's copy: it holds every closing line
-its template owes (both of architecture's), a table of numbered findings, each with a severity and a kind, and a
-line "Findings: N" equal to the table's rows. A re-check's reply holds one line per row it was given, confirmed or
+its template owes (both of architecture's), each once among its last 12 lines that hold text, in any order and with
+notes between them allowed; a table of numbered findings, each with a severity and a kind; and, among those closing
+lines, "Findings: N" equal to the table's rows. A re-check's reply holds one line per row it was given, confirmed or
 reopened. A dimension with no accepted session is not complete; it may have had its one retry.
 
 It writes two files, which the edit ledger holds so the author can stage them by name:
@@ -43,6 +44,7 @@ import subprocess
 
 from . import dispatch as dispatches
 from . import ledger as ledgers
+from .dispatch_template import BLOCK, last_block  # noqa: F401  (BLOCK: the block's size, as tests read it)
 
 COMPLETIONS = "docs/records/reviews/completions"
 FINDINGS = "docs/records/reviews/findings"
@@ -120,35 +122,21 @@ def finding_rows(reply):
     return rows, problems
 
 
-def _bare(line):
-    return line.strip().lstrip("*_` ").rstrip("*_` ")
-
-
-def missing_lines(template, values, reply):
-    """The closing texts the reply's last lines lack. Each text starts one of the reply's last lines, as many lines as
-    there are texts, and a label such as "Big picture:" has something after it: two labels on one line, a label after
-    other words, or a label with nothing after it, do not close a reply."""
-    texts = template.closing(values)
-    lines = [_bare(line) for line in (reply or "").splitlines() if line.strip()]
-    lines = lines[-len(texts):] if texts else []
-    return [text for text in texts if not any(line.startswith(text) and (not text.endswith(":") or
-                                                                       line[len(text):].strip()) for line in lines)]
-
-
 def judge(template, values, reply):
-    """(complete, why not, rows): a reply judged by the lines its template owes, and its findings counted."""
+    """(complete, why not, rows): a reply judged by the lines its template owes, each once in its last block, by the
+    rule every template's reply is judged by (Template.unclosed), and its findings counted by its own Findings: line
+    there."""
     if not isinstance(reply, str) or not reply.strip():
         return False, "the transcript holds no reply", []
-    missing = missing_lines(template, values, reply)
-    if missing:
-        return False, f"its reply lacks the closing line{'s' if len(missing) > 1 else ''} " \
-                      f"{', '.join(repr(m) for m in missing)}", []
+    why = template.unclosed(values, reply)
+    if why:
+        return False, f"its reply {why}", []
     if template.name == RECHECK:
         return _judge_recheck(values, reply)
     rows, problems = finding_rows(reply)
     if problems:
         return False, f"its table does not hold: {problems[0]}", []
-    counts = COUNT.findall(reply)
+    counts = COUNT.findall("\n".join(last_block(reply)))
     if not counts:
         return False, "its reply gives no count of findings", []
     if int(counts[-1]) != len(rows):

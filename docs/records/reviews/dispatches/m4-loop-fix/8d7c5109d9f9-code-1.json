@@ -1,0 +1,79 @@
+{
+ "version": 1,
+ "template": "review-dimension",
+ "label": "code",
+ "branch": "m4/loop-fix",
+ "tip": "8d7c5109d9f9ed6d436efe5cb50ed89635224249",
+ "base": "487daa53afa67a7e93699c771f3b06147c0e0a11",
+ "repository": ".",
+ "worktree": "dispatch-8d7c5109d9f9-code-97288-4576",
+ "round": "full-8d7c5109d9f9",
+ "tier": "driver",
+ "model": "opus",
+ "effort": "high",
+ "tool": "claude-code",
+ "attempt": 1,
+ "counts": true,
+ "whole_branch": true,
+ "inputs": {
+  "dimension": "code",
+  "guide": "none",
+  "base commit": "487daa53afa67a7e93699c771f3b06147c0e0a11",
+  "tip commit": "8d7c5109d9f9ed6d436efe5cb50ed89635224249",
+  "request text": "Fix the review loop's first-use defects and the hook time budget after M4 slice L3, as the maintainer approved on 2026-11-30: hook time budgets fail the run on Linux only and are reported on macOS and Windows; each closing line of a reviewer's reply is accepted once anywhere in its last block of lines; a session ws.py dispatch starts runs no session-start hook.",
+  "plan": "none",
+  "path": "fix",
+  "reuse line": "none"
+ },
+ "prompt": "Tier: driver\n\nReview one dimension of a change: code.\nUse none where one is named; otherwise judge the change for code alone.\nYour working folder holds the code at the tip. The change, git diff 487daa53afa67a7e93699c771f3b06147c0e0a11..8d7c5109d9f9ed6d436efe5cb50ed89635224249, is in the file .dispatch/change.diff there.\nThe request it answers, word for word: Fix the review loop's first-use defects and the hook time budget after M4 slice L3, as the maintainer approved on 2026-11-30: hook time budgets fail the run on Linux only and are reported on macOS and Windows; each closing line of a reviewer's reply is accepted once anywhere in its last block of lines; a session ws.py dispatch starts runs no session-start hook.\nThe plan: none\nThe path: fix\nThe author's reuse line: none\nCheck each finding against the code at the tip before you report it, and mark its evidence verified or inferred.\nLabel each finding obvious-fix or decision, and blocker, should-fix or nit.\nEdit nothing.\nReply with a table | # | Severity | Kind | Where | Finding | Evidence |, one numbered row per finding. Put any other note before the closing lines.\nEnd the reply with these closing lines, each on a line of its own, where N is the number of rows in your table; for the architecture dimension only, put your guide's two lines, Invariants checked: and Big picture:, between these two. Write nothing after the last line.\nFindings: N\nDimension complete: code",
+ "prompt_sha256": "d650dd56ae76b931b61ef742379fe6388468c2185ae4e39db1c783675cc7811c",
+ "session": "2238074c-b4af-463f-b6f4-3ebbed588ac5",
+ "started": "2026-12-01T05:19:33Z",
+ "limit_seconds": 1800,
+ "ended": "2026-12-01T05:21:03Z",
+ "duration_seconds": 89.6,
+ "outcome": "closed",
+ "reply": "No blocking or should-fix finding in the code for this change: all three requested behaviours are in the code at the tip. I had only Read, Grep and Glob, so I ran no tests. Each \"verified\" below means I read or searched the code at the tip and saw the result.\n\n- **Hook time budgets:** `held()` is true only on Linux, so `budget_verdict` returns \"over\" only there and \"report\" on macOS and Windows (`tests/hook_cases.py:108-119`). Verified, read.\n- **Closing lines of a reply:** `collect.judge` accepts each closing line once, in any order, anywhere in the reply's last 12 lines that hold text. It also reads the count only from that block (`wslib/collect.py:129-173`). `dispatch.replied` uses `judge` for the three review templates, so dispatch and the collector apply the same rule (`wslib/dispatch.py:879-886`). Verified, read.\n- **Dispatched sessions:** with `WS_DISPATCH` set, `command_session` empties the session-start hooks, so `session_facts` gathers no facts (`wslib/runner.py:634-635`, `:569`). No session-end part declares `NEEDS` handoffs, so limiting the skip to session-start loses nothing that the old handoff filter covered. Verified, grep of `parts/*.py` for `EVENT` and `NEEDS`.\n\n| # | Severity | Kind | Where | Finding | Evidence |\n|---|---|---|---|---|---|\n| 1 | nit | obvious-fix | `wslib/collect.py:145-147` | Nothing calls `missing_lines` anymore: `judge` now uses `closing_lines` directly. Remove the function, or have `judge` call it. | Verified, grep: `missing_lines` appears in `wslib/` only where it is defined, and nowhere in `tests/`. |\n| 2 | nit | obvious-fix | `tests/hook_cases.py:435` | No test checks the summary line's ending, which now covers every system except Linux rather than Windows alone. `docs/machine-self-check.md` step 6 quotes that text exactly, so a rewording or a wrong `SYSTEMS` entry would go unnoticed. A test that runs `main` with `sys.platform` patched to `darwin` and a case list that is empty or filtered would pin it. | Verified, grep: the text \"times are reported\" appears only in `tests/hook_cases.py:435` and in no test. |\n| 3 | nit | obvious-fix | `tests/hook_cases.py:31` | The rewrite of the module docstring left a line broken after \"...own 20 seconds; a\", with \"session-start hook's is 2 seconds...\" on the next line. The text is intact; only the wrap is off. | Verified, read. |\n\nFindings: 3\nDimension complete: code",
+ "usage": {
+  "input_tokens": 26,
+  "cache_creation_input_tokens": 69691,
+  "cache_read_input_tokens": 655979,
+  "output_tokens": 9276,
+  "output_tokens_details": {
+   "thinking_tokens": 5444
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 69691,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 1058,
+    "cache_read_input_tokens": 71888,
+    "cache_creation_input_tokens": 1026,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 1026
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null,
+  "total_cost_usd": 0.8743477999999998
+ },
+ "transcript_sha256": "2af5abc6dfaece5487a0dfca8a7533a03be13b7c33419ee7238ba981a174c959",
+ "writes": [],
+ "reported_model": "claude-opus-5-5",
+ "owner": {
+  "pid": 97288,
+  "host": "457220f46293"
+ }
+}

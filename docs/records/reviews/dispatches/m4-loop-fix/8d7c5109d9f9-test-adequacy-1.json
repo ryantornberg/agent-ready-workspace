@@ -1,0 +1,79 @@
+{
+ "version": 1,
+ "template": "review-dimension",
+ "label": "test adequacy",
+ "branch": "m4/loop-fix",
+ "tip": "8d7c5109d9f9ed6d436efe5cb50ed89635224249",
+ "base": "487daa53afa67a7e93699c771f3b06147c0e0a11",
+ "repository": ".",
+ "worktree": "dispatch-8d7c5109d9f9-test-adequacy-97288-3680",
+ "round": "full-8d7c5109d9f9",
+ "tier": "driver",
+ "model": "opus",
+ "effort": "high",
+ "tool": "claude-code",
+ "attempt": 1,
+ "counts": true,
+ "whole_branch": false,
+ "inputs": {
+  "dimension": "test adequacy",
+  "guide": "the sections \"A bug fix: the red-green proof\" and \"Writing a good test\" of docs/playbooks/test-first.md, read as what to check, not steps to run",
+  "base commit": "487daa53afa67a7e93699c771f3b06147c0e0a11",
+  "tip commit": "8d7c5109d9f9ed6d436efe5cb50ed89635224249",
+  "request text": "Fix the review loop's first-use defects and the hook time budget after M4 slice L3, as the maintainer approved on 2026-11-30: hook time budgets fail the run on Linux only and are reported on macOS and Windows; each closing line of a reviewer's reply is accepted once anywhere in its last block of lines; a session ws.py dispatch starts runs no session-start hook.",
+  "plan": "none",
+  "path": "fix",
+  "reuse line": "none"
+ },
+ "prompt": "Tier: driver\n\nReview one dimension of a change: test adequacy.\nUse the sections \"A bug fix: the red-green proof\" and \"Writing a good test\" of docs/playbooks/test-first.md, read as what to check, not steps to run where one is named; otherwise judge the change for test adequacy alone.\nYour working folder holds the code at the tip. The change, git diff 487daa53afa67a7e93699c771f3b06147c0e0a11..8d7c5109d9f9ed6d436efe5cb50ed89635224249, is in the file .dispatch/change.diff there.\nThe request it answers, word for word: Fix the review loop's first-use defects and the hook time budget after M4 slice L3, as the maintainer approved on 2026-11-30: hook time budgets fail the run on Linux only and are reported on macOS and Windows; each closing line of a reviewer's reply is accepted once anywhere in its last block of lines; a session ws.py dispatch starts runs no session-start hook.\nThe plan: none\nThe path: fix\nThe author's reuse line: none\nCheck each finding against the code at the tip before you report it, and mark its evidence verified or inferred.\nLabel each finding obvious-fix or decision, and blocker, should-fix or nit.\nEdit nothing.\nReply with a table | # | Severity | Kind | Where | Finding | Evidence |, one numbered row per finding. Put any other note before the closing lines.\nEnd the reply with these closing lines, each on a line of its own, where N is the number of rows in your table; for the architecture dimension only, put your guide's two lines, Invariants checked: and Big picture:, between these two. Write nothing after the last line.\nFindings: N\nDimension complete: test adequacy",
+ "prompt_sha256": "642758d24a3b51edcfa74cc6c859b1bdbe8a2f6ca7780b49d568def29162b2d3",
+ "session": "2469fbc0-cffa-4256-a3b8-ef436889eb2e",
+ "started": "2026-12-01T05:19:33Z",
+ "limit_seconds": 1800,
+ "ended": "2026-12-01T05:21:35Z",
+ "duration_seconds": 121.7,
+ "outcome": "closed",
+ "reply": "Most of the change is tested at the right level, and the core tests would go red on the old code. I found five gaps, all nits, and none blocking.\n\n**What holds.** I read these against the old code shown in the diff and did not run them (inferred):\n- **Session start:** `test_no_session_start_hook_runs_in_a_dispatched_session` uses a stand-in hook that needs no facts. The old filter dropped only hooks that need `handoffs`, so it would have run this one and the test fails before the fix.\n- **Red CI on main:** `test_a_dispatched_session_hears_nothing_of_a_red_main_and_asks_gh_nothing` would fail before the fix too, since `ci_notice` needs only `ci`. It also shows that a dispatched session gathers no facts, because `gh` is never called.\n- **Closing lines:** the old rule looked only at the reply's last two lines. So the tests for a note between the closing lines, for seven notes after the count, and for a line given twice would each fail before the fix. The dispatch test for a note between the lines would fail too.\n- **Time budgets:** the old default platform was `os.name`, which is `posix` on macOS and meant \"over\". So `test_the_platform_defaults_to_this_system` would fail on the macOS CI runner.\n\nI checked that the session-start tests run the hook in the same process, so their mocks take effect: `tests/test_session_notices.py:111` calls `ws.main` directly (verified, read).\n\n**Red-green proof not in the diff.** The diff has no record of a test failing before the fix. The instruction-review records show only passing runs (\"210 tests, OK\"). With Read, Grep and Glob I could not read the commit messages or the PR description, so whether the fix's report records both runs is not checked (inferred).\n\n| # | Severity | Kind | Where | Finding | Evidence |\n|---|---|---|---|---|---|\n| 1 | nit | obvious-fix | `tests/test_review_collect.py:669`, `wslib/collect.py:786` | `test_the_count_is_read_from_the_closing_line_not_from_a_count_quoted_earlier` passes on the old code too, so it proves nothing about the change. The old `judge` already took the last count in the whole reply, `COUNT.findall(reply)[-1]`, and that is the closing `Findings: 3`, giving the same \"counts 3 findings\" refusal. The change to read the count only from the last block behaves the same way: the last block is the end of the reply, so the last count match is the same line either way. Either rename the test so it doesn't claim a fix, or drop it. | Inferred: worked through the old line `counts = COUNT.findall(reply)` in the diff against the test's input; not run. |\n| 2 | nit | obvious-fix | `tests/test_review_collect.py:647-662`, `wslib/collect.py:58,129-131` | No test sits on the edge of the 12-line block, though three pages now state \"last 12 lines that hold text\". In the refusal test the `Findings:` line is 14th from the end. In the acceptance test it is 9th of the lines with text, or 11th counting blank lines. An off-by-one in `last_block` (11 or 13), or counting blank lines, would pass every test. Add a pair: a closing line as exactly the 12th line with text is accepted, and as the 13th is refused, with blank lines in between. | Verified, read: counted the lines each test builds against `BLOCK = 12` and `last_block`. That those mutations pass is inferred. |\n| 3 | nit | obvious-fix | `tests/hook_cases.py:434-436`, `tests/test_hook_cases.py` | Only `budget_verdict` is tested. Nothing tests `main`'s new summary-line ending (`; macOS: times are reported, not held to the budget`, via `SYSTEMS`), which `docs/machine-self-check.md` step 6 now tells agents to look for word for word. Nothing tests `main`'s exit code per platform either. A broken `SYSTEMS` entry or a changed wording would reach the docs unnoticed. The authors' records show it was only run by hand. | Verified, grep: no test mentions \"reported, not held\", `SYSTEMS`, `held(` or `hook_cases.main`. |\n| 4 | nit | obvious-fix | `wslib/collect.py:771-781`, `tests/test_review_collect.py` | The re-check's `Re-check complete` line now falls under the new block rule too: `closing_lines` and the twice check run before `_judge_recheck`. But no test covers that type of reply under the new rule. Every re-check reply in the tests ends with the line last and once. Nothing tests a note after it, the line given twice, or the line missing. | Verified, grep: all 13 \"Re-check complete\" replies in `tests/` put it last; `collect.py:780` sends re-checks on only after the closing-line checks. |\n| 5 | nit | obvious-fix | `wslib/runner.py:634` | The new condition adds `and args.event == \"session-start\"`, so session-end hooks now run in a dispatched session. The old filter applied to session-end as well. No test pins either half: a version without the event check, which blanks session-end hooks too, passes every test. No part has `EVENT = \"session-end\"` today, so this is latent. | Verified, read `command_session`; grep of `parts/` shows no session-end part. That no test breaks is inferred from grep: no WS_DISPATCH test runs session-end. |\n\nFindings: 5\nDimension complete: test adequacy",
+ "usage": {
+  "input_tokens": 22,
+  "cache_creation_input_tokens": 67124,
+  "cache_read_input_tokens": 534984,
+  "output_tokens": 12844,
+  "output_tokens_details": {
+   "thinking_tokens": 7780
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 67124,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 3337,
+    "cache_read_input_tokens": 70515,
+    "cache_creation_input_tokens": 1697,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 1697
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null,
+  "total_cost_usd": 0.9009568000000001
+ },
+ "transcript_sha256": "ae6ab230641ec084f21fa9fbff14e23c2f502acc0e2262e948c46a5089dfb659",
+ "writes": [],
+ "reported_model": "claude-opus-5-5",
+ "owner": {
+  "pid": 97288,
+  "host": "457220f46293"
+ }
+}

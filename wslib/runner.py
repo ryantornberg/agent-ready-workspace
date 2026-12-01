@@ -48,8 +48,9 @@ environment, and refuses a shell, env, printenv or a program that runs another a
 `ws.py review round` runs a review's pre-pass and dispatches the dimensions its range calls for, `ws.py review
 collect` judges each session from its own transcript and writes the tip's completion and findings records
 (wslib/collect.py), and `ws.py review status` prints the branch's review sessions against its cap (wslib/review.py).
-A session start with WS_DISPATCH set, which a dispatch sets, skips the hooks that read the handoff markers, so no
-author's note reaches a critic.
+A session start with WS_DISPATCH set, which a dispatch sets, runs no session-start hook, so no notice about the
+author's state reaches a critic: no handoff note, no red CI on main, no stale page or pin, and no fast-forward of
+the main working copy.
 
 `ws.py handoff NOTE` writes the marker for the branch checked out, in the working copy's git folder, where an
 agent may not write itself; `--done` clears it, and with neither it lists the markers.
@@ -630,8 +631,8 @@ def command_session(root, args):
         hooks = partlib.load_hooks(root, args.event, manifest)
         stream = getattr(sys.stdin, "buffer", sys.stdin)
         found, tool, _ = events.read_call(root, args.event, stream.read(), args.tool)
-        if os.environ.get("WS_DISPATCH"):   # a session ws.py dispatch started: no author's handoff note reaches it
-            hooks = [part for part in hooks if "handoffs" not in getattr(part.module, "NEEDS", ())]
+        if os.environ.get("WS_DISPATCH") and args.event == "session-start":
+            hooks = []   # a session ws.py dispatch started: no notice about the author's state reaches a critic
         notes = []
         if args.event == "session-end" and any(e.get("use") == "lease" for e in manifest["parts"]):
             for event in found:

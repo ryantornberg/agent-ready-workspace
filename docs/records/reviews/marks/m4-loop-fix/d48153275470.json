@@ -1,0 +1,14 @@
+{
+ "version": 1,
+ "branch": "m4/loop-fix",
+ "tip": "d48153275470093f66c69feb28f56ec60a691ec3",
+ "base": "487daa53afa67a7e93699c771f3b06147c0e0a11",
+ "fingerprint": "0e282fe46529025eb6005989ac2dfeada5e565419c8a031b4c9c7025413f780c",
+ "completion_record": "docs/records/reviews/completions/m4-loop-fix/d48153275470.json",
+ "completion_sha256": "89fa5bf5f32d587d592a40c35b8e982c49ec5dd174c945d914329d0362798482",
+ "findings_record": "docs/records/reviews/findings/m4-loop-fix/d48153275470.md",
+ "findings_sha256": "14e10280e44128c7f321c94d9dd83b3a6307f92c5b1ba5a2b281fb08d2d6be2a",
+ "marked": "2026-12-01T05:58:24Z",
+ "accepted": null,
+ "basis": "unsigned: written by ws.py review mark from a completion record the collector wrote from the reviewers' transcripts; it shows that a review ran on this content, not who ran it"
+}

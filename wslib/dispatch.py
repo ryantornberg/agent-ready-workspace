@@ -5,7 +5,7 @@ wslib/templates/TEMPLATE.txt and starts one headless session on the tier's model
 "tiers" binds them. The prompt is the template's text with its placeholders filled, and nothing else, so a
 critic never gets the author's reasoning. Each placeholder has a type, and a value that does not match it is
 refused. The session starts clean: in a worktree of its own at the tip, with project settings only, and with
-WS_DISPATCH set, so the session-start runner skips the handoff loader. A reviewer's edit tools are off. A
+WS_DISPATCH set, so the session-start runner runs no session-start hook. A reviewer's edit tools are off. A
 template that writes, such as the red team's, gets write tools; when the session ends, the dispatch refuses any
 change but the paths it may write, and copies those back. At its time limit, 30 minutes, the dispatch kills the
 session's process group, since a killed agent tool's children can outlive it.
@@ -879,7 +879,8 @@ def _run(root, repository, template, values, record, record_path, writes, carrie
 def replied(template, values, reply):
     """True when a reply is a closed report. A review template's reply is judged by the rule `ws.py review collect`
     judges it by (wslib/collect.py), so a reply the collector would count not complete gets its one retry here, and
-    never closes the dimension at the tip; any other template's by its closing lines."""
+    never closes the dimension at the tip; any other template's by its closing lines alone. Both read the closing
+    lines by one rule, Template.unclosed: each once among the reply's last 12 lines that hold text."""
     from . import collect as collects      # collect reads this module's records and adapters
     if template.name in collects.REVIEWED:
         return collects.judge(template, values, reply)[0]

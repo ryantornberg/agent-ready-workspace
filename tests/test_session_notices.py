@@ -331,6 +331,15 @@ class CiForRealTests(Repository):
                     self.assertIn("check (macos-latest, 3.9): Run bash wslib/launch.sh tests/hook_cases.py", text)
         self.assertEqual(self.calls()[0], RECORD["recorded"]["runs"]["call"][1:])
 
+    def test_a_dispatched_session_hears_nothing_of_a_red_main_and_asks_gh_nothing(self):
+        recorded = RECORD["recorded"]["runs"]["answer"]
+        with self.answer(**{"run list": recorded[1:], "run view": RECORD["recorded"]["jobs_red"]["answer"]}), \
+                mock.patch.dict(os.environ, {"WS_DISPATCH": "x.json"}):
+            for tool in ("claude-code", "codex"):
+                with self.subTest(tool):
+                    self.assertEqual(self.start(tool), "")
+        self.assertEqual(self.calls(), [])
+
     def test_a_green_main_shows_nothing(self):
         with self.answer(**{"run list": RECORD["recorded"]["runs"]["answer"]}):
             self.assertEqual(self.start(), "")

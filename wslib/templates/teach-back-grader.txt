@@ -17,4 +17,6 @@ The explanation, word for word: <explanation>
 For each decision the change or the plan makes, say whether the explanation covers it, misses it or gets it wrong, with the evidence.
 Ask a follow-up question only where the explanation has a gap, at most one per gap.
 Edit nothing.
-Reply with a table | # | Decision | Covered, missed or wrong | Evidence |, then your questions, numbered, or the line No questions. Then the line: Teach-back graded
+Reply with a table | # | Decision | Covered, missed or wrong | Evidence |, then your questions, numbered, or the line No questions.
+End the reply with this line, and write nothing after it:
+Teach-back graded
