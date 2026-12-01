@@ -287,7 +287,7 @@ A part the last commit's manifest uses must stay in the manifest, or be listed u
 "retired": [{"use": "no_stage_all", "why": "the commit check now compares staged paths with the session's edits"}]
 ```
 
-Otherwise `check` fails. Locally, the last commit's manifest decides which parts are required. In CI, the manifest on the base branch decides. Only the `use` names are read from that older manifest, so keys added to the manifest later do not break the comparison. When CI has no base commit, as on a first push, no part is required, and it says so as a warning.
+Otherwise `check` fails. Locally, the last commit's manifest decides which parts are required. In CI, the manifest on the base branch decides. Only the `use` names are read from that older manifest, so keys added to the manifest later do not break the comparison. When CI has no base commit, as on a push that creates main, no part is required, and it says so as a warning. A branch's first push, and a force push to a branch other than main, are compared with the merge base with main, so their parts stay required. A force push to main whose old tip the clone lacks keeps that tip as its base, so the older manifest cannot be read and `check` fails because the required parts are unknown.
 
 ## The manifest
 
