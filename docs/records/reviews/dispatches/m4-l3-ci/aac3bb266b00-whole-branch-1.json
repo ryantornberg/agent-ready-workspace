@@ -1,0 +1,79 @@
+{
+ "version": 1,
+ "template": "review-dimension",
+ "label": "whole-branch",
+ "branch": "m4/l3-ci",
+ "tip": "aac3bb266b00f163c10b5766e7fe9642e5914f82",
+ "base": "cec530871ce7f739e9cff0b148bdf9e279ec7c21",
+ "repository": ".",
+ "worktree": "dispatch-aac3bb266b00-whole-branch-7384-2480",
+ "round": "delta-aac3bb266b00",
+ "tier": "driver",
+ "model": "opus",
+ "effort": "high",
+ "tool": "claude-code",
+ "attempt": 1,
+ "counts": true,
+ "whole_branch": true,
+ "inputs": {
+  "dimension": "code",
+  "guide": "none",
+  "base commit": "cec530871ce7f739e9cff0b148bdf9e279ec7c21",
+  "tip commit": "aac3bb266b00f163c10b5766e7fe9642e5914f82",
+  "request text": "Review the workflow half of M4 slice L3: plan docs/plans/m4-fail-closed-guards-review-loop-and-evals.md, section \"L3\", criterion 40, and Q117.",
+  "plan": "docs/plans/m4-fail-closed-guards-review-loop-and-evals.md",
+  "path": "other",
+  "reuse line": "none"
+ },
+ "prompt": "Tier: driver\n\nReview one dimension of a change: code.\nUse none where one is named; otherwise judge the change for code alone.\nYour working folder holds the code at the tip. The change, git diff cec530871ce7f739e9cff0b148bdf9e279ec7c21..aac3bb266b00f163c10b5766e7fe9642e5914f82, is in the file .dispatch/change.diff there.\nThe request it answers, word for word: Review the workflow half of M4 slice L3: plan docs/plans/m4-fail-closed-guards-review-loop-and-evals.md, section \"L3\", criterion 40, and Q117.\nThe plan: docs/plans/m4-fail-closed-guards-review-loop-and-evals.md\nThe path: other\nThe author's reuse line: none\nCheck each finding against the code at the tip before you report it, and mark its evidence verified or inferred.\nLabel each finding obvious-fix or decision, and blocker, should-fix or nit.\nEdit nothing.\nReply with a table | # | Severity | Kind | Where | Finding | Evidence |, one numbered row per finding. Put any other note before the closing lines.\nEnd the reply with these closing lines, each on a line of its own, where N is the number of rows in your table; for the architecture dimension only, put your guide's two lines, Invariants checked: and Big picture:, between these two. Write nothing after the last line.\nFindings: N\nDimension complete: code",
+ "prompt_sha256": "dd66fce03bed95f05cc190bcae03630830002fb95ae491f272371b5e05c832cd",
+ "session": "3b6bbf99-7987-4c8d-96d2-fc133d32240f",
+ "started": "2026-12-01T12:54:16Z",
+ "limit_seconds": 1800,
+ "ended": "2026-12-01T12:57:09Z",
+ "duration_seconds": 171.6,
+ "outcome": "closed",
+ "reply": "I found four problems in the workflow half of L3, all nits. None blocks the merge. I checked each one against the code at `aac3bb2`. I made no edits, and I didn't run CI or the tests here, so anything about how CI or GitHub behaves is marked inferred.\n\nThese parts hold up:\n- **Gate step uses the base's engine (verified, read).** It runs `ws.py` from the unpacked base engine: `launch.sh` passes `$here/..` as the root, and `start.py:49-50` resolves a relative `ws.py` against that root.\n- **`base_grade.py` keeps the pull request's folders off the import path (verified, read).** It removes its own folder from `sys.path` before it imports anything (`wslib/base_grade.py:22-24`).\n- **`judged()` matches `grade.py`'s line formats (verified, read).** The regexes match what `evals/grade.py:179-212` writes, and paths come through `as_posix()`, so Windows sees the same lines.\n- **`git archive` gives LF line endings on Windows (verified, read).** `.gitattributes` sets `* text=auto eol=lf`.\n- **No other workflow shares the concurrency group (verified, read).** `cold-clone.yml` sets no `concurrency:`.\n\n| # | Severity | Kind | Where | Finding | Evidence |\n|---|---|---|---|---|---|\n| 1 | nit | decision | `wslib/runner.py:338-344`, called from `command_commits` at `:354` with `.github/workflows/ci.yml:104` | **Stacked pull requests get their commit range widened.** The new rule keeps a base only when it is an ancestor of the head. Otherwise it treats the base like a force-push's old tip and swaps in the merge base with `origin/main`. On a pull request, `--commits` is given `base.sha..head.sha`, and `base.sha` is the base branch's tip when the event fires. For a pull request stacked on branch X, once X gains a commit the head lacks, the range becomes merge-base(main, head)..head. That range includes X's own commits. Before this change, `base.sha..head` left them out. The `--commits` docstring promises \"a pull request's commits\". For a pull request into main the result is the same set of commits, so only stacked pull requests are affected. The fix is a decision: only treat the base as a force-push's old tip on a push event, or use merge-base(base, head) when the clone holds the base. | **Verified** by reading `first_push_base` at `:338-344`, and `FirstPushTests.test_a_force_push_s_old_tip_becomes_the_merge_base` in `tests/test_review_mark.py`, which asserts that a commit off the head's line becomes the merge base with main. **Inferred**: that `pull_request.base.sha` is the base branch's current tip and not the fork point (this is how GitHub defines it; not run here). |\n| 2 | nit | decision | `wslib/runner.py:340-345`; `README.md` paragraph after the rules table and the \"Review dates run out\" limit | **A new branch pushed at main's tip, or behind it, is still judged as if every file changed.** The README now says only a push that creates main, or a clone with no main, leaves CI with nothing to compare with, and that any other push fails only on a stale page it edits. In code, a first push (forty zeros) whose head sits on main's line returns the zeros, because `found == tip`. `check --phase ci --changed-from 000…` then hits `changed_since`, which says \"no base commit\", and every file counts as changed (`runner.py:470-473`). CI now runs on every branch push, so a common habit triggers this: `git push -u origin new-branch` before the first commit. Once review dates run out, such a push fails on every stale page. The code can't tell this case from the creation of main because it isn't given the ref. Either CI passes the ref (or the code skips the zeros fallback outside main), or the README names this case too. | **Verified** by reading `runner.py:340-345`, `:470-476`, and `snapshot.py:641-642`. The existing test at `tests/test_review_mark.py` (\"main itself: kept\") shows the zeros are kept when the head is on main's line. **Inferred**: how often agents push a branch with no commits on it. |\n| 3 | nit | obvious-fix | `.github/workflows/ci.yml:79` | **The step that runs the base's `grade.py` compares the wrong pair of commits.** It decides whether to run with `git diff --quiet \"$BASE\" \"$HEAD_SHA\"`, which compares the base branch's tip with the head. It should ask whether the pull request changed `grade.py`. When main changes `grade.py` after the branch forked and the branch hasn't merged main, the step runs for a pull request that never touched `grade.py`. On a base engine without `wslib/base_grade.py`, it then fails with \"a person merges it\". The fix is `\"$BASE...$HEAD_SHA\"`, or comparing against the merge commit `HEAD` that the checkout holds. | **Verified** by reading `ci.yml:79-88`. **Inferred**: the false failure on an older base engine. It is temporary once this branch is on main. |\n| 4 | nit | decision | `.github/workflows/ci.yml:5-7`, `:62-68` | **On GitHub's own merge page, a green push run may hide a red review gate.** A push to a branch with an open pull request now runs the `check (os, python)` jobs twice on the same head commit, once for the push and once for the pull request. Both use the same check names, but only the pull request's run has the review gate. A failing gate ends the pull request's run early, and the push run's success on the same names may finish later. If GitHub's branch rule reads the newest check run of each name, the required checks show green on GitHub's merge page. A person merging there would see no sign that the mark failed. `ws.py merge` is not affected, since it counts only the pull request's own run. This matters because the README says CI's mark step judges the head \"either way\". Options: give the jobs distinct names per event (which means changing the branch rule), or say in the README that only `ws.py merge` reads the gate's result. | **Verified** by reading: there is one job, `check`, with no event in its name, and the gate step is limited to `pull_request`. **Inferred**: how GitHub's branch rule picks between check runs that share a name on one commit (not run, not confirmed from GitHub's documentation here). |\n\nFindings: 4\nDimension complete: code",
+ "usage": {
+  "input_tokens": 28,
+  "cache_creation_input_tokens": 73911,
+  "cache_read_input_tokens": 758415,
+  "output_tokens": 17503,
+  "output_tokens_details": {
+   "thinking_tokens": 12138
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 73911,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 3742,
+    "cache_read_input_tokens": 78438,
+    "cache_creation_input_tokens": 561,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 561
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null,
+  "total_cost_usd": 1.093143
+ },
+ "transcript_sha256": "cb4f7a8ac5eb28da16d51e3a8cf8550ad0431aad86845e3c5988c066c9ca9a7d",
+ "writes": [],
+ "reported_model": "claude-opus-5-5",
+ "owner": {
+  "pid": 7384,
+  "host": "457220f46293"
+ }
+}
