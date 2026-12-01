@@ -21,6 +21,10 @@ concurrency:
 
 jobs:
   check:
+    # A pull request's run keeps the names the branch rule requires, "check (OS, PYTHON)"; a push or weekly run on the
+    # same commit names its jobs "check on EVENT (OS, PYTHON)", so its green jobs cannot stand in for a pull request
+    # run whose review gate failed (rows 13 and 32 of m4/l3-ci's review).
+    name: ${{ github.event_name == 'pull_request' && format('check ({0}, {1})', matrix.os, matrix.python) || format('check on {0} ({1}, {2})', github.event_name, matrix.os, matrix.python) }}
     strategy:
       fail-fast: false
       matrix:
@@ -68,15 +72,17 @@ jobs:
           bash "$engine/wslib/launch.sh" ws.py --root "$GITHUB_WORKSPACE" review gate --base "$BASE" --head "$HEAD_SHA"
       # A change to evals/grade.py is judged by the base's copy too (Q117), so a grading change cannot certify itself.
       # The base engine's wslib/base_grade.py reads grade.py as the base commit holds it and re-grades the runs the
-      # base already holds, by path and content; a run recorded since the base is left to the re-grade step below,
-      # which runs this tree's grade.py over every run. It loads the hooks the cases name from this tree, as grading
-      # must, so a pull request that changes such a hook can still steer this step; the gate above holds it to a mark.
+      # base already holds, by content, under any name; a run recorded since the base is left to the re-grade step
+      # below, which runs this tree's grade.py over every run. It loads the hooks the cases name from this tree, with
+      # the tree's wslib/ and any module they import that the standard library does not hold, as grading must, so a
+      # pull request that changes those can still steer this step; the gate above holds such a change to a mark. It
+      # runs only when the pull request itself changed grade.py: the merge base with the base, not the base's tip.
       - if: github.event_name == 'pull_request'
         env:
           BASE: ${{ github.event.pull_request.base.sha }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
         run: |
-          if git diff --quiet "$BASE" "$HEAD_SHA" -- evals/grade.py; then
+          if git diff --quiet "$BASE...$HEAD_SHA" -- evals/grade.py; then
             echo "evals/grade.py is the base's own, so the re-grade step judges it"
             exit 0
           fi

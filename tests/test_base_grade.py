@@ -13,6 +13,7 @@ import io
 import json
 import os
 import pathlib
+import re
 import shutil
 import subprocess
 import sys
@@ -288,6 +289,57 @@ class BaseGradeTests(unittest.TestCase):
         code, output = self.judge(self.git("rev-parse", "HEAD").stdout.strip())
         self.assertEqual(code, 1, output)
         self.assertIn("returned str, not a list of lines", output)
+
+
+class WorkflowTests(unittest.TestCase):
+    """Rows 13, 24, 31 and 32 of m4/l3-ci's review at aac3bb2: what ci.yml runs first, through which launcher, and
+    under which names."""
+
+    @classmethod
+    def setUpClass(cls):
+        from tests.test_launcher import ci_steps
+        cls.text = (ROOT / ".github/workflows/ci.yml").read_text(encoding="utf-8")
+        cls.steps = ci_steps(cls.text)
+
+    def index(self, needle):
+        found = [i for i, step in enumerate(self.steps) if needle in step]
+        self.assertEqual(len(found), 1, f"{needle!r} is in {len(found)} steps")
+        return found[0]
+
+    def test_the_judges_run_before_any_step_runs_the_pull_request_s_code(self):
+        """Finding 8: a step that runs the tree's code could change what a later step runs."""
+        tree = [i for i, step in enumerate(self.steps) if "bash wslib/launch.sh" in step]
+        self.assertTrue(tree)
+        unpack, gate = self.index("git archive"), self.index("review gate")
+        base = self.index("wslib/base_grade.py\" ")
+        self.assertLess(unpack, gate)
+        self.assertLess(max(gate, base), min(tree), "a judge runs after a step that runs the pull request's code")
+        for i in range(min(tree)):
+            self.assertNotIn("wslib/launch.sh evals", self.steps[i])
+
+    def test_both_judges_start_through_the_base_engine_s_launcher(self):
+        """Finding 9: the tree's launcher and start.py would be the pull request's."""
+        for needle in ("review gate", "wslib/base_grade.py\" "):
+            with self.subTest(needle):
+                step = self.steps[self.index(needle)]
+                calls = [line for line in step.splitlines() if "launch.sh" in line]
+                self.assertEqual(len(calls), 1, step)
+                self.assertTrue(calls[0].startswith('bash "$engine/wslib/launch.sh" '), calls[0])
+        self.assertIn('"$engine/wslib/launch.sh" "$engine/wslib/base_grade.py" "$GITHUB_WORKSPACE" "$BASE"',
+                      self.steps[self.index("wslib/base_grade.py\" ")])
+
+    def test_the_base_grade_step_asks_whether_the_pull_request_changed_grade_py(self):
+        """Row 31: the base's tip may have changed grade.py since the branch forked."""
+        self.assertIn('git diff --quiet "$BASE...$HEAD_SHA" -- evals/grade.py', self.steps[self.index("base_grade")])
+
+    def test_only_a_pull_request_run_reports_the_names_the_branch_rule_requires(self):
+        """Rows 13 and 32: a green push run on the same commit must not answer for the pull request's run."""
+        name = re.search(r"(?m)^  check:\n(?:    #.*\n)*    name: (.+)$", self.text)
+        self.assertIsNotNone(name, "the check job names its jobs")
+        self.assertEqual(name.group(1),
+                         "${{ github.event_name == 'pull_request' && format('check ({0}, {1})', matrix.os, "
+                         "matrix.python) || format('check on {0} ({1}, {2})', github.event_name, matrix.os, "
+                         "matrix.python) }}")
 
 
 if __name__ == "__main__":
