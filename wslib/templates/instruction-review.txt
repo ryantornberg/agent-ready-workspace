@@ -17,4 +17,6 @@ Run an instruction review, as docs/playbooks/instruction-review.md says from its
 Your working folder holds them as the author left them. The change, git diff <base commit> with those pages, is in the file .dispatch/change.diff there. Read each page beside the files loaded with it: AGENTS.md, INDEX.md and the pages they link to.
 Write one record per page, at these paths in the same order: <record paths>. Use <date> as each record's date.
 Edit nothing else.
-Reply with each record's path and its count of findings per class, then the line: Instruction review complete
+Reply with each record's path and its count of findings per class.
+End the reply with this line, and write nothing after it:
+Instruction review complete

@@ -1,0 +1,79 @@
+{
+ "version": 1,
+ "template": "review-dimension",
+ "label": "architecture",
+ "branch": "m4/loop-fix",
+ "tip": "8d7c5109d9f9ed6d436efe5cb50ed89635224249",
+ "base": "487daa53afa67a7e93699c771f3b06147c0e0a11",
+ "repository": ".",
+ "worktree": "dispatch-8d7c5109d9f9-architecture-97288-944",
+ "round": "full-8d7c5109d9f9",
+ "tier": "driver",
+ "model": "opus",
+ "effort": "high",
+ "tool": "claude-code",
+ "attempt": 1,
+ "counts": true,
+ "whole_branch": false,
+ "inputs": {
+  "dimension": "architecture",
+  "guide": "step 4 of docs/playbooks/architecture-review.md",
+  "base commit": "487daa53afa67a7e93699c771f3b06147c0e0a11",
+  "tip commit": "8d7c5109d9f9ed6d436efe5cb50ed89635224249",
+  "request text": "Fix the review loop's first-use defects and the hook time budget after M4 slice L3, as the maintainer approved on 2026-11-30: hook time budgets fail the run on Linux only and are reported on macOS and Windows; each closing line of a reviewer's reply is accepted once anywhere in its last block of lines; a session ws.py dispatch starts runs no session-start hook.",
+  "plan": "none",
+  "path": "fix",
+  "reuse line": "none"
+ },
+ "prompt": "Tier: driver\n\nReview one dimension of a change: architecture.\nUse step 4 of docs/playbooks/architecture-review.md where one is named; otherwise judge the change for architecture alone.\nYour working folder holds the code at the tip. The change, git diff 487daa53afa67a7e93699c771f3b06147c0e0a11..8d7c5109d9f9ed6d436efe5cb50ed89635224249, is in the file .dispatch/change.diff there.\nThe request it answers, word for word: Fix the review loop's first-use defects and the hook time budget after M4 slice L3, as the maintainer approved on 2026-11-30: hook time budgets fail the run on Linux only and are reported on macOS and Windows; each closing line of a reviewer's reply is accepted once anywhere in its last block of lines; a session ws.py dispatch starts runs no session-start hook.\nThe plan: none\nThe path: fix\nThe author's reuse line: none\nCheck each finding against the code at the tip before you report it, and mark its evidence verified or inferred.\nLabel each finding obvious-fix or decision, and blocker, should-fix or nit.\nEdit nothing.\nReply with a table | # | Severity | Kind | Where | Finding | Evidence |, one numbered row per finding. Put any other note before the closing lines.\nEnd the reply with these closing lines, each on a line of its own, where N is the number of rows in your table; for the architecture dimension only, put your guide's two lines, Invariants checked: and Big picture:, between these two. Write nothing after the last line.\nFindings: N\nDimension complete: architecture",
+ "prompt_sha256": "7a66dcbd41b72a8d5236261be9a3e9f7adda8976f25e9c156684b76090d3311c",
+ "session": "8f9f88ad-39b9-418c-b5c2-de748d8745c4",
+ "started": "2026-12-01T05:19:33Z",
+ "limit_seconds": 1800,
+ "ended": "2026-12-01T05:21:04Z",
+ "duration_seconds": 90.6,
+ "outcome": "closed",
+ "reply": "| # | Severity | Kind | Where | Finding | Evidence |\n|---|---|---|---|---|---|\n| 1 | should-fix | decision | `wslib/dispatch.py:884-886`, `wslib/dispatch_template.py:112-123` | Traces to: restated problem. Two rules now decide whether a reviewer's reply is closed, and they no longer agree. The diff relaxes `collect.judge`: each closing line may appear once anywhere in the reply's last 12 lines that hold text. That rule only covers templates in `collect.REVIEWED`, meaning the dimensions and the review re-check. Three other reviewers' replies still go through `Template.closed`: the instruction reviewer, its re-check and the standalone architecture reviewer. `Template.closed` still needs each closing text on the reply's last N lines that hold text. So a note after `Instruction review complete` still records `no-closed-report` and uses up the one retry. That is the same first-use defect the request names (\"a reviewer's reply\"). For those templates the diff changes the wording (\"write nothing after it\") but leaves the rule as it was. The fix belongs in one place: `Template.closed` should use the block rule, or the diff should say why those reviewers get the strict one. | Verified, read: `replied` sends only `REVIEWED` templates to `collect.judge` and every other template to `Template.closed`, which keeps `lines[-len(texts):]`. `REVIEWED = DIMENSIONS + (RECHECK,)` at `wslib/collect.py:52`. The diff's own record `2026-12-01-loopfix-instruction-review.md` notes \"A reply with a note after the line is judged not closed\" and lists it under no finding. Inferred: that \"a reviewer's reply\" in the request covers the instruction reviewer and the standalone architecture reviewer. |\n| 2 | nit | obvious-fix | `docs/decisions/0004-the-hook-contract.md`, \"Session events\" (line 128) and its amendment log | Traces to: decision 0004. This record owns the session-event contract and logs each engine change to what a session hook gets as a dated amendment. The diff adds an engine-wide exception: with `WS_DISPATCH` set, `command_session` runs no session-start hook and gathers no session-start fact. `docs/parts.md` and the runner's docstring now record this; 0004 does not. The diff otherwise keeps 0004: session hooks are remind-only, so the skip drops only reminders. It also keeps 0005: the start-of-session fast-forward acts only in the main copy on main, so a dispatched session in a worktree loses nothing. | Verified, read: `wslib/runner.py:634-635` sets `hooks = []` for `session-start` under `WS_DISPATCH`. Grep for `WS_DISPATCH` under `docs/decisions/` finds no match. The five session-start parts (`ci_notice`, `fast_forward`, `handoff_loader`, `stale_pages`, `stale_pins`) are notices. 0005 line 53 limits the fast-forward to the main copy on main. |\n\nNotes:\n- **Invariant 1:** the diff touches no path under `src/` (verified: Grep for `^diff --git a/src/` in `.dispatch/change.diff` returns 0).\n- **Decision 0011:** the Linux-only budget does not break it. CI still runs the hook replay and its cases on all three systems; only the time budget stopped failing a macOS or Windows run (verified, read: `held()` and `budget_verdict` in the diff, and 0011 line 24).\n- **Decision 0021:** it says nothing about how a reply closes, so the change in that rule leaves it untouched (verified: Grep for closing, last line, ends with and `Findings:` finds nothing).\n- **Dispatch and collector:** `collect.judge` is still the only rule for the review dimensions, which both sides use. `replied` calls it, so the dispatch's retry and the collector's count still agree (verified, read).\n\nFindings: 2\nInvariants checked: 1 not touched; decision records read: 0002, 0004, 0005, 0011, 0021\nBig picture: The review loop's first real round failed on noise that had nothing to do with the change: notices about the author's state reaching critics, a strict end-of-reply parser, and timing jitter on CI's macOS runner; the diff removes the notices at their source and relaxes the parser and the budget. Alternative (follow-up note, `fix` path): keep holding macOS to its budgets by timing each hook against a no-op launcher call made on the same runner in the same run, with the budget set as that baseline plus a margin. A slow CI host then no longer fails a fast hook, and a slowdown that shows only on macOS is still caught. The cost is one more timed row and a budget table worked out again; the person sees macOS rows judged again.\nDimension complete: architecture",
+ "usage": {
+  "input_tokens": 20,
+  "cache_creation_input_tokens": 89059,
+  "cache_read_input_tokens": 565510,
+  "output_tokens": 9253,
+  "output_tokens_details": {
+   "thinking_tokens": 4983
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 89059,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 2770,
+    "cache_read_input_tokens": 91631,
+    "cache_creation_input_tokens": 651,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 651
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null,
+  "total_cost_usd": 1.010714
+ },
+ "transcript_sha256": "3ea614b33bc61fa662fb96eaf99d27c8e4b165e3614edc8b3662055ee77a6bae",
+ "writes": [],
+ "reported_model": "claude-opus-5-5",
+ "owner": {
+  "pid": 97288,
+  "host": "457220f46293"
+ }
+}

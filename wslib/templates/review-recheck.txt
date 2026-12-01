@@ -14,4 +14,6 @@ These findings were marked fixed: <rows>
 Your working folder holds the code at the tip. The change, git diff <base commit>..<tip commit>, is in the file .dispatch/change.diff there.
 For each row: trace the case that failed, name the test that now guards it, and search the code again for the same fault elsewhere.
 Edit nothing.
-Reply with one line per row: its number, confirmed or reopened, the guarding test, and the evidence, marked verified or inferred. Then the line: Re-check complete
+Reply with one line per row: its number, confirmed or reopened, the guarding test, and the evidence, marked verified or inferred.
+End the reply with this line, and write nothing after it:
+Re-check complete

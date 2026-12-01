@@ -1,0 +1,79 @@
+{
+ "version": 1,
+ "template": "advisory-dimension",
+ "label": "reuse",
+ "branch": "m4/loop-fix",
+ "tip": "d48153275470093f66c69feb28f56ec60a691ec3",
+ "base": "487daa53afa67a7e93699c771f3b06147c0e0a11",
+ "repository": ".",
+ "worktree": "dispatch-d48153275470-reuse-99660-7088",
+ "round": "delta-d48153275470",
+ "tier": "worker",
+ "model": "opus",
+ "effort": "medium",
+ "tool": "claude-code",
+ "attempt": 1,
+ "counts": true,
+ "whole_branch": false,
+ "inputs": {
+  "dimension": "reuse",
+  "guide": "steps 2 to 4 of the reviewer's steps in docs/playbooks/reuse-checklist.md",
+  "base commit": "8d7c5109d9f9ed6d436efe5cb50ed89635224249",
+  "tip commit": "d48153275470093f66c69feb28f56ec60a691ec3",
+  "request text": "Fix the review loop's first-use defects and the hook time budget after M4 slice L3, as the maintainer approved on 2026-11-30: hook time budgets fail the run on Linux only and are reported on macOS and Windows; each closing line of a reviewer's reply is accepted once anywhere in its last block of lines; a session ws.py dispatch starts runs no session-start hook.",
+  "plan": "none",
+  "path": "fix",
+  "reuse line": "none"
+ },
+ "prompt": "Tier: worker\n\nReview one advisory dimension of a change: reuse.\nUse steps 2 to 4 of the reviewer's steps in docs/playbooks/reuse-checklist.md.\nYour working folder holds the code at the tip. The change, git diff 8d7c5109d9f9ed6d436efe5cb50ed89635224249..d48153275470093f66c69feb28f56ec60a691ec3, is in the file .dispatch/change.diff there.\nThe request it answers, word for word: Fix the review loop's first-use defects and the hook time budget after M4 slice L3, as the maintainer approved on 2026-11-30: hook time budgets fail the run on Linux only and are reported on macOS and Windows; each closing line of a reviewer's reply is accepted once anywhere in its last block of lines; a session ws.py dispatch starts runs no session-start hook.\nThe plan: none\nThe path: fix\nThe author's reuse line: none\nCheck each finding against the code at the tip before you report it, and mark its evidence verified or inferred.\nYour findings are advisory: label each obvious-fix or decision, and should-fix or nit, never blocker.\nEdit nothing.\nReply with a table | # | Severity | Kind | Where | Finding | Evidence |, one numbered row per finding. Put any other note before the closing lines.\nEnd the reply with these closing lines, each on a line of its own, where N is the number of rows in your table; for the reuse dimension only, put your guide's line Reuse: searched between these two. Write nothing after the last line.\nFindings: N\nDimension complete: reuse",
+ "prompt_sha256": "0c3d7a0481f25f61bc1c5a6a3ee75e8139047ac2fd45a7af6f7b0b9e21536218",
+ "session": "449c7695-39fa-4412-a3ce-340b0caddea5",
+ "started": "2026-12-01T05:55:17Z",
+ "limit_seconds": 1800,
+ "ended": "2026-12-01T05:56:03Z",
+ "duration_seconds": 44.4,
+ "outcome": "closed",
+ "reply": "I found 3 reuse findings, all nits. One is debt.\n\nThe part of this range that matters for reuse is commit 5027c78. Before it, `collect.judge` and `Template.closed` each judged closing lines by their own rule. Now there is one rule, `Template.unclosed`, and both call it. `collect.py`'s copies of `last_block`, `_bare`, `closing_lines` and `missing_lines` are gone. That fixes rows 11 and 12 of the earlier round; I checked it by reading `wslib/dispatch_template.py:122-154` and `wslib/collect.py:47,131,139`. In `tests/hook_cases.py`, `main` now works out the platform once and passes it to `run` and `held`, so I found nothing there (lines 108-119 and 416-437, read). The new test helpers `notice`, `summary`, `edge` and `recheck` are test code, which is exempt. Row 1 of \"where to search\", INDEX.md's chains, is not run: the change touches no code under `src/`, and I make no claim that nothing fits.\n\n| # | Severity | Kind | Where | Finding | Evidence |\n|---|---|---|---|---|---|\n| 1 | nit | obvious-fix | The author's reuse line, given as `none` | **No searched line.** The range adds new logic, `Template.closing_lines`, `Template.unclosed` and the `platform` parameter of `hook_cases.main`, and no line records a search. The checklist's author half covers code under `src/`, and this change is machinery in `wslib/` and `tests/`, so it costs little. Step 2's default still makes it a finding. The earlier round declined the same finding (row 10 of `docs/records/reviews/findings/m4-loop-fix/8d7c5109d9f9.md`). | The prompt gives the line as `none`: **verified**, read. That no file in `.dispatch/change.diff` is under `src/`: **verified**, Grep of its `diff --git` lines. |\n| 2 | nit | decision | `wslib/dispatch.py:883` (docstring of `replied`) and `docs/playbooks/architecture-review.md:36` (step 5), both added in this range | **Scattered value.** The block size has a named home, `BLOCK = 12` at `wslib/dispatch_template.py:17`. The range still writes \"last 12 lines\" by hand in two more places. If `BLOCK` changes, those lines go stale and nothing fails. In code, the docstring could say \"its last BLOCK lines\", as `unclosed` and `closed` already do (lines 133 and 146). The pages, `review-orchestrator.md` included, can only name the number. A fix is a change of its own, as safe refactor's tokenize-then-swap says. | Grep `last (12\\|twelve)` outside `docs/records/`, `.dispatch/` and `evals/`: 6 matches in 5 files, `architecture-review.md:36`, `review-orchestrator.md` (2), `collect.py:14`, `dispatch.py:883` and `dispatch_template.py:17`. **Verified**, ran. That a change to `BLOCK` would leave them stale with no check failing: **inferred**. |\n| 3 | nit | obvious-fix | `wslib/dispatch_template.py:152` in `Template.closed`, against `last_block` at `:24-26` | **Repeated logic.** The `close: anywhere` branch rebuilds the filter for lines that hold text, `[line for line in reply.splitlines() if line.strip()]`. That filter is `last_block`'s body without the `[-BLOCK:]` slice. Giving `last_block` an optional size, and calling it here with no limit, would keep one definition of a line that holds text. The duplicated filter is small, and the branch existed before this range. | Both read at the tip: **verified**. That an optional size leaves `last_block`'s current callers (`closing_lines` at `:127` and `collect.judge` at `collect.py:139`) unchanged: **inferred**, from reading them. |\n\nFindings: 3\nReuse: searched names (Grep for `last_block`, `BLOCK`, `_bare`, `closing_lines`, `unclosed`, `missing_lines`, `held`, `SYSTEMS`), key verbs and literals (Grep for `last 12`, `sys.platform if platform is None`), sibling files (`wslib/dispatch_template.py`, `wslib/collect.py`, `tests/hook_cases.py`); 3 findings, 1 of them debt.\nDimension complete: reuse",
+ "usage": {
+  "input_tokens": 14,
+  "cache_creation_input_tokens": 56810,
+  "cache_read_input_tokens": 266425,
+  "output_tokens": 4656,
+  "output_tokens_details": {
+   "thinking_tokens": 1589
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 56810,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 2284,
+    "cache_read_input_tokens": 61338,
+    "cache_creation_input_tokens": 560,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 560
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null,
+  "total_cost_usd": 0.6009410000000002
+ },
+ "transcript_sha256": "98c6b0a8445f481a0b000ddbc5421073ad80bcfe883bd806341946c3b5cea6a8",
+ "writes": [],
+ "reported_model": "claude-opus-5-5",
+ "owner": {
+  "pid": 99660,
+  "host": "457220f46293"
+ }
+}

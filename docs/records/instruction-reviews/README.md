@@ -394,3 +394,15 @@ A class is counted from a record's findings, leaving out a finding the author de
 | [2026-12-01-l3ci-changing-the-machinery.md](2026-12-01-l3ci-changing-the-machinery.md) | `docs/changing-the-machinery.md` | none |
 | [2026-12-01-l3ci-review-orchestrator.md](2026-12-01-l3ci-review-orchestrator.md) | `docs/playbooks/review-orchestrator.md` | contradiction |
 | [2026-12-01-l3ci-evals-readme.md](2026-12-01-l3ci-evals-readme.md) | `evals/README.md` | contradiction |
+| [2026-12-01-loopfix-parts.md](2026-12-01-loopfix-parts.md) | `docs/parts.md` | contradiction |
+| [2026-12-01-loopfix-review-orchestrator.md](2026-12-01-loopfix-review-orchestrator.md) | `docs/playbooks/review-orchestrator.md` | contradiction |
+| [2026-12-01-loopfix-instruction-review.md](2026-12-01-loopfix-instruction-review.md) | `docs/playbooks/instruction-review.md` | none |
+| [2026-12-01-loopfix-architecture-review.md](2026-12-01-loopfix-architecture-review.md) | `docs/playbooks/architecture-review.md` | contradiction |
+| [2026-12-01-loopfix-orchestration.md](2026-12-01-loopfix-orchestration.md) | `docs/orchestration.md` | contradiction |
+| [2026-12-01-loopfix-machine-self-check.md](2026-12-01-loopfix-machine-self-check.md) | `docs/machine-self-check.md` | contradiction, step |
+| [2026-12-01-loopfix2-0004-the-hook-contract.md](2026-12-01-loopfix2-0004-the-hook-contract.md) | `docs/decisions/0004-the-hook-contract.md` | none |
+| [2026-12-01-loopfix2-readme.md](2026-12-01-loopfix2-readme.md) | `README.md` | contradiction |
+| [2026-12-01-loopfix2-architecture-review.md](2026-12-01-loopfix2-architecture-review.md) | `docs/playbooks/architecture-review.md` | enforcement |
+| [2026-12-01-loopfix2-reuse-checklist.md](2026-12-01-loopfix2-reuse-checklist.md) | `docs/playbooks/reuse-checklist.md` | contradiction |
+| [2026-12-01-l3ci-join-readme.md](2026-12-01-l3ci-join-readme.md) | `README.md` | contradiction |
+| [2026-12-01-l3ci-join-review-orchestrator.md](2026-12-01-l3ci-join-review-orchestrator.md) | `docs/playbooks/review-orchestrator.md` | none |

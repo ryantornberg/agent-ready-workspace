@@ -90,7 +90,9 @@ Run an instruction review, as docs/playbooks/instruction-review.md says from its
 Your working folder holds them as the author left them. The change, git diff <base commit> with those pages, is in the file .dispatch/change.diff there. Read each page beside the files loaded with it: AGENTS.md, INDEX.md and the pages they link to.
 Write one record per page, at these paths in the same order: <record paths>. Use <date> as each record's date.
 Edit nothing else.
-Reply with each record's path and its count of findings per class, then the line: Instruction review complete
+Reply with each record's path and its count of findings per class.
+End the reply with this line, and write nothing after it:
+Instruction review complete
 ```
 
 ## The re-check template
@@ -105,7 +107,9 @@ Their records: <record paths>
 Your working folder holds the pages as the author left them. The change, git diff <base commit> with those pages, is in the file .dispatch/change.diff there.
 In each record, write the section "Re-check" as docs/playbooks/instruction-review.md says under "The record": a verdict on each finding, then what a fix broke and what the first reading missed.
 Edit nothing else.
-Reply with each record's path and its count of verdicts, then the line: Re-check complete
+Reply with each record's path and its count of verdicts.
+End the reply with this line, and write nothing after it:
+Re-check complete
 ```
 
 ## Where it is checked

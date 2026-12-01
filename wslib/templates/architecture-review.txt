@@ -18,4 +18,4 @@ The request, word for word: <request>
 The plan: <plan>
 The path: <path>
 Edit nothing and post nothing.
-Reply in the shape under "The reply" on that page.
+Reply in the shape under "The reply" on that page. End the reply with its two closing lines, Invariants checked: and then Big picture:, each on a line of its own, and write nothing after them.

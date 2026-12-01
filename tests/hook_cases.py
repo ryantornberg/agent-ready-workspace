@@ -24,11 +24,13 @@ Text in a payload or env value may name {root}, the scratch main working copy; {
 {live_pid}, a process that runs for the whole case; {dead_pid}, one that has exited; and {self_pid}, this runner.
 The setup is applied again before each repeat, so every repeat starts from the same state.
 
-Each event's hooks, and the two rows of their own, are held to a time budget, as the median of every call made
-for them. On Linux and macOS a median over its budget fails the run; on Windows it is reported only, since
-starting a process there costs several times more. A stop hook's budget is the stop gate's own 20 seconds; a
-session-start hook's is 2 seconds against a local remote, so every session-start case names one. An event the
-engine knows with no case fails the run, so a new event cannot arrive untimed.
+Each event's hooks, and the three rows of their own, are held to a time budget, as the median of every call made
+for them. On Linux a median over its budget fails the run. On macOS and Windows it is reported only: starting a
+process on Windows costs several times more, and CI's macOS runner is about twice as slow as a laptop, so a row
+near its budget passed or failed there on noise. So a slowdown that shows only on macOS goes unnoticed by CI.
+A stop hook's budget is the stop gate's own 20 seconds; a session-start hook's is 2 seconds against a local
+remote, so every session-start case names one. An event the engine knows with no case fails the run, so a new
+event cannot arrive untimed.
 See docs/parts.md#the-hook-case-runner.
 """
 import argparse
@@ -57,6 +59,7 @@ BUDGETS = {
     "session-start": 2.0, "stop": 20.0,
 }
 ROWS = ("git push", "gh write", "pr create")     # rows of their own, timed apart from the rest of before-shell
+SYSTEMS = {"darwin": "macOS", "win32": "Windows"}  # sys.platform's names, as the summary line prints them
 WIRING = {"claude-code": ".claude/settings.json", "codex": ".codex/hooks.json"}
 SETUP_KEYS = {"remote", "remote_ahead", "worktree", "files", "lease", "ledger", "handoff", "review"}
 CASE_KEYS = {"name", "tool", "payload", "exit", "output", "absent", "env", "repeat", "row", "setup", "lease_after"}
@@ -102,13 +105,18 @@ def wiring(root, tool, event):
     raise CaseError(f"{WIRING[tool]} wires no hook for {event}")
 
 
+def held(platform=None):
+    """True on the one system where a median over its budget fails the run: Linux. platform is sys.platform's form."""
+    return (sys.platform if platform is None else platform).startswith("linux")
+
+
 def budget_verdict(row, median, platform=None):
-    """'ok', 'over' (fails the run) or 'report' (over budget on Windows, or a row with no budget: printed only)."""
-    platform = os.name if platform is None else platform
+    """'ok', 'over' (fails the run) or 'report' (over budget on macOS or Windows, or a row with no budget: printed
+    only). platform is sys.platform's form, such as linux, darwin or win32; it defaults to this system's."""
     limit = BUDGETS.get(row)
     if limit is None or median <= limit:
         return "ok" if limit is not None else "report"
-    return "report" if platform == "nt" else "over"
+    return "over" if held(platform) else "report"
 
 
 def load_cases(folder=CASES):
@@ -404,7 +412,9 @@ def missing_events(cases):
     return [event for event in partlib.EVENTS if event not in cases] + [row for row in ROWS if row not in rows]
 
 
-def main(argv=None):
+def main(argv=None, platform=None):
+    """platform is sys.platform's form, such as linux, darwin or win32; it defaults to this system's."""
+    platform = sys.platform if platform is None else platform
     parser = argparse.ArgumentParser(description="Run every hook event for real, through the launcher, and time it.")
     parser.add_argument("-k", metavar="TEXT", help="only the cases whose name holds TEXT")
     args = parser.parse_args(argv)
@@ -417,14 +427,14 @@ def main(argv=None):
     if args.k:
         cases = {event: [c for c in listed if args.k in c["name"]] for event, listed in cases.items()}
         cases = {event: listed for event, listed in cases.items() if listed}
-    failures, rows = run(cases)
+    failures, rows = run(cases, platform=platform)
     over = [f"{row}: median {median * 1000:.0f} ms is over its {BUDGETS[row] * 1000:.0f} ms budget"
             for row, (_, median, verdict) in rows.items() if verdict == "over"]
     for line in problems + failures + over:
         print(f"FAIL  {line}")
     total = sum(len(listed) for listed in cases.values())
     print(f"{total - len(failures)} of {total} cases pass"   # a case stops at its first failure, so it adds one at most
-          + ("; Windows: times are reported, not held to the budget" if os.name == "nt" else ""))
+          + ("" if held(platform) else f"; {SYSTEMS.get(platform, platform)}: times are reported, not held to the budget"))
     return 1 if problems or failures or over else 0
 
 

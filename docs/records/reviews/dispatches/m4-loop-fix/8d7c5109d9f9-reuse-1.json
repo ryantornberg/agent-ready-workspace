@@ -1,0 +1,79 @@
+{
+ "version": 1,
+ "template": "advisory-dimension",
+ "label": "reuse",
+ "branch": "m4/loop-fix",
+ "tip": "8d7c5109d9f9ed6d436efe5cb50ed89635224249",
+ "base": "487daa53afa67a7e93699c771f3b06147c0e0a11",
+ "repository": ".",
+ "worktree": "dispatch-8d7c5109d9f9-reuse-97288-48",
+ "round": "full-8d7c5109d9f9",
+ "tier": "worker",
+ "model": "opus",
+ "effort": "medium",
+ "tool": "claude-code",
+ "attempt": 1,
+ "counts": true,
+ "whole_branch": false,
+ "inputs": {
+  "dimension": "reuse",
+  "guide": "steps 2 to 4 of the reviewer's steps in docs/playbooks/reuse-checklist.md",
+  "base commit": "487daa53afa67a7e93699c771f3b06147c0e0a11",
+  "tip commit": "8d7c5109d9f9ed6d436efe5cb50ed89635224249",
+  "request text": "Fix the review loop's first-use defects and the hook time budget after M4 slice L3, as the maintainer approved on 2026-11-30: hook time budgets fail the run on Linux only and are reported on macOS and Windows; each closing line of a reviewer's reply is accepted once anywhere in its last block of lines; a session ws.py dispatch starts runs no session-start hook.",
+  "plan": "none",
+  "path": "fix",
+  "reuse line": "none"
+ },
+ "prompt": "Tier: worker\n\nReview one advisory dimension of a change: reuse.\nUse steps 2 to 4 of the reviewer's steps in docs/playbooks/reuse-checklist.md.\nYour working folder holds the code at the tip. The change, git diff 487daa53afa67a7e93699c771f3b06147c0e0a11..8d7c5109d9f9ed6d436efe5cb50ed89635224249, is in the file .dispatch/change.diff there.\nThe request it answers, word for word: Fix the review loop's first-use defects and the hook time budget after M4 slice L3, as the maintainer approved on 2026-11-30: hook time budgets fail the run on Linux only and are reported on macOS and Windows; each closing line of a reviewer's reply is accepted once anywhere in its last block of lines; a session ws.py dispatch starts runs no session-start hook.\nThe plan: none\nThe path: fix\nThe author's reuse line: none\nCheck each finding against the code at the tip before you report it, and mark its evidence verified or inferred.\nYour findings are advisory: label each obvious-fix or decision, and should-fix or nit, never blocker.\nEdit nothing.\nReply with a table | # | Severity | Kind | Where | Finding | Evidence |, one numbered row per finding. Put any other note before the closing lines.\nEnd the reply with these closing lines, each on a line of its own, where N is the number of rows in your table; for the reuse dimension only, put your guide's line Reuse: searched between these two. Write nothing after the last line.\nFindings: N\nDimension complete: reuse",
+ "prompt_sha256": "a9c61060ac21af9eff981e7a39c1e62d8403137eb2d4b418a27251b7fad3eef8",
+ "session": "9e69d1ae-d608-43cd-8641-c891bb93ad35",
+ "started": "2026-12-01T05:19:33Z",
+ "limit_seconds": 1800,
+ "ended": "2026-12-01T05:20:12Z",
+ "duration_seconds": 37.5,
+ "outcome": "closed",
+ "reply": "Done reviewing the reuse side: I checked the diff against `wslib/collect.py`, `wslib/dispatch_template.py` and `wslib/dispatch.py`, and searched for helpers that detect the platform. Below are 3 findings, all advisory.\n\n| # | Severity | Kind | Where | Finding | Evidence |\n|---|---|---|---|---|---|\n| 1 | nit | obvious-fix | The author's reuse line, which is `none` | **No searched line.** The change adds new logic: `held`, `SYSTEMS`, `last_block`, `closing_lines` and `BLOCK`. Nothing records a search for existing helpers. The checklist's author half is written for code under `src/`, and this change is machinery in `wslib/` and `tests/`, so the missing line costs little. Under step 2's default it is still a finding. | The prompt gives the author's line as `none`. **Verified**, read. That the change is machinery rather than `src/` code: **verified**, every file under `wslib/`, `tests/` and `docs/` in `.dispatch/change.diff`. |\n| 2 | nit | decision | `wslib/collect.py:134` `closing_lines` against `wslib/dispatch_template.py:112` `Template.closed` | **Repeated logic.** Two functions now decide whether a reply ends with its closing lines, using different rules. `closing_lines`/`judge` look at the last 12 lines that hold text, accept the lines in any order, require each exactly once, strip markup with `_bare` and need text after a label. `Template.closed` looks at the last N lines, where N is the number of closing texts, matches anywhere in a line, and has no once-only rule or markup stripping. The change widened the first and left the second alone. A reviewer reply goes through `judge`; every other template goes through `closed`, through `replied` in `wslib/dispatch.py:879`. This split predates the change, which only widened the gap. The templates' new \"write nothing after it\" wording keeps the two in step for now. Merging them would be a separate refactor, not part of this change. | Both definitions read at the tip, and `replied` sends the two kinds of reply apart. **Verified**, read. That the new template wording keeps them consistent is **inferred** from reading `closed` alongside the new template lines. |\n| 3 | nit | obvious-fix | `wslib/collect.py:145` `missing_lines` and `wslib/collect.py:155-156` in `judge` | **Repeated logic.** `judge` used to call `missing_lines`. It now repeats that function's one-line body inline: it builds `missing` from the result of `closing_lines`. As a result `missing_lines` has no caller left in `wslib/` or `tests/`. Either `judge` should call it, or it should be removed. | A Grep for `missing_lines` across `*.py` returns only its definition at `collect.py:145`. **Verified**, ran. That nothing outside `*.py` calls it is **inferred**. |\n\nOther notes:\n- **Platform check:** I found no existing helper that checks for Linux or maps a platform name to a display name. Elsewhere the repository checks `os.name == \"nt\"` or `\"posix\"` inline, for example `wslib/lease.py:48` and `wslib/dispatch.py:396`. Neither form can express a Linux-only rule, so the new `held` and `SYSTEMS` in `tests/hook_cases.py` don't miss anything. Search **verified**; that nothing fits is **inferred**.\n- **The number 12:** `BLOCK = 12` is the one named place for it in the code, and the error messages use `BLOCK`. The figure also appears as prose in the `collect.py` module docstring and in `review-orchestrator.md`. That is a page restating a fact, not a value scattered across the code. **Verified**, read.\n- **Debt patterns:** no copy-and-tweak, bypassed pattern or one-user abstraction met the evidence the checklist requires. `held` and `SYSTEMS` each have one caller in `tests/hook_cases.py`, but they are module-level helpers in test tooling, not a new interface, and test code is exempt from extraction. **Verified**, read.\n- **INDEX.md:** I did not run its cross-cutting-chains search or the sibling-file listing with Glob. I used Grep across `wslib/` and the repository's `*.py` files instead.\n\nFindings: 3\nReuse: searched name and key-verb Grep over wslib and *.py (closed, closing, replied, missing_lines, last_block, BLOCK, sys.platform, os.name); 3 findings, 0 of them debt.\nDimension complete: reuse",
+ "usage": {
+  "input_tokens": 12,
+  "cache_creation_input_tokens": 52886,
+  "cache_read_input_tokens": 210269,
+  "output_tokens": 3888,
+  "output_tokens_details": {
+   "thinking_tokens": 756
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 52886,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 1842,
+    "cache_read_input_tokens": 55717,
+    "cache_creation_input_tokens": 2257,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 2257
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null,
+  "total_cost_usd": 0.5429498
+ },
+ "transcript_sha256": "d06ec31dd7dcb69e0271bff068a027019b1f15b722d6480177766d8773eb0fe8",
+ "writes": [],
+ "reported_model": "claude-opus-5-5",
+ "owner": {
+  "pid": 97288,
+  "host": "457220f46293"
+ }
+}

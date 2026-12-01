@@ -17,4 +17,6 @@ Their records: <record paths>
 Your working folder holds the pages as the author left them. The change, git diff <base commit> with those pages, is in the file .dispatch/change.diff there.
 In each record, write the section "Re-check" as docs/playbooks/instruction-review.md says under "The record": a verdict on each finding, then what a fix broke and what the first reading missed.
 Edit nothing else.
-Reply with each record's path and its count of verdicts, then the line: Re-check complete
+Reply with each record's path and its count of verdicts.
+End the reply with this line, and write nothing after it:
+Re-check complete

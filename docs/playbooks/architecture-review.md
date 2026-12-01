@@ -15,7 +15,7 @@ How a fresh reviewer checks a code change against what this system has already d
 
 It fits a diff of code: a branch or a pull request that changes files under `src/` or the [machinery](../changing-the-machinery.md#what-counts-as-machinery). It runs whether or not the diff looks architectural, because a one-file patch is the usual shape of a fix for a symptom.
 
-- It runs as one dimension of a full review, which the [review orchestrator](review-orchestrator.md) runs, and its round starts. There the dispatched reviewer does step 4 only, and replies in the table that page's template gives, with the "Traces to" value at the start of each Finding cell, then the two closing lines below, then the `Dimension complete: <dimension>` line that template ends with. The orchestrator and the author do the rest, as that page says.
+- It runs as one dimension of a full review, which the [review orchestrator](review-orchestrator.md) runs, and its round starts. There the dispatched reviewer does step 4 only, and replies in the table that page's template gives, with the "Traces to" value at the start of each Finding cell, then that template's `Findings: N` line, then the two closing lines below, then the `Dimension complete: <dimension>` line that template ends with. The orchestrator and the author do the rest, as that page says.
 - The steps below, in full, are for a request for an architecture review alone, of a branch or pull request.
 - When the change is a hand-off plan or a requirements document, not a diff, use [red team review](red-team-review.md) instead.
 - When the diff changes guidance pages, those pages go to the [instruction review](instruction-review.md); this review takes the code in the same diff.
@@ -33,7 +33,7 @@ It fits a diff of code: a branch or a pull request that changes files under `src
    - Run [the big-picture pass](#the-big-picture-pass).
    - Write a finding only when it traces to an invariant, an accepted decision record, or the big-picture pass's symptom rule. Anything else goes to the code dimension, as "When it runs" says.
    - Output: the reply in the shape under [the reply](#the-reply). "No architectural surface" is a valid answer: the findings table says `No findings.` and the two closing lines still follow.
-5. **Read the reply.** Input: the reviewer's reply. Check that it ends with both closing lines. If either is missing, dispatch one more fresh reviewer with the same command, which starts the one retry. If the second reply also lacks one, stop: report to the person that the review did not complete, with both replies. Nothing is committed. Output: the findings and the two lines.
+5. **Read the reply.** Input: the reviewer's reply. Check that both closing lines stand among its last 12 lines that hold text, each once, as the dispatch judges it. If either is missing, dispatch one more fresh reviewer with the same command, which starts the one retry. If the second reply also lacks one, stop: report to the person that the review did not complete, with both replies. Nothing is committed. Output: the findings and the two lines.
 6. **Hand on, if the change is not yours.** Input: the reply, when this session did not write the change, such as a review of someone else's pull request. Report the findings to the person who asked, and stop. Posting them on a pull request is an outward write: do it only on that person's yes, and only where the [review orchestrator's](review-orchestrator.md#steps) step 11 allows a post, on a pull request in this repository or one pinned under `src/`. On any other, give the person the findings to post. Default: do not post. Nothing is committed.
 7. **Settle each finding.** Input: the findings, when the change is yours. Verify each one yourself, by reading or running what its evidence cites. Then give it one disposition: `fixed`, with the fix made by the procedure the change follows, such as [test first](test-first.md) for a slice of a plan; `deferred to <where>`, with the reason; or `declined`, with a reason a stranger could judge. A finding against an invariant marked non-declinable is never declined. The alternative line is a proposal for whoever owns the request, never a defect: put it to the person, and without an answer leave it open for that person. On the `fix` path it is a follow-up note for the person, and the fix is not held for it. Output: a disposition for every finding.
 8. **Decide on another round.** Input: the dispositions. If a fix changed the design of the diff, such as a new path, a moved responsibility or a changed answer to an invariant, go back to step 3 with the new diff. A fix that adds a test or rewords code is not that. Default: no new round. The loop stops as [the limits](../orchestration.md#limits) say. Output: a diff whose last review needs no change in design.
@@ -54,7 +54,7 @@ The request, word for word: <request>
 The plan: <plan>
 The path: <path>
 Edit nothing and post nothing.
-Reply in the shape under "The reply" on that page.
+Reply in the shape under "The reply" on that page. End the reply with its two closing lines, Invariants checked: and then Big picture:, each on a line of its own, and write nothing after them.
 ```
 
 ## The invariants
@@ -102,7 +102,7 @@ The table teaches misframings in general. Never add the answer to a past case to
 
 ## The reply
 
-The reviewer replies with a findings table, then the two closing lines, and nothing else, except when the review orchestrator dispatched it: then its template's `Dimension complete:` line follows them.
+The reviewer replies with a findings table, then the two closing lines, and nothing else, except when the review orchestrator dispatched it: then its template's `Findings: N` line, giving the number of rows, comes before the two lines, and its `Dimension complete:` line follows them.
 
 ```text
 | # | Traces to | Finding | Evidence |
@@ -128,7 +128,7 @@ Big picture: <the problem in one sentence>. Alternative: <one concrete alternati
 | Name at most one alternative, and only a concrete one; it is a proposal, never a defect, and on the `fix` path a follow-up note for the person. | `prose` |
 | A fix for a symptom whose cause stays reachable on a path the request covers is a finding, whichever way the change came. | `prose` |
 | Off main, the review pushes nothing, as procedure endings says; its commits reach main with the branch's pull request. | `prose` |
-| The review is complete only when the reply holds both closing lines. | `prose` |
+| The review is complete only when the reply holds both closing lines. `python3 ws.py dispatch` judges it with `Template.closed`, and `tests/test_dispatch.py` holds it in `test_the_standalone_architecture_review_owes_both_lines` and `test_an_architecture_reply_without_both_closing_lines_is_not_closed_and_gets_its_retry`; a test is not a tag a rules table takes. | `prose` |
 | A finding against a non-declinable invariant is never declined, and only a person retires such an invariant. | `prose` |
 | An invariant's number is never reused. | `prose` |
 | Never propose a rejected option again without a new reason. | `prose` |

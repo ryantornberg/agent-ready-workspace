@@ -113,7 +113,7 @@ VARIABLES = {
     "USERPROFILE": "the home folder, on Windows",
     "SYSTEMROOT": "Windows itself, which Python needs to start",
     "LANG": "the locale",
-    "WS_DISPATCH": "the session-start runner: set by ws.py dispatch, it skips the handoff loader",
+    "WS_DISPATCH": "the session-start runner: set by ws.py dispatch, it runs no session-start hook",
     "CLAUDECODE": "ws.py review cap and ledger --close: set in Claude Code's shell, so the command refuses an agent",
 }
 # Variables with which a guard still refuses, for a reason other than its own. (guard or "*", variable): why.
