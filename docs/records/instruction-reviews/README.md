@@ -411,3 +411,11 @@ A class is counted from a record's findings, leaving out a finding the author de
 | [2026-12-05-l7-fix-record.md](2026-12-05-l7-fix-record.md) | `docs/templates/fix-record.md` | placement |
 | [2026-12-05-l7-templates-index.md](2026-12-05-l7-templates-index.md) | `docs/templates/README.md` | contradiction, trigger |
 | [2026-12-05-l7-red-team-review.md](2026-12-05-l7-red-team-review.md) | `docs/playbooks/red-team-review.md` | contradiction, step, trigger |
+| [2026-12-05-l7-fixes-extend-the-workspace.md](2026-12-05-l7-fixes-extend-the-workspace.md) | `docs/extend-the-workspace.md` | contradiction |
+| [2026-12-05-l7-fixes-kit-decision.md](2026-12-05-l7-fixes-kit-decision.md) | `docs/decisions/0007-the-kit.md` | contradiction |
+| [2026-12-05-l7-fixes-adopt-the-workspace.md](2026-12-05-l7-fixes-adopt-the-workspace.md) | `docs/adopt-the-workspace.md` | contradiction, step |
+| [2026-12-05-l7-fixes-red-team-review.md](2026-12-05-l7-fixes-red-team-review.md) | `docs/playbooks/red-team-review.md` | contradiction, enforcement, step |
+| [2026-12-05-l7-fixes-handoff.md](2026-12-05-l7-fixes-handoff.md) | `docs/playbooks/handoff.md` | step, enforcement |
+| [2026-12-05-l7-fixes-glossary.md](2026-12-05-l7-fixes-glossary.md) | `docs/glossary.md` | contradiction |
+| [2026-12-05-l7-fixes-milestone-record.md](2026-12-05-l7-fixes-milestone-record.md) | `docs/templates/milestone-record.md` | none |
+| [2026-12-05-l7-fixes-review-orchestrator.md](2026-12-05-l7-fixes-review-orchestrator.md) | `docs/playbooks/review-orchestrator.md` | enforcement |

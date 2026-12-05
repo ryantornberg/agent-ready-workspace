@@ -88,6 +88,32 @@
     ]
   },
   {
+    "name": "a kind in single quotes is read",
+    "files": {
+      "docs/lifecycle-map.md": "---\nkind: reference\nlast-reviewed: 2026-12-05\n---\n\n# Lifecycle map\n\nWhat each stage has.\n\n| Stage | Pages here today |\n|---|---|\n| Build | [Fix a bug](playbooks/fix-a-bug.md), [parts](parts.md#a-check) |\n",
+      "docs/playbooks/fix-a-bug.md": "---\nkind: playbook\nproof: unproven\nlast-reviewed: 2026-12-05\n---\n\n# Fix a bug\n\nSteps.\n",
+      "docs/parts.md": "---\nkind: how-to\nproof: unproven\nlast-reviewed: 2026-12-05\n---\n\n# Parts\n\nSteps.\n",
+      "docs/layout.md": "---\nkind: reference\nlast-reviewed: 2026-12-05\n---\n\n# Layout\n\nSteps.\n",
+      "docs/browsers.md": "---\nkind: 'how-to'\nproof: unproven\nlast-reviewed: 2026-12-05\n---\n\n# Browsers\n"
+    },
+    "expect": [
+      "docs/browsers.md is a how-to with no row on the lifecycle map"
+    ]
+  },
+  {
+    "name": "a reference-style link is not a row link, since its target sits outside the row",
+    "files": {
+      "docs/lifecycle-map.md": "---\nkind: reference\nlast-reviewed: 2026-12-05\n---\n\n# Lifecycle map\n\nWhat each stage has.\n\n| Stage | Pages here today |\n|---|---|\n| Build | [Fix a bug](playbooks/fix-a-bug.md), [parts](parts.md#a-check) |\n| Debug | [Debugging][dbg] |\n\n[dbg]: playbooks/debugging.md\n",
+      "docs/playbooks/fix-a-bug.md": "---\nkind: playbook\nproof: unproven\nlast-reviewed: 2026-12-05\n---\n\n# Fix a bug\n\nSteps.\n",
+      "docs/parts.md": "---\nkind: how-to\nproof: unproven\nlast-reviewed: 2026-12-05\n---\n\n# Parts\n\nSteps.\n",
+      "docs/layout.md": "---\nkind: reference\nlast-reviewed: 2026-12-05\n---\n\n# Layout\n\nSteps.\n",
+      "docs/playbooks/debugging.md": "---\nkind: playbook\nproof: unproven\nlast-reviewed: 2026-12-05\n---\n\n# Debugging\n\nSteps.\n"
+    },
+    "expect": [
+      "docs/playbooks/debugging.md is a playbook with no row on the lifecycle map"
+    ]
+  },
+  {
     "name": "an archived page needs no row",
     "files": {
       "docs/lifecycle-map.md": "---\nkind: reference\nlast-reviewed: 2026-12-05\n---\n\n# Lifecycle map\n\nWhat each stage has.\n\n| Stage | Pages here today |\n|---|---|\n| Build | [Fix a bug](playbooks/fix-a-bug.md), [parts](parts.md#a-check) |\n",
@@ -135,12 +161,12 @@
     ]
   },
   {
-    "name": "a missing map fails, naming the pages it would hold",
+    "name": "a missing map fails, counting the pages it would hold",
     "files": {
       "docs/playbooks/fix-a-bug.md": "---\nkind: playbook\nproof: unproven\nlast-reviewed: 2026-12-05\n---\n\n# Fix a bug\n\nSteps.\n"
     },
     "expect": [
-      "the lifecycle map, docs/lifecycle-map.md, is missing"
+      "the lifecycle map, docs/lifecycle-map.md, is missing, so 1 playbook or how-to has no row"
     ]
   },
   {
@@ -153,5 +179,18 @@
       "map": "docs/map.md"
     },
     "expect": []
+  },
+  {
+    "name": "a missing map counts every page it would hold",
+    "files": {
+      "docs/playbooks/fix-a-bug.md": "---\nkind: playbook\nproof: unproven\nlast-reviewed: 2026-12-05\n---\n\n# Fix a bug\n\nSteps.\n",
+      "docs/parts.md": "---\nkind: how-to\nproof: unproven\nlast-reviewed: 2026-12-05\n---\n\n# Parts\n\nSteps.\n",
+      "docs/layout.md": "---\nkind: reference\nlast-reviewed: 2026-12-05\n---\n\n# Layout\n\nSteps.\n",
+      "docs/playbooks/a.md": "---\nkind: playbook\nproof: unproven\nlast-reviewed: 2026-12-05\n---\n\n# A\n\nSteps.\n",
+      "docs/b.md": "---\nkind: how-to\nproof: unproven\nlast-reviewed: 2026-12-05\n---\n\n# B\n\nSteps.\n"
+    },
+    "expect": [
+      "is missing, so 4 playbooks and how-tos have no row"
+    ]
   }
 ]

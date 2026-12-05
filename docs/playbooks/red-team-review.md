@@ -56,7 +56,8 @@ The second form. Before a milestone is signed off, its plan may name outside che
 
 - **What it fits.** Step 1 checks that the record is written and that the milestone is not yet signed off. The plan whose success criteria the record answers is its source.
 - **What it is sent.** [The outside check's template](#the-outside-checks-template), not the first: the record's path, the plan's path, a record path for its findings and the date. The record path is `docs/records/adversarial-reviews/<YYYY-MM-DD>-<milestone>.md`, as step 3 makes one.
-- **What it may run.** It may re-run a command that the record or the plan cites as evidence, when the command only reads or writes only inside its working folder. It never pushes, merges, writes outside the repository or starts an eval run, so it needs no one's yes. It needs a shell, and `python3 ws.py dispatch` starts a red team with none, so it cannot send this one. Send it to a fresh helper the agent tool starts at the driver tier's model and effort, with a shell, the template's first line naming the tier. Or, as step 2 allows, a person starts a fresh session at that tier to run it.
+- **What it may run.** It may re-run a command that the record or the plan cites as evidence, when the command changes no tracked file and writes only to a temporary folder. It never pushes, merges or starts an eval run, so it needs no one's yes. It needs a shell, and a dispatched session has none, so `python3 ws.py dispatch` refuses this template.
+- **Where it runs.** Commit the milestone record first. The milestone's commit is the branch's tip after that commit; the red team's record names it in `reviewed-at:`. Add a review worktree at that commit, as [review in a worktree](../review-in-a-worktree.md) says for a commit already in the repository, so the red team reads that commit and no one's uncommitted work. Start the red team in your own working copy, as that page says, never inside the worktree, and give it the worktree's path as `<folder>`. Start a fresh helper the agent tool starts at the driver tier's model and effort, with a shell, the template's first line naming the tier; or, as step 2 allows, a person starts a fresh session at that tier. Its record lands in your working copy. If the commit check refuses it as a file your edit tools did not write, record it with `python3 ws.py ledger --add PATH`. Then remove the worktree as that page's step 6 says.
 - **What it writes.** Its record alone, in the shape under [the record](#the-record), with `covers:` naming the milestone's record. It commits nothing; the author commits the record. Step 5 writes the triage in the record's Disposition column, as for any document that is not a hand-off plan.
 - **When it is done.** In step 6, only a change in substance to the milestone's record, such as a criterion's verdict, sends it back to step 3. A fix made elsewhere in the repository starts no new round.
 
@@ -69,7 +70,7 @@ Tier: driver
 
 Check this milestone before its sign-off, as an outside red team: <milestone record>
 Its plan: <plan path>
-Check against the repository each claim the milestone record makes. You may re-run a command the record or the plan cites as evidence when it only reads, or writes only inside your working folder; never one that pushes, merges, writes outside this repository or starts an eval run.
+Read the repository in <folder>, a worktree at the milestone's commit, and run each command there. Check against it each claim the milestone record makes. You may re-run a command the record or the plan cites as evidence when it changes no tracked file and writes only to a temporary folder; never one that pushes, merges or starts an eval run. Edit nothing in <folder>.
 Write ranked findings, an explicit verdict and what survives to <record path>, in the shape under "The record" in docs/playbooks/red-team-review.md. Use <date> as the record's date.
 Edit nothing else, and commit nothing.
 Reply with the record's path, the verdict, and at most five lines on the top findings.
@@ -92,7 +93,7 @@ It opens with `# Red team review: <document path>`, a purpose sentence of 25 wor
 | A red team that is dispatched gets the template word for word but for its placeholders: never the author's reasoning, a summary of the session, or hints on what to look for. | `prose` |
 | The dispatch's first line names its tier. | `handoff_tier#no tier named` |
 | The red team runs at the driver tier, in a session that did not write or edit the document. A session at another model or effort dispatches. | `prose` |
-| The red team writes only its record. A milestone's outside check may also re-run a command its record or plan cites, when that command only reads or writes inside its working folder: never a push, a merge, a write outside the repository or an eval run. It commits nothing. | `prose` |
+| The red team writes only its record. A milestone's outside check may also re-run a command its record or plan cites, when that command changes no tracked file and writes only to a temporary folder: never a push, a merge or an eval run. It reads a review worktree at the milestone's commit and edits nothing there, starts in your own working copy, and commits nothing. | `prose` |
 | On a `does not hold` verdict, commit the record and report to the person; never patch the document around it. | `prose` |
 | Verify each finding before you accept it. | `prose` |
 | A rejected or deferred finding carries a reason a stranger could judge. | `prose` |

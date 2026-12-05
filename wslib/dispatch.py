@@ -704,6 +704,9 @@ def dispatch(root, name, tier, raw, tool="claude-code", label=None, whole_branch
     repository = pathlib.Path(repository or root).resolve()
     manifest = manifest or partlib.load_manifest(root)
     template = load_template(root, name)
+    if template.header.get("shell") == "yes":
+        raise DispatchError(f"the template {name} needs a shell, and a dispatched session has none; send it as "
+                            f"{template.header.get('page', 'its page')} says")
     if tier not in TIERS:
         raise DispatchError(f'"{tier}" is not a tier; the tiers are {", ".join(TIERS)}')
     if template.fixed_tier and tier != template.tier:

@@ -6,16 +6,18 @@ closes: <record path>
 close: anywhere
 writes: <record path>
 diff: no
+shell: yes
 input milestone record: path
 input plan path: path
 input record path: record path
 input date: date
+input folder: path
 ---
 Tier: driver
 
 Check this milestone before its sign-off, as an outside red team: <milestone record>
 Its plan: <plan path>
-Check against the repository each claim the milestone record makes. You may re-run a command the record or the plan cites as evidence when it only reads, or writes only inside your working folder; never one that pushes, merges, writes outside this repository or starts an eval run.
+Read the repository in <folder>, a worktree at the milestone's commit, and run each command there. Check against it each claim the milestone record makes. You may re-run a command the record or the plan cites as evidence when it changes no tracked file and writes only to a temporary folder; never one that pushes, merges or starts an eval run. Edit nothing in <folder>.
 Write ranked findings, an explicit verdict and what survives to <record path>, in the shape under "The record" in docs/playbooks/red-team-review.md. Use <date> as the record's date.
 Edit nothing else, and commit nothing.
 Reply with the record's path, the verdict, and at most five lines on the top findings.

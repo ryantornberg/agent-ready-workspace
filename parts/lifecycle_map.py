@@ -6,7 +6,8 @@ to guidance nobody keeps. So:
 
 - each page under docs/ whose front matter names the kind playbook or how-to, a lane page included, is linked from a
   table row of the map. A link to a section of the page counts. A link outside a table, or in a fenced block, does
-  not. A page under archive/ is retired, not judged, and needs no row;
+  not, and nor does a reference-style link, whose target sits on its definition's line, outside the row. A page
+  under archive/ is retired; it sits outside docs/, so it is not judged and needs no row;
 - no table row of the map links a path under archive/, where retired pages go (decision 0015), whether the file is
   there or not.
 
@@ -48,14 +49,16 @@ def rows(text):
 def run(snapshot, config):
     path = config.get("map", MAP)
     procedures = {}
-    for page in snapshot.pages(skip=("archive",)):
+    for page in snapshot.pages():
         if page.startswith("docs/") and page != path:
             kind = kind_of(snapshot.read(page))
             if kind in PROCEDURES:
                 procedures[page] = kind
     if not snapshot.is_file(path):
-        return [finding(path, 1, f"the lifecycle map, {path}, is missing, so {len(procedures)} playbooks and how-tos "
-                                 f"have no row; write it, with a row for each stage that links its pages")]
+        count = len(procedures)
+        return [finding(path, 1, f"the lifecycle map, {path}, is missing, so {count} "
+                                 f"{'playbook or how-to has' if count == 1 else 'playbooks and how-tos have'} no row; "
+                                 f"write it, with a row for each stage that links its pages")]
     text = snapshot.read(path)
     if text is None:
         return [finding(path, 1, f"{snapshot.not_utf8(path)}, so its rows were not read; save it as UTF-8")]
