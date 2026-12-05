@@ -3,7 +3,8 @@
 A review finding the author defers names an open row of the defect register, docs/records/defects.md, by quoting
 that row's Where cell, such as: deferred: defect register row "wslib/merge.py, ready". The register has no row
 numbers, and a row keeps its Where cell when it moves from the open table to the closed one, so the quote finds it
-in either table. Backticks and runs of spaces are ignored on both sides.
+in either table. Backticks and runs of spaces are ignored on both sides, and a Where cell that holds quotes of its own,
+such as a heading's name, is quoted whole.
 
 `check` reads the newest findings record of the branch checked out, or the one --record names, and fails each
 deferred finding whose register row is closed or missing. `review mark` refuses on the same rule (wslib/mark.py).
@@ -56,6 +57,13 @@ def register(root):
     return found
 
 
+def quoted(disposition, cells):
+    """The cells the disposition quotes whole, in straight or curly double quotes. A cell is looked for as it is, so
+    one that holds quotes of its own, such as a heading's name, is still found."""
+    text = plain(disposition)
+    return [cell for cell in cells if f'"{cell}"' in text or f"\u201c{cell}\u201d" in text]
+
+
 def deferred_problem(row, found):
     """Why a deferred row's disposition names no open row of the register, or None. row: a findings record's row,
     its disposition in the eighth cell. found: `register`'s answer."""
@@ -65,9 +73,9 @@ def deferred_problem(row, found):
     quotes = [plain(a or b) for a, b in QUOTED.findall(disposition)]
     if not found["found"]:
         return f"row {row[0]} is deferred, and there is no defect register, {REGISTER}, to hold it"
-    if any(q in found["open"] for q in quotes):
+    if quoted(disposition, found["open"]):
         return None
-    closed = [q for q in quotes if q in found["closed"]]
+    closed = quoted(disposition, found["closed"])
     if closed:
         return (f"row {row[0]} is deferred to the register row \"{closed[0]}\", which is closed: a deferred finding "
                 f"names an open row. Fix it here, or defer it to an open row")

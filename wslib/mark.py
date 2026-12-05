@@ -636,7 +636,7 @@ def declined_without_basis(row, every_dimension=False):
 FIX_CLAIM = re.compile(r"^(?!open$|declined\b|deferred\b|duplicate of row \d+\b)", re.S)
 TEST_NAME = re.compile(r"\b(test_\w+)")
 CLASS_NAME = re.compile(r"\b([A-Z]\w*Tests?)\b")
-PART_NAME = re.compile(r"`([a-z][a-z0-9_]*)(?:#[^`]*)?`")
+PART_NAME = re.compile(r"`([a-z][a-z0-9_]*)(?:#([^`]*))?`")
 COMMAND = re.compile(r"`(?:python3|git|grep|rg) [^`]+`")
 PATHLIKE = re.compile(r"[\w.-]*[\w-](?:/[\w.-]*)+|[\w-]+\.[A-Za-z]\w*")
 
@@ -677,13 +677,25 @@ class Checks:
             self.tests.update(re.findall(r"^\s*def (test_\w+)\s*\(", text, re.M))
             self.classes.update(re.findall(r"^\s*class (\w+)\s*[(:]", text, re.M))
 
+    def _part(self, name, case):
+        """A part this working copy holds, and, when a case is named, a case its cases file holds by that name."""
+        if not (self.root / "parts" / f"{name}.py").is_file():
+            return False
+        if not case:
+            return True
+        try:
+            cases = json.loads((self.root / "parts" / f"{name}.cases.json").read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            return False
+        return any(isinstance(c, dict) and c.get("name") == case for c in cases) if isinstance(cases, list) else False
+
     def named(self, text):
         """The checks the text names that exist here, or []."""
         raw = text.replace("*", "")
         bare = raw.replace("`", "")
         found = [n for n in TEST_NAME.findall(bare) if n in self.tests]
         found += [n for n in CLASS_NAME.findall(bare) if n in self.classes]
-        found += [n for n in PART_NAME.findall(raw) if (self.root / "parts" / f"{n}.py").is_file()]
+        found += [name for name, case in PART_NAME.findall(raw) if self._part(name, case)]
         found += [p for p in _paths(self.root, bare)
                   if (p.startswith("tests/") and p.endswith(".py"))
                   or p.startswith("docs/records/instruction-reviews/") and p.endswith(".md")]
@@ -709,9 +721,8 @@ def declined_without_home(row, root, found):
     disposition = _plain_disposition(row)
     if not disposition.lower().startswith("declined"):
         return None
-    quotes = [defects.plain(a or b) for a, b in defects.QUOTED.findall(disposition)]
     if TRACKER_KEY.search(disposition) or _paths(root, disposition) or \
-            any(q in found["open"] or q in found["closed"] for q in quotes):
+            defects.quoted(disposition, found["open"] | found["closed"]):
         return None
     return (f"row {row[0]} is declined and names no place where the defect now lives: name the file or folder that "
             f"holds it, a tracker key, or a defect register row by its Where cell in quotes, such as declined: "

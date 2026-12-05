@@ -35,6 +35,7 @@ kind: record
 | Found | Where | What | Evidence | State |
 |---|---|---|---|---|
 | 2026-12-05 | `calc.py`, `add` | add takes no third number. | Read at the tip. | open |
+| 2026-12-05 | `docs/a.md`, "The sum" | The heading's text is wrong. | Read at the tip. | open |
 
 ## Closed
 
@@ -64,8 +65,10 @@ class Lifecycle(Marked):
         self.write("tests/test_calc.py", "import unittest\n\n\nclass CalcTests(unittest.TestCase):\n"
                                          "    def test_add_of_two_negatives(self):\n        pass\n")
         self.write("parts/sums.py", "KIND = 'check'\n")
+        self.write("parts/sums.cases.json", '[{"name": "a sum of two negatives fails"}]\n')
         self.write("docs/records/instruction-reviews/2026-12-05-a.md", "# A\n")
-        self.git("add", "--", "tests/test_calc.py", "parts/sums.py", "docs/records/instruction-reviews")
+        self.git("add", "--", "tests/test_calc.py", "parts/sums.py", "parts/sums.cases.json",
+                 "docs/records/instruction-reviews")
         self.git("commit", "-q", "-m", "a test, a part and a record")
         self.tip = self.head()
         self.checks = mk.Checks(self.root)
@@ -90,6 +93,7 @@ class FixedRowTests(Lifecycle):
             ("fixed in abc1234: a page, so no test", False),
             ("fixed in abc1234: test_that_does_not_exist", False),
             ("fixed in abc1234: `nosuchpart`", False),
+            ("fixed in abc1234: `sums#a case it does not have`", False),
             ("fixed in abc1234: the sums check", False),          # a part's name outside backticks is a word
             ("done in abc1234: the sum is right now", False),     # any disposition that claims a fix
             ("fixed", False),
@@ -190,6 +194,7 @@ class DeferredRowTests(Lifecycle):
             ('deferred: defect register row "calc.py, add"', None),
             ('deferred: defect register row "`calc.py`, `add`"', None),
             ("deferred: defect register row “calc.py, add”", None),
+            ('deferred: defect register row "docs/a.md, "The sum""', None),         # a Where cell with quotes
             ('deferred: defect register row "calc.py, sub"', "which is closed"),
             ('deferred: defect register row "calc.py, mul"', "which is the Where cell of no row"),
             ("deferred: to the next pull request", "names no row of the defect register"),
@@ -303,6 +308,13 @@ class NitCapTests(Collecting):
         c.report(completion, out=lines.append, root=self.root)
         self.assertEqual(sum(1 for line in lines if line.startswith("  row ")), 2)
         self.assertFalse(any("not shown" in line for line in lines))
+
+    def test_the_template_draws_the_line_and_asks_for_every_nit(self):
+        blocking = d.load_template(self.root, "review-dimension").fill(self.values())
+        advisory = d.load_template(self.root, "advisory-dimension").fill(self.values("reuse", tier="worker"))
+        self.assertIn("A finding blocks when the change must not merge with it", blocking)
+        for text in (blocking, advisory):
+            self.assertIn("List every finding, nits too. The person is shown five nits and a count of the rest", text)
 
 
 class AcceptTests(Marked):
