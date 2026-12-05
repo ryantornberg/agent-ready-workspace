@@ -1,0 +1,79 @@
+{
+ "version": 1,
+ "template": "review-dimension",
+ "label": "test adequacy",
+ "branch": "m4/l7",
+ "tip": "6fc80707490a0076d616a8b798d7ae2cd219b0c4",
+ "base": "cec530871ce7f739e9cff0b148bdf9e279ec7c21",
+ "repository": ".",
+ "worktree": "dispatch-6fc80707490a-test-adequacy-28197-4752",
+ "round": "full-6fc80707490a",
+ "tier": "driver",
+ "model": "opus",
+ "effort": "high",
+ "tool": "claude-code",
+ "attempt": 1,
+ "counts": true,
+ "whole_branch": false,
+ "inputs": {
+  "dimension": "test adequacy",
+  "guide": "the sections \"A bug fix: the red-green proof\" and \"Writing a good test\" of docs/playbooks/test-first.md, read as what to check, not steps to run",
+  "base commit": "cec530871ce7f739e9cff0b148bdf9e279ec7c21",
+  "tip commit": "6fc80707490a0076d616a8b798d7ae2cd219b0c4",
+  "request text": "### L7: Small pieces\n\n- **`lifecycle_map`,** a check with cases. It fails a playbook or how-to with no row on the [lifecycle map](../lifecycle-map.md), and a row that links an archived page.\n- **Red team review's second form** (the red team's finding 10): what a red team is sent for a milestone's outside check, that it may re-run the commands the record cites, and that it writes its record and commits nothing. The page stays thin, and gains no method.\n- **Handoff's keep mode** (Q35): where a tracked copy of a note lives, and the rule that a path on the author's machine is flagged.\n- **One rule for a review's record** (Q41): a record about a branch is committed on that branch and reaches main with its pull request. [Procedure endings](../procedure-endings.md) states it once, and the three known defects M3's review records list are fixed against it.\n\nSuccess criteria:\n\n46. `lifecycle_map` fails a playbook or how-to with no row on the map, and a row that links an archived page. (V2)\n47. Red team review states its form for a milestone's outside check. Handoff states keep mode. Procedure endings states where a review's record is committed. Each edit names its instruction review. (V2)",
+  "plan": "docs/plans/m4-fail-closed-guards-review-loop-and-evals.md",
+  "path": "other",
+  "reuse line": "Reuse: searched wslib/ and parts/ for a markdown table reader, a person check and a findings-row reader; reused collect.cells, collect.read_findings, collect.grades, review.not_a_person and mark.TRACKER_KEY; wslib/defects.py is new, since nothing read the defect register."
+ },
+ "prompt": "Tier: driver\n\nReview one dimension of a change: test adequacy.\nUse the sections \"A bug fix: the red-green proof\" and \"Writing a good test\" of docs/playbooks/test-first.md, read as what to check, not steps to run where one is named; otherwise judge the change for test adequacy alone.\nYour working folder holds the code at the tip. The change, git diff cec530871ce7f739e9cff0b148bdf9e279ec7c21..6fc80707490a0076d616a8b798d7ae2cd219b0c4, is in the file .dispatch/change.diff there.\nThe request it answers, word for word: ### L7: Small pieces\n\n- **`lifecycle_map`,** a check with cases. It fails a playbook or how-to with no row on the [lifecycle map](../lifecycle-map.md), and a row that links an archived page.\n- **Red team review's second form** (the red team's finding 10): what a red team is sent for a milestone's outside check, that it may re-run the commands the record cites, and that it writes its record and commits nothing. The page stays thin, and gains no method.\n- **Handoff's keep mode** (Q35): where a tracked copy of a note lives, and the rule that a path on the author's machine is flagged.\n- **One rule for a review's record** (Q41): a record about a branch is committed on that branch and reaches main with its pull request. [Procedure endings](../procedure-endings.md) states it once, and the three known defects M3's review records list are fixed against it.\n\nSuccess criteria:\n\n46. `lifecycle_map` fails a playbook or how-to with no row on the map, and a row that links an archived page. (V2)\n47. Red team review states its form for a milestone's outside check. Handoff states keep mode. Procedure endings states where a review's record is committed. Each edit names its instruction review. (V2)\nThe plan: docs/plans/m4-fail-closed-guards-review-loop-and-evals.md\nThe path: other\nThe author's reuse line: Reuse: searched wslib/ and parts/ for a markdown table reader, a person check and a findings-row reader; reused collect.cells, collect.read_findings, collect.grades, review.not_a_person and mark.TRACKER_KEY; wslib/defects.py is new, since nothing read the defect register.\nCheck each finding against the code at the tip before you report it, and mark its evidence verified or inferred.\nLabel each finding obvious-fix or decision, and blocker, should-fix or nit.\nEdit nothing.\nReply with a table | # | Severity | Kind | Where | Finding | Evidence |, one numbered row per finding. Put any other note before the closing lines.\nEnd the reply with these closing lines, each on a line of its own, where N is the number of rows in your table; for the architecture dimension only, put your guide's two lines, Invariants checked: and Big picture:, between these two. Write nothing after the last line.\nFindings: N\nDimension complete: test adequacy",
+ "prompt_sha256": "0b8756183b1372693cf818256f0da52e067797b0a51d327e4ba9caa40b27109d",
+ "session": "2eb8fdb5-73fa-4026-8dd5-cd31b476ba26",
+ "started": "2026-12-05T22:50:39Z",
+ "limit_seconds": 1800,
+ "ended": "2026-12-05T22:52:51Z",
+ "duration_seconds": 130.4,
+ "outcome": "closed",
+ "reply": "Five findings, none blockers. The `lifecycle_map` cases cover both failures the request names (criterion 46), but the new outside-check template can be dispatched in a form that cannot do what its page promises.\n\n**Notes:**\n- **Criterion 46 is covered (verified).** The cases include a playbook with no row, a how-to with no row, a lane page with no row, a link to an existing archived page and a link to a missing archived page. They also cover the passes and the edge cases: a link to a section counts, while a link outside a table or inside a fenced block does not. The cases each rule cites at `docs/lifecycle-map.md:63` and in `docs/extend-the-workspace.md` all exist.\n- **The real map passes (verified by reading).** I listed the 44 pages under `docs/` whose kind is playbook or how-to and matched each to a link in a table row of `docs/lifecycle-map.md:29-57`. All 44 are linked, and no row links `archive/`. The map needed no new rows, so the check has never failed on real data; the cases are its only proof that it can fail. That is expected for a new check, and the red-green section does not apply to it as a bug fix.\n- **Criterion 47 is pages only and needs no test.** The new rules are tagged `prose`. Two claims the pages make are already true:\n  - A kept handoff note needs no `Instructions-review:` trailer, because `review_trailer` excludes `docs/records/` (`workspace.json:348-353`, verified).\n  - A record-only commit keeps the branch's review. Existing tests cover this at `tests/test_review_mark.py:315` and `:545` (verified).\n- **The non-UTF-8 branch (`parts/lifecycle_map.py:230-231`) is untested.** A case cannot hold bytes, since its `files` values are text (`wslib/parts.py:50`). Nine other parts leave the same branch untested, so this is not counted as a finding (inferred).\n- **The author's reuse line does not match this diff.** It names `wslib/defects.py` as new and lists reuse of `collect.cells`, `collect.read_findings`, `review.not_a_person` and `mark.TRACKER_KEY`. None of these appear in `.dispatch/change.diff`, and `wslib/defects.py` does not exist at the tip (verified with Glob). The line probably belongs to another slice (inferred). I judged only the diff.\n\n| # | Severity | Kind | Where | Finding | Evidence |\n|---|---|---|---|---|---|\n| 1 | should-fix | decision | `wslib/templates/red-team-milestone.txt`; `tests/test_dispatch.py:371-378`; `docs/playbooks/red-team-review.md` \"What it may run\" | The page says `ws.py dispatch` cannot send the outside check, because it starts a session with no shell. But the template sits in `wslib/templates/`, so `ws.py dispatch red-team-milestone` will run it, with write tools and no Bash. That red team cannot re-run any cited command, which is the one thing that sets this form apart. Nothing refuses it, and no test pins the page's claim. The new test checks only the header, the inputs, one body line and the closing line. Decide between a header that makes dispatch refuse the template, with a test for the refusal, and keeping it prose-only with the gap named. | **Verified:** `wslib/dispatch.py:223-243` gives READ, plus WRITE when a template writes, and denies `Bash`. `wslib/dispatch_template.py:14` has no header key that refuses dispatch. The new test asserts no refusal. **Inferred:** a dispatched session could not re-run commands. |\n| 2 | nit | obvious-fix | `parts/lifecycle_map.cases.json`, \"a missing map fails, naming the pages it would hold\" | The case is named for the count of pages, but it only expects the text `the lifecycle map, docs/lifecycle-map.md, is missing`. A wrong count, or the bad plural \"1 playbooks\", passes. The test should check the count the reader sees. | **Verified:** the message is built at `parts/lifecycle_map.py:227-228`. The case expects only the prefix, and the harness matches text inside the message (`wslib/parts.py:50-51`). |\n| 3 | nit | obvious-fix | `parts/lifecycle_map.cases.json`, \"a kind in quotes is read\" | `kind_of` strips single and double quotes, but only `\"playbook\"` has a case. A single-quoted kind (`'how-to'`) is untested. \"Test the class of input\" asks for both. | **Verified:** `parts/lifecycle_map.py:207` checks `value[0] in \"'\\\"\"`. Only one quoted case exists. |\n| 4 | nit | decision | `parts/lifecycle_map.py:232-239` | A reference-style link in a row, `[Fix a bug][fab]` with `[fab]: playbooks/fix-a-bug.md` defined below the table, does not count as a row. The definition line is not a table line, so a linked page would be reported as missing. No case pins either answer. Decide whether this should pass, then add a case. | **Verified:** `markdown.links` yields a definition's target on the definition's own line (`wslib/markdown.py:108-111`), and `run` keeps only targets whose line is in `rows(text)`. **Inferred:** the false failure that follows, since I did not run it. |\n| 5 | nit | obvious-fix | `parts/lifecycle_map.py:1221`; case \"an archived page needs no row\" | The case cannot tell `skip=(\"archive\",)` apart from the `page.startswith(\"docs/\")` filter. `archive/docs/playbooks/old.md` is excluded by both, so deleting the skip still passes. The behavior is covered, but one of the two guards is dead weight that no test exercises. | **Verified:** `wslib/snapshot.py:125-127` drops paths that start with `archive/`. `run` also needs the `docs/` prefix, and `archive/` sits at the root (`docs/layout.md:27`). |\n\nFindings: 5\nDimension complete: test adequacy",
+ "usage": {
+  "input_tokens": 48,
+  "cache_creation_input_tokens": 66268,
+  "cache_read_input_tokens": 1237774,
+  "output_tokens": 12999,
+  "output_tokens_details": {
+   "thinking_tokens": 6530
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 66268,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 2175,
+    "cache_read_input_tokens": 70089,
+    "cache_creation_input_tokens": 1268,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 1268
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null,
+  "total_cost_usd": 1.0378707999999999
+ },
+ "transcript_sha256": "fcaab1406baf8430e46dc666338c1a9db7a038077ae3ee2d79b4ea9ee69e9607",
+ "writes": [],
+ "reported_model": "claude-opus-5-5",
+ "owner": {
+  "pid": 28197,
+  "host": "457220f46293"
+ }
+}
