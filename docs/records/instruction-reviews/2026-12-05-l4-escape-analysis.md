@@ -32,3 +32,21 @@ The session had no shell, so nothing was run. Evidence marked verified was read 
 - enforcement: the change adds no must or never; the rules table is unchanged. Verified, read.
 - placement: the page links the review orchestrator's mark and records rather than restating how they are written. Verified, read.
 - eval-case: the page is marked unproven with `prove-by: M6`. Verified, read.
+
+## Re-check
+
+A fresh session at the driver tier re-checked the page on 2026-12-05. It worked in a folder at faac11a that holds the pages as the author left them, with the change, `git diff cec5308` with the pages, in `.dispatch/change.diff`. Read: the page; `docs/records/reviews/findings/m4-loop-fix/d48153275470.md` (its `Range:` and `Carries:` lines); `docs/records/reviews/completions/m4-loop-fix/d48153275470.json` (its `base` and `range` fields); the names of the records under `docs/records/reviews/*/m4-loop-fix/`; and the review orchestrator's "A review scales to its diff" and "Collecting". The session had no shell, so nothing was run.
+
+| # | Verdict | Evidence |
+|---|---|---|
+| 1 | Settled. | The row now says the whole-branch pass covers the range from the `base` field of the completion record beside the findings record to the tip, and step 2 tests both reviews. `d48153275470.json` holds `"base": "487daa53..."` and `"range": "8d7c5109...d4815327..."`. The findings record's `Range: 8d7c5109...` line starts its line, so the row's `git grep -n "^Range:"` finds it. Verified, read. Inferred: the grep's output; not run. |
+
+What a fix broke:
+
+- Not blocking, step. Step 2 now says "A round in the review's records holds two reviews to test". That holds for a delta round. On a full round, the whole-branch pass is the code dimension over the whole range, as the review orchestrator's "A review scales to its diff" says, so the two are one session over one range. `dispatches/m4-loop-fix/` holds a `whole-branch-1` record for the delta round at d481532 and none for the full round at 8d7c510. Step 4 counts each covering review that did not raise the defect as one miss, so a full round gives two misses for one session. Say that on a full round the two are one review. Verified, read: the dispatch records' names and the orchestrator's paragraph. Inferred: the double count.
+
+What the first reading missed:
+
+- Not blocking, step. Step 3 searches `docs/records` for sightings, and step 4 counts each sighting that did not lead to a fix as one miss. Each findings record carries every row of the record before it, as the orchestrator's "Collecting" says, and `d48153275470.md` names `8d7c5109d9f9.md` on its `Carries:` line. So a finding raised in a branch's first round appears in every later findings record of that branch, and the search returns it once per round. The page does not say that a carried row is one sighting, read in the newest record with its last disposition. Verified, read: the `Carries:` line and "Collecting". Inferred: the repeated count.
+
+Author's dispositions after the re-check, 2026-12-05: fixed, step 2 now says that on a full round the `Range:` line's review and the whole-branch pass are one review over one range; fixed, step 3 now says a row carried through several records of one branch is one sighting, read in the newest record with its last disposition. No further re-check.

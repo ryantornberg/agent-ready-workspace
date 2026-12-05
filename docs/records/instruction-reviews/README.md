@@ -404,3 +404,4 @@ A class is counted from a record's findings, leaving out a finding the author de
 | [2026-12-05-l4-escape-analysis.md](2026-12-05-l4-escape-analysis.md) | `docs/playbooks/escape-analysis.md` | step |
 | [2026-12-05-l4-feedback-walkthrough.md](2026-12-05-l4-feedback-walkthrough.md) | `docs/playbooks/feedback-walkthrough.md` | contradiction, step |
 | [2026-12-05-l4-defect-register.md](2026-12-05-l4-defect-register.md) | `docs/templates/defect-register.md` | step |
+| [2026-12-05-l4-code-review.md](2026-12-05-l4-code-review.md) | `docs/code-review.md` | contradiction, step |

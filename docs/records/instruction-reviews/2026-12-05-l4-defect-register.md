@@ -32,3 +32,17 @@ The session had no shell, so nothing was run. Evidence marked verified was read 
 - enforcement: the new "keep a row's Where cell as it was while a finding names it" states its own consequence, `defects check` failing the finding, which `deferred_problem` holds. The rules table is unchanged. Verified, read.
 - placement: the deferral rule is stated on the review orchestrator and linked from here with one example, not restated in full. Verified, read.
 - eval-case: decision 0006 gives a template no proof mark. The behavior this page points to, deferring a finding, sits on the review orchestrator, which is unproven with `prove-by: M6`. Verified, read.
+
+## Re-check
+
+A fresh session at the driver tier re-checked the page on 2026-12-05. It worked in a folder at faac11a that holds the pages as the author left them, with the change, `git diff cec5308` with the pages, in `.dispatch/change.diff`. Read: the page; from the diff, `wslib/defects.py` (`QUOTED`, `plain`, `register`, `quoted`, `deferred_problem`), `wslib/mark.py` (`declined_without_home`) and `tests/test_finding_lifecycle.py` (`DeferredRowTests`, `DeclinedRowTests`); `docs/records/defects.md`; and the review orchestrator's "The finding lifecycle". The session had no shell, so nothing was run.
+
+| # | Verdict | Evidence |
+|---|---|---|
+| 1 | Settled. | `quoted` in `wslib/defects.py` now looks for each Where cell whole, as `"cell"` or in curly quotes, in the plain disposition, so it finds a cell that holds quotes of its own. Both `deferred_problem` and `declined_without_home` use it. `DeferredRowTests` holds `deferred: defect register row "docs/a.md, "The sum""` as passing. The page now says to quote the cell whole, "even when the cell holds quotes of its own". The open row `` `docs/orchestration.md`, "The binding" `` in `docs/records/defects.md` reads, once plain, as `docs/orchestration.md, "The binding"`, which that form matches. Verified, read. Inferred: the test passes; not run. |
+
+What a fix broke: nothing found on this page. One code line for the code reviewer, not this page: when no row matches, `deferred_problem` still builds its "the Where cell of no row" message from `QUOTED`, which stops at the first inner quote. A deferral to a missing row whose cell holds a heading's name prints a cut quote, such as `"docs/orchestration.md, "`. Verified, read: `QUOTED` and the message. Inferred: the printed text.
+
+What the first reading missed: nothing found on this page.
+
+Author's disposition after the re-check, 2026-12-05: fixed, `QUOTED` in `wslib/defects.py` reads from the first quote to the last, so the refusal names a Where cell with inner quotes whole. No further re-check.

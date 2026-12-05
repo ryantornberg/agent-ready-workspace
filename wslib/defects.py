@@ -19,7 +19,7 @@ from . import collect as collects
 from . import dispatch as dispatches
 
 REGISTER = "docs/records/defects.md"
-QUOTED = re.compile(r"\"([^\"]+)\"|“([^”]+)”")
+QUOTED = re.compile(r"\"(.+)\"|“(.+)”")      # first quote to last, so a quote inside a Where cell stays in it
 EXAMPLE = 'deferred: defect register row "wslib/merge.py, ready"'
 
 

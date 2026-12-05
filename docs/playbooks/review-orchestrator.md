@@ -182,7 +182,7 @@ The order:
 - A findings record names the reviewed commit, and its completion record is complete, with a whole-branch pass.
 - No row of a blocking severity, from any round, is still open. A duplicate counts at the stricter of the two grades. A blocking row first reported in the marked round, a reopened one included, passes only when it is declined with a tracker key and a quote or comment id, or a person's initials and an ISO date; `open` or `deferred` stops the mark: fix it and review the new tip.
 - No row is marked fixed, or anything else that needs a re-check, without the re-check that confirmed it.
-- Every row marked fixed, or settled by any other change, names the check that fails without the fix, and the working copy holds that test, test class or part.
+- Every row marked fixed, or settled by any other change, names one of the checks [the finding lifecycle](#the-finding-lifecycle) lists, and the working copy holds it.
 - Every declined row names where the defect now lives: a path in the repository, a tracker key, or a defect register row by its Where cell in quotes.
 - Every deferred row quotes the Where cell of an open row of the defect register, as `python3 ws.py defects check` reads it.
 - The findings record holds every row the collector wrote, each as it wrote it but for the disposition, and no other row.
