@@ -8,11 +8,16 @@ Each test builds a throwaway workspace, as tests/test_review_mark.py does. No ag
 
 Run: python3 -m unittest tests.test_finding_lifecycle -b
 """
+import argparse
+import contextlib
+import io
+import json
 import os
 import pathlib
 import subprocess
 import sys
 import unittest
+import unittest.mock
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
@@ -67,14 +72,22 @@ class Lifecycle(Marked):
         self.write("parts/sums.py", "KIND = 'check'\n")
         self.write("parts/sums.cases.json", '[{"name": "a sum of two negatives fails"}]\n')
         self.write("docs/records/instruction-reviews/2026-12-05-a.md", "# A\n")
-        self.git("add", "--", "tests/test_calc.py", "parts/sums.py", "parts/sums.cases.json",
-                 "docs/records/instruction-reviews")
+        manifest = json.loads((self.root / "workspace.json").read_text(encoding="utf-8"))
+        manifest["parts"].append({"use": "sums", "why": "a part a fix may name"})
+        self.write("workspace.json", json.dumps(manifest))
+        self.write("parts/unlisted.py", "KIND = 'check'\n")
+        self.git("add", "--", "tests/test_calc.py", "parts/sums.py", "parts/sums.cases.json", "parts/unlisted.py",
+                 "workspace.json", "docs/records/instruction-reviews")
         self.git("commit", "-q", "-m", "a test, a part and a record")
         self.tip = self.head()
         self.checks = mk.Checks(self.root)
 
-    def register(self, text=REGISTER):
+    def register(self, text=REGISTER, commit=True):
+        """Write the register; commit it, as `review mark` reads the register at HEAD."""
         self.write(defects.REGISTER, text)
+        if commit:
+            self.git("add", "--", defects.REGISTER)
+            self.git("commit", "-q", "-m", "the register")
         return defects.register(self.root)
 
 
@@ -94,6 +107,10 @@ class FixedRowTests(Lifecycle):
             ("fixed in abc1234: test_that_does_not_exist", False),
             ("fixed in abc1234: `nosuchpart`", False),
             ("fixed in abc1234: `sums#a case it does not have`", False),
+            ("fixed in abc1234: `unlisted`", False),               # a part the manifest does not use
+            ("fixed in abc1234: calc.py", False),                  # a file that is not a test
+            ("fixed in abc1234: `Workspace` fails without it", False),   # a class whose name does not end in Tests
+            ("fixed in abc1234: `ls tests`", False),               # a command from another program
             ("fixed in abc1234: the sums check", False),          # a part's name outside backticks is a word
             ("done in abc1234: the sum is right now", False),     # any disposition that claims a fix
             ("fixed", False),
@@ -104,6 +121,19 @@ class FixedRowTests(Lifecycle):
                 self.assertEqual(why is None, passes, why)
                 if not passes:
                     self.assertIn("names no check that fails without the fix", why)
+
+    def test_a_part_s_case_with_no_cases_file_does_not_count(self):
+        (self.root / "parts/sums.cases.json").unlink()
+        self.assertIsNotNone(mk.fixed_without_check(row("fixed: `sums#a sum of two negatives fails`"),
+                                                    mk.Checks(self.root)))
+
+    def test_an_instruction_review_record_counts_only_once_committed(self):
+        self.write("docs/records/instruction-reviews/2026-12-05-b.md", "# B\n")
+        disposition = "fixed: docs/records/instruction-reviews/2026-12-05-b.md"
+        self.assertIsNotNone(mk.fixed_without_check(row(disposition), mk.Checks(self.root)))
+        self.git("add", "--", "docs/records/instruction-reviews/2026-12-05-b.md")
+        self.git("commit", "-q", "-m", "a record")
+        self.assertIsNone(mk.fixed_without_check(row(disposition), mk.Checks(self.root)))
 
     def test_open_declined_deferred_and_duplicate_rows_claim_no_fix(self):
         for disposition in ("open", "declined: calc.py", "deferred: x", "duplicate of row 2"):
@@ -158,6 +188,11 @@ class DeclinedRowTests(Lifecycle):
             ("declined: `tests/test_calc.py` already covers it", True),
             ("declined: calc.py:2 is right, read at the tip", True),
             ("declined: tracked as SEC-12", True),
+            ("declined: tracked in issue #12", True),
+            ("declined: tracked in octo/calc#12", True),
+            ("declined: not a fault, the file is UTF-8", False),
+            ("declined: SHA-256 is right here", False),
+            ("declined: see row #3", False),
             ('declined: the defect register row "calc.py, sub" closed it', True),
             ('declined: as the register row "`calc.py`, `add`" says', True),
             ("declined: not a fault", False),
@@ -209,6 +244,19 @@ class DeferredRowTests(Lifecycle):
                 else:
                     self.assertIn(text, why or "")
 
+    def test_a_missing_row_s_refusal_quotes_a_cell_with_inner_quotes_whole(self):
+        found = self.register()
+        why = defects.deferred_problem(row('deferred: defect register row "docs/a.md, "The mul""'), found)
+        self.assertIn('"docs/a.md, "The mul"", which is the Where cell of no row', why)
+
+    def test_the_mark_reads_the_register_as_head_holds_it(self):
+        self.review(REPLY)
+        self.register()
+        self.register(REGISTER.replace("`calc.py`, `add`", "`calc.py`, `mul`"), commit=False)   # left uncommitted
+        self.settle(1, 'deferred: defect register row "calc.py, mul"')
+        self.publish()
+        self.refused("row 1 is deferred to \"calc.py, mul\", which is the Where cell of no row")
+
     def test_with_no_register_every_deferral_fails(self):
         found = defects.register(self.root)
         self.assertFalse(found["found"])
@@ -235,15 +283,17 @@ class DeferredRowTests(Lifecycle):
     def test_defects_check_reads_the_branch_s_newest_findings_record(self):
         self.review(REPLY)
         self.register()
-        lines = []
         self.assertEqual(defects.newest_record(self.root, "work"), self.findings_file)
-        self.settle(1, 'deferred: defect register row "calc.py, sub"')
-        self.assertEqual(defects.check(self.root, out=lines.append), 1)
-        self.assertIn("which is closed", "\n".join(lines))
-        self.settle(1, 'deferred: defect register row "calc.py, add"')
-        self.assertEqual(defects.check(self.root, out=lines.append), 0)
-        self.settle(1, "deferred: to the next pull request")
-        self.assertEqual(defects.check(self.root, record=self.findings_file, out=lines.append), 1)
+        for disposition, code, text in (('deferred: defect register row "calc.py, sub"', 1, "which is closed"),
+                                        ('deferred: defect register row "calc.py, add"', 0,
+                                         "every deferred finding names an open row"),
+                                        ("deferred: to the next pull request", 1,
+                                         "names no row of the defect register")):
+            with self.subTest(disposition):
+                lines = []
+                self.settle(1, disposition)
+                self.assertEqual(defects.check(self.root, out=lines.append), code)
+                self.assertIn(text, "\n".join(lines))
 
     def test_a_later_record_is_the_newest(self):
         self.review(REPLY)
@@ -255,6 +305,31 @@ class DeferredRowTests(Lifecycle):
         later = self.root / self.collect()["findings_record"]
         self.assertNotEqual(first, later)
         self.assertEqual(defects.newest_record(self.root, "work"), later)
+
+    def test_a_record_not_named_for_a_commit_is_not_read(self):
+        self.review(REPLY)
+        named = self.findings_file.with_name("HEAD.md")
+        named.write_text(self.findings_file.read_text(encoding="utf-8"), encoding="utf-8")
+        self.assertEqual(defects.newest_record(self.root, "work"), self.findings_file)
+
+    def test_record_and_branch_edges(self):
+        self.review(REPLY)
+        self.register()
+        self.settle(1, "deferred: to the next pull request")
+        relative = self.findings_file.relative_to(self.root).as_posix()
+        first, second = [], []
+        self.assertEqual(defects.check(self.root, record=relative, out=first.append), 1)
+        self.assertIn("names no row of the defect register", "\n".join(first))
+        with self.assertRaises(defects.DefectsError) as caught:
+            defects.check(self.root, record="docs/records/reviews/findings/work/000000000000.md", out=second.append)
+        self.assertIn("no findings record at", str(caught.exception))
+        with self.assertRaises(defects.DefectsError) as caught:
+            defects.check(self.root, branch="other", out=second.append)
+        self.assertIn("is not the branch checked out", str(caught.exception))
+        with self.assertRaises(defects.DefectsError) as caught:
+            defects.check(self.root, record=relative, branch="work", out=second.append)
+        self.assertIn("not both", str(caught.exception))
+        self.assertEqual(second, [])
 
     def test_no_record_on_the_branch_passes_and_says_so(self):
         lines = []
@@ -308,6 +383,59 @@ class NitCapTests(Collecting):
         c.report(completion, out=lines.append, root=self.root)
         self.assertEqual(sum(1 for line in lines if line.startswith("  row ")), 2)
         self.assertFalse(any("not shown" in line for line in lines))
+
+    def test_the_round_s_own_rows_count_a_reopened_one_and_should_fix_follows_blocker(self):
+        rows = [["1", "code", "nit", "k", "a", "carried nit", "e", "fixed: test_x"],
+                ["2", "code", "blocker", "k", "a", "carried blocker", "e", "fixed: test_x"],
+                ["3", "code, reopened", "nit", "k", "a", "reopened nit", "e", "open"],
+                ["4", "code", "should-fix", "k", "a", "new should-fix", "e", "open"],
+                ["5", "code", "blocker", "k", "a", "new blocker", "e", "open"],
+                ["6", "security", "nit", "k", "a", "security nit", "e", "open"],
+                ["7", "code", "nit", "k", "a", "code nit", "e", "open"]]
+        completion = {"dimensions": [{"label": "code", "rows": [4, 5, 7]}, {"label": "security", "rows": [6]}],
+                      "rechecked": [{"row": 1, "new_row": 3}]}
+        listed, left = c.shown(rows, completion)
+        self.assertEqual([r[5] for r in listed],
+                         ["new blocker", "new should-fix", "code nit", "security nit", "reopened nit"])
+        self.assertEqual(left, [])
+
+    def test_six_nits_leave_one_and_say_so_in_the_singular(self):
+        reply = ("| # | Severity | Kind | Where | Finding | Evidence |\n|---|---|---|---|---|---|\n"
+                 + "".join(f"| {n} | nit | obvious-fix | calc.py:{n} | nit {n} | read, verified |\n" for n in range(1, 7))
+                 + "\nFindings: 6\nDimension complete: {dimension}")
+        self.session(reply=reply)
+        lines = []
+        c.report(self.collect(), out=lines.append, root=self.root)
+        self.assertEqual(sum(1 for line in lines if line.startswith("  row ")), 5)
+        self.assertIn("  1 more nit, not shown: row 6, in the findings record.", lines)
+
+    def test_exactly_five_nits_are_all_shown_with_no_count(self):
+        reply = ("| # | Severity | Kind | Where | Finding | Evidence |\n|---|---|---|---|---|---|\n"
+                 + "".join(f"| {n} | nit | obvious-fix | calc.py:{n} | nit {n} | read, verified |\n" for n in range(1, 6))
+                 + "\nFindings: 5\nDimension complete: {dimension}")
+        self.session(reply=reply)
+        lines = []
+        c.report(self.collect(), out=lines.append, root=self.root)
+        self.assertEqual(sum(1 for line in lines if line.startswith("  row ")), 5)
+        self.assertFalse(any("not shown" in line for line in lines))
+
+    def test_a_control_character_in_a_finding_is_not_printed(self):
+        self.session(reply=TWO_NITS.replace("security nit one", "nit \x1b[2J one"))
+        lines = []
+        c.report(self.collect(), out=lines.append, root=self.root)
+        self.assertFalse(any("\x1b" in line for line in lines))
+        self.assertTrue(any("nit ?[2J one" in line for line in lines))
+
+    def test_the_collect_command_prints_the_findings(self):
+        from wslib import review as r
+        self.session(reply=NITS)
+        completion = self.collect()
+        args = argparse.Namespace(review_command="collect", base=None, tip=None, branch=None, carry=None)
+        printed = io.StringIO()
+        with unittest.mock.patch.object(c, "collect", return_value=completion), contextlib.redirect_stdout(printed):
+            r.command(self.root, args)
+        self.assertIn("Findings this round, blocking first:", printed.getvalue())
+        self.assertIn("3 more nits, not shown", printed.getvalue())
 
     def test_the_template_draws_the_line_and_asks_for_every_nit(self):
         blocking = d.load_template(self.root, "review-dimension").fill(self.values())

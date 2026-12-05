@@ -817,12 +817,16 @@ def shown(rows, completion):
     by_severity = {grade: [row for row in mine if rank[row[0]] == RANK[grade]] for grade in SEVERITIES}
     queues = {}
     for row in by_severity["nit"]:
-        queues.setdefault(_plain(row[1]), []).append(row)
+        queues.setdefault(re.sub(r",\s*reopened$", "", _plain(row[1])), []).append(row)     # a reopened row is its dimension's
     nits, depth = [], 0
     while any(len(queue) > depth for queue in queues.values()):
         nits += [queue[depth] for queue in queues.values() if len(queue) > depth]
         depth += 1
     return by_severity["blocker"] + by_severity["should-fix"] + nits[:NITS_SHOWN], nits[NITS_SHOWN:]
+
+
+def _printable(text):
+    return re.sub(r"[\x00-\x08\x0b-\x1f\x7f-\x9f]", "?", text)
 
 
 def report(completion, out=print, root=None):
@@ -847,8 +851,8 @@ def report(completion, out=print, root=None):
         listed, left = shown(read_findings(place)["rows"], completion) if place.is_file() else ([], [])
         if listed:
             out("Findings this round, blocking first:")
-        for row in listed:
-            out(f"  row {row[0]}, {row[1]}, {row[2]}, {row[3]}, {row[4]}: {row[5]}")
+        for row in listed:      # a reviewer's cells, with no control character, so none reaches the terminal (round 1, row 20)
+            out(_printable(f"  row {row[0]}, {row[1]}, {row[2]}, {row[3]}, {row[4]}: {row[5]}"))
         if left:
             numbers = [row[0] for row in left]
             out(f"  {len(left)} more nit{'' if len(left) == 1 else 's'}, not shown: row"

@@ -633,16 +633,15 @@ def declined_without_basis(row, every_dimension=False):
             f"developer's initials and an ISO date, such as: declined: <reason>; accepted by AB 2026-11-30")
 
 
-FIX_CLAIM = re.compile(r"^(?!open$|declined\b|deferred\b|duplicate of row \d+\b)", re.S)
+# A tracker key where a decline's defect now lives: a project key such as SEC-12 that is not a standard's name, a
+# repository's issue such as owner/repo#12, or #12 named as an issue or a pull request (fix round 1, row 3).
+HOME_KEY = re.compile(r"\b(?!(?:UTF|SHA|ISO|PEP|RFC|IEEE|UCS|ECMA|CP|X)-\d)[A-Z][A-Z0-9_]+-\d+\b"
+                      r"|\b[\w.-]+/[\w.-]+#\d+\b|(?i:\b(?:issue|pull request|PR)\s+#\d+\b)")
 TEST_NAME = re.compile(r"\b(test_\w+)")
 CLASS_NAME = re.compile(r"\b([A-Z]\w*Tests?)\b")
 PART_NAME = re.compile(r"`([a-z][a-z0-9_]*)(?:#([^`]*))?`")
 COMMAND = re.compile(r"`(?:python3|git|grep|rg) [^`]+`")
 PATHLIKE = re.compile(r"[\w.-]*[\w-](?:/[\w.-]*)+|[\w-]+\.[A-Za-z]\w*")
-
-
-def _plain_disposition(row):
-    return " ".join(row[7].replace("`", "").replace("*", "").split())
 
 
 def _paths(root, text):
@@ -663,12 +662,18 @@ def _paths(root, text):
 
 
 class Checks:
-    """The checks a fixed row may name, as the working copy holds them: tests and test classes under tests/, and parts
-    under parts/. Read once per mark."""
+    """The checks a fixed row may name: tests and test classes under tests/, and the parts the manifest uses, as the
+    working copy holds them, and instruction review records as HEAD holds them, since a record path may be left
+    uncommitted beside a mark (fix round 1, row 1). Read once per mark."""
 
     def __init__(self, root):
         self.root = pathlib.Path(root)
         self.tests, self.classes = set(), set()
+        try:
+            manifest = json.loads((self.root / "workspace.json").read_text(encoding="utf-8"))
+            self.parts = {e.get("use") for e in manifest.get("parts") or [] if isinstance(e, dict)}
+        except (OSError, ValueError, AttributeError):
+            self.parts = set()
         for path in sorted((self.root / "tests").glob("**/*.py")):
             try:
                 text = path.read_text(encoding="utf-8")
@@ -678,8 +683,9 @@ class Checks:
             self.classes.update(re.findall(r"^\s*class (\w+)\s*[(:]", text, re.M))
 
     def _part(self, name, case):
-        """A part this working copy holds, and, when a case is named, a case its cases file holds by that name."""
-        if not (self.root / "parts" / f"{name}.py").is_file():
+        """A part the manifest uses and this working copy holds, as the rules check reads a `part#case` tag, and, when a
+        case is named, a case its cases file holds by that name."""
+        if name not in self.parts or not (self.root / "parts" / f"{name}.py").is_file():
             return False
         if not case:
             return True
@@ -696,9 +702,9 @@ class Checks:
         found = [n for n in TEST_NAME.findall(bare) if n in self.tests]
         found += [n for n in CLASS_NAME.findall(bare) if n in self.classes]
         found += [name for name, case in PART_NAME.findall(raw) if self._part(name, case)]
-        found += [p for p in _paths(self.root, bare)
-                  if (p.startswith("tests/") and p.endswith(".py"))
-                  or p.startswith("docs/records/instruction-reviews/") and p.endswith(".md")]
+        found += [p for p in _paths(self.root, bare) if p.startswith("tests/") and p.endswith(".py")]
+        found += [p for p in _paths(self.root, bare) if p.startswith("docs/records/instruction-reviews/")
+                  and p.endswith(".md") and _ok(self.root, "cat-file", "-e", f"HEAD:{p}")]
         found += COMMAND.findall(raw)
         return found
 
@@ -706,8 +712,9 @@ class Checks:
 def fixed_without_check(row, checks):
     """Why a row the author settled by a change names no check that fails without the fix, or None. Every disposition
     but open, declined, deferred and a duplicate claims a fix, as the re-check reads it (wslib/collect.py, `state`)."""
-    disposition = _plain_disposition(row)
-    if not disposition or not FIX_CLAIM.match(disposition.lower()) or checks.named(row[7]):
+    from .defects import plain
+    disposition = plain(row[7])
+    if not disposition or collects.SETTLED.match(disposition.lower()) or checks.named(row[7]):
         return None
     return (f"row {row[0]} is marked {disposition[:40]!r} and names no check that fails without the fix: name a test, "
             f"a test class, a part or a part's case, a test file, an instruction review record, or the command you "
@@ -718,10 +725,10 @@ def declined_without_home(row, root, found):
     """Why a declined row names no place where the defect now lives, or None. A home is a path in the repository, a
     tracker key, or a row of the defect register by its Where cell in quotes. found: `defects.register`'s answer."""
     from . import defects
-    disposition = _plain_disposition(row)
+    disposition = defects.plain(row[7])
     if not disposition.lower().startswith("declined"):
         return None
-    if TRACKER_KEY.search(disposition) or _paths(root, disposition) or \
+    if HOME_KEY.search(disposition) or _paths(root, disposition) or \
             defects.quoted(disposition, found["open"] | found["closed"]):
         return None
     return (f"row {row[0]} is declined and names no place where the defect now lives: name the file or folder that "
@@ -840,7 +847,7 @@ def refusals(root, branch, reviewed, main=None):
                        f"grades: fix it, or decline it with a tracker key and a quote or comment id, or a person's "
                        f"initials and an ISO date")
     from . import defects
-    checks, register = Checks(root), defects.register(root)
+    checks, register = Checks(root), defects.register(root, commit="HEAD")     # committed rows only (fix round 1)
     for row in rows:
         if collects.state(row, every, settled) == "re-check":
             reasons.append(f"row {row[0]} is marked {row[7][:40]!r} and no re-check confirmed it: run a delta round")

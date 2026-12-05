@@ -13,7 +13,6 @@ and stays in the open table until the fix lands, so it passes.
 """
 import pathlib
 import re
-import subprocess
 
 from . import collect as collects
 from . import dispatch as dispatches
@@ -32,14 +31,22 @@ def plain(text):
     return " ".join(str(text).replace("`", "").replace("*", "").split())
 
 
-def register(root):
+def register(root, commit=None):
     """{"open": {Where}, "closed": {Where}, "found": bool}: the Where cell of each row of the register's open and closed
-    tables, read plain. The tables are the ones under the headings "Open" and "Closed"."""
+    tables, read plain. The tables are the ones under the headings "Open" and "Closed". commit: read the register as
+    that commit holds it, as `review mark` does at HEAD, so a row left uncommitted does not count; else the working
+    copy's."""
     found = {"open": set(), "closed": set(), "found": False}
-    try:
-        text = (pathlib.Path(root) / REGISTER).read_text(encoding="utf-8")
-    except (OSError, UnicodeDecodeError):
-        return found
+    if commit is not None:
+        done = collects._git(root, "show", f"{commit}:{REGISTER}", check=False)
+        if done.returncode != 0:
+            return found
+        text = done.stdout
+    else:
+        try:
+            text = (pathlib.Path(root) / REGISTER).read_text(encoding="utf-8")
+        except (OSError, UnicodeDecodeError):
+            return found
     found["found"] = True
     section = None
     for line in text.splitlines():
@@ -51,7 +58,7 @@ def register(root):
         if section is None or not line.strip().startswith("|"):
             continue
         row = collects.cells(line)
-        if len(row) < 2 or plain(row[0]).lower() == "found" or all(re.fullmatch(r":?-{3,}:?", c) for c in row if c):
+        if len(row) < 2 or plain(row[0]).lower() == "found" or collects._separator(row):
             continue
         found[section].add(plain(row[1]))
     return found
@@ -86,21 +93,21 @@ def deferred_problem(row, found):
             f"quote its Where cell, such as {EXAMPLE}")
 
 
-def _git(root, *args):
-    return subprocess.run(["git", "-C", str(root), *args], capture_output=True, text=True, encoding="utf-8",
-                          errors="replace", stdin=subprocess.DEVNULL)
-
-
 def newest_record(root, branch):
-    """The findings record in the branch's folder whose commit HEAD holds and is nearest HEAD, or None."""
+    """The findings record in the branch's folder whose commit HEAD holds and is nearest HEAD, or None. A record is
+    named for its commit's first 12 hex characters; any other name is not read (fix round 1, row 19)."""
     root = pathlib.Path(root)
     folder = root / collects.FINDINGS / dispatches.slug(branch)
     best, depth = None, -1
     for path in sorted(folder.glob("*.md")) if folder.is_dir() else ():
-        commit = _git(root, "rev-parse", "--verify", "-q", f"{path.stem}^{{commit}}").stdout.strip()
-        if not commit or _git(root, "merge-base", "--is-ancestor", commit, "HEAD").returncode != 0:
+        if not re.fullmatch(r"[0-9a-f]{12}", path.stem):
             continue
-        count = _git(root, "rev-list", "--count", commit).stdout.strip()
+        done = collects._git(root, "rev-parse", "--verify", "-q", "--end-of-options", f"{path.stem}^{{commit}}",
+                             check=False)
+        commit = done.stdout.strip() if done.returncode == 0 else ""
+        if not commit or not collects.ancestor(root, commit, "HEAD"):
+            continue
+        count = collects._git(root, "rev-list", "--count", commit, check=False).stdout.strip()
         if count.isdigit() and int(count) > depth:
             best, depth = path, int(count)
     return best
@@ -116,12 +123,18 @@ def check(root, record=None, branch=None, out=print):
     """Exit code 0 when every deferred finding of the record names an open register row, else 1."""
     root = pathlib.Path(root).resolve()
     if record is None:
-        branch = branch or dispatches.branch_of(root)
+        here = dispatches.branch_of(root)
+        branch = branch or here
+        if branch != here:
+            raise DefectsError(f"--branch {branch} is not the branch checked out, {here}: the newest record is read on "
+                               f"HEAD's history, so check out {branch}, or give --record")
         record = newest_record(root, branch)
         if record is None:
             out(f"No findings record of {branch} is on this branch's history, so no deferred finding to check.")
             return 0
     else:
+        if branch is not None:
+            raise DefectsError("give --record or --branch, not both")
         record = pathlib.Path(record)
         record = record if record.is_absolute() else root / record
         if not record.is_file():
