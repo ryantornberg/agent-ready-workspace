@@ -1,0 +1,79 @@
+{
+ "version": 1,
+ "template": "advisory-dimension",
+ "label": "docs drift",
+ "branch": "m4/l4",
+ "tip": "f88665e070998bef7fa0bccf41a69847ce3eb025",
+ "base": "cec530871ce7f739e9cff0b148bdf9e279ec7c21",
+ "repository": ".",
+ "worktree": "dispatch-f88665e07099-docs-drift-25255-688",
+ "round": "full-f88665e07099",
+ "tier": "worker",
+ "model": "opus",
+ "effort": "medium",
+ "tool": "claude-code",
+ "attempt": 1,
+ "counts": true,
+ "whole_branch": false,
+ "inputs": {
+  "dimension": "docs drift",
+  "guide": "steps 1 and 5 of docs/playbooks/impact-analysis.md, step 1 on the change named here and step 5 for the pages likely stale; skip its step 7 offer and its step 8 return, and put any offer in your reply",
+  "base commit": "cec530871ce7f739e9cff0b148bdf9e279ec7c21",
+  "tip commit": "f88665e070998bef7fa0bccf41a69847ce3eb025",
+  "request text": "### L4: The finding lifecycle\n\nThe rules go on [the review orchestrator's page](../playbooks/review-orchestrator.md), each tagged with what enforces it.\n\n- **Verify before fixing.** The author checks a finding against the code before acting on it.\n- **\"Fixed\" names the check that fails without the fix.** A row marked fixed with no check named stops the mark.\n- **A decline names where the defect now lives,** and a decline rests on a search of the whole code, not a part of it. A deferred row names an open row of the [defect register](../records/defects.md).\n- **A direction rule replaces a round count.** Rounds go on while each round's findings are fewer or narrower than the last. A round that widens the change stops for the person.\n- **At most five nits are reported to the person,** and the rest are given as a count. Each reviewer's reply and the findings record keep every row, so L2's count and L3's row check hold. The template draws a written line between a finding that blocks and one that does not.\n- **The cross-check.** `python3 ws.py defects check` fails a deferred finding whose register row is closed or missing. Until M8 it reads the register's file only.\n\n41. The mark writer refuses a row marked fixed that names no check, and a declined row that names no home. `ws.py defects check` fails a deferred finding whose register row is closed or missing. (V1)\n42. A recorded review with more than five nits reports five and a count to the person, while its findings record keeps every row. (V1)",
+  "plan": "docs/plans/m4-fail-closed-guards-review-loop-and-evals.md",
+  "path": "other",
+  "reuse line": "Reuse: searched wslib/ and parts/ for a markdown table reader, a person check and a findings-row reader; reused collect.cells, collect.read_findings, collect.grades, review.not_a_person and mark.TRACKER_KEY; wslib/defects.py is new, since nothing read the defect register."
+ },
+ "prompt": "Tier: worker\n\nReview one advisory dimension of a change: docs drift.\nUse steps 1 and 5 of docs/playbooks/impact-analysis.md, step 1 on the change named here and step 5 for the pages likely stale; skip its step 7 offer and its step 8 return, and put any offer in your reply.\nYour working folder holds the code at the tip. The change, git diff cec530871ce7f739e9cff0b148bdf9e279ec7c21..f88665e070998bef7fa0bccf41a69847ce3eb025, is in the file .dispatch/change.diff there.\nThe request it answers, word for word: ### L4: The finding lifecycle\n\nThe rules go on [the review orchestrator's page](../playbooks/review-orchestrator.md), each tagged with what enforces it.\n\n- **Verify before fixing.** The author checks a finding against the code before acting on it.\n- **\"Fixed\" names the check that fails without the fix.** A row marked fixed with no check named stops the mark.\n- **A decline names where the defect now lives,** and a decline rests on a search of the whole code, not a part of it. A deferred row names an open row of the [defect register](../records/defects.md).\n- **A direction rule replaces a round count.** Rounds go on while each round's findings are fewer or narrower than the last. A round that widens the change stops for the person.\n- **At most five nits are reported to the person,** and the rest are given as a count. Each reviewer's reply and the findings record keep every row, so L2's count and L3's row check hold. The template draws a written line between a finding that blocks and one that does not.\n- **The cross-check.** `python3 ws.py defects check` fails a deferred finding whose register row is closed or missing. Until M8 it reads the register's file only.\n\n41. The mark writer refuses a row marked fixed that names no check, and a declined row that names no home. `ws.py defects check` fails a deferred finding whose register row is closed or missing. (V1)\n42. A recorded review with more than five nits reports five and a count to the person, while its findings record keeps every row. (V1)\nThe plan: docs/plans/m4-fail-closed-guards-review-loop-and-evals.md\nThe path: other\nThe author's reuse line: Reuse: searched wslib/ and parts/ for a markdown table reader, a person check and a findings-row reader; reused collect.cells, collect.read_findings, collect.grades, review.not_a_person and mark.TRACKER_KEY; wslib/defects.py is new, since nothing read the defect register.\nCheck each finding against the code at the tip before you report it, and mark its evidence verified or inferred.\nYour findings are advisory: label each obvious-fix or decision, and should-fix or nit, never blocker.\nList every finding, nits too. The person is shown five nits and a count of the rest, so put your most useful nits first.\nEdit nothing.\nReply with a table | # | Severity | Kind | Where | Finding | Evidence |, one numbered row per finding. Put any other note before the closing lines.\nEnd the reply with these closing lines, each on a line of its own, where N is the number of rows in your table; for the reuse dimension only, put your guide's line Reuse: searched between these two. Write nothing after the last line.\nFindings: N\nDimension complete: docs drift",
+ "prompt_sha256": "795ce2ee98cd600692c71c63145606d5b5d610ba9c4a4fe7de01d177d192c126",
+ "session": "4d45eb8e-b707-4c53-989e-65d216df42c7",
+ "started": "2026-12-05T22:49:46Z",
+ "limit_seconds": 1800,
+ "ended": "2026-12-05T22:51:34Z",
+ "duration_seconds": 102.8,
+ "outcome": "closed",
+ "reply": "I checked step 1 against `.dispatch/change.diff` and ran step 5's searches over the `*.md` pages, leaving out `docs/records/`, `docs/plans/`, `docs/milestones/` and the question log. Five rows below: two should-fix and three nits.\n\n| # | Severity | Kind | Where | Finding | Evidence |\n|---|---|---|---|---|---|\n| 1 | should-fix | obvious-fix | `README.md:93`, the rules table's review mark row | The row lists every reason `ws.py review mark` refuses, but not the three this change adds. These are a fixed row that names no check, a declined row that names no place where the defect now lives, and a deferred row that names no open defect register row. No README row mentions `ws.py defects check` either. Someone reading the README's catalog of what is enforced would not know about these refusals. `docs/code-review.md:37` and the orchestrator's \"The mark\" now list all three. | Verified: I read `README.md:93`. `wslib/mark.py` `refusals` now calls `fixed_without_check`, `declined_without_home` and `defects.deferred_problem` (diff lines 1518–1519). `README.md` has no match for \"defects check\". |\n| 2 | should-fix | decision | `docs/orchestration.md:85`, \"Limits\" | Limits still says an attended review loop \"runs while it converges\" and ends on a round that only finishes earlier work. It does not say that a round that widens stops the loop for the person, which the orchestrator now says at `docs/playbooks/review-orchestrator.md:85` and in the direction rule row. Decision 0020 makes Limits the page that owns this rule, and the architecture review and red team pages send readers there. The choice: either Limits carries the widening stop or links to the direction rule, or it states that the rule covers the code review loop only. | Verified: I read `orchestration.md:85` and the orchestrator's line 85 and lifecycle table. I also read `decision 0020:25`, `architecture-review.md:39` and `red-team-review.md:33`, which all point to `orchestration.md#limits`. Inferred: a reader who follows only Limits misses the stop. |\n| 3 | nit | obvious-fix | `README.md:92`, the review collect row | The row says what `review collect` judges and writes. It does not say that collect now prints the round's findings, blocking rows first and at most five nits with a count of the rest. The orchestrator's new table row says this. | Verified: `collect.report(..., root=root)` with `NITS_SHOWN = 5` and `shown` (diff lines 1212–1255). `wslib/review.py` now passes `root` (diff line 1552). I read README:92. |\n| 4 | nit | obvious-fix | `docs/parts.md:354`, the `review_gate` row | The row lets a command that names a record pass when it is \"one of the review's own `ws.py` commands\". `ws.py defects check --record <findings record>` now passes too, but `defects check` is not a `review` subcommand, so the row's wording does not cover it. | Verified: `OWN_COMMANDS` gains `(\"defects\", \"check\")` (diff lines 777–779), and the new allow case in `parts/review_gate.cases.json` (diff lines 746–762). I read `parts.md:354`. |\n| 5 | nit | decision | `docs/playbooks/escape-analysis.md:50`, the \"Deferred then lost\" row | The owner column still names \"the page that named another place the finding was deferred to\". A review finding can now be deferred only to an open defect register row. The other place may still be right for deferrals outside a code review, such as an instruction review deferring to a milestone, so the row could keep it and say it is not for review findings. | Verified: I read line 50, which this change left untouched in a file it edits, and the orchestrator's deferral rule. Inferred: whether the other place is still meant to cover review findings. |\n\nNotes:\n- **Step 1 targets (verified, from the diff):**\n  - Paths: the 30 files in `.dispatch/change.diff`.\n  - Names: `ws.py defects check`, `wslib/defects.py` (`register`, `quoted`, `deferred_problem`, `check`, `newest_record`), `mark.Checks`, `fixed_without_check`, `declined_without_home`, `collect.shown`, `NITS_SHOWN`, `report(root=)`, `mark.accept(stdin, environ)`, and `OWN_COMMANDS`.\n  - Text the change removed: \"M4 plans a script for it\", \"No script does this yet\" and \"planned for M4\" (in the feedback walkthrough).\n  - Nothing is renamed or deleted, so no name the `aliases` check holds is affected.\n- **Step 5, checked and found current (verified, read):**\n  - `README.md:101` and `docs/parts.md:364` say `review accept` refuses an agent's session itself. That still holds now that the refusal sits in `mark.accept`.\n  - `docs/code-review.md:34–37` and `docs/templates/defect-register.md:17,55` match the code.\n  - None of the removed phrases appears on a live page.\n- **Offer, from step 7 (nothing written; it waits for an eval run with other `INDEX.md` edits):**\n  - A topic row for `INDEX.md`: \"Settling a review finding; fix, defer or decline; `ws.py defects check`\" → [the finding lifecycle](docs/playbooks/review-orchestrator.md#the-finding-lifecycle).\n  - A chain row for `INDEX.md`: `wslib/defects.py` ↔ `docs/templates/defect-register.md` ↔ the orchestrator's finding lifecycle. These change together whenever the deferral quote format changes.\n\nFindings: 5\nDimension complete: docs drift",
+ "usage": {
+  "input_tokens": 40,
+  "cache_creation_input_tokens": 72877,
+  "cache_read_input_tokens": 1088002,
+  "output_tokens": 10435,
+  "output_tokens_details": {
+   "thinking_tokens": 3819
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 72877,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 2886,
+    "cache_read_input_tokens": 77012,
+    "cache_creation_input_tokens": 954,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 954
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null,
+  "total_cost_usd": 1.0094763999999996
+ },
+ "transcript_sha256": "31bbd533eeb1776343c7205cc3d5c790e21cbfd91b3f29e1b0cf158ca0bc24c7",
+ "writes": [],
+ "reported_model": "claude-opus-5-5",
+ "owner": {
+  "pid": 25255,
+  "host": "457220f46293"
+ }
+}
