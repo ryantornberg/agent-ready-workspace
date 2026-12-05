@@ -166,7 +166,8 @@ class TemplateTests(unittest.TestCase):
     def test_every_template_file_parses_and_its_first_line_names_a_tier(self):
         names = d.template_names(ROOT)
         self.assertEqual(sorted(names), sorted(["review-dimension", "advisory-dimension", "review-recheck",
-                                                "architecture-review", "red-team", "instruction-review",
+                                                "architecture-review", "red-team", "red-team-milestone",
+                                                "instruction-review",
                                                 "instruction-recheck", "teach-back-grader"]))
         for name in names:
             with self.subTest(name):
@@ -366,6 +367,15 @@ class ClosingLineTests(Workspace):
         template = d.load_template(ROOT, "red-team")
         values = {"record path": "docs/records/adversarial-reviews/x.md"}
         self.assertTrue(template.closed("docs/records/adversarial-reviews/x.md, holds\nTop finding: one", values))
+
+    def test_the_outside_check_s_template_writes_its_record_alone_and_commits_nothing(self):
+        """M4 slice L7: red team review's second form, for a milestone's outside check."""
+        template = d.load_template(ROOT, "red-team-milestone")
+        self.assertEqual((template.tier, template.header["writes"]), ("driver", "<record path>"))
+        self.assertEqual(sorted(template.inputs), ["date", "milestone record", "plan path", "record path"])
+        self.assertIn("Edit nothing else, and commit nothing.", template.body)
+        values = {"record path": "docs/records/adversarial-reviews/2026-12-05-m4.md"}
+        self.assertTrue(template.closed("docs/records/adversarial-reviews/2026-12-05-m4.md, holds with fixes", values))
 
 
 class OnePerTipTests(Workspace):

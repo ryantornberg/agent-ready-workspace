@@ -9,7 +9,7 @@ last-reviewed: 2026-11-22
 
 How a session writes down its state so that a later session can pick up the work, and how that session reads it. For any agent about to stop mid-task.
 
-**In short:** commit what the plan and the question log are owed, write one note with six fixed sections from the session's real state, mark it with `python3 ws.py handoff`, then stop without going on with the task. The next session in that working copy is shown the note when it starts. When the person asks it to resume, it checks the note against the working copy and starts from its next step.
+**In short:** commit what the plan and the question log are owed, write one note with six fixed sections from the session's real state, mark it with `python3 ws.py handoff`, then stop without going on with the task. The note lives outside every repository, or, in keep mode, as a tracked copy committed with the work. The next session in that working copy is shown the note when it starts. When the person asks it to resume, it checks the note against the working copy and starts from its next step.
 
 ## When to use it
 
@@ -26,11 +26,11 @@ When the task has a hand-off plan, a handoff note does not replace its "Results"
 ## Writing the note
 
 1. **Gather the real state.** Input: the session's own history and the working copy. Run `git status --short`, `git log --oneline -5` and `git branch --show-current`, and reread what the session decided and ran. Output: the facts the note needs. Fill the note from these only. Never invent a state, a result or a decision; what you did not check is marked inferred.
-2. **Write down what is owed.** Input: the facts from step 1. Two records are written before the note, because the next session may never come: findings the task's hand-off plan should hold go under its "Results", as [delegating](../orchestration.md#delegating) says, and a question you had to ask a person goes in the [question log](../question-log.md), as procedure endings' [question-log entry](../procedure-endings.md#the-question-log-entry) says. Stage each file you wrote here by name and commit it. Default: with no plan and no such question, skip this step. If the commit is refused, leave those edits uncommitted, name them in the note's "Current state", and go on. Output: the commit, or what was left and why.
-3. **Pick the file.** Input: the repository's folder name, today's date and a short topic of two to four words. Default: write to `~/handoffs/`, outside every repository, unless the person names another folder. Name the file `<YYYY-MM-DD>-<repository>-<topic>.md`. When this session already wrote a note on this topic, update that file in place instead of starting a new one. Output: the path.
-4. **Write the six sections.** Input: the facts from step 1. Open with the title line `# Handoff: <repository>, <date>, <topic>`, then the sections in the order under [The note](#the-note). Err toward more detail. Keep the reasoning and the history, so a reader who has only the note knows all a reader needs. Output: the note, written. If the folder cannot be written, put the whole note in your reply instead, say so, and skip step 5.
+2. **Write down what is owed.** Input: the facts from step 1. Two records are written before the note, because the next session may never come: findings the task's hand-off plan should hold go under its "Results", as [delegating](../orchestration.md#delegating) says, and a question you had to ask a person goes in the [question log](../question-log.md), as procedure endings' [question-log entry](../procedure-endings.md#the-question-log-entry) says. Commit what you wrote here as procedure endings' [commit](../procedure-endings.md#the-commit) says. It holds two exceptions: a question log that holds uncommitted rows you did not add is not staged, and a record about a branch's work goes on that branch. Default: with no plan and no such question, skip this step. If the commit is refused, leave those edits uncommitted, name them in the note's "Current state", and go on. Output: the commit, or what was left and why.
+3. **Pick the file.** Input: the repository's folder name, today's date, a short topic of two to four words, and the [mode](#two-modes). Default: archive mode, writing to `~/handoffs/`, outside every repository, unless the person names another folder. Name the file `<YYYY-MM-DD>-<repository>-<topic>.md`. In keep mode, which the person asks for, write to `docs/records/handoffs/<YYYY-MM-DD>-<topic>.md` in the working copy whose task the note covers. When this session already wrote a note on this topic, update that file in place instead of starting a new one. Output: the path.
+4. **Write the six sections.** Input: the facts from step 1. Open with the title line `# Handoff: <repository>, <date>, <topic>`, then the sections in the order under [The note](#the-note). Err toward more detail. Keep the reasoning and the history, so a reader who has only the note knows all a reader needs. In keep mode, write it as [a kept note](#a-kept-note) says, then commit it as that section says. Output: the note, written. If the folder cannot be written, put the whole note in your reply instead, say so, and skip step 5.
 5. **Mark the note.** Input: the note's path. From the top of the working copy whose task the note covers, the one its "Current state" names, run `python3 ws.py handoff <path>`. It writes a marker for the branch checked out there, or replaces the one it wrote before; see [The marker and the loader](#the-marker-and-the-loader). Output: the line it prints. If it refuses, such as on a detached HEAD, skip the marker: the reply in step 6 gives the person the path by hand.
-6. **Stop.** Input: the written note. Do not go on with the task, and edit nothing beyond what step 2 wrote. Leave the task's uncommitted changes as they are; the note's "Current state" names each one, and the working copy that holds them, main copy or worktree, by path. The next session finishes and commits them. Output: a reply that gives the note's path, the mode, whether step 5 marked it, the line that resumes the work, `Read <path> and resume from its next step.`, and one more: end this session before you start the next one in the same working copy. Until it ends, its lease on the main working copy stays held, as [decision 0005](../decisions/0005-concurrent-sessions-and-the-edit-ledger.md) says.
+6. **Stop.** Input: the written note. Do not go on with the task, and edit nothing beyond what step 2 wrote and the note itself. Leave the task's uncommitted changes as they are; the note's "Current state" names each one, and the working copy that holds them, main copy or worktree, by path. The next session finishes and commits them. Output: a reply that gives the note's path, the mode, for a kept note its commit and whether that commit was pushed, whether step 5 marked it, the line that resumes the work, `Read <path> and resume from its next step.`, and one more: end this session before you start the next one in the same working copy. Until it ends, its lease on the main working copy stays held, as [decision 0005](../decisions/0005-concurrent-sessions-and-the-edit-ledger.md) says.
 
 Stop when that reply is given.
 
@@ -52,7 +52,15 @@ The six sections, in this order, each a `##` heading:
 | Mode | Where the note goes | Status |
 |---|---|---|
 | Archive | A file outside every repository, as step 3 says. Nothing is committed. | The default; works today. |
-| Keep | A tracked copy committed with the repository, for work whose history the team wants to keep. A path that exists only on the author's machine is flagged as such, and a committed page is linked in its place. | Waits for M4. Until then, write an archive note, and when the person asks for a tracked copy, say that keep mode waits. |
+| Keep | A tracked copy in `docs/records/handoffs/`, committed with the work, for work whose history the team wants to keep. Only when the person asks for it. | Works today, as [a kept note](#a-kept-note) says. |
+
+### A kept note
+
+A kept note is read by people with no access to the author's machine, so it differs from an archive note in three ways.
+
+- **It is a record page.** It opens with front matter, `kind: record` and `last-reviewed:` with the date, then the title line, then one purpose sentence of 25 words or fewer, such as "Where the session on this work stopped, and how the next one resumes." The six sections follow. The page checks hold it like any record, and the `deny_list` check scans it for private terms, but only on a machine that holds the private list, and never in CI. Leave out what must stay private.
+- **A path on the author's machine is flagged.** Every path outside the repository, such as a home folder, an archive note, a session's working-notes file or a scratch folder, is followed by `(on the author's machine)`. When a page in the repository holds the same facts, link that page instead, and drop the path.
+- **It is committed with the work.** A note about a branch's work goes on that branch, as [a record about a branch](../procedure-endings.md#a-record-about-a-branch) says, and reaches main with its pull request. A note about work on main is a change of pages only, committed as [procedure endings](../procedure-endings.md#the-commit) says. It is a record, so it needs no `Instructions-review:` trailer. Commit it before step 5 marks it, staged by name, and push it as that section says; on main, as procedure endings' [push](../procedure-endings.md#the-push) says.
 
 ## Resuming
 
@@ -86,10 +94,11 @@ At session start, the loader reads the markers of the working copy the session s
 | Rule | Enforced by |
 |---|---|
 | Fill the note from the session's real state; never invent a state, a result or a decision. | `prose` |
-| Writing the note is the whole job: do not go on with the task, and edit nothing beyond the plan's "Results" and the question log that step 2 writes. | `prose` |
+| Writing the note is the whole job: do not go on with the task, and edit nothing beyond the plan's "Results" and the question log that step 2 writes, and the note itself. | `prose` |
 | The note holds the six sections, in their order. | `prose` |
 | When the note and the working copy differ, the working copy wins; ask before acting on the old state. | `prose` |
 | Never write a handoff marker by hand: run `python3 ws.py handoff`. | `git_folder#an edit to a handoff marker in the git folder is refused`, `git_folder_shell#a shell write to a handoff marker in the git folder is refused` |
 | Mark a written note with `python3 ws.py handoff`, and clear a spent one with `--done`. | `prose` |
 | On resuming, do not retry what "Do not redo" lists unless something new makes it worth it, and say what. | `prose` |
 | Mark each claim in "Current state" verified or inferred. | `prose` |
+| A kept note flags each path on the author's machine, and is committed with the work it covers. | `prose` |

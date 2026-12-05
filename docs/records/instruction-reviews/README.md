@@ -405,3 +405,9 @@ A class is counted from a record's findings, leaving out a finding the author de
 | [2026-12-05-l7-readme.md](2026-12-05-l7-readme.md) | `README.md` | none |
 | [2026-12-05-l7-extend-the-workspace.md](2026-12-05-l7-extend-the-workspace.md) | `docs/extend-the-workspace.md` | step, enforcement |
 | [2026-12-05-l7-maintain-the-workspace.md](2026-12-05-l7-maintain-the-workspace.md) | `docs/maintain-the-workspace.md` | enforcement, placement |
+| [2026-12-05-l7-playbook-catalog.md](2026-12-05-l7-playbook-catalog.md) | `docs/playbooks/README.md` | trigger |
+| [2026-12-05-l7-procedure-endings.md](2026-12-05-l7-procedure-endings.md) | `docs/procedure-endings.md` | contradiction |
+| [2026-12-05-l7-handoff.md](2026-12-05-l7-handoff.md) | `docs/playbooks/handoff.md` | contradiction, step, enforcement |
+| [2026-12-05-l7-fix-record.md](2026-12-05-l7-fix-record.md) | `docs/templates/fix-record.md` | placement |
+| [2026-12-05-l7-templates-index.md](2026-12-05-l7-templates-index.md) | `docs/templates/README.md` | contradiction, trigger |
+| [2026-12-05-l7-red-team-review.md](2026-12-05-l7-red-team-review.md) | `docs/playbooks/red-team-review.md` | contradiction, step, trigger |
