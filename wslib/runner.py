@@ -48,6 +48,8 @@ environment, and refuses a shell, env, printenv or a program that runs another a
 `ws.py review round` runs a review's pre-pass and dispatches the dimensions its range calls for, `ws.py review
 collect` judges each session from its own transcript and writes the tip's completion and findings records
 (wslib/collect.py), and `ws.py review status` prints the branch's review sessions against its cap (wslib/review.py).
+`ws.py defects check` fails each deferred finding of the branch's newest findings record whose defect register row is
+closed or missing (wslib/defects.py).
 A session start with WS_DISPATCH set, which a dispatch sets, runs no session-start hook, so no notice about the
 author's state reaches a critic: no handoff note, no red CI on main, no stale page or pin, and no fast-forward of
 the main working copy.
@@ -1102,6 +1104,15 @@ def command_review(root, args):
         raise partlib.PartError(f"review: {error}")
 
 
+def command_defects(root, args):
+    """The defect register's cross-check: every deferred finding names an open register row (wslib/defects.py)."""
+    from . import defects
+    try:
+        return defects.check(root, record=args.record, branch=args.branch)
+    except defects.DefectsError as error:
+        raise partlib.PartError(f"defects: {error}")
+
+
 def command_with_secrets(root, args):
     """Run one program with named values from the secrets file in its environment only (wslib/secrets.py)."""
     from . import secrets
@@ -1230,6 +1241,13 @@ def main(argv=None):
     raise_cap = reviews.add_parser("cap", help="raise the cap of review sessions for one branch; a person runs it")
     raise_cap.add_argument("count", type=int)
     raise_cap.add_argument("--branch", help="another branch than the one checked out")
+    defects = commands.add_parser("defects", help="the defect register's cross-check")
+    defect_commands = defects.add_subparsers(dest="defects_command", required=True)
+    defects_check = defect_commands.add_parser("check", help="fail each deferred finding whose register row is closed "
+                                                             "or missing")
+    defects_check.add_argument("--record", metavar="PATH", help="the findings record to read (default: the newest of "
+                                                                "the branch checked out)")
+    defects_check.add_argument("--branch", help="the branch whose newest findings record to read")
     secrets = commands.add_parser("with-secrets", help="run one program with named values from the secrets file "
                                                        "in its environment only: NAME [NAME ...] -- PROGRAM ...")
     secrets.add_argument("rest", nargs=argparse.REMAINDER, metavar="NAME ... -- PROGRAM ...")
@@ -1255,7 +1273,7 @@ def main(argv=None):
         return {"list": command_list, "selftest": command_selftest, "check": command_check, "baseline": command_baseline,
                 "hook": command_hook, "ledger": command_ledger, "rules": command_rules, "pins": command_pins,
                 "merge": command_merge, "ready": command_ready, "handoff": command_handoff, "dispatch": command_dispatch,
-                "review": command_review,
+                "review": command_review, "defects": command_defects,
                 "with-secrets": command_with_secrets, "kit": command_kit, "adopt": command_kit,
                 "upgrade": command_kit, "drift": command_kit}[args.command](root, args)
     except (partlib.PartError, NotADirectoryError, RuntimeError) as error:

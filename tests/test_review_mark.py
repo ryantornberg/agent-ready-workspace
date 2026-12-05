@@ -35,6 +35,16 @@ def quiet(*_):
     pass
 
 
+class _Terminal:
+    """Standard input as a person's terminal gives it."""
+
+    def isatty(self):
+        return True
+
+
+TERMINAL = _Terminal()
+
+
 class Marked(Collecting):
     """A workspace on `work` whose range changes a machinery path, with a bare `origin` holding main and work."""
 
@@ -164,7 +174,7 @@ class MarkRefusalTests(Marked):
         cases = [("open", False), ("deferred to the defect register", False),
                  ("declined: not a fault here", False),
                  ('declined: SEC-12 says "the sum is defined this way by the spec"', True),
-                 ("declined: the spec defines it so; accepted by RT 2026-11-30", True)]
+                 ("declined: calc.py defines it so; accepted by RT 2026-11-30", True)]
         for disposition, passes in cases:
             with self.subTest(disposition):
                 self.settle(1, disposition)
@@ -178,7 +188,7 @@ class MarkRefusalTests(Marked):
 
     def test_a_should_fix_declined_at_its_round_is_marked(self):
         self.review(REPLY)
-        self.settle(1, "declined: the sum is defined this way by the spec")
+        self.settle(1, "declined: calc.py defines the sum this way, as the spec asks")
         self.publish()
         self.mark()
 
@@ -433,15 +443,16 @@ class StatusTests(Marked):
         self.git("checkout", "-q", "work")
         self.git("rebase", "-q", "main")
         rebased = self.status()
-        mark = mk.accept(self.root, out=quiet)
+        mark = mk.accept(self.root, out=quiet, stdin=TERMINAL, environ={})
         self.assertEqual(mark["accepted"]["from"], rebased["path"])
         found = self.status()
         self.assertEqual(found["answer"], "reviewed")
         self.assertIsNotNone(found["mark"]["accepted"])
 
     def test_accept_refuses_a_tip_that_is_not_rebased(self):
-        with self.assertRaises(mk.MarkError):
-            mk.accept(self.root, out=quiet)
+        with self.assertRaises(mk.MarkError) as caught:
+            mk.accept(self.root, out=quiet, stdin=TERMINAL, environ={})
+        self.assertIn("not rebased", str(caught.exception))
 
     def test_the_command_prints_the_answer(self):
         self.marked()

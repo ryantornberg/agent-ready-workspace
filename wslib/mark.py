@@ -633,6 +633,91 @@ def declined_without_basis(row, every_dimension=False):
             f"developer's initials and an ISO date, such as: declined: <reason>; accepted by AB 2026-11-30")
 
 
+FIX_CLAIM = re.compile(r"^(?!open$|declined\b|deferred\b|duplicate of row \d+\b)", re.S)
+TEST_NAME = re.compile(r"\b(test_\w+)")
+CLASS_NAME = re.compile(r"\b([A-Z]\w*Tests?)\b")
+PART_NAME = re.compile(r"`([a-z][a-z0-9_]*)(?:#[^`]*)?`")
+COMMAND = re.compile(r"`(?:python3|git|grep|rg) [^`]+`")
+PATHLIKE = re.compile(r"[\w.-]*[\w-](?:/[\w.-]*)+|[\w-]+\.[A-Za-z]\w*")
+
+
+def _plain_disposition(row):
+    return " ".join(row[7].replace("`", "").replace("*", "").split())
+
+
+def _paths(root, text):
+    """The paths the text names that exist in the working copy, a file or a folder, as written relative to its top.
+    An anchor or a line number after a path is dropped first."""
+    found = []
+    for word in PATHLIKE.findall(text):
+        word = re.sub(r"[.:,;)]+$", "", word.split("#")[0])
+        word = re.sub(r":\d+(?:-\d+)?$", "", word)
+        if not word or word.startswith("/") or ".." in pathlib.PurePosixPath(word).parts:
+            continue
+        try:
+            if (pathlib.Path(root) / word).exists():
+                found.append(word)
+        except OSError:
+            continue
+    return found
+
+
+class Checks:
+    """The checks a fixed row may name, as the working copy holds them: tests and test classes under tests/, and parts
+    under parts/. Read once per mark."""
+
+    def __init__(self, root):
+        self.root = pathlib.Path(root)
+        self.tests, self.classes = set(), set()
+        for path in sorted((self.root / "tests").glob("**/*.py")):
+            try:
+                text = path.read_text(encoding="utf-8")
+            except (OSError, UnicodeDecodeError):
+                continue
+            self.tests.update(re.findall(r"^\s*def (test_\w+)\s*\(", text, re.M))
+            self.classes.update(re.findall(r"^\s*class (\w+)\s*[(:]", text, re.M))
+
+    def named(self, text):
+        """The checks the text names that exist here, or []."""
+        raw = text.replace("*", "")
+        bare = raw.replace("`", "")
+        found = [n for n in TEST_NAME.findall(bare) if n in self.tests]
+        found += [n for n in CLASS_NAME.findall(bare) if n in self.classes]
+        found += [n for n in PART_NAME.findall(raw) if (self.root / "parts" / f"{n}.py").is_file()]
+        found += [p for p in _paths(self.root, bare)
+                  if (p.startswith("tests/") and p.endswith(".py"))
+                  or p.startswith("docs/records/instruction-reviews/") and p.endswith(".md")]
+        found += COMMAND.findall(raw)
+        return found
+
+
+def fixed_without_check(row, checks):
+    """Why a row the author settled by a change names no check that fails without the fix, or None. Every disposition
+    but open, declined, deferred and a duplicate claims a fix, as the re-check reads it (wslib/collect.py, `state`)."""
+    disposition = _plain_disposition(row)
+    if not disposition or not FIX_CLAIM.match(disposition.lower()) or checks.named(row[7]):
+        return None
+    return (f"row {row[0]} is marked {disposition[:40]!r} and names no check that fails without the fix: name a test, "
+            f"a test class, a part or a part's case, a test file, an instruction review record, or the command you "
+            f"ran in backticks, such as fixed in abc1234: test_the_sum_of_two_negatives")
+
+
+def declined_without_home(row, root, found):
+    """Why a declined row names no place where the defect now lives, or None. A home is a path in the repository, a
+    tracker key, or a row of the defect register by its Where cell in quotes. found: `defects.register`'s answer."""
+    from . import defects
+    disposition = _plain_disposition(row)
+    if not disposition.lower().startswith("declined"):
+        return None
+    quotes = [defects.plain(a or b) for a, b in defects.QUOTED.findall(disposition)]
+    if TRACKER_KEY.search(disposition) or _paths(root, disposition) or \
+            any(q in found["open"] or q in found["closed"] for q in quotes):
+        return None
+    return (f"row {row[0]} is declined and names no place where the defect now lives: name the file or folder that "
+            f"holds it, a tracker key, or a defect register row by its Where cell in quotes, such as declined: "
+            f"wslib/calc.py defines the sum this way, read at the tip")
+
+
 def refusals(root, branch, reviewed, main=None):
     """(every reason `review mark` refuses, (completion, findings) paths when it would write)."""
     root = pathlib.Path(root)
@@ -743,12 +828,15 @@ def refusals(root, branch, reviewed, main=None):
         reasons.append(f"row {number} is open at a blocking severity, counted at the stricter of a duplicate's two "
                        f"grades: fix it, or decline it with a tracker key and a quote or comment id, or a person's "
                        f"initials and an ISO date")
+    from . import defects
+    checks, register = Checks(root), defects.register(root)
     for row in rows:
         if collects.state(row, every, settled) == "re-check":
             reasons.append(f"row {row[0]} is marked {row[7][:40]!r} and no re-check confirmed it: run a delta round")
-        why = declined_without_basis(row)
-        if why:
-            reasons.append(why)
+        for why in (declined_without_basis(row), fixed_without_check(row, checks),
+                    declined_without_home(row, root, register), defects.deferred_problem(row, register)):
+            if why:
+                reasons.append(why)
     span = set(_git(root, "rev-list", f"{completion.get('base')}..{reviewed}", check=False).stdout.split()) \
         if completion.get("base") else set()
     span.add(reviewed)
@@ -804,8 +892,16 @@ def write(root, tip=None, branch=None, main=None, now=None, out=print):
     return mark
 
 
-def accept(root, branch=None, now=None, out=print):
-    """A person's acceptance of a `rebased` mark at the tip: a mark at HEAD that names the mark it was accepted from."""
+def accept(root, branch=None, now=None, out=print, stdin=None, environ=None):
+    """A person's acceptance of a `rebased` mark at the tip: a mark at HEAD that names the mark it was accepted from.
+    Only a person at a terminal accepts one: it refuses in an agent's session, as `review cap` does, beside the
+    `person_only` hook that refuses an agent's command line (M4 slice L4). stdin and environ: the caller's, by
+    default."""
+    from .review import not_a_person
+    refused = not_a_person(sys.stdin if stdin is None else stdin, os.environ if environ is None else environ,
+                           "accepts a rebased mark")
+    if refused:
+        raise MarkError(refused)
     root = pathlib.Path(root).resolve()
     branch = branch or dispatches.branch_of(root)
     found = status(root, "HEAD")

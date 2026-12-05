@@ -802,7 +802,32 @@ def _write(root, path, text):
     ledgers.record(root, str(path.resolve()))
 
 
-def report(completion, out=print):
+NITS_SHOWN = 5         # the most nits a round reports to the person; the findings record keeps every row (M4 slice L4)
+
+
+def shown(rows, completion):
+    """(the round's rows to report, the nits left out): this round's own rows, blocking first, then should-fix, then
+    at most NITS_SHOWN nits, each dimension's first nit before any dimension's second, as each reviewer ordered them.
+    rows: the findings record's rows. A row the re-check reopened counts as this round's."""
+    every = {row[0]: row for row in rows}
+    order = [str(n) for entry in completion.get("dimensions") or [] for n in entry.get("rows") or []]
+    order += [str(item["new_row"]) for item in completion.get("rechecked") or [] if item.get("new_row")]
+    mine = [every[n] for n in order if n in every]
+    rank = grades(mine)
+    by_severity = {grade: [row for row in mine if rank[row[0]] == RANK[grade]] for grade in SEVERITIES}
+    queues = {}
+    for row in by_severity["nit"]:
+        queues.setdefault(_plain(row[1]), []).append(row)
+    nits, depth = [], 0
+    while any(len(queue) > depth for queue in queues.values()):
+        nits += [queue[depth] for queue in queues.values() if len(queue) > depth]
+        depth += 1
+    return by_severity["blocker"] + by_severity["should-fix"] + nits[:NITS_SHOWN], nits[NITS_SHOWN:]
+
+
+def report(completion, out=print, root=None):
+    """Print the round to the person. With root, the round's findings too, at most NITS_SHOWN nits of them and a count
+    of the rest, read from the findings record the collector wrote."""
     first, last = completion["range"].split("..")
     out(f"Review of {last[:12]} on {completion['branch']}, range {first[:12]}..{last[:12]}:")
     for entry in completion["dimensions"]:
@@ -817,5 +842,16 @@ def report(completion, out=print):
     sessions = completion["sessions"]
     out(f"Sessions: {sessions['started']} started, {sessions['retried']} retried, {sessions['not_complete']} not "
         f"complete; {sessions['branch_used']} of {sessions['cap']} on the branch.")
+    if root is not None:
+        place = pathlib.Path(root) / completion["findings_record"]
+        listed, left = shown(read_findings(place)["rows"], completion) if place.is_file() else ([], [])
+        if listed:
+            out("Findings this round, blocking first:")
+        for row in listed:
+            out(f"  row {row[0]}, {row[1]}, {row[2]}, {row[3]}, {row[4]}: {row[5]}")
+        if left:
+            numbers = [row[0] for row in left]
+            out(f"  {len(left)} more nit{'' if len(left) == 1 else 's'}, not shown: row"
+                f"{'' if len(left) == 1 else 's'} {', '.join(numbers)}, in the findings record.")
     out("Complete." if completion["complete"] else f"Not complete: {', '.join(completion['not_complete'])}.")
     out(f"Wrote {completion['findings_record']} and its completion record.")

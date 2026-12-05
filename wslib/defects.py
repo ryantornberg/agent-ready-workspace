@@ -1,0 +1,127 @@
+"""The defect register's cross-check: `python3 ws.py defects check`. M4 slice L4.
+
+A review finding the author defers names an open row of the defect register, docs/records/defects.md, by quoting
+that row's Where cell, such as: deferred: defect register row "wslib/merge.py, ready". The register has no row
+numbers, and a row keeps its Where cell when it moves from the open table to the closed one, so the quote finds it
+in either table. Backticks and runs of spaces are ignored on both sides.
+
+`check` reads the newest findings record of the branch checked out, or the one --record names, and fails each
+deferred finding whose register row is closed or missing. `review mark` refuses on the same rule (wslib/mark.py).
+Until M8's tracker provider, it reads the register's file only: a row in the `filed` state names its tracker key,
+and stays in the open table until the fix lands, so it passes.
+"""
+import pathlib
+import re
+import subprocess
+
+from . import collect as collects
+from . import dispatch as dispatches
+
+REGISTER = "docs/records/defects.md"
+QUOTED = re.compile(r"\"([^\"]+)\"|“([^”]+)”")
+EXAMPLE = 'deferred: defect register row "wslib/merge.py, ready"'
+
+
+class DefectsError(dispatches.DispatchError):
+    pass
+
+
+def plain(text):
+    """A cell or a quote as it is compared: no backticks or asterisks, one space between words."""
+    return " ".join(str(text).replace("`", "").replace("*", "").split())
+
+
+def register(root):
+    """{"open": {Where}, "closed": {Where}, "found": bool}: the Where cell of each row of the register's open and closed
+    tables, read plain. The tables are the ones under the headings "Open" and "Closed"."""
+    found = {"open": set(), "closed": set(), "found": False}
+    try:
+        text = (pathlib.Path(root) / REGISTER).read_text(encoding="utf-8")
+    except (OSError, UnicodeDecodeError):
+        return found
+    found["found"] = True
+    section = None
+    for line in text.splitlines():
+        heading = re.fullmatch(r"##\s+(.+?)\s*", line)
+        if heading:
+            name = heading.group(1).strip().lower()
+            section = name if name in ("open", "closed") else None
+            continue
+        if section is None or not line.strip().startswith("|"):
+            continue
+        row = collects.cells(line)
+        if len(row) < 2 or plain(row[0]).lower() == "found" or all(re.fullmatch(r":?-{3,}:?", c) for c in row if c):
+            continue
+        found[section].add(plain(row[1]))
+    return found
+
+
+def deferred_problem(row, found):
+    """Why a deferred row's disposition names no open row of the register, or None. row: a findings record's row,
+    its disposition in the eighth cell. found: `register`'s answer."""
+    disposition = plain(row[7])
+    if not disposition.lower().startswith("deferred"):
+        return None
+    quotes = [plain(a or b) for a, b in QUOTED.findall(disposition)]
+    if not found["found"]:
+        return f"row {row[0]} is deferred, and there is no defect register, {REGISTER}, to hold it"
+    if any(q in found["open"] for q in quotes):
+        return None
+    closed = [q for q in quotes if q in found["closed"]]
+    if closed:
+        return (f"row {row[0]} is deferred to the register row \"{closed[0]}\", which is closed: a deferred finding "
+                f"names an open row. Fix it here, or defer it to an open row")
+    if quotes:
+        return (f"row {row[0]} is deferred to \"{quotes[0]}\", which is the Where cell of no row in {REGISTER}: quote "
+                f"an open row's Where cell, such as {EXAMPLE}")
+    return (f"row {row[0]} is deferred and names no row of the defect register: add a row to {REGISTER}, then "
+            f"quote its Where cell, such as {EXAMPLE}")
+
+
+def _git(root, *args):
+    return subprocess.run(["git", "-C", str(root), *args], capture_output=True, text=True, encoding="utf-8",
+                          errors="replace", stdin=subprocess.DEVNULL)
+
+
+def newest_record(root, branch):
+    """The findings record in the branch's folder whose commit HEAD holds and is nearest HEAD, or None."""
+    root = pathlib.Path(root)
+    folder = root / collects.FINDINGS / dispatches.slug(branch)
+    best, depth = None, -1
+    for path in sorted(folder.glob("*.md")) if folder.is_dir() else ():
+        commit = _git(root, "rev-parse", "--verify", "-q", f"{path.stem}^{{commit}}").stdout.strip()
+        if not commit or _git(root, "merge-base", "--is-ancestor", commit, "HEAD").returncode != 0:
+            continue
+        count = _git(root, "rev-list", "--count", commit).stdout.strip()
+        if count.isdigit() and int(count) > depth:
+            best, depth = path, int(count)
+    return best
+
+
+def problems(root, record):
+    """Every deferred row of one findings record whose register row is closed or missing."""
+    found = register(root)
+    return [why for why in (deferred_problem(row, found) for row in collects.read_findings(record)["rows"]) if why]
+
+
+def check(root, record=None, branch=None, out=print):
+    """Exit code 0 when every deferred finding of the record names an open register row, else 1."""
+    root = pathlib.Path(root).resolve()
+    if record is None:
+        branch = branch or dispatches.branch_of(root)
+        record = newest_record(root, branch)
+        if record is None:
+            out(f"No findings record of {branch} is on this branch's history, so no deferred finding to check.")
+            return 0
+    else:
+        record = pathlib.Path(record)
+        record = record if record.is_absolute() else root / record
+        if not record.is_file():
+            raise DefectsError(f"no findings record at {record}")
+    named = record.relative_to(root).as_posix() if record.is_relative_to(root) else str(record)
+    found = problems(root, record)
+    for why in found:
+        out(f"  {why}")
+    out(f"{named}: {len(found)} deferred finding{'' if len(found) == 1 else 's'} with no open register row."
+        if found else f"{named}: every deferred finding names an open row of the defect register.")
+    return 1 if found else 0
