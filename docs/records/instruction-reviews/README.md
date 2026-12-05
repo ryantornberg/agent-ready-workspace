@@ -400,3 +400,8 @@ A class is counted from a record's findings, leaving out a finding the author de
 | [2026-12-01-loopfix2-readme.md](2026-12-01-loopfix2-readme.md) | `README.md` | contradiction |
 | [2026-12-01-loopfix2-architecture-review.md](2026-12-01-loopfix2-architecture-review.md) | `docs/playbooks/architecture-review.md` | enforcement |
 | [2026-12-01-loopfix2-reuse-checklist.md](2026-12-01-loopfix2-reuse-checklist.md) | `docs/playbooks/reuse-checklist.md` | contradiction |
+| [2026-12-05-l7-lifecycle-map.md](2026-12-05-l7-lifecycle-map.md) | `docs/lifecycle-map.md` | enforcement |
+| [2026-12-05-l7-parts.md](2026-12-05-l7-parts.md) | `docs/parts.md` | none |
+| [2026-12-05-l7-readme.md](2026-12-05-l7-readme.md) | `README.md` | none |
+| [2026-12-05-l7-extend-the-workspace.md](2026-12-05-l7-extend-the-workspace.md) | `docs/extend-the-workspace.md` | step, enforcement |
+| [2026-12-05-l7-maintain-the-workspace.md](2026-12-05-l7-maintain-the-workspace.md) | `docs/maintain-the-workspace.md` | enforcement, placement |
