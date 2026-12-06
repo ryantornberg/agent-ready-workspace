@@ -13,6 +13,11 @@ the same gate from the base commit's engine (wslib/mark.py). Before a shell comm
   other needs no mark: an agent opens a draft there and a person does the rest;
 - an agent's `gh pr ready` and `gh pr merge`, in every repository, and a `gh api` call to a pull request's merge
   endpoint: here `ws.py ready` and `ws.py merge` do both, and elsewhere a person does;
+- an agent's `ws.py merge`, unless the merge policy, this entry's "merge_policy", names this repository's origin
+  `agent`, the outward-write list names it (the engine's `repositories` fact, as `outward_write` reads it), and the
+  ws.py is the one at the top of a working copy of this repository (M4 slice L6, wslib/policy.py,
+  decision 0023). A repository with no entry reads as `person`, where a person merges from a terminal, which runs no
+  hook; `ws.py merge` refuses itself there too when it does not run at a terminal;
 - a write to the review's evidence: the dispatch records and each branch's `cap.json`, the completion records, the
   findings records and the mark's store under docs/records/reviews/, and each agent tool's session transcript
   files that the adapter reads, Claude Code's `~/.claude/projects/*/*.jsonl` and Codex's
@@ -34,14 +39,16 @@ import posixpath
 import re
 
 from wslib import gitrules
+from wslib import policy
 from wslib import prcalls
 from wslib import shell
 from wslib import wscalls
 
 KIND = "hook"
 EVENT = "before-shell"
-NEEDS = ("session", "git_config", "review", "worktrees")
+NEEDS = ("session", "git_config", "review", "worktrees", "repositories")
 PAGE = "docs/playbooks/review-orchestrator.md"
+POLICY_PAGE = "docs/decisions/0023-the-merge-policy.md"
 CLAUDE_LONG = ("--resume", "--continue", "--from-pr", "--session-id")
 CLAUDE_SHORT = set("rc")
 STORES = ("dispatches", "completions", "findings", "marks")
@@ -134,17 +141,22 @@ def _own_top(path, tops, windows=False):
     return any(path in (f"{top}/ws.py", f"{top}/wslib/launch.sh", f"{top}/wslib/start.py") for top in tops)
 
 
-def _own_command(call, event):
-    """True when the call runs one of the review's own commands with ws.py, `wslib/launch.sh` or `wslib/start.py`
-    at the top of a working copy of this repository, read as `person_only` reads them (wslib/wscalls.py). The program
-    is placed from the call's folder, or, when the parser could not follow a cd, from every folder `_bases` gives,
-    and each must land on such a top; a ws.py or a launcher elsewhere, another repository's clone included, is not
-    this one (fix rounds 2 and 3)."""
+def _ws(call):
+    """(the call's words, its program first; the index of ws.py or its launcher; the index where ws.py's own
+    arguments start) when the call runs ws.py, read as `person_only` reads it (wslib/wscalls.py); else None."""
     words = [call.get("program") or ""] + list(call.get("args") or [])
     at = wscalls.starter(words)
     first = wscalls.ws_arguments(words, at) if at is not None else None
+    return None if first is None else (words, at, first)
+
+
+def _here(call, event, words, at):
+    """True when the ws.py or the launcher at words[at] is at the top of a working copy of this repository. It is
+    placed from the call's folder, or, when the parser could not follow a cd, from every folder `_bases` gives, and
+    each must land on such a top; a ws.py or a launcher elsewhere, another repository's clone included, is not this
+    one (fix rounds 2 and 3)."""
     tops = _tops(event)
-    if first is None or not tops:
+    if not tops:
         return False
     bases = [call.get("cwd")] if call.get("cwd") is not None else (_bases(event, call) if
                                                                      call.get("cd_folders") else [None])
@@ -152,6 +164,11 @@ def _own_command(call, event):
         placed = gitrules.place(words[at], _cwd(event), _folder(base, event) if base is not None else ".", _home(event))
         if not placed or not _own_top(placed, tops, _windows(event)):
             return False
+    return True
+
+
+def _command(words, first):
+    """ws.py's command words: its arguments that are not options, `--root VALUE` skipped."""
     rest, skip = [], False
     for word in words[first:]:
         if skip:
@@ -160,7 +177,38 @@ def _own_command(call, event):
             skip = True
         elif not word.startswith("-"):
             rest.append(word)
+    return rest
+
+
+def _own_command(call, event):
+    """True when the call runs one of the review's own commands with ws.py, `wslib/launch.sh` or `wslib/start.py`
+    at the top of a working copy of this repository."""
+    found = _ws(call)
+    if found is None or not _here(call, event, found[0], found[1]):
+        return False
+    rest = _command(found[0], found[2])
     return any(tuple(rest[:len(command)]) == command for command in OWN_COMMANDS)
+
+
+def _merges(call, event, config):
+    """Why an agent's `ws.py merge` is refused here, or None. It passes only when the merge policy names this
+    repository's origin `agent` and the ws.py is this repository's; a person's merge from a terminal runs no hook
+    (M4 slice L6, wslib/policy.py)."""
+    found = _ws(call)
+    if found is None or _command(found[0], found[2])[:1] != ["merge"]:
+        return None
+    words, at, _ = found
+    if not _here(call, event, words, at):
+        return (f"{words[at]} is not the ws.py of a working copy of this repository, so the merge policy of the "
+                f"repository it merges in is not read here, and it reads as person: an agent opens drafts there and a "
+                f"person merges. Report the pull request to the person. See {POLICY_PAGE} and {PAGE}")
+    listed = [f"{item.get('host')}/{item.get('path') or str(item.get('owner')) + '/' + str(item.get('name'))}"
+              for item in (event.get("repositories") or {}).get("repositories") or () if isinstance(item, dict)]
+    who, why = policy.read(config.get("merge_policy", {}), (event.get("worktrees") or {}).get("origin"), listed)
+    if who == "agent":
+        return None
+    return (f"this repository's merge policy is person ({why}), so an agent opens drafts and a person merges, "
+            f"from their own terminal. Report the pull request to the person. See {POLICY_PAGE} and {PAGE}")
 
 
 def _bases(event, call):
@@ -280,7 +328,7 @@ def decide(event, config):
     if resumed:
         return resumed
     for call in shell.analyze(command):
-        refused = _writes_evidence(call, event)
+        refused = _writes_evidence(call, event) or _merges(call, event, config)
         if refused:
             return refused
         found = prcalls.pull_request(call.get("gh")) if call.get("gh") else None

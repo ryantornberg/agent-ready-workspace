@@ -135,6 +135,14 @@ class AdoptTests(unittest.TestCase):
         listed = json.loads((self.instance / "outward-repos.json").read_text(encoding="utf-8"))
         self.assertEqual(listed, {"repositories": []})
 
+    def test_the_instance_has_no_merge_policy_entry_so_it_starts_as_person(self):
+        """M4 criterion 44: the kit seeds no entry, so a repository the instance adds reads as person (slice L6)."""
+        manifest = json.loads((self.instance / "workspace.json").read_text(encoding="utf-8"))
+        entry = next(p for p in manifest["parts"] if p.get("use") == "review_gate")
+        self.assertEqual(entry.get("merge_policy"), {})
+        own = json.loads((ROOT / "workspace.json").read_text(encoding="utf-8"))
+        self.assertTrue(next(p for p in own["parts"] if p.get("use") == "review_gate").get("merge_policy"))
+
     def test_it_gets_its_synced_and_seeded_files_and_none_of_the_rest(self):
         lock = json.loads((self.instance / kitlock.LOCK).read_text(encoding="utf-8"))
         for path, entry in lock["files"].items():

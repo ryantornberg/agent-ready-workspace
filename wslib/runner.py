@@ -758,35 +758,38 @@ def shell_event(root, event, hooks, tool, cwd):
 
 
 class Worktrees(dict):
-    """The `worktrees` fact: "cwd" at once, with no git call, and "tops" the first time a hook reads it."""
+    """The `worktrees` fact: "cwd" at once, with no git call, and "tops" and "origin" the first time a hook reads
+    each."""
 
     def __init__(self, root, cwd):
         super().__init__(cwd=os.path.realpath(cwd) if cwd else None)
         self._root = root
 
-    def _tops(self):
-        if not dict.__contains__(self, "tops"):
+    def _fill(self, key):
+        if key == "tops" and not dict.__contains__(self, "tops"):
             from . import gitrules
             out = gitcall.run(self._root, "worktree", "list", "--porcelain") or ""
             self["tops"] = [gitrules.fold(os.path.realpath(line[len("worktree "):])) for line in out.splitlines()
                             if line.startswith("worktree ")]
+        elif key == "origin" and not dict.__contains__(self, "origin"):
+            from . import policy
+            self["origin"] = policy.origin(self._root)        # M4 slice L6: the merge policy's repository
 
     def get(self, key, default=None):
-        if key == "tops":
-            self._tops()
+        self._fill(key)
         return dict.get(self, key, default)
 
     def __getitem__(self, key):
-        if key == "tops":
-            self._tops()
+        self._fill(key)
         return dict.__getitem__(self, key)
 
 
 def worktrees_fact(root, cwd):
-    """{"tops": [...], "cwd": ...}: the top folder of every working copy of this repository, from `git worktree
-    list`, and the session's folder, each with symbolic links resolved and folded as a case-insensitive file system
-    reads it (M4 slice L3, fix round 3), so a guard can tell this repository's ws.py from another's. "cwd" costs no
-    git call, and "tops" is worked out only when read (perf round 1)."""
+    """{"tops": [...], "cwd": ..., "origin": ...}: the top folder of every working copy of this repository, from
+    `git worktree list`, and the session's folder, each with symbolic links resolved and folded as a case-insensitive
+    file system reads it (M4 slice L3, fix round 3), so a guard can tell this repository's ws.py from another's; and
+    HOST/OWNER/NAME of this repository's origin, read from its own config file as `ws.py merge` reads it, or None
+    (M4 slice L6). "cwd" costs no git call, and "tops" and "origin" are worked out only when read (perf round 1)."""
     return Worktrees(root, cwd)
 
 
@@ -1227,6 +1230,9 @@ def main(argv=None):
     gate.add_argument("--from-base", action="store_true", help="run the gate with the engine as --base holds it")
     gate.add_argument("--publishing", action="store_true",
                       help="an agent's publish or merge: a range that changes .github/workflows/ is refused")
+    gate.add_argument("--ready", action="store_true",
+                      help="the publish of a draft, as ws.py ready asks it: where the base's merge policy is person, "
+                           "the head also needs a passed teach-back mark")
     raise_cap = reviews.add_parser("cap", help="raise the cap of review sessions for one branch; a person runs it")
     raise_cap.add_argument("count", type=int)
     raise_cap.add_argument("--branch", help="another branch than the one checked out")

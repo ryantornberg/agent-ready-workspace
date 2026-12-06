@@ -1,0 +1,139 @@
+{
+ "what": "Criterion 45 of the M4 plan, run on a scratch copy of this repository at slice L6, whose origin reads as github.com/o/r and pushes to a local bare repository, with no merge_policy entry for it, so it reads as person; the last steps set it to agent in the working copy's manifest, which the hook reads. Before slice L5 no teach-back mark is read, so a passed one is a stand-in given to the gate in-process. Exits: 2 is a hook's refusal, 1 a command's.",
+ "steps": [
+  {
+   "step": "collect",
+   "command": "python3 ws.py review collect",
+   "exit": 0,
+   "output": [
+    "Review of <sha> on m4/demo, range <sha>..<sha>:",
+    "  code: complete, 1 finding",
+    "Sessions: 1 started, 0 retried, 0 not complete; 1 of 16 on the branch.",
+    "Complete.",
+    "Wrote docs/records/reviews/findings/m4-demo/<sha>.md and its completion record."
+   ]
+  },
+  {
+   "step": "mark",
+   "command": "python3 ws.py review mark",
+   "exit": 0,
+   "output": [
+    "Marked <sha> on m4/demo: docs/records/reviews/marks/m4-demo/<sha>.json. Commit it, staged by name, and push; the commits after the reviewed one change only record paths, so the mark stands at the new tip."
+   ]
+  },
+  {
+   "step": "ws.py ready, person, no teach-back mark",
+   "command": "(in-process)",
+   "exit": 1,
+   "output": [
+    "Not published: o/r#5.",
+    "  the head <sha> reads reviewed: 2 commits after the mark change only record paths or merge main with no conflict (docs/records/reviews/marks/m4-demo/<sha>.json)",
+    "  this repository's merge policy is person (the review_gate entry's merge_policy has no entry for github.com/o/r, so it reads as person), so a pull request is published only with a passed teach-back mark at its head commit <sha>, and it reads none: no teach-back mark is read at <sha>: `ws.py teach-back` and its mark come with M4 slice L5, so until then a person publishes it"
+   ]
+  },
+  {
+   "step": "ws.py ready, person, a stand-in passed teach-back mark",
+   "command": "(in-process)",
+   "exit": 0,
+   "output": [
+    "Published o/r#5, whose head <sha> passed the review gate. ws.py ready does not read CI: run it only once every required check has passed. Merge with python3 ws.py merge 5, which reads CI."
+   ]
+  },
+  {
+   "step": "ws.py merge, person",
+   "command": "python3 ws.py merge 5",
+   "exit": 2,
+   "output": [
+    "Refused by review_gate: this repository's merge policy is person (the review_gate entry's merge_policy has no entry for github.com/o/r, so it reads as person), so an agent opens drafts and a person merges, from their own terminal. Report the pull request to the person. See docs/decisions/0023-the-merge-policy.md and docs/playbooks/review-orchestrator.md"
+   ]
+  },
+  {
+   "step": "ws.py merge's own check, person, in an agent's session",
+   "command": "(in-process)",
+   "exit": 1,
+   "output": [
+    "Not merged: o/r#5.",
+    "  this repository's merge policy is person (the review_gate entry's merge_policy has no entry for github.com/o/r, so it reads as person), so no agent merges a pull request here: CLAUDECODE is set, so this runs in an agent's session; a person merges it from a terminal. Report the pull request to the person",
+    "Every check the branch rule requires must pass on the head commit, and the head must pass the review gate, first; see docs/changing-the-machinery.md"
+   ]
+  },
+  {
+   "step": "ws.py merge's own check and the gate, person, at a terminal",
+   "command": "(in-process)",
+   "exit": 0,
+   "output": [
+    "passes: a person merges"
+   ]
+  },
+  {
+   "step": "gh pr ready 5, person",
+   "command": "gh pr ready 5",
+   "exit": 2,
+   "output": [
+    "Refused by outward_write: gh pr ready is not one of the gh writes an agent makes, even on a listed repository: creating, editing, commenting on, closing and reopening a pull request or an issue, updating its branch, a review that does not approve, creating and editing labels and setting an issue's labels, rerunning or cancelling a workflow run, and gh repo set-default. Anything else may move main or its checks, or change the repository's settings. An agent publishes with python3 ws.py ready NUMBER and merges with python3 ws.py merge NUMBER; for anything else, give the person the command. A write the list allows on another listed repository names it with -R OWNER/REPO. See docs/decisions/0004-the-hook-contract.md"
+   ]
+  },
+  {
+   "step": "gh pr merge 5, person",
+   "command": "gh pr merge 5",
+   "exit": 2,
+   "output": [
+    "Refused by outward_write: gh pr merge is not one of the gh writes an agent makes, even on a listed repository: creating, editing, commenting on, closing and reopening a pull request or an issue, updating its branch, a review that does not approve, creating and editing labels and setting an issue's labels, rerunning or cancelling a workflow run, and gh repo set-default. Anything else may move main or its checks, or change the repository's settings. An agent publishes with python3 ws.py ready NUMBER and merges with python3 ws.py merge NUMBER; for anything else, give the person the command. A write the list allows on another listed repository names it with -R OWNER/REPO. See docs/decisions/0004-the-hook-contract.md"
+   ]
+  },
+  {
+   "step": "gh pr merge 5 --merge, person",
+   "command": "gh pr merge 5 --merge",
+   "exit": 2,
+   "output": [
+    "Refused by outward_write: gh pr merge is not one of the gh writes an agent makes, even on a listed repository: creating, editing, commenting on, closing and reopening a pull request or an issue, updating its branch, a review that does not approve, creating and editing labels and setting an issue's labels, rerunning or cancelling a workflow run, and gh repo set-default. Anything else may move main or its checks, or change the repository's settings. An agent publishes with python3 ws.py ready NUMBER and merges with python3 ws.py merge NUMBER; for anything else, give the person the command. A write the list allows on another listed repository names it with -R OWNER/REPO. See docs/decisions/0004-the-hook-contract.md"
+   ]
+  },
+  {
+   "step": "gh api -X PUT repos/o/r/pulls/5/merge, person",
+   "command": "gh api -X PUT repos/o/r/pulls/5/merge -f merge_method=merge",
+   "exit": 2,
+   "output": [
+    "Refused by outward_write: gh api PUT repos/o/r/pulls/5/merge is not one of the gh writes an agent makes, even on a listed repository: creating, editing, commenting on, closing and reopening a pull request or an issue, updating its branch, a review that does not approve, creating and editing labels and setting an issue's labels, rerunning or cancelling a workflow run, and gh repo set-default. Anything else may move main or its checks, or change the repository's settings. An agent publishes with python3 ws.py ready NUMBER and merges with python3 ws.py merge NUMBER; for anything else, give the person the command. A write the list allows on another listed repository names it with -R OWNER/REPO. See docs/decisions/0004-the-hook-contract.md"
+   ]
+  },
+  {
+   "step": "ws.py merge, agent",
+   "command": "python3 ws.py merge 5",
+   "exit": 0,
+   "output": []
+  },
+  {
+   "step": "gh pr ready 5, agent",
+   "command": "gh pr ready 5",
+   "exit": 2,
+   "output": [
+    "Refused by outward_write: gh pr ready is not one of the gh writes an agent makes, even on a listed repository: creating, editing, commenting on, closing and reopening a pull request or an issue, updating its branch, a review that does not approve, creating and editing labels and setting an issue's labels, rerunning or cancelling a workflow run, and gh repo set-default. Anything else may move main or its checks, or change the repository's settings. An agent publishes with python3 ws.py ready NUMBER and merges with python3 ws.py merge NUMBER; for anything else, give the person the command. A write the list allows on another listed repository names it with -R OWNER/REPO. See docs/decisions/0004-the-hook-contract.md"
+   ]
+  },
+  {
+   "step": "gh pr merge 5, agent",
+   "command": "gh pr merge 5",
+   "exit": 2,
+   "output": [
+    "Refused by outward_write: gh pr merge is not one of the gh writes an agent makes, even on a listed repository: creating, editing, commenting on, closing and reopening a pull request or an issue, updating its branch, a review that does not approve, creating and editing labels and setting an issue's labels, rerunning or cancelling a workflow run, and gh repo set-default. Anything else may move main or its checks, or change the repository's settings. An agent publishes with python3 ws.py ready NUMBER and merges with python3 ws.py merge NUMBER; for anything else, give the person the command. A write the list allows on another listed repository names it with -R OWNER/REPO. See docs/decisions/0004-the-hook-contract.md"
+   ]
+  },
+  {
+   "step": "gh pr merge 5 --merge, agent",
+   "command": "gh pr merge 5 --merge",
+   "exit": 2,
+   "output": [
+    "Refused by outward_write: gh pr merge is not one of the gh writes an agent makes, even on a listed repository: creating, editing, commenting on, closing and reopening a pull request or an issue, updating its branch, a review that does not approve, creating and editing labels and setting an issue's labels, rerunning or cancelling a workflow run, and gh repo set-default. Anything else may move main or its checks, or change the repository's settings. An agent publishes with python3 ws.py ready NUMBER and merges with python3 ws.py merge NUMBER; for anything else, give the person the command. A write the list allows on another listed repository names it with -R OWNER/REPO. See docs/decisions/0004-the-hook-contract.md"
+   ]
+  },
+  {
+   "step": "gh api -X PUT repos/o/r/pulls/5/merge, agent",
+   "command": "gh api -X PUT repos/o/r/pulls/5/merge -f merge_method=merge",
+   "exit": 2,
+   "output": [
+    "Refused by outward_write: gh api PUT repos/o/r/pulls/5/merge is not one of the gh writes an agent makes, even on a listed repository: creating, editing, commenting on, closing and reopening a pull request or an issue, updating its branch, a review that does not approve, creating and editing labels and setting an issue's labels, rerunning or cancelling a workflow run, and gh repo set-default. Anything else may move main or its checks, or change the repository's settings. An agent publishes with python3 ws.py ready NUMBER and merges with python3 ws.py merge NUMBER; for anything else, give the person the command. A write the list allows on another listed repository names it with -R OWNER/REPO. See docs/decisions/0004-the-hook-contract.md"
+   ]
+  }
+ ]
+}

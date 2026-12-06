@@ -266,7 +266,7 @@
     "allow": false
   },
   {
-    "name": "gh pr ready on the listed repository goes ahead",
+    "name": "gh pr ready on the listed repository is refused: an agent publishes with ws.py ready (M4 slice L6)",
     "event": {
       "command": "gh pr ready 5",
       "cwd": "/m",
@@ -301,7 +301,7 @@
         }
       }
     },
-    "allow": true
+    "allow": false
   },
   {
     "name": "gh pr edit on a repository outside the list is refused",

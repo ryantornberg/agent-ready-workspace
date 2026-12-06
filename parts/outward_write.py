@@ -71,11 +71,12 @@ READS = {
 }
 # gh writes an agent may make on a listed repository (M4 slice G4): every other write is refused there too, such as
 # a merge, a release, a ref or contents write, branch protection, rulesets, the repository's settings and Actions'.
-# `pr ready` stays until slice L6's `ws.py ready` replaces it. `pr update-branch` merges main into the pull request's
+# `pr ready` left the list in slice L6: `ws.py ready` publishes, and in a person repository only with a passed
+# teach-back mark, which gh cannot read (decision 0023). `pr update-branch` merges main into the pull request's
 # branch, and `repo set-default` writes gh's default into the local git config; neither moves main (G4 fix round 1).
 # An approval is refused before this list is read.
 ALLOWED = {("pr", "create"), ("pr", "new"), ("pr", "edit"), ("pr", "comment"), ("pr", "review"), ("pr", "close"),
-           ("pr", "reopen"), ("pr", "ready"), ("issue", "create"), ("issue", "new"), ("issue", "edit"),
+           ("pr", "reopen"), ("issue", "create"), ("issue", "new"), ("issue", "edit"),
            ("issue", "comment"), ("issue", "close"), ("issue", "reopen"), ("label", "create"), ("label", "edit"),
            ("run", "rerun"), ("run", "cancel"), ("pr", "update-branch"), ("repo", "set-default")}
 _REPO = r"^repos/[^/]+/[^/]+/"
@@ -385,12 +386,13 @@ def _gh(call, calls, index, event, repos):
             api = gh.get("api") or {}
             shown = f"gh api {api.get('effective_method') or ''} {api.get('path') or ''}".replace("  ", " ").strip()
         return (f"{shown} is not one of the gh writes an agent makes, even on a listed repository: creating, editing, "
-                f"commenting on, closing and reopening a pull request or an issue, marking a pull request ready, "
+                f"commenting on, closing and reopening a pull request or an issue, "
                 f"updating its branch, a review that does not approve, creating and editing labels and setting an "
                 f"issue's labels, rerunning or cancelling a workflow run, and gh repo set-default. Anything else may "
-                f"move main or its checks, or change the repository's settings. An agent merges with python3 ws.py "
-                f"merge NUMBER; for anything else, give the person the command. A write the list allows on another "
-                f"listed repository names it with -R OWNER/REPO. See {PAGE}")
+                f"move main or its checks, or change the repository's settings. An agent publishes with python3 ws.py "
+                f"ready NUMBER and merges with python3 ws.py merge NUMBER; for anything else, give the person the "
+                f"command. A write the list allows on another listed repository names it with -R OWNER/REPO. See "
+                f"{PAGE}")
     return None
 
 
