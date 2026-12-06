@@ -25,7 +25,11 @@ from wslib import shellfacts  # noqa: E402
 from tests.test_review_mark import Marked, quiet  # noqa: E402
 
 THIS = "github.com/ryantornberg/agent-ready-workspace"
-LISTED = ["github.com/o/r"]
+LISTED = [policy.place("github.com/o/r")]
+
+
+def places(*names):
+    return [policy.place(name) for name in names]
 
 
 class Terminal(io.StringIO):
@@ -46,8 +50,8 @@ class ReadTests(unittest.TestCase):
 
     def test_an_agent_entry_reads_as_agent_by_host_and_path_without_regard_to_case(self):
         self.assertEqual(policy.read({"github.com/o/r": "agent"}, "github.com/o/r", LISTED)[0], "agent")
-        self.assertEqual(policy.read({"GitHub.com/O/R.git": "agent"}, "github.com/o/r", ["github.com/O/r.git"])[0], "agent")
-        self.assertEqual(policy.read({"github.com/o/r": "agent"}, "gitlab.com/o/r", ["gitlab.com/o/r"])[0], "person")
+        self.assertEqual(policy.read({"GitHub.com/O/R.git": "agent"}, "github.com/o/r", places("github.com/O/r.git"))[0], "agent")
+        self.assertEqual(policy.read({"github.com/o/r": "agent"}, "gitlab.com/o/r", places("gitlab.com/o/r"))[0], "person")
 
     def test_a_value_that_is_neither_word_reads_as_person_and_says_so(self):
         who, why = policy.read({"github.com/o/r": "agnet"}, "github.com/o/r", LISTED)
@@ -58,13 +62,13 @@ class ReadTests(unittest.TestCase):
     def test_a_map_that_is_not_a_map_or_no_origin_reads_as_person(self):
         self.assertEqual(policy.read(["github.com/o/r"], "github.com/o/r", LISTED)[0], "person")
         self.assertEqual(policy.read({"github.com/o/r": "agent"}, None, LISTED)[0], "person")
-        self.assertEqual(policy.read({"github.com/o": "agent"}, "github.com/o", ["github.com/o"])[0], "person")
+        self.assertEqual(policy.read({"github.com/o": "agent"}, "github.com/o", places("github.com/o"))[0], "person")
 
     def test_an_agent_entry_for_a_repository_the_outward_write_list_does_not_name_reads_as_person(self):
         who, why = policy.read({"github.com/o/r": "agent"}, "github.com/o/r", [])
         self.assertEqual(who, "person")
         self.assertIn("never widens where agents may write", why)
-        self.assertEqual(policy.read({"github.com/o/r": "agent"}, "github.com/o/r", ["github.com/o/r2"])[0], "person")
+        self.assertEqual(policy.read({"github.com/o/r": "agent"}, "github.com/o/r", places("github.com/o/r2"))[0], "person")
         self.assertEqual(policy.read({"github.com/o/r": "person"}, "github.com/o/r", [])[0], "person")
 
     def test_the_entry_is_the_review_gate_part_s(self):
@@ -103,7 +107,7 @@ class ThisRepositoryTests(unittest.TestCase):
         self.assertFalse(kept & {policy._key(name) for name in self.found})
 
     def test_this_repository_is_agent(self):
-        self.assertEqual(policy.read(self.found, THIS, self.listed)[0], "agent")
+        self.assertEqual(policy.read(self.found, THIS, places(*self.listed))[0], "agent")
 
 
 class Policy(Marked):

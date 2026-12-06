@@ -15,16 +15,20 @@ See docs/decisions/0023-the-merge-policy.md.
 
     entries(manifest) -> the review_gate entry's "merge_policy", or {} when there is none
     read(entries, repository, listed) -> (policy, why): `agent` or `person`, and why, for a repository named
-                        HOST/PATH, where listed holds the names on the outward-write list
+                        HOST/PATH, where listed holds the outward-write list's entries as the `repositories` fact
+                        gives them, [{"host", "owner", "name", "path"}], matched by wslib/gitrules.py's `listed`
+    place(name) -> {"host", "owner", "name", "path"} of a repository named HOST/PATH, or None
     name(found) -> HOST/OWNER/NAME of a {"host", "owner", "name"} that wslib/merge.py's `repository` gives
     origin(root) -> HOST/OWNER/NAME of this repository's origin, from its own config file, or None
     at_commit(root, commit) -> (policy, why) for this repository, read from the manifest and the tracked
                         outward-write list that commit holds
 
-`entries`, `read` and `name` read no file and start nothing, so the hook imports this module at no cost.
+`entries`, `read`, `place` and `name` read no file and start nothing, so the hook imports this module at no cost.
 """
 import json
 import subprocess
+
+from . import gitrules
 
 POLICIES = ("agent", "person")
 DEFAULT = "person"
@@ -53,9 +57,20 @@ def _key(name):
     return parts[0].lower(), "/".join(parts[1:]).lower()
 
 
+def place(name):
+    """{"host", "owner", "name", "path"} of a repository named HOST/PATH, as the `repositories` fact gives a list's
+    entries, or None when the name is not HOST/OWNER/NAME or longer."""
+    key = _key(name)
+    if key is None:
+        return None
+    host, path = key
+    owner, _, last = path.rpartition("/")
+    return {"host": host, "owner": owner.rsplit("/", 1)[-1], "name": last, "path": path}
+
+
 def read(found, repository, listed):
-    """(policy, why) for the repository: `agent` only when its entry says `agent` and listed, the names on the
-    outward-write list, holds it; `person` otherwise."""
+    """(policy, why) for the repository: `agent` only when its entry says `agent` and listed, the outward-write
+    list's entries, holds it, as `outward_write` matches a destination; `person` otherwise."""
     if repository is None:
         return DEFAULT, "this repository's origin names no repository, so it reads as person"
     if not isinstance(found, dict):
@@ -63,7 +78,8 @@ def read(found, repository, listed):
     wanted = _key(repository)
     for name, value in found.items():
         if wanted is not None and _key(name) == wanted:
-            if value == "agent" and wanted not in {_key(item) for item in listed or ()}:
+            if value == "agent" and not gitrules.listed(place(repository), [item for item in listed or ()
+                                                                        if isinstance(item, dict)]):
                 return DEFAULT, f"the review_gate entry's merge_policy names {name} as agent, but the outward-write " \
                                 f"list does not name it, and the policy never widens where agents may write, so it " \
                                 f"reads as person"
@@ -114,6 +130,6 @@ def at_commit(root, commit):
         return DEFAULT, f"the manifest at {str(commit)[:12]} cannot be read, so this repository reads as person"
     name_of_list = next((entry.get("list") for entry in manifest.get("parts") or ()
                          if isinstance(entry, dict) and entry.get("use") == "outward_write"), None)
-    listed = listed_in(_json_at(root, commit, name_of_list if isinstance(name_of_list, str) else
-                                "outward-repos.json"))
+    listed = [place(item) for item in listed_in(_json_at(root, commit, name_of_list if isinstance(name_of_list, str)
+                                                         else "outward-repos.json"))]
     return read(entries(manifest), origin(root), listed)

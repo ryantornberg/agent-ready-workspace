@@ -202,8 +202,7 @@ def _merges(call, event, config):
         return (f"{words[at]} is not the ws.py of a working copy of this repository, so the merge policy of the "
                 f"repository it merges in is not read here, and it reads as person: an agent opens drafts there and a "
                 f"person merges. Report the pull request to the person. See {POLICY_PAGE} and {PAGE}")
-    listed = [f"{item.get('host')}/{item.get('path') or str(item.get('owner')) + '/' + str(item.get('name'))}"
-              for item in (event.get("repositories") or {}).get("repositories") or () if isinstance(item, dict)]
+    listed = [item for item in (event.get("repositories") or {}).get("repositories") or () if isinstance(item, dict)]
     who, why = policy.read(config.get("merge_policy", {}), (event.get("worktrees") or {}).get("origin"), listed)
     if who == "agent":
         return None
