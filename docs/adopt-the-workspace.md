@@ -41,7 +41,7 @@ The kit makes it. From the kit's repository, `python3 ws.py adopt PATH` writes a
 | This workspace's tracker and git host | This repository has no tracker, and its git host is GitHub. | Name your own tracker and git host. Their providers and your team's trap tables are planned for M8; until then, see [tracker operations](playbooks/tracker-operations.md) and [git-host operations](playbooks/git-host-operations.md). |
 | The repository's settings on GitHub | Settings are not files, so a copy does not carry them. | Set them by hand, as the README's last setup step says. |
 | The maintainer's private deny list | It is kept outside the repository. | Without a list, the `deny_list` check warns and checks nothing. Keep your own list, if you want one, where [changing the machinery](changing-the-machinery.md#traps) says the check reads it. |
-| Who publishes a pull request | In this repository, the maintainer lets agents publish and merge. | In your instance, a person publishes, as the contract's rules say. |
+| Who publishes a pull request | In this repository, the maintainer lets agents publish and merge: the `merge_policy` of the `review_gate` entry in `workspace.json` names it `agent`. | Your instance's `merge_policy` names no repository, so each is `person`: an agent opens drafts, and a person publishes and merges, as the contract's rules say. `ws.py ready` refuses an agent a head with no passed teach-back mark, and the hook refuses an agent's `ws.py merge`. To let agents do both, a person names the repository `agent` there and in `outward-repos.json`, and changes the contract's rule to match, as [decision 0023](decisions/0023-the-merge-policy.md) says. |
 
 ## Write the facts from evidence
 
