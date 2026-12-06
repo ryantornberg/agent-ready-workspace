@@ -1,0 +1,79 @@
+{
+ "version": 1,
+ "template": "instruction-review",
+ "label": "instruction-review",
+ "branch": "m4/l6",
+ "tip": "11014299e63eda7ed1677b800c1829f91be18381",
+ "base": null,
+ "repository": ".",
+ "worktree": "dispatch-11014299e63e-instruction-review-82538-3744",
+ "round": null,
+ "tier": "driver",
+ "model": "opus",
+ "effort": "high",
+ "tool": "claude-code",
+ "attempt": 1,
+ "counts": false,
+ "whole_branch": false,
+ "inputs": {
+  "pages": "docs/decisions/0004-the-hook-contract.md, docs/decisions/0023-the-merge-policy.md, docs/parts.md",
+  "record paths": "docs/records/instruction-reviews/2026-12-05-l6r1-0004-the-hook-contract.md, docs/records/instruction-reviews/2026-12-05-l6r1-0023-the-merge-policy.md, docs/records/instruction-reviews/2026-12-05-l6r1-parts.md",
+  "base commit": "11014299e63eda7ed1677b800c1829f91be18381",
+  "date": "2026-12-05"
+ },
+ "prompt": "Tier: driver\n\nRun an instruction review, as docs/playbooks/instruction-review.md says from its step 3 to the end of its section \"The record\", on these guidance pages: docs/decisions/0004-the-hook-contract.md, docs/decisions/0023-the-merge-policy.md, docs/parts.md\nYour working folder holds them as the author left them. The change, git diff 11014299e63eda7ed1677b800c1829f91be18381 with those pages, is in the file .dispatch/change.diff there. Read each page beside the files loaded with it: AGENTS.md, INDEX.md and the pages they link to.\nWrite one record per page, at these paths in the same order: docs/records/instruction-reviews/2026-12-05-l6r1-0004-the-hook-contract.md, docs/records/instruction-reviews/2026-12-05-l6r1-0023-the-merge-policy.md, docs/records/instruction-reviews/2026-12-05-l6r1-parts.md. Use 2026-12-05 as each record's date.\nEdit nothing else.\nReply with each record's path and its count of findings per class.\nEnd the reply with this line, and write nothing after it:\nInstruction review complete",
+ "prompt_sha256": "e69743924b2ab5215ece12a840d24ace2e3eba5e4c4dda9ee89da74caa170f0c",
+ "session": "57045998-8e65-47d3-b716-f09132da3034",
+ "started": "2026-12-06T05:55:26Z",
+ "limit_seconds": 1800,
+ "ended": "2026-12-06T05:59:07Z",
+ "duration_seconds": 219.9,
+ "outcome": "closed",
+ "reply": "The check fails only because the three new records aren't in `docs/records/instruction-reviews/README.md` yet. I've left it failing on purpose. The brief said to edit nothing else, and adding the rows is step 5 of the playbook, which the author does when they settle the findings. The fix-a-bug message is only a warning, and it would come up with or without these records.\n\nThe records and their counts are the same as before:\n\n- **docs/records/instruction-reviews/2026-12-05-l6r1-0004-the-hook-contract.md**: contradiction 1, step 0, trigger 0, enforcement 0, placement 0, eval-case 0. The finding is not blocking.\n- **docs/records/instruction-reviews/2026-12-05-l6r1-0023-the-merge-policy.md**: contradiction 0, step 0, trigger 0, enforcement 0, placement 0, eval-case 0.\n- **docs/records/instruction-reviews/2026-12-05-l6r1-parts.md**: contradiction 2, step 0, trigger 0, enforcement 0, placement 0, eval-case 0. Neither finding is blocking.\n\nInstruction review complete",
+ "usage": {
+  "input_tokens": 48,
+  "cache_creation_input_tokens": 136655,
+  "cache_read_input_tokens": 2482238,
+  "output_tokens": 23099,
+  "output_tokens_details": {
+   "thinking_tokens": 11341
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 136655,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 457,
+    "cache_read_input_tokens": 140018,
+    "cache_creation_input_tokens": 2310,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 2310
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null,
+  "total_cost_usd": 2.0518596000000002
+ },
+ "transcript_sha256": "e42152ac34e440d9007bc341268f3532bd61b4c5e984f8bd43d338f9c6e70ddc",
+ "writes": [
+  "docs/records/instruction-reviews/2026-12-05-l6r1-0004-the-hook-contract.md",
+  "docs/records/instruction-reviews/2026-12-05-l6r1-0023-the-merge-policy.md",
+  "docs/records/instruction-reviews/2026-12-05-l6r1-parts.md"
+ ],
+ "reported_model": "claude-opus-5-5",
+ "owner": {
+  "pid": 82538,
+  "host": "457220f46293"
+ }
+}

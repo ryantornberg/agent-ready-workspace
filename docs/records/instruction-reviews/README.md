@@ -409,3 +409,6 @@ A class is counted from a record's findings, leaving out a finding the author de
 | [2026-12-05-l6-git-host-operations.md](2026-12-05-l6-git-host-operations.md) | `docs/playbooks/git-host-operations.md` | contradiction |
 | [2026-12-05-l6-review-orchestrator.md](2026-12-05-l6-review-orchestrator.md) | `docs/playbooks/review-orchestrator.md` | contradiction |
 | [2026-12-05-l6-procedure-endings.md](2026-12-05-l6-procedure-endings.md) | `docs/procedure-endings.md` | step |
+| [2026-12-05-l6r1-0004-the-hook-contract.md](2026-12-05-l6r1-0004-the-hook-contract.md) | `docs/decisions/0004-the-hook-contract.md` | contradiction |
+| [2026-12-05-l6r1-0023-the-merge-policy.md](2026-12-05-l6r1-0023-the-merge-policy.md) | `docs/decisions/0023-the-merge-policy.md` | none |
+| [2026-12-05-l6r1-parts.md](2026-12-05-l6r1-parts.md) | `docs/parts.md` | contradiction |
