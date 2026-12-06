@@ -100,6 +100,44 @@ def repository(root, environ=None):
     return {"host": found["host"], "owner": found["owner"], "name": found["name"]}
 
 
+def origin(root, environ=None):
+    """HOST/OWNER/NAME of this repository's origin, read as `repository` reads it, or None (M4 slice L6: the
+    repository the merge policy is read for, and the hooks' `origin` fact)."""
+    try:
+        found = repository(root, environ)
+    except MergeError:
+        return None
+    return f"{found['host']}/{found['owner']}/{found['name']}"
+
+
+def _json_at(root, commit, path, environ=None):
+    """The JSON object a file holds at commit, or None when git cannot read it or it is not an object."""
+    try:
+        done = subprocess.run(["git", "-C", str(root), "cat-file", "blob", f"{commit}:{path}"], capture_output=True,
+                              env=git_environment(environ), timeout=30, stdin=subprocess.DEVNULL)
+        data = json.loads(done.stdout.decode("utf-8-sig")) if done.returncode == 0 else None
+    except (OSError, subprocess.TimeoutExpired, ValueError, UnicodeDecodeError):
+        data = None
+    return data if isinstance(data, dict) else None
+
+
+def merge_policy(root, commit, manifest=None, environ=None):
+    """(policy, why) for this repository, from the merge_policy of the manifest at commit and the outward-write list
+    commit tracks, read by the rules the runner reads a list by (M4 slice L6, wslib/policy.py). manifest: the
+    manifest at commit when the caller has read it already. A manifest that cannot be read gives `person`, and so
+    does a list that cannot be read, since it names no repository."""
+    from . import policy
+    from . import review as reviews
+    if manifest is None:
+        manifest = _json_at(root, commit, "workspace.json", environ)
+    if not isinstance(manifest, dict):
+        return policy.DEFAULT, f"the manifest at {str(commit)[:12]} cannot be read, so this repository reads as person"
+    name = shellfacts.list_name(entry for entry in manifest.get("parts") or ()
+                                if isinstance(entry, dict) and entry.get("use") == "outward_write")
+    listed, _ = shellfacts.list_entries(_json_at(root, commit, name, environ), f"{name} at {str(commit)[:12]}")
+    return policy.read(reviews._config(manifest).get("merge_policy", {}), origin(root, environ), listed)
+
+
 def gh_environment(environ=None):
     """The caller's environment without the variables gh reads to choose a repository or host, and with no prompt."""
     environ = os.environ if environ is None else environ
@@ -323,11 +361,13 @@ def review_gate(root, base, head, run=None, ready=False, merging=False, stdin=No
     from . import mark as marks
     if not marks._rev(root, head):
         return [f"this clone does not hold the head {head[:7]}: run git fetch origin, then try again"]
+    if not marks._rev(root, base):
+        return [f"this clone does not hold the base {base[:7]}: run git fetch origin, then try again"]
     if merging:
         from . import policy
         from . import review as reviews
-        who, why = policy.at_commit(root, base)
-        if who == "person":
+        who, why = merge_policy(root, base, environ=environ)
+        if who == policy.PERSON:
             refused = reviews.not_a_person(sys.stdin if stdin is None else stdin,
                                            os.environ if environ is None else environ, "merges it")
             if refused:
@@ -460,7 +500,8 @@ def merge(root, number, call=call_gh, say=print, update=None, environ=None, gate
     try:
         pr = parse_pull_request(call(build_view(repo, number)), number)
         sha, base, branch = pr["headRefOid"], pr["baseRefName"], pr["headRefName"]
-        refused = gate(root, parse_oids(call(build_oids(repo, number)), number, sha), sha, merging=True)
+        refused = gate(root, parse_oids(call(build_oids(repo, number)), number, sha), sha, merging=True,
+                       environ=environ)
         if refused:
             raise Refused(refused)
         required = parse_required(call(build_branch_rule(repo, base)), call(build_rulesets(repo, base)), base)

@@ -44,7 +44,7 @@
    "command": "python3 ws.py merge 5",
    "exit": 2,
    "output": [
-    "Refused by review_gate: this repository's merge policy is person (the review_gate entry's merge_policy has no entry for github.com/o/r, so it reads as person), so an agent opens drafts and a person merges, from their own terminal. Report the pull request to the person. See docs/decisions/0023-the-merge-policy.md and docs/playbooks/review-orchestrator.md"
+    "Refused by review_gate: this repository's merge policy is person (the review_gate entry's merge_policy has no entry for github.com/o/r, so it reads as person), so an agent opens drafts and a person merges, from their own terminal, and an agent's ws.py merge is refused. Report the pull request to the person. See docs/decisions/0023-the-merge-policy.md and docs/playbooks/review-orchestrator.md"
    ]
   },
   {

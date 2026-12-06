@@ -603,6 +603,7 @@ def _push_destinations(call, cwd):
         return _fact(unresolved="git did not answer in time")
 
 
+LIST_DEFAULT = "outward-repos.json"      # the tracked outward-write list, when no hook's "list" names another
 PRIVATE_LIST_VARIABLE = "WS_OUTWARD_LIST"
 PRIVATE_LIST_DEFAULT = "~/.config/agent-ready-workspace/outward-repos.json"   # beside the deny list's default
 
@@ -615,6 +616,13 @@ def private_list():
     return os.path.expanduser(named or PRIVATE_LIST_DEFAULT)
 
 
+def list_name(parts):
+    """The outward-write list's file, relative to the workspace: the first "list" an entry in parts names, the
+    manifest's part entries or the hooks' configs, else LIST_DEFAULT (M4 slice L6)."""
+    return next((entry["list"] for entry in parts or ()
+                 if isinstance(entry, dict) and isinstance(entry.get("list"), str)), LIST_DEFAULT)
+
+
 def _read_list(file, shown):
     """(entries, why): a list file's repositories, or [] and why it cannot be used. A missing file is why too."""
     try:
@@ -623,6 +631,13 @@ def _read_list(file, shown):
         return [], f"the list {shown} does not exist"
     except (OSError, UnicodeDecodeError, ValueError) as error:
         return [], f"the list {shown} cannot be read: {error}"
+    return list_entries(data, shown)
+
+
+def list_entries(data, shown):
+    """(entries, why): the repositories a list's parsed JSON holds, [{"host", "owner", "name", "path"}], or [] and
+    why it cannot be used; shown names the list in that reason (M4 slice L6: wslib/merge.py reads a commit's list
+    with it)."""
     entries = data.get("repositories") if isinstance(data, dict) else None
     if not isinstance(entries, list):
         return [], f'the list {shown} has no "repositories" list'

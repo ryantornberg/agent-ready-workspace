@@ -383,8 +383,7 @@
           "/w/ws/.claude/worktrees/wt",
           "/w/other-wt"
         ],
-        "cwd": "/w/ws",
-        "origin": "github.com/o/r"
+        "cwd": "/w/ws"
       },
       "repositories": {
         "file": "outward-repos.json",
@@ -397,7 +396,8 @@
           }
         ],
         "unresolved": null
-      }
+      },
+      "origin": "github.com/o/r"
     },
     "config": {
       "merge_policy": {
@@ -422,8 +422,7 @@
           "/w/ws/.claude/worktrees/wt",
           "/w/other-wt"
         ],
-        "cwd": "/w/ws",
-        "origin": "github.com/o/r"
+        "cwd": "/w/ws"
       },
       "repositories": {
         "file": "outward-repos.json",
@@ -436,7 +435,8 @@
           }
         ],
         "unresolved": null
-      }
+      },
+      "origin": "github.com/o/r"
     },
     "config": {
       "merge_policy": {
@@ -461,8 +461,7 @@
           "/w/ws/.claude/worktrees/wt",
           "/w/other-wt"
         ],
-        "cwd": "/w/ws",
-        "origin": "github.com/o/r"
+        "cwd": "/w/ws"
       },
       "repositories": {
         "file": "outward-repos.json",
@@ -475,7 +474,8 @@
           }
         ],
         "unresolved": null
-      }
+      },
+      "origin": "github.com/o/r"
     },
     "config": {
       "merge_policy": {
@@ -500,8 +500,7 @@
           "/w/ws/.claude/worktrees/wt",
           "/w/other-wt"
         ],
-        "cwd": "/w/ws",
-        "origin": "github.com/o/r"
+        "cwd": "/w/ws"
       },
       "repositories": {
         "file": "outward-repos.json",
@@ -514,7 +513,8 @@
           }
         ],
         "unresolved": null
-      }
+      },
+      "origin": "github.com/o/r"
     },
     "config": {},
     "allow": true
@@ -535,8 +535,7 @@
           "/w/ws/.claude/worktrees/wt",
           "/w/other-wt"
         ],
-        "cwd": "/w/ws",
-        "origin": "github.com/o/r"
+        "cwd": "/w/ws"
       },
       "repositories": {
         "file": "outward-repos.json",
@@ -549,7 +548,8 @@
           }
         ],
         "unresolved": null
-      }
+      },
+      "origin": "github.com/o/r"
     },
     "config": {},
     "allow": false
@@ -570,8 +570,7 @@
           "/w/ws/.claude/worktrees/wt",
           "/w/other-wt"
         ],
-        "cwd": "/w/ws",
-        "origin": "github.com/o/r"
+        "cwd": "/w/ws"
       },
       "repositories": {
         "file": "outward-repos.json",
@@ -584,7 +583,8 @@
           }
         ],
         "unresolved": null
-      }
+      },
+      "origin": "github.com/o/r"
     },
     "config": {
       "merge_policy": {
@@ -609,8 +609,7 @@
           "/w/ws/.claude/worktrees/wt",
           "/w/other-wt"
         ],
-        "cwd": "/w/ws",
-        "origin": "github.com/o/r"
+        "cwd": "/w/ws"
       },
       "repositories": {
         "file": "outward-repos.json",
@@ -623,7 +622,8 @@
           }
         ],
         "unresolved": null
-      }
+      },
+      "origin": "github.com/o/r"
     },
     "config": {
       "merge_policy": {
@@ -648,8 +648,7 @@
           "/w/ws/.claude/worktrees/wt",
           "/w/other-wt"
         ],
-        "cwd": "/w/ws",
-        "origin": "github.com/o/r"
+        "cwd": "/w/ws"
       },
       "repositories": {
         "file": "outward-repos.json",
@@ -662,7 +661,8 @@
           }
         ],
         "unresolved": null
-      }
+      },
+      "origin": "github.com/o/r"
     },
     "config": {
       "merge_policy": {
@@ -687,14 +687,14 @@
           "/w/ws/.claude/worktrees/wt",
           "/w/other-wt"
         ],
-        "cwd": "/w/ws",
-        "origin": "github.com/o/r"
+        "cwd": "/w/ws"
       },
       "repositories": {
         "file": "outward-repos.json",
         "repositories": [],
         "unresolved": null
-      }
+      },
+      "origin": "github.com/o/r"
     },
     "config": {
       "merge_policy": {
@@ -719,8 +719,7 @@
           "/w/ws/.claude/worktrees/wt",
           "/w/other-wt"
         ],
-        "cwd": "/w/ws",
-        "origin": null
+        "cwd": "/w/ws"
       },
       "repositories": {
         "file": "outward-repos.json",
@@ -733,7 +732,8 @@
           }
         ],
         "unresolved": null
-      }
+      },
+      "origin": null
     },
     "config": {
       "merge_policy": {
@@ -758,8 +758,7 @@
           "/w/ws/.claude/worktrees/wt",
           "/w/other-wt"
         ],
-        "cwd": "/w/ws",
-        "origin": "github.com/o/r"
+        "cwd": "/w/ws"
       },
       "repositories": {
         "file": "outward-repos.json",
@@ -772,7 +771,8 @@
           }
         ],
         "unresolved": null
-      }
+      },
+      "origin": "github.com/o/r"
     },
     "config": {},
     "allow": false
@@ -793,8 +793,7 @@
           "/w/ws/.claude/worktrees/wt",
           "/w/other-wt"
         ],
-        "cwd": "/w/ws",
-        "origin": "github.com/o/r"
+        "cwd": "/w/ws"
       },
       "repositories": {
         "file": "outward-repos.json",
@@ -807,7 +806,8 @@
           }
         ],
         "unresolved": null
-      }
+      },
+      "origin": "github.com/o/r"
     },
     "config": {},
     "allow": false
@@ -828,8 +828,7 @@
           "/w/ws/.claude/worktrees/wt",
           "/w/other-wt"
         ],
-        "cwd": "/w/ws",
-        "origin": "github.com/o/r"
+        "cwd": "/w/ws"
       },
       "repositories": {
         "file": "outward-repos.json",
@@ -842,7 +841,8 @@
           }
         ],
         "unresolved": null
-      }
+      },
+      "origin": "github.com/o/r"
     },
     "config": {},
     "allow": false
@@ -863,8 +863,7 @@
           "/w/ws/.claude/worktrees/wt",
           "/w/other-wt"
         ],
-        "cwd": "/w/ws",
-        "origin": "github.com/o/r"
+        "cwd": "/w/ws"
       },
       "repositories": {
         "file": "outward-repos.json",
@@ -877,7 +876,8 @@
           }
         ],
         "unresolved": null
-      }
+      },
+      "origin": "github.com/o/r"
     },
     "config": {},
     "allow": false
@@ -898,8 +898,7 @@
           "/w/ws/.claude/worktrees/wt",
           "/w/other-wt"
         ],
-        "cwd": "/w/ws",
-        "origin": "github.com/o/r"
+        "cwd": "/w/ws"
       },
       "repositories": {
         "file": "outward-repos.json",
@@ -912,7 +911,8 @@
           }
         ],
         "unresolved": null
-      }
+      },
+      "origin": "github.com/o/r"
     },
     "config": {},
     "allow": false
@@ -933,8 +933,7 @@
           "/w/ws/.claude/worktrees/wt",
           "/w/other-wt"
         ],
-        "cwd": "/w/ws",
-        "origin": "github.com/o/r"
+        "cwd": "/w/ws"
       },
       "repositories": {
         "file": "outward-repos.json",
@@ -947,7 +946,8 @@
           }
         ],
         "unresolved": null
-      }
+      },
+      "origin": "github.com/o/r"
     },
     "config": {
       "merge_policy": {
@@ -972,8 +972,7 @@
           "/w/ws/.claude/worktrees/wt",
           "/w/other-wt"
         ],
-        "cwd": "/w/ws",
-        "origin": "github.com/o/r"
+        "cwd": "/w/ws"
       },
       "repositories": {
         "file": "outward-repos.json",
@@ -986,7 +985,8 @@
           }
         ],
         "unresolved": null
-      }
+      },
+      "origin": "github.com/o/r"
     },
     "config": {
       "merge_policy": {
@@ -1007,8 +1007,7 @@
       },
       "worktrees": {
         "tops": [],
-        "cwd": "/w/ws",
-        "origin": "github.com/o/r"
+        "cwd": "/w/ws"
       },
       "repositories": {
         "file": "outward-repos.json",
@@ -1021,7 +1020,8 @@
           }
         ],
         "unresolved": null
-      }
+      },
+      "origin": "github.com/o/r"
     },
     "config": {
       "merge_policy": {
@@ -1029,6 +1029,240 @@
       }
     },
     "allow": false
+  },
+  {
+    "name": "ws.py --ro . merge, --root shortened as argparse reads it, in a person repository is refused (review round 1)",
+    "event": {
+      "version": 1,
+      "command": "python3 ws.py --ro . merge 5",
+      "cwd": "/w/ws",
+      "git_config": {
+        "home": "/Users/me",
+        "files": []
+      },
+      "worktrees": {
+        "tops": [
+          "/w/ws",
+          "/w/ws/.claude/worktrees/wt",
+          "/w/other-wt"
+        ],
+        "cwd": "/w/ws"
+      },
+      "repositories": {
+        "file": "outward-repos.json",
+        "repositories": [
+          {
+            "host": "github.com",
+            "owner": "o",
+            "name": "r",
+            "path": "o/r"
+          }
+        ],
+        "unresolved": null
+      },
+      "origin": "github.com/o/r"
+    },
+    "config": {
+      "merge_policy": {
+        "github.com/o/r": "person"
+      }
+    },
+    "allow": false
+  },
+  {
+    "name": "ws.py --r=. merge in a person repository is refused",
+    "event": {
+      "version": 1,
+      "command": "python3 ws.py --r=. merge 5",
+      "cwd": "/w/ws",
+      "git_config": {
+        "home": "/Users/me",
+        "files": []
+      },
+      "worktrees": {
+        "tops": [
+          "/w/ws",
+          "/w/ws/.claude/worktrees/wt",
+          "/w/other-wt"
+        ],
+        "cwd": "/w/ws"
+      },
+      "repositories": {
+        "file": "outward-repos.json",
+        "repositories": [
+          {
+            "host": "github.com",
+            "owner": "o",
+            "name": "r",
+            "path": "o/r"
+          }
+        ],
+        "unresolved": null
+      },
+      "origin": "github.com/o/r"
+    },
+    "config": {
+      "merge_policy": {
+        "github.com/o/r": "person"
+      }
+    },
+    "allow": false
+  },
+  {
+    "name": "ws.py with a command word from a variable in a person repository is refused: it may be merge (review round 1)",
+    "event": {
+      "version": 1,
+      "command": "C=merge; python3 ws.py \"$C\" 5",
+      "cwd": "/w/ws",
+      "git_config": {
+        "home": "/Users/me",
+        "files": []
+      },
+      "worktrees": {
+        "tops": [
+          "/w/ws",
+          "/w/ws/.claude/worktrees/wt",
+          "/w/other-wt"
+        ],
+        "cwd": "/w/ws"
+      },
+      "repositories": {
+        "file": "outward-repos.json",
+        "repositories": [
+          {
+            "host": "github.com",
+            "owner": "o",
+            "name": "r",
+            "path": "o/r"
+          }
+        ],
+        "unresolved": null
+      },
+      "origin": "github.com/o/r"
+    },
+    "config": {
+      "merge_policy": {
+        "github.com/o/r": "person"
+      }
+    },
+    "allow": false
+  },
+  {
+    "name": "ws.py with a command word from a variable passes where the policy is agent",
+    "event": {
+      "version": 1,
+      "command": "python3 ws.py \"$C\" 5",
+      "cwd": "/w/ws",
+      "git_config": {
+        "home": "/Users/me",
+        "files": []
+      },
+      "worktrees": {
+        "tops": [
+          "/w/ws",
+          "/w/ws/.claude/worktrees/wt",
+          "/w/other-wt"
+        ],
+        "cwd": "/w/ws"
+      },
+      "repositories": {
+        "file": "outward-repos.json",
+        "repositories": [
+          {
+            "host": "github.com",
+            "owner": "o",
+            "name": "r",
+            "path": "o/r"
+          }
+        ],
+        "unresolved": null
+      },
+      "origin": "github.com/o/r"
+    },
+    "config": {
+      "merge_policy": {
+        "github.com/o/r": "agent"
+      }
+    },
+    "allow": true
+  },
+  {
+    "name": "ws.py --root from a variable, then merge, passes where the policy is agent",
+    "event": {
+      "version": 1,
+      "command": "python3 ws.py --root \"$D\" merge 5",
+      "cwd": "/w/ws",
+      "git_config": {
+        "home": "/Users/me",
+        "files": []
+      },
+      "worktrees": {
+        "tops": [
+          "/w/ws",
+          "/w/ws/.claude/worktrees/wt",
+          "/w/other-wt"
+        ],
+        "cwd": "/w/ws"
+      },
+      "repositories": {
+        "file": "outward-repos.json",
+        "repositories": [
+          {
+            "host": "github.com",
+            "owner": "o",
+            "name": "r",
+            "path": "o/r"
+          }
+        ],
+        "unresolved": null
+      },
+      "origin": "github.com/o/r"
+    },
+    "config": {
+      "merge_policy": {
+        "github.com/o/r": "agent"
+      }
+    },
+    "allow": true
+  },
+  {
+    "name": "the outward-write list's entry matches the origin without regard to case",
+    "event": {
+      "version": 1,
+      "command": "python3 ws.py merge 5",
+      "cwd": "/w/ws",
+      "git_config": {
+        "home": "/Users/me",
+        "files": []
+      },
+      "worktrees": {
+        "tops": [
+          "/w/ws",
+          "/w/ws/.claude/worktrees/wt",
+          "/w/other-wt"
+        ],
+        "cwd": "/w/ws"
+      },
+      "repositories": {
+        "file": "outward-repos.json",
+        "repositories": [
+          {
+            "host": "github.com",
+            "owner": "O",
+            "name": "R",
+            "path": "O/R"
+          }
+        ],
+        "unresolved": null
+      },
+      "origin": "github.com/o/r"
+    },
+    "config": {
+      "merge_policy": {
+        "github.com/o/r": "agent"
+      }
+    },
+    "allow": true
   },
   {
     "name": "ws.py review mark passes",

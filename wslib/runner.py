@@ -715,6 +715,14 @@ class LazyEvent(dict):
         return dict.__contains__(self, key) or key in self._makers
 
 
+def _list_name(hooks):
+    """The outward-write list the `repositories` fact reads: the first "list" a hook that needs the fact sets, as
+    `outward_write` does, else the default; a hook with no "list", such as `review_gate`, takes that one (M4 slice
+    L6, review round 1)."""
+    return shellfacts.list_name(getattr(part, "config", {}) for part in hooks
+                                if "repositories" in getattr(part.module, "NEEDS", ()))
+
+
 def shell_event(root, event, hooks, tool, cwd):
     """The event with the facts the before-shell hooks declare in NEEDS (decision 0004, "Shell events";
     wslib/shellfacts.py). The session and the lease are read at once, from files; the facts that need git are
@@ -741,9 +749,7 @@ def shell_event(root, event, hooks, tool, cwd):
     if "destinations" in needs:
         makers["destinations"] = lambda: shellfacts.destinations(root, event["command"], cwd)
     if "repositories" in needs:
-        config = next((getattr(part, "config", {}) for part in hooks
-                       if "repositories" in getattr(part.module, "NEEDS", ())), {})
-        name = config.get("list", "outward-repos.json")
+        name = _list_name(hooks)
         makers["repositories"] = lambda: shellfacts.repositories(root, name)
     if "review" in needs:
         def review_fact():
@@ -753,44 +759,50 @@ def shell_event(root, event, hooks, tool, cwd):
         makers["review"] = review_fact
     if "worktrees" in needs:
         makers["worktrees"] = lambda: worktrees_fact(root, cwd)
+    if "origin" in needs:
+        makers["origin"] = lambda: origin_fact(root)
     lazy = LazyEvent(facts, makers)
     return lazy
 
 
 class Worktrees(dict):
-    """The `worktrees` fact: "cwd" at once, with no git call, and "tops" and "origin" the first time a hook reads
-    each."""
+    """The `worktrees` fact: "cwd" at once, with no git call, and "tops" the first time a hook reads it."""
 
     def __init__(self, root, cwd):
         super().__init__(cwd=os.path.realpath(cwd) if cwd else None)
         self._root = root
 
-    def _fill(self, key):
-        if key == "tops" and not dict.__contains__(self, "tops"):
+    def _tops(self):
+        if not dict.__contains__(self, "tops"):
             from . import gitrules
             out = gitcall.run(self._root, "worktree", "list", "--porcelain") or ""
             self["tops"] = [gitrules.fold(os.path.realpath(line[len("worktree "):])) for line in out.splitlines()
                             if line.startswith("worktree ")]
-        elif key == "origin" and not dict.__contains__(self, "origin"):
-            from . import policy
-            self["origin"] = policy.origin(self._root)        # M4 slice L6: the merge policy's repository
 
     def get(self, key, default=None):
-        self._fill(key)
+        if key == "tops":
+            self._tops()
         return dict.get(self, key, default)
 
     def __getitem__(self, key):
-        self._fill(key)
+        if key == "tops":
+            self._tops()
         return dict.__getitem__(self, key)
 
 
 def worktrees_fact(root, cwd):
-    """{"tops": [...], "cwd": ..., "origin": ...}: the top folder of every working copy of this repository, from
-    `git worktree list`, and the session's folder, each with symbolic links resolved and folded as a case-insensitive
-    file system reads it (M4 slice L3, fix round 3), so a guard can tell this repository's ws.py from another's; and
-    HOST/OWNER/NAME of this repository's origin, read from its own config file as `ws.py merge` reads it, or None
-    (M4 slice L6). "cwd" costs no git call, and "tops" and "origin" are worked out only when read (perf round 1)."""
+    """{"tops": [...], "cwd": ...}: the top folder of every working copy of this repository, from `git worktree
+    list`, and the session's folder, each with symbolic links resolved and folded as a case-insensitive file system
+    reads it (M4 slice L3, fix round 3), so a guard can tell this repository's ws.py from another's. "cwd" costs no
+    git call, and "tops" is worked out only when read (perf round 1)."""
     return Worktrees(root, cwd)
+
+
+def origin_fact(root):
+    """HOST/OWNER/NAME of this repository's origin, read from its own config file as `ws.py merge` reads it, or None:
+    the repository whose merge policy `review_gate` reads (M4 slice L6). Worked out only when read."""
+    from . import merge as merges
+    return merges.origin(root)
 
 
 def index_fact(event, hooks):
@@ -915,8 +927,7 @@ def _command_hook(root, args):
         config = shellfacts.git_config(root)        # one git call for the whole tool call
         found = [dict(event, git_config=config) for event in found]
     if args.event == "before-edit" and any("repositories" in getattr(part.module, "NEEDS", ()) for part in hooks):
-        config = next(part.config for part in hooks if "repositories" in getattr(part.module, "NEEDS", ()))
-        listed = shellfacts.repositories(root, config.get("list", "outward-repos.json"))
+        listed = shellfacts.repositories(root, _list_name(hooks))
         found = [dict(event, repositories=listed) for event in found]
     if args.event == "before-edit" and any("exists" in getattr(part.module, "NEEDS", ()) for part in hooks):
         found = [dict(event, exists=os.path.lexists(event["absolute"])) if event.get("absolute") else event

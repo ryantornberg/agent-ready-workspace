@@ -14,8 +14,10 @@ the same gate from the base commit's engine (wslib/mark.py). Before a shell comm
 - an agent's `gh pr ready` and `gh pr merge`, in every repository, and a `gh api` call to a pull request's merge
   endpoint: here `ws.py ready` and `ws.py merge` do both, and elsewhere a person does;
 - an agent's `ws.py merge`, unless the merge policy, this entry's "merge_policy", names this repository's origin
-  `agent`, the outward-write list names it (the engine's `repositories` fact, as `outward_write` reads it), and the
-  ws.py is the one at the top of a working copy of this repository (M4 slice L6, wslib/policy.py,
+  (the engine's `origin` fact) `agent`, the outward-write list names it (the `repositories` fact, as
+  `outward_write` reads it), and the ws.py is the one at the top of a working copy of this repository; a command
+  word ws.py's parser would read as merge but the hook cannot, as from a variable, is refused too (M4 slice L6,
+  wslib/policy.py,
   decision 0023). A repository with no entry reads as `person`, where a person merges from a terminal, which runs no
   hook; `ws.py merge` refuses itself there too when it does not run at a terminal;
 - a write to the review's evidence: the dispatch records and each branch's `cap.json`, the completion records, the
@@ -46,7 +48,7 @@ from wslib import wscalls
 
 KIND = "hook"
 EVENT = "before-shell"
-NEEDS = ("session", "git_config", "review", "worktrees", "repositories")
+NEEDS = ("session", "git_config", "review", "worktrees", "repositories", "origin")
 PAGE = "docs/playbooks/review-orchestrator.md"
 POLICY_PAGE = "docs/decisions/0023-the-merge-policy.md"
 CLAUDE_LONG = ("--resume", "--continue", "--from-pr", "--session-id")
@@ -143,11 +145,14 @@ def _own_top(path, tops, windows=False):
 
 def _ws(call):
     """(the call's words, its program first; the index of ws.py or its launcher; the index where ws.py's own
-    arguments start) when the call runs ws.py, read as `person_only` reads it (wslib/wscalls.py); else None."""
+    arguments start; the indexes of the words computed when the command runs, as from a variable) when the call runs
+    ws.py, read as `person_only` reads it (wslib/wscalls.py); else None."""
     words = [call.get("program") or ""] + list(call.get("args") or [])
     at = wscalls.starter(words)
     first = wscalls.ws_arguments(words, at) if at is not None else None
-    return None if first is None else (words, at, first)
+    if first is None:
+        return None
+    return words, at, first, {index + 1 for index in call.get("dynamic_args") or ()}
 
 
 def _here(call, event, words, at):
@@ -167,13 +172,26 @@ def _here(call, event, words, at):
     return True
 
 
-def _command(words, first):
-    """ws.py's command words: its arguments that are not options, `--root VALUE` skipped."""
+ROOT_OPTION = "--root"      # ws.py's one option that takes a value, before its command
+
+
+def _takes_value(word):
+    """True for `--root` with its value in the next word, or a prefix argparse reads as it, `--r` and longer."""
+    return "=" not in word and len(word) >= 3 and ROOT_OPTION.startswith(word)
+
+
+def _command(words, first, computed=()):
+    """ws.py's command words: its arguments that are not options, `--root VALUE` skipped, as argparse reads it even
+    shortened. A word computed when the command runs is None, since it may be any word (M4 slice L6, review round
+    1)."""
     rest, skip = [], False
-    for word in words[first:]:
+    for index in range(first, len(words)):
+        word = words[index]
         if skip:
             skip = False
-        elif word == "--root":
+        elif index in computed:
+            rest.append(None)
+        elif _takes_value(word):
             skip = True
         elif not word.startswith("-"):
             rest.append(word)
@@ -186,28 +204,40 @@ def _own_command(call, event):
     found = _ws(call)
     if found is None or not _here(call, event, found[0], found[1]):
         return False
-    rest = _command(found[0], found[2])
+    rest = _command(found[0], found[2], found[3])
     return any(tuple(rest[:len(command)]) == command for command in OWN_COMMANDS)
 
 
 def _merges(call, event, config):
     """Why an agent's `ws.py merge` is refused here, or None. It passes only when the merge policy names this
-    repository's origin `agent` and the ws.py is this repository's; a person's merge from a terminal runs no hook
-    (M4 slice L6, wslib/policy.py)."""
+    repository's origin `agent`, the outward-write list names it, and the ws.py is this repository's. A command word
+    computed when the command runs may be merge, so it is judged as one. A person's merge from a terminal runs no
+    hook (M4 slice L6, wslib/policy.py)."""
     found = _ws(call)
-    if found is None or _command(found[0], found[2])[:1] != ["merge"]:
+    if found is None:
         return None
-    words, at, _ = found
+    words, at, first, computed = found
+    command = _command(words, first, computed)[:1]
+    if command not in (["merge"], [None]):
+        return None
+    what = "ws.py merge" if command == ["merge"] else "a ws.py command whose word is computed when it runs, so it " \
+                                                        "may be merge,"
     if not _here(call, event, words, at):
+        if not _tops(event):
+            return (f"git could not list this repository's working copies, so the hook cannot tell whether {words[at]} "
+                    f"is this repository's ws.py, and an agent's {what} is refused. Report it to the person. See "
+                    f"{POLICY_PAGE} and {PAGE}")
         return (f"{words[at]} is not the ws.py of a working copy of this repository, so the merge policy of the "
                 f"repository it merges in is not read here, and it reads as person: an agent opens drafts there and a "
-                f"person merges. Report the pull request to the person. See {POLICY_PAGE} and {PAGE}")
-    listed = [item for item in (event.get("repositories") or {}).get("repositories") or () if isinstance(item, dict)]
-    who, why = policy.read(config.get("merge_policy", {}), (event.get("worktrees") or {}).get("origin"), listed)
-    if who == "agent":
+                f"person merges, so an agent's {what} is refused. Report the pull request to the person. See "
+                f"{POLICY_PAGE} and {PAGE}")
+    who, why = policy.read(config.get("merge_policy", {}), event.get("origin"),
+                           (event.get("repositories") or {}).get("repositories"))
+    if who == policy.AGENT:
         return None
     return (f"this repository's merge policy is person ({why}), so an agent opens drafts and a person merges, "
-            f"from their own terminal. Report the pull request to the person. See {POLICY_PAGE} and {PAGE}")
+            f"from their own terminal, and an agent's {what} is refused. Report the pull request to the person. See "
+            f"{POLICY_PAGE} and {PAGE}")
 
 
 def _bases(event, call):

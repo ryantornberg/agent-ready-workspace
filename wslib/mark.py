@@ -862,7 +862,7 @@ def gate(repo, base, head, publishing=False, ready=False, teach_back=None):
     if publishing and workflows:
         return 1, [f"the range changes {workflows[0]}, and CI runs the pull request's own workflow, so no agent "
                    f"publishes or merges it: a person does, after its own review"]
-    held = _teach_back(repo, base_sha, head_sha, teach_back) if ready else None
+    held = _teach_back(repo, base_sha, head_sha, manifest, teach_back) if ready else None
     need = needing(paths, machinery_of(manifest))
     if not need:
         if held:
@@ -891,12 +891,14 @@ def gate(repo, base, head, publishing=False, ready=False, teach_back=None):
     return 0, lines
 
 
-def _teach_back(repo, base, head, reader=None):
+def _teach_back(repo, base, head, manifest, reader=None):
     """Why a publish waits for a teach-back, or None: in a `person` repository, by the merge policy of the base's
-    manifest and outward-write list, the head needs a passed teach-back mark (M4 slice L6)."""
+    manifest, which the gate has read, and its outward-write list, the head needs a passed teach-back mark (M4 slice
+    L6)."""
+    from . import merge as merges
     from . import policy
-    who, why = policy.at_commit(repo, base)
-    if who != "person":
+    who, why = merges.merge_policy(repo, base, manifest=manifest)
+    if who != policy.PERSON:
         return None
     answer, said = (reader or teach_back)(repo, head)
     if answer == "passed":

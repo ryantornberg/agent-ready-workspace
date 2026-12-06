@@ -293,7 +293,7 @@ class MergePolicyRun(Scenario):
                                   publishing="--publishing" in argv, ready="--ready" in argv, teach_back=teach_back)
             return code, "\n".join(lines)
         return lambda root, base, head, **kw: merge.review_gate(root, base, head, run=run, stdin=stdin,
-                                                                 environ=environ, **kw)
+                                                                 **dict(kw, environ=environ))
 
     def test_the_recorded_merge_policy_run(self):
         self.review(REPLY)
@@ -337,6 +337,32 @@ class MergePolicyRun(Scenario):
                     "merge_policy entry for it, so it reads as person; the last steps set it to agent in the working "
                     "copy's manifest, which the hook reads. Before slice L5 no teach-back mark is read, so a passed "
                     "one is a stand-in given to the gate in-process. Exits: 2 is a hook's refusal, 1 a command's.")
+
+
+class BaseEngineTests(Scenario):
+    """M4 slice L6, review round 1: `--ready` through a real base engine, not a stand-in, in a `person` scratch."""
+
+    POLICY = {}
+
+    def test_the_base_s_engine_asks_a_person_repository_for_the_teach_back(self):
+        code, out = self.step("gate from base", ["review", "gate", "--base", self.base, "--head", self.tip,
+                                                 "--publishing", "--ready", "--from-base"])
+        self.assertEqual(code, 1, out)
+        self.assertIn("merge policy is person", out)
+        self.assertIn("teach-back", out)
+
+    def test_a_base_engine_from_before_l6_says_a_person_publishes(self):
+        self.git("checkout", "-q", "main")
+        runner = (self.root / "wslib/runner.py").read_text(encoding="utf-8")
+        start = runner.index('    gate.add_argument("--ready"')
+        end = runner.index("\n", runner.index('"the head also needs a passed teach-back mark")'))
+        self.commit("wslib/runner.py", runner[:start] + runner[end + 1:])
+        base = self.head()
+        self.git("checkout", "-q", self.BRANCH)
+        refused = merge.review_gate(self.root, base, self.tip, ready=True)
+        self.assertEqual(len(refused), 1, refused)
+        self.assertIn("no merge policy", refused[0])
+        self.assertIn("a person publishes", refused[0])
 
 
 if __name__ == "__main__":
