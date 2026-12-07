@@ -51,7 +51,10 @@ jobs:
       # step could change what a later step runs, through $GITHUB_PATH, $GITHUB_ENV or the checkout's .git, so a
       # judge placed after one would be the pull request's to steer (finding 8 of m4/l3-ci's review). Both run with
       # ws.py and wslib/ as the base commit holds them, unpacked outside the checkout, so a pull request cannot weaken
-      # the judges that judge it. A failure here skips the steps below; the branch's push run has run them.
+      # the judges that judge it. Each judge's current folder is the runner's temporary one, outside the checkout: on
+      # Windows a program Python starts by name is looked for in the current folder before the path, so a git.exe
+      # committed at the top could run in git's place (row 23 of the same review). A failure here skips the steps below;
+      # the branch's push run has run them.
       - if: github.event_name == 'pull_request'
         env:
           BASE: ${{ github.event.pull_request.base.sha }}
@@ -67,6 +70,7 @@ jobs:
         env:
           BASE: ${{ github.event.pull_request.base.sha }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        working-directory: ${{ runner.temp }}
         run: |
           engine="$(cd "$RUNNER_TEMP" && pwd)/base-engine"
           bash "$engine/wslib/launch.sh" ws.py --root "$GITHUB_WORKSPACE" review gate --base "$BASE" --head "$HEAD_SHA"
@@ -81,8 +85,9 @@ jobs:
         env:
           BASE: ${{ github.event.pull_request.base.sha }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        working-directory: ${{ runner.temp }}
         run: |
-          if git diff --quiet "$BASE...$HEAD_SHA" -- evals/grade.py; then
+          if git -C "$GITHUB_WORKSPACE" diff --quiet "$BASE...$HEAD_SHA" -- evals/grade.py; then
             echo "evals/grade.py is the base's own, so the re-grade step judges it"
             exit 0
           fi

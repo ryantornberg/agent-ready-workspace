@@ -330,7 +330,18 @@ class WorkflowTests(unittest.TestCase):
 
     def test_the_base_grade_step_asks_whether_the_pull_request_changed_grade_py(self):
         """Row 31: the base's tip may have changed grade.py since the branch forked."""
-        self.assertIn('git diff --quiet "$BASE...$HEAD_SHA" -- evals/grade.py', self.steps[self.index("base_grade")])
+        self.assertIn('git -C "$GITHUB_WORKSPACE" diff --quiet "$BASE...$HEAD_SHA" -- evals/grade.py',
+                      self.steps[self.index("base_grade")])
+
+    def test_both_judges_run_from_a_folder_outside_the_checkout(self):
+        """Row 23: on Windows a git.exe at the top of the checkout would run in git's place from the current folder."""
+        steps = re.split(r"(?m)^      - ", self.text)
+        for needle in ("review gate --base", "wslib/base_grade.py\" \"$GITHUB_WORKSPACE\""):
+            with self.subTest(needle):
+                found = [step for step in steps if needle in step]
+                self.assertEqual(len(found), 1, needle)
+                self.assertRegex(found[0], r"(?m)^        working-directory: \$\{\{ runner\.temp \}\}$")
+                self.assertNotRegex(found[0], r"(?m)^\s+cd |git diff", "the step goes back to the checkout")
 
     def test_only_a_pull_request_run_reports_the_names_the_branch_rule_requires(self):
         """Rows 13 and 32: a green push run on the same commit must not answer for the pull request's run."""
