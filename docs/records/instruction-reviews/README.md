@@ -394,6 +394,14 @@ A class is counted from a record's findings, leaving out a finding the author de
 | [2026-12-01-l3ci-changing-the-machinery.md](2026-12-01-l3ci-changing-the-machinery.md) | `docs/changing-the-machinery.md` | none |
 | [2026-12-01-l3ci-review-orchestrator.md](2026-12-01-l3ci-review-orchestrator.md) | `docs/playbooks/review-orchestrator.md` | contradiction |
 | [2026-12-01-l3ci-evals-readme.md](2026-12-01-l3ci-evals-readme.md) | `evals/README.md` | contradiction |
+| [2026-12-01-l3ci-join-readme.md](2026-12-01-l3ci-join-readme.md) | `README.md` | contradiction |
+| [2026-12-01-l3ci-join-review-orchestrator.md](2026-12-01-l3ci-join-review-orchestrator.md) | `docs/playbooks/review-orchestrator.md` | none |
+| [2026-12-01-l3ci2-readme.md](2026-12-01-l3ci2-readme.md) | `README.md` | contradiction, placement |
+| [2026-12-01-l3ci2-parts.md](2026-12-01-l3ci2-parts.md) | `docs/parts.md` | contradiction |
+| [2026-12-01-l3ci2-decision-0021.md](2026-12-01-l3ci2-decision-0021.md) | `docs/decisions/0021-the-review-mark.md` | contradiction |
+| [2026-12-01-l3ci2-changing-the-machinery.md](2026-12-01-l3ci2-changing-the-machinery.md) | `docs/changing-the-machinery.md` | none |
+| [2026-12-01-l3ci2-evals-readme.md](2026-12-01-l3ci2-evals-readme.md) | `evals/README.md` | contradiction |
+| [2026-12-07-l3ci3-readme.md](2026-12-07-l3ci3-readme.md) | `README.md` | contradiction, step |
 | [2026-12-01-loopfix-parts.md](2026-12-01-loopfix-parts.md) | `docs/parts.md` | contradiction |
 | [2026-12-01-loopfix-review-orchestrator.md](2026-12-01-loopfix-review-orchestrator.md) | `docs/playbooks/review-orchestrator.md` | contradiction |
 | [2026-12-01-loopfix-instruction-review.md](2026-12-01-loopfix-instruction-review.md) | `docs/playbooks/instruction-review.md` | none |
@@ -404,11 +412,3 @@ A class is counted from a record's findings, leaving out a finding the author de
 | [2026-12-01-loopfix2-readme.md](2026-12-01-loopfix2-readme.md) | `README.md` | contradiction |
 | [2026-12-01-loopfix2-architecture-review.md](2026-12-01-loopfix2-architecture-review.md) | `docs/playbooks/architecture-review.md` | enforcement |
 | [2026-12-01-loopfix2-reuse-checklist.md](2026-12-01-loopfix2-reuse-checklist.md) | `docs/playbooks/reuse-checklist.md` | contradiction |
-| [2026-12-01-l3ci-join-readme.md](2026-12-01-l3ci-join-readme.md) | `README.md` | contradiction |
-| [2026-12-01-l3ci-join-review-orchestrator.md](2026-12-01-l3ci-join-review-orchestrator.md) | `docs/playbooks/review-orchestrator.md` | none |
-| [2026-12-01-l3ci2-readme.md](2026-12-01-l3ci2-readme.md) | `README.md` | contradiction, placement |
-| [2026-12-01-l3ci2-parts.md](2026-12-01-l3ci2-parts.md) | `docs/parts.md` | contradiction |
-| [2026-12-01-l3ci2-decision-0021.md](2026-12-01-l3ci2-decision-0021.md) | `docs/decisions/0021-the-review-mark.md` | contradiction |
-| [2026-12-01-l3ci2-changing-the-machinery.md](2026-12-01-l3ci2-changing-the-machinery.md) | `docs/changing-the-machinery.md` | none |
-| [2026-12-01-l3ci2-evals-readme.md](2026-12-01-l3ci2-evals-readme.md) | `evals/README.md` | contradiction |
-| [2026-12-07-l3ci3-readme.md](2026-12-07-l3ci3-readme.md) | `README.md` | contradiction, step |
