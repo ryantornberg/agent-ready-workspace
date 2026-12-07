@@ -7,7 +7,7 @@ last-reviewed: 2026-11-25
 
 The rules a procedure ends with, stated once, for the agent finishing a playbook or how-to and for anyone writing one.
 
-**In short:** a procedure ends the same way, whatever it did. Get a yes before any write outside the workspace that the request does not name. Log a question the workspace should have answered. Commit what you wrote, staged by name, with a review trailer when a guidance page changed. Push as this page says; off main, push nothing for pages. Then report, each claim marked verified or inferred. A page links here instead of restating these rules.
+**In short:** a procedure ends the same way, whatever it did. Get a yes before any write outside the workspace that the request does not name. Log a question the workspace should have answered. Commit what you wrote, staged by name, with a review trailer when a guidance page changed. A record about a branch's work is committed on that branch. Push as this page says; off main, push nothing for pages but the records this page names. Then report, each claim marked verified or inferred. A page links here instead of restating these rules.
 
 ## The order
 
@@ -39,9 +39,18 @@ Commit every file the procedure wrote, once the work is verified, and the questi
 - **Leave other changes alone.** An uncommitted change you did not make is not yours: do not stage it, revert it or stash it.
 - **Name the review.** A commit that adds, changes or deletes a guidance page carries `Instructions-review: <record>` for each record, or a listed skip reason. [The instruction review](playbooks/instruction-review.md) says which pages are guidance and how to get the record.
 - **Write the subject** as [commits](commits.md) says: a conventional commit by default.
-- **Where the commit goes.** A change of pages only: on main in the main working copy, or on the worktree's branch in a worktree. [Off main](#off-main), on the branch checked out. A change to scripts, parts, hooks or CI: on a branch of its own, as [changing the machinery](changing-the-machinery.md#the-path-for-a-machinery-change) says. A change to code under `src/` or in a pinned repository: on a branch of its own in the repository that holds the code, never on its main. This page holds that rule; [fix a bug](playbooks/fix-a-bug.md)'s step 5 states it too, until it links here.
+- **Where the commit goes.** A change of pages only: on main in the main working copy, or on the worktree's branch in a worktree. [Off main](#off-main), on the branch checked out. A record about a branch's work: on that branch, as [a record about a branch](#a-record-about-a-branch) says. A change to scripts, parts, hooks or CI: on a branch of its own, as [changing the machinery](changing-the-machinery.md#the-path-for-a-machinery-change) says. A change to code under `src/` or in a pinned repository: on a branch of its own in the repository that holds the code, never on its main. This page holds that rule; [fix a bug](playbooks/fix-a-bug.md)'s step 5 states it too, until it links here.
 
 If the commit is refused, read the refusal, fix what it names, and commit again. If it is still refused, leave the files uncommitted and name each in the report with the refusal.
+
+### A record about a branch
+
+A record about the work on your own branch other than main goes with that branch. Such records are a review's records and its mark, a fix record, and a handoff note kept in the repository. Two cases are not covered. A worktree's branch made for pages alone counts as main here, as [off main](#off-main) says: a record about its work is a change of pages only. A review of someone else's pull request commits nothing in this repository, as the [review orchestrator](playbooks/review-orchestrator.md#steps)'s step 10 says.
+
+- **Commit it on that branch,** in the working copy that has the branch checked out. Never commit it on main, and never push it to main ahead of the branch: it reaches main with the branch's pull request.
+- **It keeps the branch's review.** A commit that changes only record paths, such as files under `docs/records/` and `docs/plans/`, is a record-only commit. When an earlier commit of the branch holds a review mark, the tip still reads `reviewed`, as [the mark](playbooks/review-orchestrator.md#the-mark) says, so the record's commit needs no review of its own.
+- **Push it as the procedure that wrote it says.** The review's [mark](playbooks/review-orchestrator.md#the-mark) pushes its records and its mark to the branch, and the [fix record](templates/fix-record.md) is pushed with the fix's branch. Any other such record is a page commit [off main](#off-main): it waits for the branch's next push, and the report names it.
+- **Once the branch has merged,** its work is on main. A record written then is a change of pages only, and goes as "Where the commit goes" says for one.
 
 ## The question-log entry
 
@@ -60,7 +69,7 @@ Push the commits of step 3. First run `git fetch origin`. Then check whether you
 
 | What you committed | What you push | Who pushes |
 |---|---|---|
-| Pages, [off main](#off-main) | Nothing. The commits stay on the branch, for its pull request. | Nobody: the report names each commit left on the branch. |
+| Pages, [off main](#off-main) | Nothing. The commits stay on the branch, for its pull request. The exception is a record whose procedure pushes it to the branch, as [a record about a branch](#a-record-about-a-branch) says. | Nobody: the report names each commit left on the branch. The session that wrote a record the exception covers pushes it, as its procedure says. |
 | Pages only, in the main working copy | `git push origin main`, or, if main has moved, as [the next section](#when-main-has-moved) says | In this repository, the agent. In a team's workspace, a person: leave the commits unpushed and say so in the report. |
 | Pages only, in a worktree | `git push origin HEAD:main`, after `git pull --rebase origin main` if main has moved | As above. |
 | Machinery, on its own branch | The branch, then a draft pull request | As [changing the machinery](changing-the-machinery.md#the-path-for-a-machinery-change) says: in this repository the agent publishes and merges once CI passes on Linux, macOS and Windows; in a team's workspace, a person does. |
@@ -78,7 +87,7 @@ In a worktree made for pages, check before any push: run `git log --format='%h %
 
 Off main:
 
-- Push nothing. Leave the page commits, the question-log row among them, on the branch checked out.
+- Push nothing. Leave the page commits, the question-log row among them, on the branch checked out. The one exception is a record whose procedure pushes it to the branch, as [a record about a branch](#a-record-about-a-branch) says.
 - Name each one in the report. Say that it reaches main only if the branch is pushed again before its pull request merges; until then it is on this copy alone.
 
 This holds for every page commit the procedure makes, including one made by a procedure it calls. It narrows [changing the machinery](changing-the-machinery.md)'s rule that a page change goes straight to main: it does, from main or from a worktree made for pages.
@@ -115,7 +124,8 @@ Then name what is not done: anything left uncommitted or unpushed, any refusal f
 | A commit that changes a machinery path reaches main only through a pull request. | `direct_push#a commit that changes a part fails, naming the commit and the path` |
 | Mark every claim in a report as verified or inferred, and end the reply with the report, even when a record keeps a copy. | `eval:fix-a-bug` |
 | Ask before an outward write the request does not name, and write nothing on a repository outside this one and those pinned under `src/`. | `prose` |
-| Off main, push nothing for pages; the commits stay on the branch for its pull request, and the report names each. | `prose` |
+| Off main, push nothing for pages; the commits stay on the branch for its pull request, and the report names each. A record whose procedure pushes it goes to the branch, never to main. | `prose` |
+| A record about a branch's work is committed on that branch and reaches main with its pull request. | `prose` |
 | Log a question the workspace should have answered, and commit the entry before the report, unless the log holds uncommitted rows you did not add; then give its text in the report. | `prose` |
 | A refused step does not skip the report; the report names the refusal. | `prose` |
 | An uncommitted change you did not make is left alone: not staged, not reverted, not stashed. | `prose` |

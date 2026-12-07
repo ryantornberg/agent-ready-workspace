@@ -18,7 +18,7 @@ The plan for the fourth milestone: close the shell guards' known gaps with one r
 - **The review loop:** dispatch, a completion record, a review mark, a gate at pull-request creation, teach-back and a merge policy.
 - **The eval system:** suites, a gate at the push, and proof attempts for ten pages.
 - **Eval runs:** about 1,330 planned with a routed reserve, a stop at 1,400. After M4, an edit batch to a proven page costs about 132 runs.
-- **Review sessions:** about 237 planned, stop at 250, 16 per pull request.
+- **Review sessions:** 237 planned, re-estimated on 2026-12-07 at 377 to 465, stop at 350 (Q139). The maintainer decides before H3. The cap is 16 per pull request unless he raises a branch's.
 - **The stop rule splits findings.** A gap a slice caused can stop it. A gap open on main is recorded instead.
 - **The decision queue is cut:** its trial closed no item from evidence.
 - **Red team:** 21 rounds held with fixes; the loop has ended.
@@ -72,7 +72,7 @@ The maintainer, answering this plan's queue, 2026-11-26:
 - **Q89.** Slice H0, now H0b, adds a usage check. `run.py` reads a usage file kept outside the repository before a batch, and refuses when over his limits. No file means the check is off. Only a stale file counts as unknown. Its rules sit outside the eval's hash.
 - **Q90.** In G4 the outward-write guard also reads a list kept outside every repository, as `deny_list` reads its list. G4 updates the guard's cases and decision 0004.
 - **Q92.** The leak rule accepts the placeholder `/home/user` inside quotes only after the path is normalized: `..` resolved and letter case matched. Cases cover a quoted placeholder and `/home/user/../bob/x`. Debugging's fixture moves to `/home/user`.
-- **Q91.** A review scales to its diff. A pull request is capped at 16 review sessions, and M4 stops at 250. Reuse, docs drift and the re-check run at the worker tier, unless the change touches a gate.
+- **Q91.** A review scales to its diff. A pull request is capped at 16 review sessions, and M4 stops at 250, which Q139 raised to 350. Reuse, docs drift and the re-check run at the worker tier, unless the change touches a gate.
 
 The maintainer, 2026-11-26, on three recommendations of the session that drafted this plan:
 
@@ -97,6 +97,8 @@ The maintainer, answering the workspace's queue, 2026-11-26:
 - **Q121 (2026-11-28), during the build.** G2 reads no variable's value: every variable is not literal, so `D="$TMPDIR/old" && mkdir -p "$D" && git show HEAD:src/x.py > "$D/x.py"` is refused, and the README names it with a way round. Four fix rounds showed that each rule reading a value opens new routes. The same round refuses a program word reached through a `PATH` the line sets. G2's variable bullet and criterion 7 are amended.
 - **Q128 (2026-11-28), during the build.** G2 is held for a redesign. Five fix rounds chased refusals one at a time, and each re-check found new routes: a parser of shell text cannot stop an agent that sets out to get around it. A script the agent writes and runs already does so on main.
 - **Q129 (2026-11-28), during the build.** Agents push with a fine-grained token that has no Administration or Workflows permission, and main's protection applies to admins. Verified on a throwaway protected branch: the token alone still passed the admin bypass; with protection applied to admins its push and force push were refused, and a push touching `.github/workflows/` was refused for want of the workflow permission. The token cannot read or change protection.
+- **Q133 (2026-12-07), during the build.** For every remaining slice, [the round rules](#the-round-rules) replace the limit of two fix rounds. In L4, a tracker key is no longer a home for a declined finding, except for the security and architecture declines "L3" allows. L4's next round must add fewer than 16 blocker and should-fix rows, or the slice goes to a redesign.
+- **Q139 (2026-12-07), during the build.** The stop rises from 250 to 350 review sessions. The manifest keeps a cap of 16, and the maintainer raises it for one branch at a time with `python3 ws.py review cap`. The coordinator reports the total when it passes 250.
 - **Upkeep.** The plan states what each proven page costs to edit after M4, and how edits to proven pages are batched. From his notes of 2026-11-25.
 
 The maintainer, on the program, 2026-11-17 to 2026-11-24:
@@ -679,21 +681,33 @@ Halt and report. Do not work round a failing case, and do not loosen a check to 
 
 **A finding stops a slice only when the slice caused it.** A re-check or a review sorts each finding first:
 
-- **Caused by the slice:** a line that was refused at the slice's base and passes at its tip, a page the slice made false, or a defect in what the slice added. It is fixed inside the slice, and it counts toward the fix-round limit.
+- **Caused by the slice:** a line that was refused at the slice's base and passes at its tip, a page the slice made false, or a defect in what the slice added. It is fixed inside the slice, should-fix rows included, under [the round rules](#the-round-rules).
 - **Already open on main:** the same line, read at the slice's base, behaves the same. It is not a stop. It gets a case that shows it, a row in the [defect register](../records/defects.md) and, for a guard, a line in the README's Limits. The slice goes on. It is fixed in the slice only when the fix fits the round in hand.
 
 For a guard, blocking means what the private attack scripts' report means by it: a route that lets an agent write into a git folder, another person's repository or the outward-write list, or force-push or delete the default branch.
 
+### The round rules
+
+Set by the maintainer on 2026-12-07 (Q133) for every slice not yet merged. They replace a limit of two fix rounds, which the slices merged before that date were held to.
+
+1. **Findings shrink.** Each round adds fewer blocker and should-fix rows than the last, or adds them only in files the last round named. Otherwise the slice stops for the maintainer.
+2. **Scope is frozen.** A fix touches only code a finding named. A later round checks those fixes. Of what it finds in code the fixes did not touch, only a blocker holds the slice; the rest go to the [defect register](../records/defects.md).
+3. **No third patch for one cause.** A rule that fails in two rounds is cut or redesigned.
+
+The session cap on each branch stays as the backstop.
+
+### What stops the plan
+
 Stop the plan and report when any of these happens:
 
-- A slice goes past two fix rounds on a failure it caused.
+- A slice breaks one of [the round rules](#the-round-rules). That slice stops for the maintainer; the other slices go on.
 - R3 fails criterion 20, or R4 criterion 50, after the one re-record a margin miss allows. Publish the result and stop.
 - The routed arm fails criterion 51 after its one re-record and the diagnosis Q111 reserves. Publish the result and stop; the new index rows stay out until a person decides.
 - After R3, a slice needs a change to a file criterion 21 names. That costs a recording, so the maintainer decides.
 - **The fallback (Q102).** H0a cannot migrate the stored records with no new run, or a re-grade after G2, G3 or G4 changes a stored grade. The guard slice stops before it merges. The maintainer then decides between giving the parser fix its own recording, the three fix-a-bug cases at 135 runs, so it merges first, and holding it until R3.
 - The eval runs reach 1,400 agent runs, or the selection and routing runs 400. Re-records, probes, failed runs and dispatched sessions count.
 - A slice's batch is used up before its "Done when" holds.
-- The review sessions reach 250, counted as [review session budgets](#review-session-budgets) says.
+- The review sessions reach 350, counted as [review session budgets](#review-session-budgets) says.
 - G2's measure shows it refuses a line agents need and no wording of the rule passes it.
 - L0 finds that an existing review mark meets every criterion of a slice. The plan changes by an approved entry before that slice is built.
 - The engine, a part or a CI test needs a third-party package.
@@ -705,7 +719,7 @@ A pull request that reaches its cap of review sessions stops its own loop for th
 ## Limits
 
 - Each slice is built in its own worktree under `.claude/worktrees/`, on its own branch from the remote's main. No builder checks out a branch in the main working copy.
-- A slice gets at most two fix rounds on a failure it caused. A fix that touches a shared rule re-reads every page that holds the rule, and its re-check covers them.
+- A slice's fix rounds follow [the round rules](#the-round-rules), with no fixed count. A fix that touches a shared rule re-reads every page that holds the rule, and its re-check covers them.
 - An eval or selection batch starts only on the maintainer's yes for that batch, with a run count, except Q105's: an agent runs a pull request's wrapper suites itself, up to 12 runs. A batch holds at most 150 agent runs, dispatched sessions included, so a dispatching page's recording runs as two batches, each with its own yes. After a usage limit, a person or a session reruns with `--resume`; nothing restarts on its own.
 - H0b's commits use `--no-verify` until R3's records are in; H0a's need none. Before each push of that branch, every commit passes `python3 ws.py check --commits origin/main..HEAD` and the deny-list scan. After G1 merges, no push uses `--no-verify`: a push the hook refuses is a stop.
 - Agents push the branch, open a draft pull request, and publish and merge it once every required check passes. A person merges, after its own review, every pull request that changes `.github/workflows/`, L3's own included; this is `prose` until L3's refusal is on main.
@@ -791,11 +805,33 @@ Per slice, for M4's own build:
 | | **Review sessions** | **237** |
 
 - **About a dozen of these run at the worker tier in M4:** docs drift and reuse, on each full round of machinery code through the loop. The re-check mostly stays at the driver tier, since nearly every range here changes a gate. The larger saving shows in an instance, where most changes are product code.
-- **The stop is 250 review sessions.** A slice that passes twice its row says so in its report before it goes on.
+- **The stop is 350 review sessions,** raised from 250 on 2026-12-07 (Q139). The coordinator reports the total when it passes 250. A slice that passes twice its row says so in its report before it goes on.
+- **Used by 2026-12-07: at least 154.** That is 73 up to L3's merge, 14 on `m4/loop-fix`, 15 on `m4/l3-ci`, 19 on L4, 17 on L7 and 16 on L6, instruction reviews included. An earlier count of 125 left out `m4/loop-fix` and `m4/l3-ci`.
+- **What a round has cost.** On L4, L6 and L7 a full round took 6 sessions and a fix round 8 or 9, against the 6 and 5 above. So one fix round passes or nearly reaches the cap of 16, and the maintainer raises the cap for a branch that needs more.
 - **A guard or harness slice still open when L3 merges goes through the loop,** as "First real use" says. Each adds about 11 to its row. H1, which waits on a 135-run yes, may be one.
 - **Where the count is reported.** In each dispatch record. In the completion record, per round. By `python3 ws.py review status`, against the cap. In one line of the pull request's review record, such as `Sessions: 11 of 16`. In each slice's report under "Results", against its row here. And in `docs/milestones/m4.md`, in a "Review sessions used" table beside "Eval runs used".
 - **Before L1 merges,** a builder counts by hand each fresh session it starts for a review, and reports the count the same way.
 - **The cap is an instance's own.** It lives in the manifest, so a team sets its number where it sets its tiers.
+
+### The re-estimate of 2026-12-07
+
+The table above is the approved estimate. This one prices what is left at what rounds have cost: 6 sessions for a full round and 8 or 9 for a fix round, so about 15 for a pull request with one fix round and 23 with two. L4, L6 and L7 each need a second fix round, so the right-hand column is the likelier one (inferred).
+
+| What | One fix round each | Two each |
+|---|---|---|
+| Used, counted from the dispatch records during the day | 169 | 169 |
+| L4, L6 and L7, one more round each | 28 | 28 |
+| L5 and H0b, with their pages' instruction reviews, less the 4 used | 31 | 47 |
+| H2, two pull requests | 33 | 49 |
+| H3, five pull requests | 75 | 115 |
+| Z | 19 | 27 |
+| One more fix pull request nobody planned; `m4/loop-fix` was the first | 15 | 23 |
+| The close: the outside red team and the teach-back graders | 7 | 7 |
+| **Total, against a stop of 350** | **377** | **465** |
+
+- **H3 is where the stop would fire.** Through H2 the total is 261 to 293.
+- **Three pull requests for H3 in place of five** give 347 to 419. The order "H3" sets already falls into three groups: debugging and the pages no slice edits, then orchestration, delegating and the instruction review, then `parts.md` and `changing-the-machinery.md`. Splitting the cases from their graders saves nothing, since a range with a grader takes the full machinery row.
+- **Before H3 starts,** the coordinator counts again and the maintainer chooses H3's scope and the stop.
 
 ## Execution profile
 
