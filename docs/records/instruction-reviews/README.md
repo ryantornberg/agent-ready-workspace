@@ -411,3 +411,4 @@ A class is counted from a record's findings, leaving out a finding the author de
 | [2026-12-01-l3ci2-decision-0021.md](2026-12-01-l3ci2-decision-0021.md) | `docs/decisions/0021-the-review-mark.md` | contradiction |
 | [2026-12-01-l3ci2-changing-the-machinery.md](2026-12-01-l3ci2-changing-the-machinery.md) | `docs/changing-the-machinery.md` | none |
 | [2026-12-01-l3ci2-evals-readme.md](2026-12-01-l3ci2-evals-readme.md) | `evals/README.md` | contradiction |
+| [2026-12-07-l3ci3-readme.md](2026-12-07-l3ci3-readme.md) | `README.md` | contradiction, step |
