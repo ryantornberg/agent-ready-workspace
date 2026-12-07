@@ -1,0 +1,14 @@
+{
+ "version": 1,
+ "branch": "m4/l6",
+ "tip": "360f58d8df08e41b5a1da376a879ec7cebc37559",
+ "base": "fe788c7352963542dc9575c8af2973877835ebdd",
+ "fingerprint": "4593120ef1d2b80ea4bac70cbf29ab139888bce76592494e3113d52a5e52b359",
+ "completion_record": "docs/records/reviews/completions/m4-l6/360f58d8df08.json",
+ "completion_sha256": "f3eadae4f7f66d652b8d1e308af6eac0af4200d192bdb2e2c4e0047a402b5c14",
+ "findings_record": "docs/records/reviews/findings/m4-l6/360f58d8df08.md",
+ "findings_sha256": "6cc0e8ce85f9356331acefe16036a889bbecf552bb912cac4eea977e6edac956",
+ "marked": "2026-12-07T19:11:55Z",
+ "accepted": null,
+ "basis": "unsigned: written by ws.py review mark from a completion record the collector wrote from the reviewers' transcripts; it shows that a review ran on this content, not who ran it"
+}
