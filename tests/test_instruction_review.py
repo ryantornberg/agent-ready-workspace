@@ -7,12 +7,14 @@ reason. The commit-msg hook refuses one without, the pre-push hook refuses a pus
 Run: python3 -m unittest tests.test_instruction_review -b
 """
 import json
+import os
 import pathlib
 import re
 import shutil
 import subprocess
 import sys
 import unittest
+from unittest import mock
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
@@ -191,7 +193,9 @@ class RangeTests(Repository):
         self.assertEqual(self.ws("check", "--commits", f"{base}..HEAD")[0], 1)
 
     def test_a_range_with_no_base_checks_nothing_and_says_so(self):
-        code, out = self.ws("check", "--commits", f"{ZERO}..HEAD")
+        with mock.patch.dict(os.environ):
+            os.environ.pop("GITHUB_REF", None)       # in CI it names the branch pushed, which would give a base
+            code, out = self.ws("check", "--commits", f"{ZERO}..HEAD")
         self.assertEqual(code, 0, out)
         self.assertIn("no base commit", out)
 
