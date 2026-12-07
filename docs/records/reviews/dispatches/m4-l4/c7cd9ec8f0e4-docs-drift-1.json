@@ -1,0 +1,79 @@
+{
+ "version": 1,
+ "template": "advisory-dimension",
+ "label": "docs drift",
+ "branch": "m4/l4",
+ "tip": "c7cd9ec8f0e4d895754894f4c914c14aba4a090c",
+ "base": "cec530871ce7f739e9cff0b148bdf9e279ec7c21",
+ "repository": ".",
+ "worktree": "dispatch-c7cd9ec8f0e4-docs-drift-66312-8032",
+ "round": "delta-c7cd9ec8f0e4",
+ "tier": "worker",
+ "model": "opus",
+ "effort": "medium",
+ "tool": "claude-code",
+ "attempt": 1,
+ "counts": true,
+ "whole_branch": false,
+ "inputs": {
+  "dimension": "docs drift",
+  "guide": "steps 1 and 5 of docs/playbooks/impact-analysis.md, step 1 on the change named here and step 5 for the pages likely stale; skip its step 7 offer and its step 8 return, and put any offer in your reply",
+  "base commit": "f88665e070998bef7fa0bccf41a69847ce3eb025",
+  "tip commit": "c7cd9ec8f0e4d895754894f4c914c14aba4a090c",
+  "request text": "### L4: The finding lifecycle\n\nThe rules go on [the review orchestrator's page](../playbooks/review-orchestrator.md), each tagged with what enforces it.\n\n- **Verify before fixing.** The author checks a finding against the code before acting on it.\n- **\"Fixed\" names the check that fails without the fix.** A row marked fixed with no check named stops the mark.\n- **A decline names where the defect now lives,** and a decline rests on a search of the whole code, not a part of it. A deferred row names an open row of the [defect register](../records/defects.md).\n- **A direction rule replaces a round count.** Rounds go on while each round's findings are fewer or narrower than the last. A round that widens the change stops for the person.\n- **At most five nits are reported to the person,** and the rest are given as a count. Each reviewer's reply and the findings record keep every row, so L2's count and L3's row check hold. The template draws a written line between a finding that blocks and one that does not.\n- **The cross-check.** `python3 ws.py defects check` fails a deferred finding whose register row is closed or missing. Until M8 it reads the register's file only.\n\n41. The mark writer refuses a row marked fixed that names no check, and a declined row that names no home. `ws.py defects check` fails a deferred finding whose register row is closed or missing. (V1)\n42. A recorded review with more than five nits reports five and a count to the person, while its findings record keeps every row. (V1)",
+  "plan": "docs/plans/m4-fail-closed-guards-review-loop-and-evals.md",
+  "path": "other",
+  "reuse line": "Reuse: searched wslib/ and parts/ for a markdown table reader, a person check and a findings-row reader; reused collect.cells, collect.read_findings, collect.grades, review.not_a_person and mark.TRACKER_KEY; wslib/defects.py is new, since nothing read the defect register."
+ },
+ "prompt": "Tier: worker\n\nReview one advisory dimension of a change: docs drift.\nUse steps 1 and 5 of docs/playbooks/impact-analysis.md, step 1 on the change named here and step 5 for the pages likely stale; skip its step 7 offer and its step 8 return, and put any offer in your reply.\nYour working folder holds the code at the tip. The change, git diff f88665e070998bef7fa0bccf41a69847ce3eb025..c7cd9ec8f0e4d895754894f4c914c14aba4a090c, is in the file .dispatch/change.diff there.\nThe request it answers, word for word: ### L4: The finding lifecycle\n\nThe rules go on [the review orchestrator's page](../playbooks/review-orchestrator.md), each tagged with what enforces it.\n\n- **Verify before fixing.** The author checks a finding against the code before acting on it.\n- **\"Fixed\" names the check that fails without the fix.** A row marked fixed with no check named stops the mark.\n- **A decline names where the defect now lives,** and a decline rests on a search of the whole code, not a part of it. A deferred row names an open row of the [defect register](../records/defects.md).\n- **A direction rule replaces a round count.** Rounds go on while each round's findings are fewer or narrower than the last. A round that widens the change stops for the person.\n- **At most five nits are reported to the person,** and the rest are given as a count. Each reviewer's reply and the findings record keep every row, so L2's count and L3's row check hold. The template draws a written line between a finding that blocks and one that does not.\n- **The cross-check.** `python3 ws.py defects check` fails a deferred finding whose register row is closed or missing. Until M8 it reads the register's file only.\n\n41. The mark writer refuses a row marked fixed that names no check, and a declined row that names no home. `ws.py defects check` fails a deferred finding whose register row is closed or missing. (V1)\n42. A recorded review with more than five nits reports five and a count to the person, while its findings record keeps every row. (V1)\nThe plan: docs/plans/m4-fail-closed-guards-review-loop-and-evals.md\nThe path: other\nThe author's reuse line: Reuse: searched wslib/ and parts/ for a markdown table reader, a person check and a findings-row reader; reused collect.cells, collect.read_findings, collect.grades, review.not_a_person and mark.TRACKER_KEY; wslib/defects.py is new, since nothing read the defect register.\nCheck each finding against the code at the tip before you report it, and mark its evidence verified or inferred.\nYour findings are advisory: label each obvious-fix or decision, and should-fix or nit, never blocker.\nList every finding, nits too. The person is shown five nits and a count of the rest, so put your most useful nits first.\nEdit nothing.\nReply with a table | # | Severity | Kind | Where | Finding | Evidence |, one numbered row per finding. Put any other note before the closing lines.\nEnd the reply with these closing lines, each on a line of its own, where N is the number of rows in your table; for the reuse dimension only, put your guide's line Reuse: searched between these two. Write nothing after the last line.\nFindings: N\nDimension complete: docs drift",
+ "prompt_sha256": "01c103ffc9c7d1663a6dc7f199c77be7daf1ce53d0766aa8d9a4adf0ed6876c5",
+ "session": "a8e7fd3b-6aac-4275-841c-229d6c04fb6c",
+ "started": "2026-12-06T01:12:01Z",
+ "limit_seconds": 1800,
+ "ended": "2026-12-06T01:44:17Z",
+ "duration_seconds": 86.2,
+ "outcome": "no-closed-report",
+ "reply": "Findings: 6\nDimension complete: docs drift",
+ "usage": {
+  "input_tokens": 30,
+  "cache_creation_input_tokens": 63335,
+  "cache_read_input_tokens": 611010,
+  "output_tokens": 5289,
+  "output_tokens_details": {
+   "thinking_tokens": 2336
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 63335,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 4,
+    "output_tokens": 179,
+    "cache_read_input_tokens": 63722,
+    "cache_creation_input_tokens": 3445,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 3445
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null,
+  "total_cost_usd": 0.796422
+ },
+ "transcript_sha256": "61c8328aa5cf96d5ca6e57979ab2d1f3a8e7178dd3fa4eb64734b8c5a8dd8ff4",
+ "writes": [],
+ "reported_model": "claude-opus-5-5",
+ "owner": {
+  "pid": 66312,
+  "host": "457220f46293"
+ }
+}

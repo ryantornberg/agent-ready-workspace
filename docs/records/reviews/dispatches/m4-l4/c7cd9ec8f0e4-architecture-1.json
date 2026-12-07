@@ -1,0 +1,79 @@
+{
+ "version": 1,
+ "template": "review-dimension",
+ "label": "architecture",
+ "branch": "m4/l4",
+ "tip": "c7cd9ec8f0e4d895754894f4c914c14aba4a090c",
+ "base": "cec530871ce7f739e9cff0b148bdf9e279ec7c21",
+ "repository": ".",
+ "worktree": "dispatch-c7cd9ec8f0e4-architecture-66312-1664",
+ "round": "delta-c7cd9ec8f0e4",
+ "tier": "driver",
+ "model": "opus",
+ "effort": "high",
+ "tool": "claude-code",
+ "attempt": 1,
+ "counts": true,
+ "whole_branch": false,
+ "inputs": {
+  "dimension": "architecture",
+  "guide": "step 4 of docs/playbooks/architecture-review.md",
+  "base commit": "f88665e070998bef7fa0bccf41a69847ce3eb025",
+  "tip commit": "c7cd9ec8f0e4d895754894f4c914c14aba4a090c",
+  "request text": "### L4: The finding lifecycle\n\nThe rules go on [the review orchestrator's page](../playbooks/review-orchestrator.md), each tagged with what enforces it.\n\n- **Verify before fixing.** The author checks a finding against the code before acting on it.\n- **\"Fixed\" names the check that fails without the fix.** A row marked fixed with no check named stops the mark.\n- **A decline names where the defect now lives,** and a decline rests on a search of the whole code, not a part of it. A deferred row names an open row of the [defect register](../records/defects.md).\n- **A direction rule replaces a round count.** Rounds go on while each round's findings are fewer or narrower than the last. A round that widens the change stops for the person.\n- **At most five nits are reported to the person,** and the rest are given as a count. Each reviewer's reply and the findings record keep every row, so L2's count and L3's row check hold. The template draws a written line between a finding that blocks and one that does not.\n- **The cross-check.** `python3 ws.py defects check` fails a deferred finding whose register row is closed or missing. Until M8 it reads the register's file only.\n\n41. The mark writer refuses a row marked fixed that names no check, and a declined row that names no home. `ws.py defects check` fails a deferred finding whose register row is closed or missing. (V1)\n42. A recorded review with more than five nits reports five and a count to the person, while its findings record keeps every row. (V1)",
+  "plan": "docs/plans/m4-fail-closed-guards-review-loop-and-evals.md",
+  "path": "other",
+  "reuse line": "Reuse: searched wslib/ and parts/ for a markdown table reader, a person check and a findings-row reader; reused collect.cells, collect.read_findings, collect.grades, review.not_a_person and mark.TRACKER_KEY; wslib/defects.py is new, since nothing read the defect register."
+ },
+ "prompt": "Tier: driver\n\nReview one dimension of a change: architecture.\nUse step 4 of docs/playbooks/architecture-review.md where one is named; otherwise judge the change for architecture alone.\nYour working folder holds the code at the tip. The change, git diff f88665e070998bef7fa0bccf41a69847ce3eb025..c7cd9ec8f0e4d895754894f4c914c14aba4a090c, is in the file .dispatch/change.diff there.\nThe request it answers, word for word: ### L4: The finding lifecycle\n\nThe rules go on [the review orchestrator's page](../playbooks/review-orchestrator.md), each tagged with what enforces it.\n\n- **Verify before fixing.** The author checks a finding against the code before acting on it.\n- **\"Fixed\" names the check that fails without the fix.** A row marked fixed with no check named stops the mark.\n- **A decline names where the defect now lives,** and a decline rests on a search of the whole code, not a part of it. A deferred row names an open row of the [defect register](../records/defects.md).\n- **A direction rule replaces a round count.** Rounds go on while each round's findings are fewer or narrower than the last. A round that widens the change stops for the person.\n- **At most five nits are reported to the person,** and the rest are given as a count. Each reviewer's reply and the findings record keep every row, so L2's count and L3's row check hold. The template draws a written line between a finding that blocks and one that does not.\n- **The cross-check.** `python3 ws.py defects check` fails a deferred finding whose register row is closed or missing. Until M8 it reads the register's file only.\n\n41. The mark writer refuses a row marked fixed that names no check, and a declined row that names no home. `ws.py defects check` fails a deferred finding whose register row is closed or missing. (V1)\n42. A recorded review with more than five nits reports five and a count to the person, while its findings record keeps every row. (V1)\nThe plan: docs/plans/m4-fail-closed-guards-review-loop-and-evals.md\nThe path: other\nThe author's reuse line: Reuse: searched wslib/ and parts/ for a markdown table reader, a person check and a findings-row reader; reused collect.cells, collect.read_findings, collect.grades, review.not_a_person and mark.TRACKER_KEY; wslib/defects.py is new, since nothing read the defect register.\nCheck each finding against the code at the tip before you report it, and mark its evidence verified or inferred.\nLabel each finding obvious-fix or decision, and blocker, should-fix or nit.\nA finding blocks when the change must not merge with it: wrong behavior, a broken test, guard or rule, a security hole, or a page the change made false. Label it blocker. A fault that can merge and be fixed later is should-fix, and polish or taste is nit; neither blocks.\nList every finding, nits too. The person is shown five nits and a count of the rest, so put your most useful nits first.\nEdit nothing.\nReply with a table | # | Severity | Kind | Where | Finding | Evidence |, one numbered row per finding. Put any other note before the closing lines.\nEnd the reply with these closing lines, each on a line of its own, where N is the number of rows in your table; for the architecture dimension only, put your guide's two lines, Invariants checked: and Big picture:, between these two. Write nothing after the last line.\nFindings: N\nDimension complete: architecture",
+ "prompt_sha256": "fb4c3361cafd18e616349455cc0f761a8951b89b0fb4a212844ab70b8a99560d",
+ "session": "bc496ca9-51ff-4409-b690-1ddc23535cf3",
+ "started": "2026-12-06T01:12:01Z",
+ "limit_seconds": 1800,
+ "ended": "2026-12-06T01:52:39Z",
+ "duration_seconds": 154.9,
+ "outcome": "closed",
+ "reply": "**Note:** I had no shell and ran nothing. Evidence marked verified comes from reading the files named, at the tip. One fault doesn't trace to an invariant or decision record, so it belongs to docs drift, not here. `docs/playbooks/review-orchestrator.md:185` and `:212` still say the mark accepts a check \"that the working copy holds\". Since 604a593, an instruction review record counts only if HEAD holds it, and a part counts only if `workspace.json` uses it (`Checks.named`, `Checks._part`).\n\n| # | Severity | Kind | Where | Finding | Evidence |\n|---|---|---|---|---|---|\n| 1 | blocker | obvious-fix | `wslib/defects.py` `problems` (line 118); `wslib/mark.py` `refusals` (line 850); `docs/playbooks/review-orchestrator.md:187`, `:214` | Traces to: decision 0021. The fix for round 1's row 1 gave the deferral rule two readers that disagree. `review mark` reads the register as HEAD holds it. `defects check` still calls `register(root)` with no commit, so it reads the working copy. An uncommitted register row now passes `defects check` but fails the mark. That breaks the page's statements that the mark reads a deferral \"as `python3 ws.py defects check` reads it\" and \"refuses the same row\". It also leaves the request's cross-check open to a row that never reaches the branch, which 0021's \"fail closed on whatever cannot be bound\" rules out. Fix: have `problems` call `register(root, commit=\"HEAD\")` too. | Verified, read: `defects.py:116-119`, where `problems` calls `found = register(root)`; `mark.py:850`, `defects.register(root, commit=\"HEAD\")`; `review-orchestrator.md:187` and `:214`. Inferred: the order of commands that shows the split; not run. |\n| 2 | should-fix | obvious-fix | `wslib/mark.py` `declined_without_home` → `_paths` (lines 647-661) | Traces to: decision 0021 and the restated problem. Round 1's row 1 was about the mark judging inputs from record paths that it neither checks for uncommitted changes nor binds. The fix moved two of those inputs to HEAD: the register, and an instruction review record a fix names. It missed a third: a decline's home path. `_paths` only asks whether the path exists on disk. The clean-tree check skips `docs/records/`, `docs/plans/` and `evals/runs/` (`LEFT_OUT`). So `declined: docs/plans/scratch.md`, with that file untracked, passes the mark. If the file is never committed, the defect has no home on the branch, which is the loss the rule exists to stop. Fix: check a home path under `LEFT_OUT` at HEAD, as `Checks.named` now does with `_ok(..., \"cat-file\", \"-e\", f\"HEAD:{p}\")`. | Verified, read: `_paths` uses `(pathlib.Path(root) / word).exists()`; `LEFT_OUT` at `mark.py:68`; `refusals` builds the uncommitted list only from paths outside `LEFT_OUT` (`mark.py:743-757`); `Checks.named`'s HEAD test. Inferred: that the example decline passes; not run. |\n| 3 | should-fix | decision | `wslib/mark.py` `HOME_KEY` | Traces to: the restated problem. The request asks every decline to name where the defect now lives. Round 1's row 3 found that any capitals-dash-digits token counted as a tracker key. The fix lists the examples it was shown (UTF, SHA, ISO, PEP, RFC, IEEE, UCS, ECMA, CP, X) as exceptions and keeps the open pattern. So the underlying fault remains: `declined: AES-256 is strong enough`, `declined: TLS-1.3 is required` or `declined: ES-2015 syntax` still passes as naming a home. A list of exceptions fails open for every standard it leaves out. The `#N` form in the same fix fails closed: it needs a context word such as \"issue\". Options: require the same kind of context word for a project key (\"tracked as\", \"ticket\"), or take the allowed key prefixes from configuration. | Verified, read: the `HOME_KEY` regex, and the new cases in `DeclinedRowTests`, which test only UTF-8, SHA-256 and row #3. Inferred: that the three example dispositions pass; worked out from the regex, not run. |\n| 4 | should-fix | decision | Round 1's row 2 disposition in `docs/records/reviews/findings/m4-l4/f88665e07099.md`; `wslib/mark.py` `write` | Traces to: the restated problem. Row 2 had two halves: an uncommitted row passes, and a row closed later in a records-only commit goes unnoticed. Its disposition marks both fixed. The second half rests on \"what `python3 ws.py defects check` reads at the next round\", plus a CI step \"which a person makes\". Nothing runs `defects check`: it is in no part, no `workspace.json` entry and no workflow. The mark binds only the hashes of the completion and findings records. So after the mark, a records-only commit can close the row and `review status` still reads `reviewed`. That is the \"deferred then lost\" path the cross-check exists for. In effect the CI step was deferred but recorded as fixed, with no register row. Either defer that half to an open register row, or put the check where something runs it (a commit check, or the mark gate's walk over record-only commits). | Verified, read: a search of `workspace.json`, `.github/**`, `parts/*.py`, `ws.py` and `wslib/runner.py` finds `defects` only in `review_gate.py:57` (allow-listing), `ws.py`'s usage line and `runner.py`'s command; `mark.write` stores `completion_sha256` and `findings_sha256` only (`mark.py:897-905`); row 2's Disposition cell. Inferred: that `review status` stays `reviewed` after such a commit, from 0021's rule that a record-only commit keeps the mark; not run. |\n\nFindings: 4\nInvariants checked: 1 not touched; decision records read: 0021, 0022 (0022 not touched)\nBig picture: The mark judges each disposition against files under record paths that its clean-tree check skips and its hash doesn't bind. Each input can be uncommitted, or change after the mark, and the fix round patched two such inputs one at a time. Alternative: one reader for every record-path input that `review mark` and `defects check` judge (the register, instruction review records, decline-home paths), reading at HEAD through the existing `Source(repo, commit)` (`mark.py:233`), and a refusal while any of those files differs from HEAD. It removes the three separate HEAD-versus-working-copy splits (findings 1 and 2) at the cost of rewiring `_paths`, `Checks` and `register` to one reader, and the person sees a refusal naming the uncommitted record.\nDimension complete: architecture",
+ "usage": {
+  "input_tokens": 32,
+  "cache_creation_input_tokens": 88049,
+  "cache_read_input_tokens": 1017704,
+  "output_tokens": 12764,
+  "output_tokens_details": {
+   "thinking_tokens": 7539
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 88049,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 4,
+    "output_tokens": 2492,
+    "cache_read_input_tokens": 97554,
+    "cache_creation_input_tokens": 66,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 66
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null,
+  "total_cost_usd": 1.2138608
+ },
+ "transcript_sha256": "5417e9d9cd6e371333a148c8212e4d29a0cdcc6b6d50033e1ec234843660814d",
+ "writes": [],
+ "reported_model": "claude-opus-5-5",
+ "owner": {
+  "pid": 66312,
+  "host": "457220f46293"
+ }
+}
