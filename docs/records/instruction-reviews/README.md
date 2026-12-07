@@ -409,3 +409,8 @@ A class is counted from a record's findings, leaving out a finding the author de
 | [2026-12-05-l4r1-orchestration.md](2026-12-05-l4r1-orchestration.md) | `docs/orchestration.md` | contradiction |
 | [2026-12-05-l4r1-parts.md](2026-12-05-l4r1-parts.md) | `docs/parts.md` | none |
 | [2026-12-05-l4r1-escape-analysis.md](2026-12-05-l4r1-escape-analysis.md) | `docs/playbooks/escape-analysis.md` | contradiction |
+| [2026-12-07-l4r2-review-orchestrator.md](2026-12-07-l4r2-review-orchestrator.md) | `docs/playbooks/review-orchestrator.md` | contradiction, enforcement |
+| [2026-12-07-l4r2-code-review.md](2026-12-07-l4r2-code-review.md) | `docs/code-review.md` | step |
+| [2026-12-07-l4r2-readme.md](2026-12-07-l4r2-readme.md) | `README.md` | none |
+| [2026-12-07-l4r2-defect-register.md](2026-12-07-l4r2-defect-register.md) | `docs/templates/defect-register.md` | none |
+| [2026-12-07-l4r2-reuse-checklist.md](2026-12-07-l4r2-reuse-checklist.md) | `docs/playbooks/reuse-checklist.md` | contradiction |
