@@ -412,3 +412,8 @@ A class is counted from a record's findings, leaving out a finding the author de
 | [2026-12-05-l6r1-0004-the-hook-contract.md](2026-12-05-l6r1-0004-the-hook-contract.md) | `docs/decisions/0004-the-hook-contract.md` | contradiction |
 | [2026-12-05-l6r1-0023-the-merge-policy.md](2026-12-05-l6r1-0023-the-merge-policy.md) | `docs/decisions/0023-the-merge-policy.md` | none |
 | [2026-12-05-l6r1-parts.md](2026-12-05-l6r1-parts.md) | `docs/parts.md` | contradiction |
+| [2026-12-07-l6r2-readme.md](2026-12-07-l6r2-readme.md) | `README.md` | contradiction, enforcement |
+| [2026-12-07-l6r2-changing-the-machinery.md](2026-12-07-l6r2-changing-the-machinery.md) | `docs/changing-the-machinery.md` | none |
+| [2026-12-07-l6r2-0004-the-hook-contract.md](2026-12-07-l6r2-0004-the-hook-contract.md) | `docs/decisions/0004-the-hook-contract.md` | none |
+| [2026-12-07-l6r2-0023-the-merge-policy.md](2026-12-07-l6r2-0023-the-merge-policy.md) | `docs/decisions/0023-the-merge-policy.md` | contradiction |
+| [2026-12-07-l6r2-parts.md](2026-12-07-l6r2-parts.md) | `docs/parts.md` | contradiction |
