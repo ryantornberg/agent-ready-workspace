@@ -400,3 +400,13 @@ A class is counted from a record's findings, leaving out a finding the author de
 | [2026-12-01-loopfix2-readme.md](2026-12-01-loopfix2-readme.md) | `README.md` | contradiction |
 | [2026-12-01-loopfix2-architecture-review.md](2026-12-01-loopfix2-architecture-review.md) | `docs/playbooks/architecture-review.md` | enforcement |
 | [2026-12-01-loopfix2-reuse-checklist.md](2026-12-01-loopfix2-reuse-checklist.md) | `docs/playbooks/reuse-checklist.md` | contradiction |
+| [2026-12-07-l5-teach-back.md](2026-12-07-l5-teach-back.md) | `docs/playbooks/teach-back.md` | contradiction, step, enforcement, placement |
+| [2026-12-07-l5-0024-teach-back.md](2026-12-07-l5-0024-teach-back.md) | `docs/decisions/0024-teach-back.md` | contradiction |
+| [2026-12-07-l5-readme.md](2026-12-07-l5-readme.md) | `README.md` | none |
+| [2026-12-07-l5-extend-the-workspace.md](2026-12-07-l5-extend-the-workspace.md) | `docs/extend-the-workspace.md` | contradiction, trigger |
+| [2026-12-07-l5-lifecycle-map.md](2026-12-07-l5-lifecycle-map.md) | `docs/lifecycle-map.md` | contradiction, trigger |
+| [2026-12-07-l5-parts.md](2026-12-07-l5-parts.md) | `docs/parts.md` | contradiction |
+| [2026-12-07-l5-playbooks-readme.md](2026-12-07-l5-playbooks-readme.md) | `docs/playbooks/README.md` | contradiction |
+| [2026-12-07-l5-review-orchestrator.md](2026-12-07-l5-review-orchestrator.md) | `docs/playbooks/review-orchestrator.md` | trigger |
+| [2026-12-07-l5-size-the-work.md](2026-12-07-l5-size-the-work.md) | `docs/size-the-work.md` | contradiction |
+| [2026-12-07-l5-hand-off-plan.md](2026-12-07-l5-hand-off-plan.md) | `docs/templates/hand-off-plan.md` | none |

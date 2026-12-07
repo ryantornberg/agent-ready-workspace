@@ -1,6 +1,7 @@
 about: The grader of a person's teach-back: it grades their explanation against the change or the plan, and asks one question for each gap. `ws.py teach-back` sends it.
 tier: driver
 cap: no
+page: docs/playbooks/teach-back.md#the-graders-template
 closes: Teach-back graded
 diff: yes
 input explanation: text file

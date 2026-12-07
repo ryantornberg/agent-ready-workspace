@@ -1,6 +1,7 @@
 about: The second session of a person's teach-back: it grades their answers to the questions the first one asked. `ws.py teach-back` sends it.
 tier: driver
 cap: no
+page: docs/playbooks/teach-back.md#the-follow-ups-template
 closes: Teach-back graded
 diff: yes
 input explanation: text file
