@@ -1,0 +1,79 @@
+{
+ "version": 1,
+ "template": "review-dimension",
+ "label": "code",
+ "branch": "m4/l7",
+ "tip": "e32a7939592c84b28f749d1a218ea83397dde24e",
+ "base": "39cee16e36fc61885f32cd8a1ab90b2f8f8a784c",
+ "repository": ".",
+ "worktree": "dispatch-e32a7939592c-code-41894-624",
+ "round": "delta-e32a7939592c",
+ "tier": "driver",
+ "model": "opus",
+ "effort": "high",
+ "tool": "claude-code",
+ "attempt": 1,
+ "counts": true,
+ "whole_branch": false,
+ "inputs": {
+  "dimension": "code",
+  "guide": "none",
+  "base commit": "25bb36f7202504b321ff11ff408ac2fe04a53a7e",
+  "tip commit": "e32a7939592c84b28f749d1a218ea83397dde24e",
+  "request text": "### L7: Small pieces\n\n- **`lifecycle_map`,** a check with cases. It fails a playbook or how-to with no row on the [lifecycle map](../lifecycle-map.md), and a row that links an archived page.\n- **Red team review's second form** (the red team's finding 10): what a red team is sent for a milestone's outside check, that it may re-run the commands the record cites, and that it writes its record and commits nothing. The page stays thin, and gains no method.\n- **Handoff's keep mode** (Q35): where a tracked copy of a note lives, and the rule that a path on the author's machine is flagged.\n- **One rule for a review's record** (Q41): a record about a branch is committed on that branch and reaches main with its pull request. [Procedure endings](../procedure-endings.md) states it once, and the three known defects M3's review records list are fixed against it.\n\nSuccess criteria:\n\n46. `lifecycle_map` fails a playbook or how-to with no row on the map, and a row that links an archived page. (V2)\n47. Red team review states its form for a milestone's outside check. Handoff states keep mode. Procedure endings states where a review's record is committed. Each edit names its instruction review. (V2)",
+  "plan": "docs/plans/m4-fail-closed-guards-review-loop-and-evals.md",
+  "path": "other",
+  "reuse line": "Searched parts/ and wslib/ for a front-matter kind reader, a table-row finder and a link resolver before writing lifecycle_map. Reused wslib/markdown's split_front_matter, prose_lines, links and resolve, and wslib/parts' finding; kind_of is a four-line local reader, as page_kinds, plan_budgets and wrappers each keep one, since parts do not import parts. The shell refusal reuses the dispatch template's header parser and DispatchError rather than a new check. The outside check's template copies red-team.txt's header shape. The upgrade's reminder is one more line in the report upgrade already builds, beside the README's, and its tests reuse test_kit.py's ws, git and copy_kit helpers."
+ },
+ "prompt": "Tier: driver\n\nReview one dimension of a change: code.\nUse none where one is named; otherwise judge the change for code alone.\nYour working folder holds the code at the tip. The change, git diff 25bb36f7202504b321ff11ff408ac2fe04a53a7e..e32a7939592c84b28f749d1a218ea83397dde24e, is in the file .dispatch/change.diff there.\nThe request it answers, word for word: ### L7: Small pieces\n\n- **`lifecycle_map`,** a check with cases. It fails a playbook or how-to with no row on the [lifecycle map](../lifecycle-map.md), and a row that links an archived page.\n- **Red team review's second form** (the red team's finding 10): what a red team is sent for a milestone's outside check, that it may re-run the commands the record cites, and that it writes its record and commits nothing. The page stays thin, and gains no method.\n- **Handoff's keep mode** (Q35): where a tracked copy of a note lives, and the rule that a path on the author's machine is flagged.\n- **One rule for a review's record** (Q41): a record about a branch is committed on that branch and reaches main with its pull request. [Procedure endings](../procedure-endings.md) states it once, and the three known defects M3's review records list are fixed against it.\n\nSuccess criteria:\n\n46. `lifecycle_map` fails a playbook or how-to with no row on the map, and a row that links an archived page. (V2)\n47. Red team review states its form for a milestone's outside check. Handoff states keep mode. Procedure endings states where a review's record is committed. Each edit names its instruction review. (V2)\nThe plan: docs/plans/m4-fail-closed-guards-review-loop-and-evals.md\nThe path: other\nThe author's reuse line: Searched parts/ and wslib/ for a front-matter kind reader, a table-row finder and a link resolver before writing lifecycle_map. Reused wslib/markdown's split_front_matter, prose_lines, links and resolve, and wslib/parts' finding; kind_of is a four-line local reader, as page_kinds, plan_budgets and wrappers each keep one, since parts do not import parts. The shell refusal reuses the dispatch template's header parser and DispatchError rather than a new check. The outside check's template copies red-team.txt's header shape. The upgrade's reminder is one more line in the report upgrade already builds, beside the README's, and its tests reuse test_kit.py's ws, git and copy_kit helpers.\nCheck each finding against the code at the tip before you report it, and mark its evidence verified or inferred.\nLabel each finding obvious-fix or decision, and blocker, should-fix or nit.\nEdit nothing.\nReply with a table | # | Severity | Kind | Where | Finding | Evidence |, one numbered row per finding. Put any other note before the closing lines.\nEnd the reply with these closing lines, each on a line of its own, where N is the number of rows in your table; for the architecture dimension only, put your guide's two lines, Invariants checked: and Big picture:, between these two. Write nothing after the last line.\nFindings: N\nDimension complete: code",
+ "prompt_sha256": "f493c2aacdf029b1d422888e44c76127d6993a0cc51f1645f7bb66eb8b84cbee",
+ "session": "fe415104-b257-4971-b095-f35b219331fc",
+ "started": "2026-12-07T17:51:46Z",
+ "limit_seconds": 1800,
+ "ended": "2026-12-07T17:52:46Z",
+ "duration_seconds": 58.1,
+ "outcome": "closed",
+ "reply": "I found no code defects in this range. The only code in it is the reminder `upgrade` adds to its report (`wslib/kit.py`), one `why` string in `kit/kit.json`, and two tests plus one extended assertion in `tests/test_kit.py`. The rest is pages and records.\n\n| # | Severity | Kind | Where | Finding | Evidence |\n|---|---|---|---|---|---|\n\nWhat I checked (I had no shell, so I ran no tests; \"verified\" means I read the code at the tip):\n\n- **The reminder in `upgrade`:** it is a plain appended line, unconditional like the README's line above it. What it says matches the code: `upgrade` never rewrites a seeded file that exists, and it deletes a synced page the kit no longer ships. `review_trailer` judges a page by a named record that covers it. Verified.\n- **An instance whose lock still holds the map as synced:** `upgrade` neither replaces nor deletes the map, because its new class is `seeded`, not `never`. The new lock then records it as seeded, so the instance keeps its copy and the reminder is true there too. Verified.\n- **`test_an_instance_adds_a_procedure_and_its_map_row_with_no_keep`:**\n  - A plain `check` lists untracked files, so it sees the new page. The expected message matches the one `lifecycle_map` builds, and the \"Deploy and rollback\" row it edits exists once in that form. Verified.\n  - The fixed `last-reviewed` date won't break the test later, because a plain `check` only warns on a stale page. Verified.\n  - If the map were synced, the final `drift` would fail, so the test guards the `kit.json` rule. Inferred.\n- **`test_its_report_reminds_the_upgrader_of_the_lifecycle_map`:** it compares the map's bytes before and after, and expects exactly one report line naming the map. An unedited map is not listed as replaced or seeded, so that count holds. Verified.\n\nFindings: 0\nDimension complete: code",
+ "usage": {
+  "input_tokens": 14,
+  "cache_creation_input_tokens": 105639,
+  "cache_read_input_tokens": 343370,
+  "output_tokens": 6687,
+  "output_tokens_details": {
+   "thinking_tokens": 2202
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 105639,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 930,
+    "cache_read_input_tokens": 101043,
+    "cache_creation_input_tokens": 9608,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 9608
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null,
+  "total_cost_usd": 1.0475819999999998
+ },
+ "transcript_sha256": "a62a7a2b95bd135d2d905988f4f31be7fab08fa92af0db5e090070c3fb3c03b3",
+ "writes": [],
+ "reported_model": "claude-opus-5-5",
+ "owner": {
+  "pid": 41894,
+  "host": "457220f46293"
+ }
+}

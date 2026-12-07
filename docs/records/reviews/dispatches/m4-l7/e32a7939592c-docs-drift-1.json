@@ -1,0 +1,79 @@
+{
+ "version": 1,
+ "template": "advisory-dimension",
+ "label": "docs drift",
+ "branch": "m4/l7",
+ "tip": "e32a7939592c84b28f749d1a218ea83397dde24e",
+ "base": "39cee16e36fc61885f32cd8a1ab90b2f8f8a784c",
+ "repository": ".",
+ "worktree": "dispatch-e32a7939592c-docs-drift-41894-9728",
+ "round": "delta-e32a7939592c",
+ "tier": "worker",
+ "model": "opus",
+ "effort": "medium",
+ "tool": "claude-code",
+ "attempt": 1,
+ "counts": true,
+ "whole_branch": false,
+ "inputs": {
+  "dimension": "docs drift",
+  "guide": "steps 1 and 5 of docs/playbooks/impact-analysis.md, step 1 on the change named here and step 5 for the pages likely stale; skip its step 7 offer and its step 8 return, and put any offer in your reply",
+  "base commit": "25bb36f7202504b321ff11ff408ac2fe04a53a7e",
+  "tip commit": "e32a7939592c84b28f749d1a218ea83397dde24e",
+  "request text": "### L7: Small pieces\n\n- **`lifecycle_map`,** a check with cases. It fails a playbook or how-to with no row on the [lifecycle map](../lifecycle-map.md), and a row that links an archived page.\n- **Red team review's second form** (the red team's finding 10): what a red team is sent for a milestone's outside check, that it may re-run the commands the record cites, and that it writes its record and commits nothing. The page stays thin, and gains no method.\n- **Handoff's keep mode** (Q35): where a tracked copy of a note lives, and the rule that a path on the author's machine is flagged.\n- **One rule for a review's record** (Q41): a record about a branch is committed on that branch and reaches main with its pull request. [Procedure endings](../procedure-endings.md) states it once, and the three known defects M3's review records list are fixed against it.\n\nSuccess criteria:\n\n46. `lifecycle_map` fails a playbook or how-to with no row on the map, and a row that links an archived page. (V2)\n47. Red team review states its form for a milestone's outside check. Handoff states keep mode. Procedure endings states where a review's record is committed. Each edit names its instruction review. (V2)",
+  "plan": "docs/plans/m4-fail-closed-guards-review-loop-and-evals.md",
+  "path": "other",
+  "reuse line": "Searched parts/ and wslib/ for a front-matter kind reader, a table-row finder and a link resolver before writing lifecycle_map. Reused wslib/markdown's split_front_matter, prose_lines, links and resolve, and wslib/parts' finding; kind_of is a four-line local reader, as page_kinds, plan_budgets and wrappers each keep one, since parts do not import parts. The shell refusal reuses the dispatch template's header parser and DispatchError rather than a new check. The outside check's template copies red-team.txt's header shape. The upgrade's reminder is one more line in the report upgrade already builds, beside the README's, and its tests reuse test_kit.py's ws, git and copy_kit helpers."
+ },
+ "prompt": "Tier: worker\n\nReview one advisory dimension of a change: docs drift.\nUse steps 1 and 5 of docs/playbooks/impact-analysis.md, step 1 on the change named here and step 5 for the pages likely stale; skip its step 7 offer and its step 8 return, and put any offer in your reply.\nYour working folder holds the code at the tip. The change, git diff 25bb36f7202504b321ff11ff408ac2fe04a53a7e..e32a7939592c84b28f749d1a218ea83397dde24e, is in the file .dispatch/change.diff there.\nThe request it answers, word for word: ### L7: Small pieces\n\n- **`lifecycle_map`,** a check with cases. It fails a playbook or how-to with no row on the [lifecycle map](../lifecycle-map.md), and a row that links an archived page.\n- **Red team review's second form** (the red team's finding 10): what a red team is sent for a milestone's outside check, that it may re-run the commands the record cites, and that it writes its record and commits nothing. The page stays thin, and gains no method.\n- **Handoff's keep mode** (Q35): where a tracked copy of a note lives, and the rule that a path on the author's machine is flagged.\n- **One rule for a review's record** (Q41): a record about a branch is committed on that branch and reaches main with its pull request. [Procedure endings](../procedure-endings.md) states it once, and the three known defects M3's review records list are fixed against it.\n\nSuccess criteria:\n\n46. `lifecycle_map` fails a playbook or how-to with no row on the map, and a row that links an archived page. (V2)\n47. Red team review states its form for a milestone's outside check. Handoff states keep mode. Procedure endings states where a review's record is committed. Each edit names its instruction review. (V2)\nThe plan: docs/plans/m4-fail-closed-guards-review-loop-and-evals.md\nThe path: other\nThe author's reuse line: Searched parts/ and wslib/ for a front-matter kind reader, a table-row finder and a link resolver before writing lifecycle_map. Reused wslib/markdown's split_front_matter, prose_lines, links and resolve, and wslib/parts' finding; kind_of is a four-line local reader, as page_kinds, plan_budgets and wrappers each keep one, since parts do not import parts. The shell refusal reuses the dispatch template's header parser and DispatchError rather than a new check. The outside check's template copies red-team.txt's header shape. The upgrade's reminder is one more line in the report upgrade already builds, beside the README's, and its tests reuse test_kit.py's ws, git and copy_kit helpers.\nCheck each finding against the code at the tip before you report it, and mark its evidence verified or inferred.\nYour findings are advisory: label each obvious-fix or decision, and should-fix or nit, never blocker.\nEdit nothing.\nReply with a table | # | Severity | Kind | Where | Finding | Evidence |, one numbered row per finding. Put any other note before the closing lines.\nEnd the reply with these closing lines, each on a line of its own, where N is the number of rows in your table; for the reuse dimension only, put your guide's line Reuse: searched between these two. Write nothing after the last line.\nFindings: N\nDimension complete: docs drift",
+ "prompt_sha256": "531767b35f5b22205c088c3a4421864922d9c9dc9608cc2f8e668d40bf57bb7d",
+ "session": "846be5a1-8269-4845-b2ad-99aa675e6099",
+ "started": "2026-12-07T17:51:46Z",
+ "limit_seconds": 1800,
+ "ended": "2026-12-07T17:52:39Z",
+ "duration_seconds": 51.2,
+ "outcome": "closed",
+ "reply": "I ran steps 1 and 5 on the range and found one stale page. I had no shell, so \"verified\" means I read the files at the tip and searched the docs; I ran no command or test.\n\n**Pages checked with no new finding:**\n- **The kit:** decision 0007's amendment and the lifecycle map's row in `docs/adopt-the-workspace.md` match `upgrade` in `wslib/kit.py` (verified, read). `docs/parts.md`, \"The kit\", is still true.\n- **Red team review:** step 3, \"What it is sent\" and the template's intro all now say five placeholders for the outside check, and the printed template uses five (verified, read).\n- **Already in the defect register, not repeated here:**\n  - `docs/review-in-a-worktree.md` has no line for the outside check.\n  - The `lifecycle_map` row in `docs/parts.md` doesn't cover reference-style links.\n  - The feature layer walk still calls the kit planned.\n- **Deferred to slice Z:** the two `INDEX.md` rows, per row 12 of the earlier findings. The eval covers that file.\n\nNo range path or name I traced is renamed or deleted, so no name the `aliases` check holds is affected (inferred from the diff). I have no new `INDEX.md` chain row to offer.\n\n| # | Severity | Kind | Where | Finding | Evidence |\n|---|---|---|---|---|---|\n| 1 | nit | obvious-fix | `kit/seed/README.md:67`, \"The kit\" | The instance README's upgrade steps name only the proof table as something to correct in the upgrade's commit. This change makes the lifecycle map a second one: decision 0007, the adopt page and the upgrade's report all say to add, drop or repoint its links and name a review record. Someone who follows only the README and edits the map under `skipped: as the kit wrote it` fails `review_trailer`. The new report line and the check's message both point to the fix, so this is a nit. Add a sentence on the map beside the one on the proof table. The seed README is a guidance page, so the edit needs an instruction review. | **Verified**, read: line 67 of the seed README, which never mentions the map; `wslib/kit.py:485-489`, with both reminders; `docs/decisions/0007-the-kit.md:33`; `docs/adopt-the-workspace.md:28`; `workspace.json:345`, which lists the seed README as guidance. **Inferred**, from reading `_as_the_kit_wrote_it` in `parts/review_trailer.py`: that the commit fails. |\n\nFindings: 1\nDimension complete: docs drift",
+ "usage": {
+  "input_tokens": 14,
+  "cache_creation_input_tokens": 99034,
+  "cache_read_input_tokens": 318301,
+  "output_tokens": 6035,
+  "output_tokens_details": {
+   "thinking_tokens": 1063
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 99034,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 1047,
+    "cache_read_input_tokens": 102793,
+    "cache_creation_input_tokens": 1253,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 1253
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null,
+  "total_cost_usd": 0.9766882000000001
+ },
+ "transcript_sha256": "73989cdfe5a81722272f6cf17defbf00a72443af78e2de80fd06683e17164b49",
+ "writes": [],
+ "reported_model": "claude-opus-5-5",
+ "owner": {
+  "pid": 41894,
+  "host": "457220f46293"
+ }
+}
