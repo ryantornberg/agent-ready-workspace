@@ -67,7 +67,8 @@ def row(disposition, number="1", dimension="code", severity="should-fix"):
 class Lifecycle(Marked):
     def setUp(self):
         super().setUp()
-        self.write("tests/test_calc.py", "import unittest\n\n\nclass CalcTests(unittest.TestCase):\n"
+        self.write("tests/test_calc.py", "import unittest\n\n\nclass Helper:\n    pass\n\n\n"
+                                         "class CalcTests(unittest.TestCase):\n"
                                          "    def test_add_of_two_negatives(self):\n        pass\n")
         self.write("parts/sums.py", "KIND = 'check'\n")
         self.write("parts/sums.cases.json", '[{"name": "a sum of two negatives fails"}]\n')
@@ -109,7 +110,7 @@ class FixedRowTests(Lifecycle):
             ("fixed in abc1234: `sums#a case it does not have`", False),
             ("fixed in abc1234: `unlisted`", False),               # a part the manifest does not use
             ("fixed in abc1234: calc.py", False),                  # a file that is not a test
-            ("fixed in abc1234: `Workspace` fails without it", False),   # a class whose name does not end in Tests
+            ("fixed in abc1234: `Helper` fails without it", False),   # a class under tests/ not named as a test
             ("fixed in abc1234: `ls tests`", False),               # a command from another program
             ("fixed in abc1234: the sums check", False),          # a part's name outside backticks is a word
             ("done in abc1234: the sum is right now", False),     # any disposition that claims a fix
@@ -181,18 +182,22 @@ class FixedRowTests(Lifecycle):
 class DeclinedRowTests(Lifecycle):
     """Criterion 41: a decline names where the defect now lives, or the mark is refused."""
 
-    def test_a_decline_names_a_path_a_tracker_key_or_a_register_row(self):
-        found = self.register()
+    def no_home(self, disposition, dimension="code"):
+        return mk.declined_without_home(row(disposition, dimension=dimension), mk.held(self.root),
+                                        defects.register(self.root))
+
+    def test_a_decline_names_a_path_or_a_register_row(self):
+        self.register()
         cases = [
             ("declined: calc.py defines the sum this way", True),
             ("declined: `tests/test_calc.py` already covers it", True),
             ("declined: calc.py:2 is right, read at the tip", True),
-            ("declined: tracked as SEC-12", True),
-            ("declined: tracked in issue #12", True),
-            ("declined: tracked in octo/calc#12", True),
-            ("declined: not a fault, the file is UTF-8", False),
-            ("declined: SHA-256 is right here", False),
-            ("declined: see row #3", False),
+            ("declined: `tests/` covers it", True),
+            ("declined: tracked as SEC-12", False),                # a tracker key is no home (Q133)
+            ('declined: SEC-12 says "the sum is defined this way"', False),
+            ("declined: tracked in issue #12", False),
+            ("declined: tracked in octo/calc#12", False),
+            ("declined: AES-256 is right here", False),
             ('declined: the defect register row "calc.py, sub" closed it', True),
             ('declined: as the register row "`calc.py`, `add`" says', True),
             ("declined: not a fault", False),
@@ -203,8 +208,39 @@ class DeclinedRowTests(Lifecycle):
         ]
         for disposition, passes in cases:
             with self.subTest(disposition):
-                why = mk.declined_without_home(row(disposition), self.root, found)
+                why = self.no_home(disposition)
                 self.assertEqual(why is None, passes, why)
+
+    def test_a_security_or_architecture_decline_s_ticket_is_its_home(self):
+        self.register()
+        ticket = 'declined: SEC-12 says "the key is read once at start"'
+        for dimension in ("security", "architecture", "security, reopened", "architecture, reopened, reopened"):
+            with self.subTest(dimension):
+                self.assertIsNone(self.no_home(ticket, dimension))
+                self.assertIsNone(self.no_home("declined: SEC-12, comment 4471", dimension))
+                self.assertIsNotNone(self.no_home("declined: tracked as SEC-12", dimension))     # no quote, no comment
+                self.assertIsNotNone(self.no_home("declined: a test key; accepted by RT 2026-11-30", dimension))
+                self.assertIsNone(self.no_home("declined: calc.py holds it; accepted by RT 2026-11-30", dimension))
+        for dimension in ("code", "test adequacy", "reuse"):
+            with self.subTest(dimension):
+                self.assertIsNotNone(self.no_home(ticket, dimension))
+
+    def test_a_security_row_reopened_twice_still_needs_its_basis(self):
+        for dimension in ("security, reopened", "security, reopened, reopened"):
+            with self.subTest(dimension):
+                self.assertIn("neither a tracker key nor an acceptance",
+                              mk.declined_without_basis(row("declined: calc.py", dimension=dimension)) or "")
+
+    def test_a_decline_s_path_counts_only_once_head_holds_it(self):
+        self.review(REPLY)
+        self.write("docs/plans/later.md", "# Later\n")              # a record path, so the tree still counts as clean
+        self.settle(1, "declined: docs/plans/later.md holds it")
+        self.publish()
+        self.refused("row 1 is declined and names no place where the defect now lives")
+        self.git("add", "--", "docs/plans/later.md")
+        self.git("commit", "-q", "-m", "a plan")
+        self.push()
+        self.mark()
 
     def test_the_mark_refuses_a_declined_row_with_no_home(self):
         self.review(REPLY)
@@ -257,6 +293,23 @@ class DeferredRowTests(Lifecycle):
         self.publish()
         self.refused("row 1 is deferred to \"calc.py, mul\", which is the Where cell of no row")
 
+    def test_defects_check_reads_the_register_as_head_holds_it(self):
+        self.review(REPLY)
+        self.register()
+        self.settle(1, 'deferred: defect register row "calc.py, mul"')
+        changed = REGISTER.replace("`calc.py`, `add`", "`calc.py`, `mul`")
+        self.register(changed, commit=False)
+        lines = []
+        self.assertEqual(defects.check(self.root, out=lines.append), 1)
+        self.assertIn("which is the Where cell of no row", "\n".join(lines))
+        self.register(changed)
+        self.assertEqual(defects.check(self.root, out=lines.append), 0)
+
+    def test_a_blank_register_row_is_not_a_row(self):
+        found = self.register(REGISTER.replace("\n## Closed", "| | | | | |\n| 2026-12-05 | | x | y | open |\n\n## Closed"))
+        self.assertNotIn("", found["open"])
+        self.assertIsNotNone(defects.deferred_problem(row('deferred: ""'), found))
+
     def test_with_no_register_every_deferral_fails(self):
         found = defects.register(self.root)
         self.assertFalse(found["found"])
@@ -308,6 +361,7 @@ class DeferredRowTests(Lifecycle):
 
     def test_a_record_not_named_for_a_commit_is_not_read(self):
         self.review(REPLY)
+        self.commit("calc.py", "def add(a, b):\n    return b + a\n")       # HEAD is past the record's commit, so it wins if read
         named = self.findings_file.with_name("HEAD.md")
         named.write_text(self.findings_file.read_text(encoding="utf-8"), encoding="utf-8")
         self.assertEqual(defects.newest_record(self.root, "work"), self.findings_file)
@@ -323,12 +377,11 @@ class DeferredRowTests(Lifecycle):
         with self.assertRaises(defects.DefectsError) as caught:
             defects.check(self.root, record="docs/records/reviews/findings/work/000000000000.md", out=second.append)
         self.assertIn("no findings record at", str(caught.exception))
+        self.git("checkout", "-q", "--detach")
         with self.assertRaises(defects.DefectsError) as caught:
-            defects.check(self.root, branch="other", out=second.append)
-        self.assertIn("is not the branch checked out", str(caught.exception))
-        with self.assertRaises(defects.DefectsError) as caught:
-            defects.check(self.root, record=relative, branch="work", out=second.append)
-        self.assertIn("not both", str(caught.exception))
+            defects.check(self.root, out=second.append)
+        self.assertIn("give --record", str(caught.exception))
+        self.assertEqual(defects.check(self.root, record=relative, out=first.append), 1)
         self.assertEqual(second, [])
 
     def test_no_record_on_the_branch_passes_and_says_so(self):
@@ -344,6 +397,11 @@ class DeferredRowTests(Lifecycle):
                               capture_output=True, text=True)
         self.assertEqual(done.returncode, 1, done.stdout + done.stderr)
         self.assertIn("which is closed", done.stdout)
+        self.git("checkout", "-q", "--detach")
+        done = subprocess.run([sys.executable, str(ROOT / "ws.py"), "--root", str(self.root), "defects", "check"],
+                              capture_output=True, text=True)
+        self.assertEqual(done.returncode, 2, done.stdout + done.stderr)
+        self.assertIn("defects: the working copy is on no branch", done.stderr)
 
 
 class NitCapTests(Collecting):
@@ -391,13 +449,28 @@ class NitCapTests(Collecting):
                 ["4", "code", "should-fix", "k", "a", "new should-fix", "e", "open"],
                 ["5", "code", "blocker", "k", "a", "new blocker", "e", "open"],
                 ["6", "security", "nit", "k", "a", "security nit", "e", "open"],
-                ["7", "code", "nit", "k", "a", "code nit", "e", "open"]]
-        completion = {"dimensions": [{"label": "code", "rows": [4, 5, 7]}, {"label": "security", "rows": [6]}],
+                ["7", "code", "nit", "k", "a", "code nit", "e", "open"],
+                ["8", "code", "nit", "k", "a", "second code nit", "e", "open"]]
+        completion = {"dimensions": [{"label": "code", "rows": [4, 5, 7, 8]}, {"label": "security", "rows": [6]}],
                       "rechecked": [{"row": 1, "new_row": 3}]}
-        listed, left = c.shown(rows, completion)
-        self.assertEqual([r[5] for r in listed],
-                         ["new blocker", "new should-fix", "code nit", "security nit", "reopened nit"])
-        self.assertEqual(left, [])
+        for label in ("code, reopened", "code, reopened, reopened"):
+            with self.subTest(label):
+                rows[2][1] = label
+                listed, left = c.shown(rows, completion)
+                self.assertEqual([r[5] for r in listed], ["new blocker", "new should-fix", "code nit", "security nit",
+                                                          "second code nit", "reopened nit"])
+                self.assertEqual(left, [])
+
+    def test_a_reopened_row_is_shown_at_the_grade_the_mark_gives_it(self):
+        rows = [["1", "code", "nit", "k", "a", "first", "e", "fixed: test_x"],
+                ["2", "code", "blocker", "k", "a", "the same", "e", "duplicate of row 1"],
+                ["3", "code, reopened", "nit", "k", "a", "first", "e", "fixed: test_x"],
+                ["4", "code, reopened, reopened", "nit", "k", "a", "first", "e", "open"],
+                ["5", "code", "should-fix", "k", "a", "new", "e", "open"]]
+        this_round = {"dimensions": [{"label": "code", "rows": [5]}], "rechecked": [{"row": 3, "new_row": 4}]}
+        self.assertEqual([r[0] for r in c.shown(rows, this_round, [(1, 3)])[0]], ["4", "5"])
+        self.assertEqual([r[0] for r in c.shown(rows[:3] + rows[4:], {
+            "dimensions": [{"label": "code", "rows": [5]}], "rechecked": [{"row": 1, "new_row": 3}]})[0]], ["3", "5"])
 
     def test_six_nits_leave_one_and_say_so_in_the_singular(self):
         reply = ("| # | Severity | Kind | Where | Finding | Evidence |\n|---|---|---|---|---|---|\n"
@@ -420,6 +493,9 @@ class NitCapTests(Collecting):
         self.assertFalse(any("not shown" in line for line in lines))
 
     def test_a_control_character_in_a_finding_is_not_printed(self):
+        for character in "\x1b\x7f\x9b\u202e\u2066\u200b":       # escape, DEL, one-byte CSI, bidi controls, zero width
+            with self.subTest(ascii(character)):
+                self.assertEqual(c._printable(f"nit {character}[2J one\ttab"), "nit ?[2J one\ttab")
         self.session(reply=TWO_NITS.replace("security nit one", "nit \x1b[2J one"))
         lines = []
         c.report(self.collect(), out=lines.append, root=self.root)

@@ -7,7 +7,8 @@ in either table. Backticks and runs of spaces are ignored on both sides, and a W
 such as a heading's name, is quoted whole.
 
 `check` reads the newest findings record of the branch checked out, or the one --record names, and fails each
-deferred finding whose register row is closed or missing. `review mark` refuses on the same rule (wslib/mark.py).
+deferred finding whose register row is closed or missing. `review mark` refuses on the same rule (wslib/mark.py). Both
+read the register as HEAD holds it, so a row counts once it is committed.
 Until M8's tracker provider, it reads the register's file only: a row in the `filed` state names its tracker key,
 and stays in the open table until the fix lands, so it passes.
 """
@@ -31,25 +32,17 @@ def plain(text):
     return " ".join(str(text).replace("`", "").replace("*", "").split())
 
 
-def register(root, commit=None):
+def register(root):
     """{"open": {Where}, "closed": {Where}, "found": bool}: the Where cell of each row of the register's open and closed
-    tables, read plain. The tables are the ones under the headings "Open" and "Closed". commit: read the register as
-    that commit holds it, as `review mark` does at HEAD, so a row left uncommitted does not count; else the working
-    copy's."""
+    tables, read plain, as HEAD holds the register, so a row left uncommitted does not count. The tables are the ones
+    under the headings "Open" and "Closed". A row with a blank Where cell names nothing and is not read."""
     found = {"open": set(), "closed": set(), "found": False}
-    if commit is not None:
-        done = collects._git(root, "show", f"{commit}:{REGISTER}", check=False)
-        if done.returncode != 0:
-            return found
-        text = done.stdout
-    else:
-        try:
-            text = (pathlib.Path(root) / REGISTER).read_text(encoding="utf-8")
-        except (OSError, UnicodeDecodeError):
-            return found
+    done = collects._git(root, "show", f"HEAD:{REGISTER}", check=False)
+    if done.returncode != 0:
+        return found
     found["found"] = True
     section = None
-    for line in text.splitlines():
+    for line in done.stdout.splitlines():
         heading = re.fullmatch(r"##\s+(.+?)\s*", line)
         if heading:
             name = heading.group(1).strip().lower()
@@ -58,7 +51,7 @@ def register(root, commit=None):
         if section is None or not line.strip().startswith("|"):
             continue
         row = collects.cells(line)
-        if len(row) < 2 or plain(row[0]).lower() == "found" or collects._separator(row):
+        if len(row) < 2 or not plain(row[1]) or plain(row[0]).lower() == "found" or collects._separator(row):
             continue
         found[section].add(plain(row[1]))
     return found
@@ -87,10 +80,10 @@ def deferred_problem(row, found):
         return (f"row {row[0]} is deferred to the register row \"{closed[0]}\", which is closed: a deferred finding "
                 f"names an open row. Fix it here, or defer it to an open row")
     if quotes:
-        return (f"row {row[0]} is deferred to \"{quotes[0]}\", which is the Where cell of no row in {REGISTER}: quote "
-                f"an open row's Where cell, such as {EXAMPLE}")
-    return (f"row {row[0]} is deferred and names no row of the defect register: add a row to {REGISTER}, then "
-            f"quote its Where cell, such as {EXAMPLE}")
+        return (f"row {row[0]} is deferred to \"{quotes[0]}\", which is the Where cell of no row in {REGISTER} at "
+                f"HEAD: commit the row, then quote its Where cell, such as {EXAMPLE}")
+    return (f"row {row[0]} is deferred and names no row of the defect register: commit a row in {REGISTER}, "
+            f"then quote its Where cell, such as {EXAMPLE}")
 
 
 def newest_record(root, branch):
@@ -119,22 +112,20 @@ def problems(root, record):
     return [why for why in (deferred_problem(row, found) for row in collects.read_findings(record)["rows"]) if why]
 
 
-def check(root, record=None, branch=None, out=print):
+def check(root, record=None, out=print):
     """Exit code 0 when every deferred finding of the record names an open register row, else 1."""
     root = pathlib.Path(root).resolve()
     if record is None:
-        here = dispatches.branch_of(root)
-        branch = branch or here
-        if branch != here:
-            raise DefectsError(f"--branch {branch} is not the branch checked out, {here}: the newest record is read on "
-                               f"HEAD's history, so check out {branch}, or give --record")
+        try:
+            branch = dispatches.branch_of(root)
+        except dispatches.DispatchError:
+            raise DefectsError("the working copy is on no branch, so it has no newest findings record: give --record "
+                               "with the one to read")
         record = newest_record(root, branch)
         if record is None:
             out(f"No findings record of {branch} is on this branch's history, so no deferred finding to check.")
             return 0
     else:
-        if branch is not None:
-            raise DefectsError("give --record or --branch, not both")
         record = pathlib.Path(record)
         record = record if record.is_absolute() else root / record
         if not record.is_file():

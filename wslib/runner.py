@@ -1108,7 +1108,7 @@ def command_defects(root, args):
     """The defect register's cross-check: every deferred finding names an open register row (wslib/defects.py)."""
     from . import defects
     try:
-        return defects.check(root, record=args.record, branch=args.branch)
+        return defects.check(root, record=args.record)
     except defects.DefectsError as error:
         raise partlib.PartError(f"defects: {error}")
 
@@ -1247,7 +1247,6 @@ def main(argv=None):
                                                              "or missing")
     defects_check.add_argument("--record", metavar="PATH", help="the findings record to read (default: the newest of "
                                                                 "the branch checked out)")
-    defects_check.add_argument("--branch", help="the branch whose newest findings record to read")
     secrets = commands.add_parser("with-secrets", help="run one program with named values from the secrets file "
                                                        "in its environment only: NAME [NAME ...] -- PROGRAM ...")
     secrets.add_argument("rest", nargs=argparse.REMAINDER, metavar="NAME ... -- PROGRAM ...")

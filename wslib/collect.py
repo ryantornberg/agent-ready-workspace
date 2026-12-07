@@ -41,6 +41,7 @@ import os
 import pathlib
 import re
 import subprocess
+import unicodedata
 
 from . import dispatch as dispatches
 from . import ledger as ledgers
@@ -83,6 +84,11 @@ def cells(line):
 
 def _plain(cell):
     return cell.strip().strip("`*_").strip().lower()
+
+
+def dimension_of(row):
+    """A findings row's dimension, without the ", reopened" each re-check that reopened it added."""
+    return re.sub(r"(?:,\s*reopened)+$", "", _plain(row[1]))
 
 
 def _separator(found):
@@ -558,6 +564,19 @@ def reopened_as(root, chain):
     return found
 
 
+def carried(root, path):
+    """The findings record at path, then each earlier record it carries, newest first, as `reopened_as` reads them."""
+    chain, seen, place = [], set(), pathlib.Path(path)
+    while place not in seen and place.is_file():
+        seen.add(place)
+        info = read_findings(place)
+        chain.append(dict(info, path=place))
+        if not info.get("carries"):
+            break
+        place = pathlib.Path(root) / info["carries"]
+    return [info for info in chain if info.get("tip")]
+
+
 def digest(row):
     """A row's fingerprint: its first seven cells, all but the disposition, which the author writes."""
     text = "\x1f".join(" ".join(str(cell).split()) for cell in row[:7])
@@ -805,19 +824,21 @@ def _write(root, path, text):
 NITS_SHOWN = 5         # the most nits a round reports to the person; the findings record keeps every row (M4 slice L4)
 
 
-def shown(rows, completion):
+def shown(rows, completion, reopens=()):
     """(the round's rows to report, the nits left out): this round's own rows, blocking first, then should-fix, then
     at most NITS_SHOWN nits, each dimension's first nit before any dimension's second, as each reviewer ordered them.
-    rows: the findings record's rows. A row the re-check reopened counts as this round's."""
+    rows: the findings record's rows. A row the re-check reopened counts as this round's. reopens: the (old row, new
+    row) pairs of every round, so each row is graded as `review mark` grades it."""
     every = {row[0]: row for row in rows}
     order = [str(n) for entry in completion.get("dimensions") or [] for n in entry.get("rows") or []]
-    order += [str(item["new_row"]) for item in completion.get("rechecked") or [] if item.get("new_row")]
+    again = [(item["row"], item["new_row"]) for item in completion.get("rechecked") or [] if item.get("new_row")]
+    order += [str(new) for _, new in again]
     mine = [every[n] for n in order if n in every]
-    rank = grades(mine)
+    rank = grades(rows, list(reopens) + again)
     by_severity = {grade: [row for row in mine if rank[row[0]] == RANK[grade]] for grade in SEVERITIES}
     queues = {}
     for row in by_severity["nit"]:
-        queues.setdefault(re.sub(r",\s*reopened$", "", _plain(row[1])), []).append(row)     # a reopened row is its dimension's
+        queues.setdefault(dimension_of(row), []).append(row)
     nits, depth = [], 0
     while any(len(queue) > depth for queue in queues.values()):
         nits += [queue[depth] for queue in queues.values() if len(queue) > depth]
@@ -826,7 +847,9 @@ def shown(rows, completion):
 
 
 def _printable(text):
-    return re.sub(r"[\x00-\x08\x0b-\x1f\x7f-\x9f]", "?", text)
+    """The text with each control or format character but a tab as "?": an escape sequence, a bidirectional control
+    or a zero-width character could change what the person reads."""
+    return "".join("?" if c != "\t" and unicodedata.category(c) in ("Cc", "Cf") else c for c in text)
 
 
 def report(completion, out=print, root=None):
@@ -848,7 +871,8 @@ def report(completion, out=print, root=None):
         f"complete; {sessions['branch_used']} of {sessions['cap']} on the branch.")
     if root is not None:
         place = pathlib.Path(root) / completion["findings_record"]
-        listed, left = shown(read_findings(place)["rows"], completion) if place.is_file() else ([], [])
+        chain = carried(root, place)
+        listed, left = shown(chain[0]["rows"], completion, reopened_as(root, chain)) if chain else ([], [])
         if listed:
             out("Findings this round, blocking first:")
         for row in listed:      # a reviewer's cells, with no control character, so none reaches the terminal (round 1, row 20)

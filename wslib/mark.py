@@ -73,6 +73,7 @@ BASIS = ("unsigned: written by ws.py review mark from a completion record the co
          "transcripts; it shows that a review ran on this content, not who ran it")
 SHA = re.compile(r"[0-9a-f]{40}")
 # A declined security or architecture finding names one of these (M4 plan, L3; the maintainer's rule).
+BASIS_DIMENSIONS = ("security", "architecture")
 TRACKER_KEY = re.compile(r"\b[A-Z][A-Z0-9_]+-\d+\b|\b[\w.-]+/[\w.-]+#\d+\b|(?<![\w/])#\d+\b")
 QUOTE = re.compile(r"\"[^\"]{8,}\"|“[^”]{8,}”")
 COMMENT = re.compile(r"(?i)\bcomment(?:\s+id)?\s*[:#]?\s*\d+\b|#issuecomment-\d+|#note_\d+")
@@ -608,12 +609,17 @@ def _reviewed(root, branch, head):
     return None
 
 
+def _ticket_shown(disposition):
+    """True when a decline names a tracker key and shows, by a quote or a comment id, what the ticket says."""
+    return bool(TRACKER_KEY.search(disposition) and (QUOTE.search(disposition) or COMMENT.search(disposition)))
+
+
 def declined_without_basis(row, every_dimension=False):
     """Why a declined security or architecture row's disposition does not hold, or None. every_dimension: judge a
     row of any dimension, as for a blocking row the marked round reported."""
-    dimension = re.sub(r",\s*reopened$", "", row[1].strip().strip("`*_").strip().lower())
-    disposition = " ".join(row[7].replace("`", "").replace("*", "").split())
-    if (not every_dimension and dimension not in ("security", "architecture")) or \
+    from .defects import plain
+    dimension, disposition = collects.dimension_of(row), plain(row[7])
+    if (not every_dimension and dimension not in BASIS_DIMENSIONS) or \
             not disposition.lower().startswith("declined"):
         return None
     accepted = ACCEPTED.search(disposition)
@@ -624,19 +630,15 @@ def declined_without_basis(row, every_dimension=False):
         except ValueError:
             return f"row {row[0]} is a declined {dimension} finding whose acceptance date, {accepted.group(2)}, " \
                    f"is not a date"
+    if _ticket_shown(disposition):
+        return None
     if TRACKER_KEY.search(disposition):
-        if QUOTE.search(disposition) or COMMENT.search(disposition):
-            return None
         return (f"row {row[0]} is a declined {dimension} finding that names a tracker key, and shows by no quote and "
                 f"no comment id that the ticket will remove the finding")
     return (f"row {row[0]} is a declined {dimension} finding with neither a tracker key nor an acceptance with a "
             f"developer's initials and an ISO date, such as: declined: <reason>; accepted by AB 2026-11-30")
 
 
-# A tracker key where a decline's defect now lives: a project key such as SEC-12 that is not a standard's name, a
-# repository's issue such as owner/repo#12, or #12 named as an issue or a pull request (fix round 1, row 3).
-HOME_KEY = re.compile(r"\b(?!(?:UTF|SHA|ISO|PEP|RFC|IEEE|UCS|ECMA|CP|X)-\d)[A-Z][A-Z0-9_]+-\d+\b"
-                      r"|\b[\w.-]+/[\w.-]+#\d+\b|(?i:\b(?:issue|pull request|PR)\s+#\d+\b)")
 TEST_NAME = re.compile(r"\b(test_\w+)")
 CLASS_NAME = re.compile(r"\b([A-Z]\w*Tests?)\b")
 PART_NAME = re.compile(r"`([a-z][a-z0-9_]*)(?:#([^`]*))?`")
@@ -644,35 +646,37 @@ COMMAND = re.compile(r"`(?:python3|git|grep|rg) [^`]+`")
 PATHLIKE = re.compile(r"[\w.-]*[\w-](?:/[\w.-]*)+|[\w-]+\.[A-Za-z]\w*")
 
 
-def _paths(root, text):
-    """The paths the text names that exist in the working copy, a file or a folder, as written relative to its top.
-    An anchor or a line number after a path is dropped first."""
+def held(root):
+    """The paths HEAD holds, each file and each folder above one. A path only the working copy has, such as a record or
+    a plan left uncommitted or an ignored file, is not one: the mark's clean-tree check does not see it."""
+    files = set(Source(root, "HEAD").files("."))
+    return files | {str(above) for p in files for above in pathlib.PurePosixPath(p).parents if str(above) != "."}
+
+
+def _paths(holds, text):
+    """The paths the text names that HEAD holds, as written relative to the top. holds: `held`'s answer. An anchor or
+    a line number after a path is dropped first."""
     found = []
     for word in PATHLIKE.findall(text):
         word = re.sub(r"[.:,;)]+$", "", word.split("#")[0])
-        word = re.sub(r":\d+(?:-\d+)?$", "", word)
-        if not word or word.startswith("/") or ".." in pathlib.PurePosixPath(word).parts:
-            continue
-        try:
-            if (pathlib.Path(root) / word).exists():
-                found.append(word)
-        except OSError:
-            continue
+        word = str(pathlib.PurePosixPath(re.sub(r":\d+(?:-\d+)?$", "", word)))
+        if word in holds:
+            found.append(word)
     return found
 
 
 class Checks:
     """The checks a fixed row may name: tests and test classes under tests/, and the parts the manifest uses, as the
-    working copy holds them, and instruction review records as HEAD holds them, since a record path may be left
-    uncommitted beside a mark (fix round 1, row 1). Read once per mark."""
+    working copy holds them, and test files and instruction review records as HEAD holds them, since a record path may
+    be left uncommitted beside a mark (fix round 1, row 1). Read once per mark."""
 
     def __init__(self, root):
-        self.root = pathlib.Path(root)
+        from . import parts as partlib
+        self.root, self.holds = pathlib.Path(root), held(root)
         self.tests, self.classes = set(), set()
         try:
-            manifest = json.loads((self.root / "workspace.json").read_text(encoding="utf-8"))
-            self.parts = {e.get("use") for e in manifest.get("parts") or [] if isinstance(e, dict)}
-        except (OSError, ValueError, AttributeError):
+            self.parts = partlib.used_names((self.root / "workspace.json").read_text(encoding="utf-8"))
+        except (OSError, ValueError):
             self.parts = set()
         for path in sorted((self.root / "tests").glob("**/*.py")):
             try:
@@ -702,9 +706,8 @@ class Checks:
         found = [n for n in TEST_NAME.findall(bare) if n in self.tests]
         found += [n for n in CLASS_NAME.findall(bare) if n in self.classes]
         found += [name for name, case in PART_NAME.findall(raw) if self._part(name, case)]
-        found += [p for p in _paths(self.root, bare) if p.startswith("tests/") and p.endswith(".py")]
-        found += [p for p in _paths(self.root, bare) if p.startswith("docs/records/instruction-reviews/")
-                  and p.endswith(".md") and _ok(self.root, "cat-file", "-e", f"HEAD:{p}")]
+        found += [p for p in _paths(self.holds, bare) if p.startswith("tests/") and p.endswith(".py")
+                  or p.startswith("docs/records/instruction-reviews/") and p.endswith(".md")]
         found += COMMAND.findall(raw)
         return found
 
@@ -721,18 +724,19 @@ def fixed_without_check(row, checks):
             f"ran in backticks, such as fixed in abc1234: test_the_sum_of_two_negatives")
 
 
-def declined_without_home(row, root, found):
-    """Why a declined row names no place where the defect now lives, or None. A home is a path in the repository, a
-    tracker key, or a row of the defect register by its Where cell in quotes. found: `defects.register`'s answer."""
+def declined_without_home(row, holds, found):
+    """Why a declined row names no place where the defect now lives, or None. A home is a path HEAD holds, or a row of
+    the defect register by its Where cell in quotes. A tracker key is one only for a security or architecture finding,
+    with the quote or comment id its basis needs (Q133). holds: `held`'s answer. found: `defects.register`'s."""
     from . import defects
     disposition = defects.plain(row[7])
     if not disposition.lower().startswith("declined"):
         return None
-    if HOME_KEY.search(disposition) or _paths(root, disposition) or \
-            defects.quoted(disposition, found["open"] | found["closed"]):
+    if _paths(holds, disposition) or defects.quoted(disposition, found["open"] | found["closed"]) or \
+            (collects.dimension_of(row) in BASIS_DIMENSIONS and _ticket_shown(disposition)):
         return None
-    return (f"row {row[0]} is declined and names no place where the defect now lives: name the file or folder that "
-            f"holds it, a tracker key, or a defect register row by its Where cell in quotes, such as declined: "
+    return (f"row {row[0]} is declined and names no place where the defect now lives: name the committed file or "
+            f"folder that holds it, or a committed defect register row by its Where cell in quotes, such as declined: "
             f"wslib/calc.py defines the sum this way, read at the tip")
 
 
@@ -808,17 +812,7 @@ def refusals(root, branch, reviewed, main=None):
                 if str(number) not in mine:
                     reasons.append(f"row {number}, which {entry.get('label')} reported, is missing from the findings "
                                    f"record")
-    chain = [dict(findings, path=findings_file)]
-    step = findings
-    seen = {findings_file}
-    while step.get("carries"):
-        place = root / step["carries"]
-        if place in seen or not place.is_file():
-            break
-        seen.add(place)
-        step = collects.read_findings(place)
-        chain.append(dict(step, path=place))
-    chain = [info for info in chain if info.get("tip")]
+    chain = collects.carried(root, findings_file)
     settled = collects.rechecked_before(root, chain)
     reopens = collects.reopened_as(root, chain)
     every = {row[0]: row for row in rows}
@@ -847,12 +841,12 @@ def refusals(root, branch, reviewed, main=None):
                        f"grades: fix it, or decline it with a tracker key and a quote or comment id, or a person's "
                        f"initials and an ISO date")
     from . import defects
-    checks, register = Checks(root), defects.register(root, commit="HEAD")     # committed rows only (fix round 1)
+    checks, register = Checks(root), defects.register(root)
     for row in rows:
         if collects.state(row, every, settled) == "re-check":
             reasons.append(f"row {row[0]} is marked {row[7][:40]!r} and no re-check confirmed it: run a delta round")
         for why in (declined_without_basis(row), fixed_without_check(row, checks),
-                    declined_without_home(row, root, register), defects.deferred_problem(row, register)):
+                    declined_without_home(row, checks.holds, register), defects.deferred_problem(row, register)):
             if why:
                 reasons.append(why)
     span = set(_git(root, "rev-list", f"{completion.get('base')}..{reviewed}", check=False).stdout.split()) \

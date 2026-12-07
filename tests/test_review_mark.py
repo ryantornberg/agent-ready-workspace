@@ -173,7 +173,8 @@ class MarkRefusalTests(Marked):
         self.review(REPLY.replace("should-fix", "blocker"))
         cases = [("open", False), ("deferred to the defect register", False),
                  ("declined: not a fault here", False),
-                 ('declined: SEC-12 says "the sum is defined this way by the spec"', True),
+                 ('declined: SEC-12 says "the sum is defined this way by the spec"', False),       # no home (Q133)
+                 ('declined: calc.py holds it; SEC-12 says "the sum is defined this way by the spec"', True),
                  ("declined: calc.py defines it so; accepted by RT 2026-11-30", True)]
         for disposition, passes in cases:
             with self.subTest(disposition):
@@ -304,6 +305,12 @@ class StricterDuplicateTests(Marked):
         self.findings_file = self.root / completion["findings_record"]
         self.publish()
         self.refused("row 3 is open at a blocking severity")
+        chain = c.carried(self.root, self.findings_file)
+        self.assertEqual([info["path"] for info in chain], [self.findings_file, earlier])
+        self.assertEqual(c.reopened_as(self.root, chain), [(1, 3)])
+        with unittest.mock.patch.object(c, "shown", return_value=([], [])) as shown:      # the report grades by the same pairs
+            c.report(completion, out=quiet, root=self.root)
+        self.assertEqual(shown.call_args[0][2], [(1, 3)])
 
     def test_grades_follow_a_duplicate_chain_and_a_reopen(self):
         rows = [["1", "code", "nit", "k", "a", "b", "c", "fixed"],
