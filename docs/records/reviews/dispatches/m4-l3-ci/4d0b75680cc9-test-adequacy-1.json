@@ -1,0 +1,79 @@
+{
+ "version": 1,
+ "template": "review-dimension",
+ "label": "test adequacy",
+ "branch": "m4/l3-ci",
+ "tip": "4d0b75680cc92269cc25b0ea702cbe4fac64dac6",
+ "base": "cec530871ce7f739e9cff0b148bdf9e279ec7c21",
+ "repository": ".",
+ "worktree": "dispatch-4d0b75680cc9-test-adequacy-31190-7824",
+ "round": "delta-4d0b75680cc9",
+ "tier": "driver",
+ "model": "opus",
+ "effort": "high",
+ "tool": "claude-code",
+ "attempt": 1,
+ "counts": true,
+ "whole_branch": false,
+ "inputs": {
+  "dimension": "test adequacy",
+  "guide": "the sections \"A bug fix: the red-green proof\" and \"Writing a good test\" of docs/playbooks/test-first.md, read as what to check, not steps to run",
+  "base commit": "aac3bb266b00f163c10b5766e7fe9642e5914f82",
+  "tip commit": "4d0b75680cc92269cc25b0ea702cbe4fac64dac6",
+  "request text": "Review the workflow half of M4 slice L3: plan docs/plans/m4-fail-closed-guards-review-loop-and-evals.md, section \"L3\", criterion 40, and Q117.",
+  "plan": "docs/plans/m4-fail-closed-guards-review-loop-and-evals.md",
+  "path": "other",
+  "reuse line": "none"
+ },
+ "prompt": "Tier: driver\n\nReview one dimension of a change: test adequacy.\nUse the sections \"A bug fix: the red-green proof\" and \"Writing a good test\" of docs/playbooks/test-first.md, read as what to check, not steps to run where one is named; otherwise judge the change for test adequacy alone.\nYour working folder holds the code at the tip. The change, git diff aac3bb266b00f163c10b5766e7fe9642e5914f82..4d0b75680cc92269cc25b0ea702cbe4fac64dac6, is in the file .dispatch/change.diff there.\nThe request it answers, word for word: Review the workflow half of M4 slice L3: plan docs/plans/m4-fail-closed-guards-review-loop-and-evals.md, section \"L3\", criterion 40, and Q117.\nThe plan: docs/plans/m4-fail-closed-guards-review-loop-and-evals.md\nThe path: other\nThe author's reuse line: none\nCheck each finding against the code at the tip before you report it, and mark its evidence verified or inferred.\nLabel each finding obvious-fix or decision, and blocker, should-fix or nit.\nEdit nothing.\nReply with a table | # | Severity | Kind | Where | Finding | Evidence |, one numbered row per finding. Put any other note before the closing lines.\nEnd the reply with these closing lines, each on a line of its own, where N is the number of rows in your table; for the architecture dimension only, put your guide's two lines, Invariants checked: and Big picture:, between these two. Write nothing after the last line.\nFindings: N\nDimension complete: test adequacy",
+ "prompt_sha256": "be59a38dd6e7849ff6769a030d17257a7deff3a212fb565abf6ec6275a993144",
+ "session": "c6ff06f2-e2c9-475a-9bf0-c8cb14a09cfa",
+ "started": "2026-12-07T13:55:50Z",
+ "limit_seconds": 1800,
+ "ended": "2026-12-07T13:58:00Z",
+ "duration_seconds": 129.2,
+ "outcome": "closed",
+ "reply": "I read the diff, the changed code at the tip and the tests that reach it. I had no way to execute anything, so no test or mutation was run. \"Verified\" below means I read it in the files at the tip; \"inferred\" covers what a run would show.\n\nThe earlier fixes for an exit raised by a hook, a run under a new name, the standard library shadowing and the judges' launcher each have a test aimed at the behaviour. The gaps are below. Rows already declined or deferred (12, 18, 26, 28 and 29 at aac3bb2) are not raised again.\n\n| # | Severity | Kind | Where | Finding | Evidence |\n|---|---|---|---|---|---|\n| 1 | should-fix | obvious-fix | `wslib/runner.py:358`, `:1261`; `tests/test_review_mark.py:1049-1060` | **No test checks that the commands pass `GITHUB_REF` on.** The fix for rows 14 and 30 works only because `check --commits` and `check --changed-from` read `GITHUB_REF` and pass it to `first_push_base`. The new test calls `first_push_base` directly with a ref. If either `os.environ.get(\"GITHUB_REF\")` were dropped, the original CI failure would return and the suite would stay green. Add a test that sets `GITHUB_REF=refs/heads/feature`, runs both commands on a head at main's tip with zeros and with a missing old tip, and asserts that nothing counts as changed and the exit is 0. | **Verified:** a search of `tests/` finds no test that sets `GITHUB_REF`; the one test that touches it, `tests/test_instruction_review.py:197`, removes it. **Inferred:** that the mutation survives. |\n| 2 | should-fix | obvious-fix | `tests/test_core.py:409-418`; `tests/test_baselines.py:151-156` | **Two more tests now depend on the environment's `GITHUB_REF`; only one test of this kind was fixed.** Both run `check --changed-from` with zeros or a missing commit in-process and expect exit 1. Both create their repository with a plain `git init -q`. Where git's default branch is `main` and `GITHUB_REF` names another branch, as on a branch's push run, `first_push_base` returns the head. Nothing then counts as changed, and both tests fail. They pass only where the default branch is not `main`. Clear `GITHUB_REF` in the shared `Folder.ws` helper, or in both tests. | **Verified:** neither test nor `Folder.ws` (`tests/test_core.py:89-98`) clears the variable; `runner.py:342-348` returns the tip in this case; Apple's git on this machine sets `defaultBranch = main`. **Inferred:** the failure itself, and which default branch each hosted runner uses. |\n| 3 | should-fix | obvious-fix | `wslib/base_grade.py:142-145`, `:193`; `tests/test_base_grade.py:231-245` | **Nothing tests the `holding` set, which is half of row 21's fix.** It keeps whole-record lines, such as \"cannot be read with its case\", for a moved record that still lists runs the base holds. The moved-folder test flips one grade, so it produces lines on a run, which `judged` keeps without looking at `records`. `test_which_lines_stand` passes `records` in by hand. With `records \\| holding` cut to `records`, a moved record that names a missing case would have its only line dropped, and the base would judge none of its runs. Add a moved record with a missing case, and one that cannot be parsed, and assert exit 1. | **Verified:** `judged` reads `records` only at `:163`, after the run and arm lines return; no test names `read_records` or `holding`; `evals/grade.py:184-186` gives one line and skips the record. **Inferred:** that the mutation survives. |\n| 4 | should-fix | obvious-fix | `.github/workflows/ci.yml:5-7`, `:58`, `:69`, `:84`; `tests/test_base_grade.py:294-353` | **Criterion 40's event rules have no test.** `WorkflowTests` pins the judges' order, launcher, folder and the job name. It does not pin that the unpack, gate and base `grade.py` steps carry `if: github.event_name == 'pull_request'`, or that the push trigger is every branch. If the gate's condition were changed to `push`, it would never run on a pull request and every test would pass. The text test used for `working-directory` can check both. | **Verified:** `ci_steps` returns only `run:` bodies, and the tests that read `ci.yml` in `test_core.py`, `test_launcher.py`, `test_instruction_review.py` and `test_base_grade.py` assert neither the judges' `if:` nor `branches: [\"**\"]`. |\n| 5 | nit | obvious-fix | `tests/test_base_grade.py:309-318` | **The order test covers less than its name says.** It promises the judges run before \"any step\" that runs the pull request's code, but it counts only steps containing `bash wslib/launch.sh`. A `bash tests/setup.sh` step, or a local `uses: ./...` action, placed above the gate would pass. The closing loop adds almost nothing, since the steps it reads are already those without `bash wslib/launch.sh`. Assert instead that the first three `run` steps are the unpack, the gate and the base `grade.py` step, and that only the two `actions/` steps come before them. | **Verified** by reading the test and `ci_steps` (`tests/test_launcher.py:50-66`), which skips `uses:` steps. |\n| 6 | nit | obvious-fix | `tests/test_base_grade.py:77-83`; `tests/test_review_gate_run.py:92-94` | **No test runs either judge from outside the checkout, which is how CI now starts them.** Row 23's fix moved both steps to the runner's temporary folder. `judge()` says it starts the driver \"as CI starts it\" but uses `cwd=self.root`, and the gate's recorded run also starts in the checkout. The only new test reads the workflow's text. A later dependence on the current folder would first show up in CI. Use `cwd=self.scratch` in `judge()`, and add one gate call with `--root` from another folder. | **Verified:** both helpers pass the checkout as `cwd`. The findings record says both steps' shell was run by hand from outside the checkout on macOS, so this is a missing regression test, not a known fault. |\n| 7 | nit | obvious-fix | `wslib/base_grade.py:136-139`; `tests/test_base_grade.py:247-255` | **The name test covers arms but not transcripts, though its name claims both.** A transcript named `new.json: x.json` has the same effect as the arm in row 22: a line about it reads as a line on `new.json`, and is dropped if `new.json` is a new run. Changing `[arm] + runs` to `[arm]` would pass the suite. Add a transcript case. | **Verified:** the test renames only an arm, the other tests use only one-word transcript names, and `RUN_LINE` (`:41`) stops at the first `.json: `. **Inferred:** that the mutation survives. |\n| 8 | nit | obvious-fix | `wslib/base_grade.py:119`; `tests/test_base_grade.py:206-217` | **No test covers a transcript that is not JSON.** The `content is not None` check keeps such a file the base's to judge, so it fails there. Without the check, a base-held transcript overwritten with broken text would count as new, and its \"cannot be graded\" line would be dropped. Add a broken transcript to the `held` test and assert it is not in `new`. | **Verified:** every transcript the tests write is valid JSON, and `base_transcripts` discards `None` (`:97`), so an unguarded `None` would count as new. **Inferred:** that the mutation survives. |\n\nFindings: 8\nDimension complete: test adequacy",
+ "usage": {
+  "input_tokens": 16,
+  "cache_creation_input_tokens": 142190,
+  "cache_read_input_tokens": 466787,
+  "output_tokens": 15071,
+  "output_tokens_details": {
+   "thinking_tokens": 6731
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 142190,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 2853,
+    "cache_read_input_tokens": 138394,
+    "cache_creation_input_tokens": 7019,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 7019
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null,
+  "total_cost_usd": 1.5323613999999999
+ },
+ "transcript_sha256": "86a4eb1b6ecf6cf5e77738d80c6ac3665e977269849c9f85212c3a8688d88e2a",
+ "writes": [],
+ "reported_model": "claude-opus-5-5",
+ "owner": {
+  "pid": 31190,
+  "host": "457220f46293"
+ }
+}

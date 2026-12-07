@@ -1,0 +1,79 @@
+{
+ "version": 1,
+ "template": "review-dimension",
+ "label": "whole-branch",
+ "branch": "m4/l3-ci",
+ "tip": "4d0b75680cc92269cc25b0ea702cbe4fac64dac6",
+ "base": "cec530871ce7f739e9cff0b148bdf9e279ec7c21",
+ "repository": ".",
+ "worktree": "dispatch-4d0b75680cc9-whole-branch-31190-6928",
+ "round": "delta-4d0b75680cc9",
+ "tier": "driver",
+ "model": "opus",
+ "effort": "high",
+ "tool": "claude-code",
+ "attempt": 1,
+ "counts": true,
+ "whole_branch": true,
+ "inputs": {
+  "dimension": "code",
+  "guide": "none",
+  "base commit": "cec530871ce7f739e9cff0b148bdf9e279ec7c21",
+  "tip commit": "4d0b75680cc92269cc25b0ea702cbe4fac64dac6",
+  "request text": "Review the workflow half of M4 slice L3: plan docs/plans/m4-fail-closed-guards-review-loop-and-evals.md, section \"L3\", criterion 40, and Q117.",
+  "plan": "docs/plans/m4-fail-closed-guards-review-loop-and-evals.md",
+  "path": "other",
+  "reuse line": "none"
+ },
+ "prompt": "Tier: driver\n\nReview one dimension of a change: code.\nUse none where one is named; otherwise judge the change for code alone.\nYour working folder holds the code at the tip. The change, git diff cec530871ce7f739e9cff0b148bdf9e279ec7c21..4d0b75680cc92269cc25b0ea702cbe4fac64dac6, is in the file .dispatch/change.diff there.\nThe request it answers, word for word: Review the workflow half of M4 slice L3: plan docs/plans/m4-fail-closed-guards-review-loop-and-evals.md, section \"L3\", criterion 40, and Q117.\nThe plan: docs/plans/m4-fail-closed-guards-review-loop-and-evals.md\nThe path: other\nThe author's reuse line: none\nCheck each finding against the code at the tip before you report it, and mark its evidence verified or inferred.\nLabel each finding obvious-fix or decision, and blocker, should-fix or nit.\nEdit nothing.\nReply with a table | # | Severity | Kind | Where | Finding | Evidence |, one numbered row per finding. Put any other note before the closing lines.\nEnd the reply with these closing lines, each on a line of its own, where N is the number of rows in your table; for the architecture dimension only, put your guide's two lines, Invariants checked: and Big picture:, between these two. Write nothing after the last line.\nFindings: N\nDimension complete: code",
+ "prompt_sha256": "b59631191b92c5d8476425530648f0f62d8f1bf96e1434e7b98457b8790d92dd",
+ "session": "116af0f5-883c-4cbd-ae9c-d433de00b34a",
+ "started": "2026-12-07T13:55:50Z",
+ "limit_seconds": 1800,
+ "ended": "2026-12-07T13:58:00Z",
+ "duration_seconds": 128.5,
+ "outcome": "closed",
+ "reply": "I checked this by reading the code at the tip. This session had no shell, so I ran no tests and no workflow. \"Verified\" below means I read the cited lines. I left out anything the branch's findings records already mark fixed, declined or deferred.\n\nI found no defect in three places:\n- the order of the judge steps and how they start\n- `base_grade.py`'s line filter and its fail-closed paths\n- the job-name and concurrency expressions\n\n| # | Severity | Kind | Where | Finding | Evidence |\n|---|---|---|---|---|---|\n| 1 | should-fix | decision | `.github/workflows/ci.yml:18-20`, `:115`, `:119`; `wslib/runner.py:340-341` | **Cancelling a branch's older push run leaves that push's commits unjudged by any push run.** A push run judges only `github.event.before..github.sha`, and `first_push_base` keeps `before` whenever it is an ancestor of the head. Suppose push 1 holds a commit with a bad subject or no review trailer, or edits a stale page. If push 2 arrives while run 1 is going, run 1 is cancelled and run 2 starts from push 1's tip. The branch then shows green, and the fault first appears in the pull request's run, after the review and mark. Fixing a message then means rewriting history, which costs the mark. The push trigger was added to avoid exactly that. The README's \"CI, on every commit of a pull request and of every push\" is also untrue for a cancelled run. Either judge every push to a branch other than main from its merge base with main, or stop cancelling push runs. | **Verified** by reading: the concurrency group cancels push runs off main, both check steps pass `event.before`, and `first_push_base` returns an ancestor base unchanged. **Inferred**, not run on GitHub: the two-push sequence. |\n| 2 | nit | obvious-fix | `tests/test_core.py:409-418`, `tests/test_baselines.py:151-156` | **Two more tests read CI's `GITHUB_REF`, and pass only while git's default branch is not `main`.** The change removes `GITHUB_REF` in `test_a_range_with_no_base_checks_nothing_and_says_so`, but these two also call `check --changed-from` with forty zeros (and `deadbeef…` in `test_core.py`) in the test process. Both repositories come from a plain `git init -q`. If a runner's default branch is `main`, a branch push run makes `first_push_base` return the head itself. Nothing then counts as changed, and the fail-closed assertions fail. Remove `GITHUB_REF` in the shared `Folder.ws` helper. | **Verified** by reading: `Folder.ws` calls `ws.main` in-process with the environment as it is, neither `git init` names a branch, and `runner.py:347-348` returns `tip` for such a ref. **Inferred**: today's runners default to `master`, so the tests pass for now. |\n| 3 | nit | obvious-fix | `wslib/runner.py:340-346`, `:358`, `:1261` | **A base that cannot be resolved is now replaced without a word.** `merge-base --is-ancestor` fails the same way for an old tip off the head's line and for a ref that does not exist. So on a branch, a mistyped `--commits typo..HEAD` is judged from the merge base with main, where it used to stop with \"cannot be listed\". A mistyped `--changed-from` likewise loses its \"cannot compare\" warning. In CI after a force-push, the `--commits` output never names the base used, and its rerun hint prints the original range. Print one line naming the replacement base whenever it differs from the one given. | **Verified** by reading: any non-zero return code falls through to the merge base, neither caller prints the swap, and `runner.py:388` prints `args.commits` as given. |\n| 4 | nit | obvious-fix | `wslib/runner.py:353-354`; `parts/review_trailer.py:28`; `tests/test_base_grade.py:4`, `:79-82` | **Some docstrings and one test helper still describe the earlier behavior.** `command_commits` and `review_trailer` say CI checks \"a push to main\", but it now checks a push to any branch. The `test_base_grade.py` header says the base's runs are matched \"by path and content\", but `held()` now matches by content under any name. Its `judge()` helper says it starts the driver \"as CI starts it\" but uses `cwd=self.root`, while CI now runs from `runner.temp`. Set the helper's `cwd` to the scratch folder so it tests the form CI uses. | **Verified** by reading those lines against `ci.yml:5-6`, `ci.yml:88` and `base_grade.py:101-121`. |\n\nFindings: 4\nDimension complete: code",
+ "usage": {
+  "input_tokens": 16,
+  "cache_creation_input_tokens": 155773,
+  "cache_read_input_tokens": 590008,
+  "output_tokens": 14729,
+  "output_tokens_details": {
+   "thinking_tokens": 6853
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 155773,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 4484,
+    "cache_read_input_tokens": 153804,
+    "cache_creation_input_tokens": 6981,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 6981
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null,
+  "total_cost_usd": 1.6588296000000002
+ },
+ "transcript_sha256": "b168e44314ab3f7bde39849221f68a5fd70f1b1084ff41cbd441e770d6379669",
+ "writes": [],
+ "reported_model": "claude-opus-5-5",
+ "owner": {
+  "pid": 31190,
+  "host": "457220f46293"
+ }
+}
