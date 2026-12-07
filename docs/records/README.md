@@ -17,9 +17,10 @@ What this folder holds: records of work that happened, kept as evidence. For any
 | Lessons log | [lessons.md](lessons.md) | one file | [Lessons log template](../templates/lessons-log.md) |
 | Red team review record | `adversarial-reviews/` | as its playbook says | [Red team review, "The record"](../playbooks/red-team-review.md#the-record) |
 | Instruction review record | [instruction-reviews/](instruction-reviews/README.md), with its index | as its playbook says | [Instruction review, "The record"](../playbooks/instruction-review.md#the-record) |
-| Dispatch record | `reviews/dispatches/<branch>/` | `<tip>-<label>-<attempt>.json`, one per session, written by `python3 ws.py dispatch` | [The round](../playbooks/review-orchestrator.md#the-round) |
+| Dispatch record | `reviews/dispatches/<branch>/` | `<tip>-<label>-<attempt>.json`, one per session, written by `python3 ws.py dispatch`, by a review round, and by a person's `python3 ws.py teach-back` | [The round](../playbooks/review-orchestrator.md#the-round) |
 | Completion record | `reviews/completions/<branch>/` | `<tip>.json`, one per reviewed commit, written by `python3 ws.py review collect` | [Collecting](../playbooks/review-orchestrator.md#collecting) |
 | Findings record | `reviews/findings/<branch>/` | `<tip>.md`, one per reviewed commit, written by `python3 ws.py review collect` | [Collecting](../playbooks/review-orchestrator.md#collecting) |
+| Teach-back mark | `reviews/marks/<branch>/` | `<tip>-teach-back.json`, one per explained commit, written by a person's `python3 ws.py teach-back` | [Teach-back, "The mark"](../playbooks/teach-back.md#the-mark) |
 | Regression run report set | `regression-runs/` | `<YYYY-MM-DD>-<run-id>/`, one folder per run | [Regression run report template](../templates/regression-report.md) |
 | Regression candidates ledger | `regression-candidates.md` | one file | [Regression candidates ledger template](../templates/regression-candidates.md) |
 

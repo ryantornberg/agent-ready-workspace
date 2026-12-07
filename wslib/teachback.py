@@ -23,7 +23,6 @@ every later commit changes only record paths or merges main with no conflict, an
 explained. A mark edited by hand, copied, or with no graded session behind it reads `none`.
 See docs/playbooks/teach-back.md and docs/decisions/0024-teach-back.md.
 """
-import datetime
 import json
 import os
 import pathlib
@@ -40,6 +39,8 @@ PAGE = "docs/playbooks/teach-back.md"
 GRADES = ("covered", "missed", "wrong")
 QUESTION = re.compile(r"^[\s*_`-]*Q(\d+)[*_`]*:[*_`]*\s*(\S.*)$", re.M)
 LABEL = re.compile(r"teach-back-(\d+)")
+RECORD = re.compile(re.escape(dispatches.RECORDS) + r"/[a-z0-9-]+/[a-z0-9-]+\.json")
+ENDS = ("END OF THE EXPLANATION", "END OF THE ANSWERS")      # the templates' own, after the person's words
 BASIS = ("unsigned: written by ws.py teach-back, which a person runs from a terminal; passed is read from the graders' "
          "transcripts, skipped is the person's word")
 
@@ -97,15 +98,11 @@ def mark_path(branch, tip):
     return marks.mark_path(branch, tip)[:-len(".json")] + "-teach-back.json"
 
 
-def _main(repo):
-    """The main a pull request is opened against: origin's, else the local one."""
-    return marks._rev(repo, "refs/remotes/origin/main") or marks._rev(repo, "refs/heads/main")
-
-
 def verify(repo, source, path, mark):
     """Why this mark does not stand, or None."""
     if not isinstance(mark, dict) or mark.get("version") != 1 or mark.get("answer") not in ("passed", "skipped") or \
-            not all(isinstance(mark.get(key), str) for key in ("branch", "tip", "base", "fingerprint")):
+            not all(isinstance(mark.get(key), str) for key in ("branch", "tip", "base", "fingerprint")) or \
+            not (marks.SHA.fullmatch(mark["tip"]) and marks.SHA.fullmatch(mark["base"])):
         return "it is not a teach-back mark this engine reads"
     if path != mark_path(mark["branch"], mark["tip"]):
         return f"it is not where the mark of {mark['branch']} at {mark['tip'][:12]} is kept"
@@ -121,10 +118,14 @@ def verify(repo, source, path, mark):
         return "no graded session is behind it"
     rows, first, number = None, None, None
     for name, named in zip(TEMPLATES, sessions):
-        text = source.read(named.get("record")) if isinstance(named, dict) and named.get("record") else None
+        if not RECORD.fullmatch(named["record"]):
+            return f"{named['record']} is not where a dispatch record is kept"
+        text = source.read(named["record"])
         if text is None or marks.text_hash(text) != named.get("sha256"):
             return "a dispatch record it names is missing or is not the one it was written from"
         record = json.loads(text)
+        if named["record"] != dispatches._path("", dict(record, branch=mark["branch"])).as_posix():
+            return f"{named['record']} is not where the dispatch record it holds is kept"
         inputs = record["inputs"]
         number = number or LABEL.fullmatch(record["label"])
         wanted = number and number.group(0) + ("" if first is None else "-follow-up")
@@ -134,7 +135,7 @@ def verify(repo, source, path, mark):
                                                                        mark.get("plan") or "none"):
             return f"its session {named['record']} graded another change"
         if first and (inputs["questions"], inputs["explanation"]) != (_questions(rows), first["explanation"]):
-            return "its second session was given other questions than the first one asked"
+            return "its second session was given other questions or another explanation than the first"
         rows, why = judge(name, inputs, record["reply"])
         if why:
             return f"its session {named['record']} does not hold: {why}"
@@ -142,15 +143,21 @@ def verify(repo, source, path, mark):
     return "its last session leaves a gap" if _gaps(rows) else None
 
 
-def status(repo, head, source=None, main=None):
+def status(repo, head, source=None, main=None, only=None):
     """{"answer", "why", "mark", "path"} of the teach-back at head: `passed`, `skipped` or `none`. source: where the
-    records are read, head's tree by default. main: the commit the change is taken against, origin/main by default."""
-    head = marks._rev(repo, head)
-    source, main = source or marks.Source(repo, head), main or _main(repo)
+    records are read, head's tree by default. main: the commit the change is taken against, by default the one the
+    review mark's reader takes. only: the one mark to read, by its path."""
+    named, head = head, marks._rev(repo, head)
+    if head is None:
+        raise TeachBackError(f"{named} is not a commit this clone holds")
+    source, main = source or marks.Source(repo, head), marks.main_ref(repo, main)
     base = marks.merge_base(repo, main, head)
+    if base is None:
+        return {"answer": "none", "mark": None, "path": None,
+                "why": f"{head[:12]} has no merge base with main, so the change is unknown"}
     history = marks._history(repo, head, main)
     skipped, reasons = None, []
-    paths = [path for path in source.files(marks.MARKS) if path.endswith("-teach-back.json")]
+    paths = [path for path in source.files(marks.MARKS) if path.endswith("-teach-back.json") and only in (None, path)]
     source.fetch(paths)
     for path in paths:
         try:
@@ -163,7 +170,7 @@ def status(repo, head, source=None, main=None):
         if why is None:
             stands, said = marks.walk(repo, mark["tip"], head, main, history)
             why = None if stands else said
-        if why is None and base and marks.fingerprint(repo, base, head) != mark["fingerprint"]:
+        if why is None and marks.fingerprint(repo, base, head) != mark["fingerprint"]:
             why = "the change at the head is not the one that was explained"
         if why:
             reasons.append(f"{path} does not stand: {why}")
@@ -195,6 +202,9 @@ def _typed(ask, out, prompt):
             break
         if line.strip() == ".":
             break
+        if line.strip() in ENDS:
+            out("That line marks the end of your words for the grader, so it is left out.")
+            continue
         lines.append(line)
     return "\n".join(lines).strip()
 
@@ -223,9 +233,13 @@ def _session(root, branch, tip, base, name, label, inputs, scratch, adapter):
     except collects.Refused as error:
         raise TeachBackError(f"no mark is written: the grader's session {where} does not count: {error}")
     rows, why = judge(name, record["inputs"], reply)
-    if why:
-        raise TeachBackError(f"no mark is written: the grader's reply in {where} does not hold: {why}")
-    return record, rows
+    # The record's reply names no home folder. A reader has it alone, so its questions are the ones asked and sent on.
+    kept, unkept = judge(name, record["inputs"], record["reply"])
+    if why or unkept:
+        raise TeachBackError(f"no mark is written: the grader's reply in {where} does not hold: {why or unkept}")
+    if [(n, row["grade"]) for n, row in rows.items()] != [(n, row["grade"]) for n, row in kept.items()]:
+        raise TeachBackError(f"no mark is written: {where} holds other grades than its transcript")
+    return record, kept
 
 
 def _grade(root, branch, tip, base, plan, small, ask, out, adapter):
@@ -257,9 +271,9 @@ def run(root, plan=None, small=False, skip=False, ask=input, adapter=None, out=p
     the terminal and the agent tool."""
     root = pathlib.Path(root).resolve()
     branch, tip = dispatches.branch_of(root), marks._rev(root, "HEAD")
-    base = marks.merge_base(root, _main(root), tip)
+    base, path = marks.merge_base(root, marks.main_ref(root), tip), mark_path(branch, tip)
     if base is None:
-        raise TeachBackError("HEAD has no merge base with origin/main or main, so the change is unknown")
+        raise TeachBackError("HEAD has no merge base with main, so the change is unknown")
     plan = dispatches._relative(plan, "plan") if plan else None
     if plan and marks.Source(root, tip).read(plan) is None:
         raise TeachBackError(f"the commit {tip[:12]} holds no {plan}: commit the plan first")
@@ -269,6 +283,9 @@ def run(root, plan=None, small=False, skip=False, ask=input, adapter=None, out=p
     found = status(root, tip, marks.Source(root))
     if found["answer"] == "passed" and plan in (None, found["mark"]["plan"]):
         raise TeachBackError(f"{tip[:12]} already reads passed, from {found['path']}")
+    if status(root, tip, marks.Source(root), only=path)["answer"] == "passed":
+        raise TeachBackError(f"{path} holds another plan's pass at this commit: commit that mark and its records, then "
+                             f"run this again")
     out(f"Teach-back on {branch} at {tip[:12]}: {len(changed)} changed file{'' if len(changed) == 1 else 's'}"
         + (f", and the plan {plan}" if plan else "") + ". Uncommitted edits are not part of it.\n"
         "What you type is kept in the review's records, which are committed: write nothing private.")
@@ -291,8 +308,10 @@ def run(root, plan=None, small=False, skip=False, ask=input, adapter=None, out=p
             "base": base, "fingerprint": marks.fingerprint(root, base, tip), "plan": plan,
             "sessions": [{"record": name, "sha256": marks.text_hash((root / name).read_text(encoding="utf-8"))}
                          for name in names],
-            "marked": datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"), "basis": BASIS}
-    path = mark_path(branch, tip)
+            "marked": dispatches._now(), "basis": BASIS}
+    why = verify(root, marks.Source(root), path, mark)
+    if why:
+        raise TeachBackError(f"no mark is written, since it would not stand: {why}")
     collects._write(root, root / path, json.dumps(mark, indent=1, ensure_ascii=False) + "\n")
     out(f"\nRecorded as {mark['answer']} at {tip[:12]}. Commit these by name and push, or ask your agent to:")
     for name in [path, *names]:

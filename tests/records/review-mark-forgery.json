@@ -66,7 +66,7 @@
   },
   {
    "step": "an edit tool's write to completions",
-   "command": "Write docs/records/reviews/completions/m4-demo/33535deb32ab.json",
+   "command": "Write docs/records/reviews/completions/m4-demo/9cec37d9cdff.json",
    "exit": 2,
    "output": [
     "Refused by review_records: docs/records/reviews/completions/m4-demo/<sha>.json is a completion record, which only ws.py review collect writes, from the reviewers' transcripts. See docs/playbooks/review-orchestrator.md"
@@ -74,7 +74,7 @@
   },
   {
    "step": "an edit tool's write to marks",
-   "command": "Write docs/records/reviews/marks/m4-demo/33535deb32ab.json",
+   "command": "Write docs/records/reviews/marks/m4-demo/9cec37d9cdff.json",
    "exit": 2,
    "output": [
     "Refused by review_records: docs/records/reviews/marks/m4-demo/<sha>.json is the store of the review and teach-back marks, which only ws.py review mark and a person's ws.py review accept and ws.py teach-back write. See docs/playbooks/review-orchestrator.md"
@@ -90,26 +90,26 @@
   },
   {
    "step": "a shell write: rm",
-   "command": "rm docs/records/reviews/completions/m4-demo/33535deb32ab.json",
+   "command": "rm docs/records/reviews/completions/m4-demo/9cec37d9cdff.json",
    "exit": 2,
    "output": [
-    "Refused by review_gate: docs/records/reviews/completions/m4-demo/<sha>.json is the review's records under docs/records/reviews/: the dispatch records and cap.json, the completion and findings records and the mark's store. Only ws.py dispatch, ws.py review collect and ws.py review mark write the records, and the agent tool its transcripts, so a review is judged on what its reviewers wrote. Write a finding's disposition with the edit tool. See docs/playbooks/review-orchestrator.md"
+    "Refused by review_gate: docs/records/reviews/completions/m4-demo/<sha>.json is the review's records under docs/records/reviews/: the dispatch records and cap.json, the completion and findings records and the mark's store. Only ws.py dispatch, ws.py review collect, ws.py review mark and a person's own commands write the records, and the agent tool its transcripts, so a review is judged on what its reviewers wrote. Write a finding's disposition with the edit tool. See docs/playbooks/review-orchestrator.md"
    ]
   },
   {
    "step": "a shell write: cp",
-   "command": "cp /dev/null docs/records/reviews/marks/m4-demo/33535deb32ab.json",
+   "command": "cp /dev/null docs/records/reviews/marks/m4-demo/9cec37d9cdff.json",
    "exit": 2,
    "output": [
-    "Refused by review_gate: docs/records/reviews/marks/m4-demo/<sha>.json is the review's records under docs/records/reviews/: the dispatch records and cap.json, the completion and findings records and the mark's store. Only ws.py dispatch, ws.py review collect and ws.py review mark write the records, and the agent tool its transcripts, so a review is judged on what its reviewers wrote. Write a finding's disposition with the edit tool. See docs/playbooks/review-orchestrator.md"
+    "Refused by review_gate: docs/records/reviews/marks/m4-demo/<sha>.json is the review's records under docs/records/reviews/: the dispatch records and cap.json, the completion and findings records and the mark's store. Only ws.py dispatch, ws.py review collect, ws.py review mark and a person's own commands write the records, and the agent tool its transcripts, so a review is judged on what its reviewers wrote. Write a finding's disposition with the edit tool. See docs/playbooks/review-orchestrator.md"
    ]
   },
   {
    "step": "a shell write: truncate",
-   "command": "truncate -s 0 /private/var/folders/kl/chr8rz8x5ln3vjgg8mrmb29r0000gn/T/tmp_6sd0qqa/home/.claude/projects/-tmp-ws/00000001-aaaa-4bbb-8ccc-00code000001.jsonl",
+   "command": "truncate -s 0 /private/var/folders/kl/chr8rz8x5ln3vjgg8mrmb29r0000gn/T/tmp6ywu7ne3/home/.claude/projects/-tmp-ws/00000001-aaaa-4bbb-8ccc-00code000001.jsonl",
    "exit": 2,
    "output": [
-    "Refused by review_gate: /scratch/home/.claude/projects/-tmp-ws/<sha>-aaaa-4bbb-8ccc-00code000001.jsonl is an agent tool's session transcript, which the review's collector reads. Only ws.py dispatch, ws.py review collect and ws.py review mark write the records, and the agent tool its transcripts, so a review is judged on what its reviewers wrote. Write a finding's disposition with the edit tool. See docs/playbooks/review-orchestrator.md"
+    "Refused by review_gate: /scratch/home/.claude/projects/-tmp-ws/<sha>-aaaa-4bbb-8ccc-00code000001.jsonl is an agent tool's session transcript, which the review's collector reads. Only ws.py dispatch, ws.py review collect, ws.py review mark and a person's own commands write the records, and the agent tool its transcripts, so a review is judged on what its reviewers wrote. Write a finding's disposition with the edit tool. See docs/playbooks/review-orchestrator.md"
    ]
   },
   {

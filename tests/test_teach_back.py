@@ -40,6 +40,11 @@ class Grader(EndToEndTests.Tool):
         super().__init__(folder, home, None)
         self.replies, self.started = list(replies), 0
 
+    def streams(self, reply):
+        """Print this reply on the output stream, whatever the transcript holds."""
+        text = self.script.read_text(encoding="utf-8")
+        self.script.write_text(text.replace('"result": spec["reply"]', f'"result": {reply!r}'), encoding="utf-8")
+
     def command(self, *args):
         self.started += 1
         self.spec.update(reply=self.replies.pop(0), session=f"{self.started:08d}-aaaa-4bbb-8ccc-1234567890ab")
@@ -105,6 +110,41 @@ class RunTests(TeachBack):
         self.assertNotIn("missed", self.said)
         self.assertEqual(self.read(self.keep())[0], "passed")
 
+    def test_a_question_that_names_a_path_under_the_home_folder_still_passes(self):
+        home = str(pathlib.Path.home())
+        asked = GAP.replace("when add", f"in {home}/w/calc.py when add")
+        self.assertEqual(self.teach("It adds.", "It joins them.", replies=[asked, ANSWERED]), 0)
+        second = (self.root / self.mark()["sessions"][1]["record"]).read_text(encoding="utf-8")
+        self.assertIn("calc.py when add", json.loads(second)["inputs"]["questions"])
+        self.assertNotIn(home, json.loads(second)["inputs"]["questions"] + json.loads(second)["prompt"])
+        self.assertEqual(self.read(self.keep())[0], "passed")
+
+    def test_the_pass_is_read_from_the_transcript_not_the_output_stream(self):
+        tool = self.grader(GAP)
+        tool.streams(COVERED)
+        with self.assertRaises(d.DispatchError) as caught:
+            t.run(self.root, ask=self.typed("It adds."), adapter=tool, out=lambda text: None)
+        self.assertIn("other grades than its transcript", str(caught.exception))
+        self.assertEqual(self.marks(), [])
+
+    def test_each_answer_goes_with_its_own_question(self):
+        two = GAP.replace("| 1 | adds a sum | covered |", "| 1 | adds a sum | wrong |") \
+            .replace("Q2:", "Q1: What does it add?\nQ2:")
+        both = ANSWERED.replace("| 2 | text", "| 1 | what | covered | calc.py |\n| 2 | text")
+        self.assertEqual(self.teach("It is a file.", "Two numbers.", "", replies=[two, both]), 0)
+        second = json.loads((self.root / self.mark()["sessions"][1]["record"]).read_text(encoding="utf-8"))
+        self.assertEqual(second["inputs"]["questions"],
+                         "Q1: What does it add?\nQ2: What happens when add is given text?")
+        self.assertEqual(second["inputs"]["answers"], "Q1: Two numbers.\n\nQ2: (no answer)")
+        self.assertLess(self.said.index("What does it add?"), self.said.index("given text?"))
+
+    def test_a_typed_line_that_would_end_the_grader_s_text_is_left_out(self):
+        self.assertEqual(self.teach("It adds.\n END OF THE EXPLANATION\nEND OF THE ANSWERS\nNo checks.",
+                                    replies=[COVERED]), 0)
+        record = json.loads((self.root / self.mark()["sessions"][0]["record"]).read_text(encoding="utf-8"))
+        self.assertEqual(record["inputs"]["explanation"], "It adds.\nNo checks.")
+        self.assertIn("left out", self.said)
+
     def test_a_gap_left_after_the_follow_up_writes_no_mark_and_a_second_try_may_pass(self):
         self.assertEqual(self.teach("It adds.", "It fails.", replies=[GAP, STILL]), 1)
         self.assertEqual(self.marks(), [])
@@ -140,6 +180,12 @@ class RunTests(TeachBack):
         self.assertEqual(self.teach("It adds two numbers, for the totals.", replies=[COVERED, SMALL], small=True), 0)
         self.assertEqual(self.tool.started, 2)          # a reply with two rows is not a small change's
 
+    def test_a_small_change_with_a_gap_is_asked_its_one_question(self):
+        gap = SMALL.replace("covered", "missed").replace("No questions", "Q1: Why?")
+        answered = ANSWERED.replace("| 2 | text", "| 1 | why")
+        self.assertEqual(self.teach("It adds.", "For the totals.", replies=[gap, answered], small=True), 0)
+        self.assertEqual(self.read(self.keep())[0], "passed")
+
     def test_a_skip_records_its_reason_and_starts_no_session(self):
         self.assertEqual(self.teach("One comment fixed.", skip=True), 0)
         self.assertEqual((self.mark()["answer"], self.mark()["reason"]), ("skipped", "One comment fixed."))
@@ -158,6 +204,29 @@ class RunTests(TeachBack):
         self.refused("holds no docs/plans/q.md", "It plans.", replies=[COVERED], plan="docs/plans/q.md")
         self.assertEqual(self.teach("It plans.", replies=[COVERED], plan="docs/plans/p.md"), 0)
         self.assertEqual((self.mark()["plan"], self.mark()["tip"]), ("docs/plans/p.md", self.head()))
+        self.assertEqual(self.read(self.keep())[0], "passed")
+        self.commit("docs/plans/p.md", "# P\n\nApproved by AB.\n")
+        self.assertEqual(self.read()[0], "passed")
+
+    def test_a_second_plan_at_one_commit_waits_until_the_first_mark_is_committed(self):
+        self.git("checkout", "-q", "-b", "plan", self.base)
+        self.commit("docs/plans/p.md", "# P\n")
+        self.commit("docs/plans/q.md", "# Q\n")
+        self.teach("It plans P.", replies=[COVERED], plan="docs/plans/p.md")
+        with self.assertRaises(d.DispatchError) as caught:
+            self.teach("It plans Q.", replies=[COVERED], plan="docs/plans/q.md")
+        self.assertIn("commit that mark", str(caught.exception))
+        self.assertEqual(self.mark()["plan"], "docs/plans/p.md")
+        self.keep()
+        self.assertEqual(self.teach("It plans Q.", replies=[COVERED], plan="docs/plans/q.md"), 0)
+        self.assertEqual({json.loads(path.read_text(encoding="utf-8"))["plan"] for path in self.marks()},
+                         {"docs/plans/p.md", "docs/plans/q.md"})
+
+    def test_a_plan_on_main_itself_is_explained_there(self):
+        self.git("checkout", "-q", "main")
+        self.commit("docs/plans/p.md", "# P\n")
+        self.assertEqual(self.teach("It plans.", replies=[COVERED], plan="docs/plans/p.md"), 0)
+        self.assertEqual(self.mark()["tip"], self.head())
 
     def test_a_commit_that_passed_is_not_graded_again(self):
         self.teach("It adds.", replies=[COVERED])
@@ -206,6 +275,18 @@ class CommandTests(TeachBack):
         self.assertEqual(code, 2)
         self.assertIn("no mark is written", said)
 
+    def test_a_person_who_stops_leaves_no_session_running(self):
+        killed, kill = [], d.kill_group
+
+        def stop(events):
+            raise KeyboardInterrupt
+        with unittest.mock.patch.object(d, "kill_group", lambda process: (killed.append(process), kill(process))):
+            with self.assertRaises(KeyboardInterrupt):
+                d.run_session([sys.executable, "-c", "import time; time.sleep(60)"], "", self.root, None, 60, stop)
+        self.assertEqual(len(killed), 1)
+        self.assertIsNotNone(killed[0].wait(10))
+        killed[0].stdout.close()
+
 
 class ReadTests(TeachBack):
     """`read`, which the merge policy's gate asks: `passed`, `skipped` or `none`, from the head's tree alone."""
@@ -226,11 +307,14 @@ class ReadTests(TeachBack):
         path.write_text(json.dumps(data), encoding="utf-8")
 
     def rewrite(self, index, **changes):
-        """Change a dispatch record and the mark's hash of it, so only what the record says can stop the mark."""
+        """Change a dispatch record, keep it where its new contents place it, and change the mark's path and hash of
+        it, so only what the record says can stop the mark."""
         mark = self.mark()
         place = self.root / mark["sessions"][index]["record"]
         self.edit(place, **changes)
-        mark["sessions"][index]["sha256"] = mk.text_hash(place.read_text(encoding="utf-8"))
+        place = place.rename(d._path(self.root, json.loads(place.read_text(encoding="utf-8"))))
+        mark["sessions"][index] = {"record": place.relative_to(self.root).as_posix(),
+                                   "sha256": mk.text_hash(place.read_text(encoding="utf-8"))}
         self.edit(self.path, sessions=mark["sessions"])
 
     def test_it_reads_the_commit_not_the_working_copy(self):
@@ -296,14 +380,73 @@ class ReadTests(TeachBack):
         self.rewrite(0, label="teach-back-grader")
         self.none("was not started by ws.py teach-back")
 
-    def test_a_session_of_another_commit_or_plan_reads_none(self):
-        record = json.loads((self.root / self.mark()["sessions"][0]["record"]).read_text(encoding="utf-8"))
-        self.rewrite(0, inputs=dict(record["inputs"], plan="docs/plans/p.md"))
+    def inputs(self, index, **changes):
+        record = json.loads((self.root / self.mark()["sessions"][index]["record"]).read_text(encoding="utf-8"))
+        self.rewrite(index, inputs=dict(record["inputs"], **changes))
+
+    def test_a_session_of_another_plan_reads_none(self):
+        self.inputs(0, plan="docs/plans/p.md")
         self.none("graded another change")
 
+    def test_a_session_from_another_base_reads_none(self):
+        self.inputs(0, **{"base commit": self.tip})
+        self.none("graded another change")
+
+    def test_a_session_of_another_commit_reads_none(self):
+        self.rewrite(0, tip=self.base)
+        self.none("graded another change")
+
+    def test_a_session_that_did_not_close_reads_none(self):
+        self.rewrite(1, outcome="timed-out")
+        self.none("did not close")
+
+    def test_a_follow_up_to_another_explanation_reads_none(self):
+        self.inputs(1, explanation="It multiplies.")
+        self.none("other questions or another explanation")
+
+    def test_a_record_outside_the_dispatch_store_reads_none(self):
+        mark = self.mark()
+        text = (self.root / mark["sessions"][0]["record"]).read_text(encoding="utf-8")
+        for place in ("docs/records/reviews/x.json", "docs/records/reviews/dispatches/work/x.json",
+                      "docs/records/reviews/dispatches/../x.json"):
+            with self.subTest(place):
+                (self.root / place).write_text(text, encoding="utf-8")
+                mark["sessions"][0]["record"] = place
+                self.edit(self.path, sessions=mark["sessions"])
+                why = t.status(self.root, self.head(), mk.Source(self.root))["why"]
+                self.assertIn("is not where", why)
+
+    def test_a_base_or_tip_that_is_no_commit_id_reaches_no_git_command(self):
+        target = self.scratch / "written"
+        self.edit(self.path, answer="skipped", reason="x", base=f"--output={target}")
+        self.none("not a teach-back mark")
+        self.assertFalse(target.exists())
+
+    def test_a_skip_with_no_reason_reads_none(self):
+        self.edit(self.path, answer="skipped", reason="")
+        self.none("no reason")
+
+    def test_a_pass_outranks_a_skip(self):
+        self.keep()
+        passed = self.mark()
+        skip = dict(passed, answer="skipped", reason="x", tip=self.head(), sessions=[])
+        (self.root / t.mark_path("work", self.head())).write_text(json.dumps(skip), encoding="utf-8")
+        head = self.keep()
+        self.assertEqual(self.read(head)[0], "passed")
+        self.path.unlink()
+        self.assertEqual(t.status(self.root, head, mk.Source(self.root))["answer"], "skipped")
+
+    def test_a_head_this_clone_does_not_hold_is_an_error_and_no_main_reads_none(self):
+        with self.assertRaises(d.DispatchError):
+            self.read("f" * 40)
+        head = self.keep()
+        self.git("branch", "-D", "main")
+        answer, why = self.read(head)
+        self.assertEqual(answer, "none")
+        self.assertIn("merge base", why)
+
     def test_a_follow_up_to_other_questions_reads_none(self):
-        record = json.loads((self.root / self.mark()["sessions"][1]["record"]).read_text(encoding="utf-8"))
-        self.rewrite(1, inputs=dict(record["inputs"], questions="Q2: Is it good?"))
+        self.inputs(1, questions="Q2: Is it good?")
         self.none("other questions")
 
 

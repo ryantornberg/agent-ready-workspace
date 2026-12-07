@@ -278,6 +278,45 @@
   "expect": []
  },
  {
+  "name": "a waiting entry may name the first milestone being built (M4 slice L5)",
+  "config": {
+   "skills": "plugin/skills",
+   "cases": "plugin/evals",
+   "plugin": "plugin",
+   "marketplace": ".claude-plugin/marketplace.json",
+   "settings": ".claude/settings.json",
+   "waiting": [
+    {
+     "page": "docs/playbooks/wait.md",
+     "for": "M4",
+     "why": "its machinery is M4"
+    }
+   ]
+  },
+  "files": {
+   "plugin/.claude-plugin/plugin.json": "{\"name\": \"workspace\"}",
+   ".claude-plugin/marketplace.json": "{\"name\": \"ws\", \"owner\": {\"name\": \"x\"}, \"plugins\": [{\"name\": \"workspace\", \"source\": \"./plugin\"}]}",
+   ".claude/settings.json": "{\"enabledPlugins\": {\"workspace@ws\": true}}",
+   "docs/playbooks/debugging.md": "---\nkind: playbook\n---\n\n# P\n",
+   "docs/safe-refactor.md": "---\nkind: how-to\n---\n\n# P\n",
+   "docs/playbooks/wait.md": "---\nkind: playbook\n---\n\n# P\n",
+   "docs/playbooks/lane.md": "---\nkind: playbook\nlane: qa\n---\n\n# P\n",
+   "docs/glossary.md": "---\nkind: reference\n---\n\n# P\n",
+   "plugin/skills/debugging/SKILL.md": "---\nname: debugging\ndescription: Use when a failure's cause is unknown. Not for a refactor: use workspace:safe-refactor.\n---\n\nOpen `docs/playbooks/debugging.md` and follow it.\n",
+   "plugin/skills/safe-refactor/SKILL.md": "---\nname: safe-refactor\ndescription: Use when code changes shape only. Not for an unknown failure: use workspace:debugging.\n---\n\nOpen `docs/safe-refactor.md` and follow it.\n",
+   "plugin/evals/debugging-fires/prompt.md": "---\nruns: 3\nmax_turns: 3\nallowed_tools: [Skill, Read, Glob, Grep]\n---\n\ngo\n",
+   "plugin/evals/debugging-fires/graders/selected.md": "---\ntype: tool_used\ntool: Skill\ninput_match: '\"skill\"\\s*:\\s*\"workspace:debugging\"'\nmin: 1\narm: both\n---\nThe debugging wrapper fires.\n",
+   "plugin/evals/debugging-quiet/prompt.md": "---\nruns: 3\nmax_turns: 3\nallowed_tools: [Skill, Read, Glob, Grep]\n---\n\ngo\n",
+   "plugin/evals/debugging-quiet/graders/selected.md": "---\ntype: tool_used\ntool: Skill\ninput_match: '\"skill\"\\s*:\\s*\"workspace:debugging\"'\nmin: 0\nmax: 0\narm: both\n---\nThe debugging wrapper stays quiet.\n",
+   "plugin/evals/safe-refactor-fires/prompt.md": "---\nruns: 3\nmax_turns: 3\nallowed_tools: [Skill, Read, Glob, Grep]\n---\n\ngo\n",
+   "plugin/evals/safe-refactor-fires/graders/selected.md": "---\ntype: tool_used\ntool: Skill\ninput_match: '\"skill\"\\s*:\\s*\"workspace:safe-refactor\"'\nmin: 1\narm: both\n---\nThe safe-refactor wrapper fires.\n",
+   "plugin/evals/safe-refactor-quiet/prompt.md": "---\nruns: 3\nmax_turns: 3\nallowed_tools: [Skill, Read, Glob, Grep]\n---\n\ngo\n",
+   "plugin/evals/safe-refactor-quiet/graders/selected.md": "---\ntype: tool_used\ntool: Skill\ninput_match: '\"skill\"\\s*:\\s*\"workspace:safe-refactor\"'\nmin: 0\nmax: 0\narm: both\n---\nThe safe-refactor wrapper stays quiet.\n",
+   "workspace.json": "{\"building\": [\"M5\", \"M4\"]}"
+  },
+  "expect": []
+ },
+ {
   "name": "a waiting entry for a past milestone, for none, or for a lane page fails",
   "config": {
    "skills": "plugin/skills",

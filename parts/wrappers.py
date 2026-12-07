@@ -29,6 +29,7 @@ import re
 
 from wslib import markdown
 from wslib.parts import MILESTONE, finding
+from wslib.snapshot import building
 
 KIND = "check"
 PAGE = "docs/playbooks/README.md"
@@ -98,10 +99,8 @@ def _wiring(snapshot, config):
     return found, plugin
 
 
-def _waits(snapshot, milestone):
+def _waits(milestone, first):
     """True when a page may wait for this milestone: it is one, and not before the first one being built."""
-    manifest = _json(snapshot, "workspace.json") if snapshot.is_file("workspace.json") else None
-    first = min((int(name[1:]) for name in (manifest or {}).get("building", ())), default=1)
     return bool(MILESTONE.match(str(milestone))) and int(milestone[1:]) >= first
 
 
@@ -160,9 +159,10 @@ def run(snapshot, config):
     procedures = _procedures(snapshot)
 
     waiting = {}
+    first = min((int(name[1:]) for name in building(snapshot.read("workspace.json"))), default=1)
     for entry in config.get("waiting", []):
         page = entry.get("page") if isinstance(entry, dict) else None
-        if not page or not _waits(snapshot, entry.get("for")) or not entry.get("why"):
+        if not page or not _waits(entry.get("for"), first) or not entry.get("why"):
             found.append(finding("workspace.json", 1, f"a waiting entry needs a \"page\", \"for\", a milestone not "
                                                       f"before those being built, and a \"why\": {entry!r}"))
         elif page not in procedures or _draft(procedures[page]):

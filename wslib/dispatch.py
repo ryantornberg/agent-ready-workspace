@@ -421,23 +421,25 @@ def run_session(argv, prompt, cwd, env, limit, ended, grace=GRACE):
             lines.append(line)
     reader = threading.Thread(target=pump, daemon=True)
     reader.start()
-    try:
-        process.stdin.write(prompt)
-        process.stdin.close()
-    except OSError:
-        pass
     timed_out, seen_end = False, None
-    while process.poll() is None:
-        now = time.monotonic()
-        if now - started > limit:
-            timed_out = True
-            break
-        if seen_end is None and ended(_events(list(lines))):
-            seen_end = now
-        if seen_end is not None and now - seen_end > grace:
-            break
-        time.sleep(0.2)
-    kill_group(process)
+    try:
+        try:
+            process.stdin.write(prompt)
+            process.stdin.close()
+        except OSError:
+            pass
+        while process.poll() is None:
+            now = time.monotonic()
+            if now - started > limit:
+                timed_out = True
+                break
+            if seen_end is None and ended(_events(list(lines))):
+                seen_end = now
+            if seen_end is not None and now - seen_end > grace:
+                break
+            time.sleep(0.2)
+    finally:
+        kill_group(process)      # an interrupt at the terminal, too, leaves no session running (M4 slice L5)
     reader.join(5)
     try:
         process.wait(5)
