@@ -130,11 +130,12 @@ def merge_policy(root, commit, manifest=None, environ=None):
     from . import review as reviews
     if manifest is None:
         manifest = _json_at(root, commit, "workspace.json", environ)
-    if not isinstance(manifest, dict):
+    parts = manifest.get("parts", []) if isinstance(manifest, dict) else None
+    if not isinstance(parts, list) or not all(isinstance(entry, dict) for entry in parts):
         return policy.DEFAULT, f"the manifest at {str(commit)[:12]} cannot be read, so this repository reads as person"
-    name = shellfacts.list_name(entry for entry in manifest.get("parts") or ()
-                                if isinstance(entry, dict) and entry.get("use") == "outward_write")
-    listed, _ = shellfacts.list_entries(_json_at(root, commit, name, environ), f"{name} at {str(commit)[:12]}")
+    name = shellfacts.list_name(entry for entry in parts if entry.get("use") == "outward_write")
+    data = _json_at(root, commit, name, environ) if isinstance(name, str) else None
+    listed, _ = shellfacts.list_entries(data, f"{name} at {str(commit)[:12]}")
     return policy.read(reviews._config(manifest).get("merge_policy", {}), origin(root, environ), listed)
 
 

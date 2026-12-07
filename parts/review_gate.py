@@ -17,9 +17,8 @@ the same gate from the base commit's engine (wslib/mark.py). Before a shell comm
   (the engine's `origin` fact) `agent`, the outward-write list names it (the `repositories` fact, as
   `outward_write` reads it), and the ws.py is the one at the top of a working copy of this repository; a command
   word ws.py's parser would read as merge but the hook cannot, as from a variable, is refused too (M4 slice L6,
-  wslib/policy.py,
-  decision 0023). A repository with no entry reads as `person`, where a person merges from a terminal, which runs no
-  hook; `ws.py merge` refuses itself there too when it does not run at a terminal;
+  wslib/policy.py, decision 0023). A repository with no entry reads as `person`, where a person merges from a
+  terminal, which runs no hook; `ws.py merge` refuses itself there too when it does not run at a terminal;
 - a write to the review's evidence: the dispatch records and each branch's `cap.json`, the completion records, the
   findings records and the mark's store under docs/records/reviews/, and each agent tool's session transcript
   files that the adapter reads, Claude Code's `~/.claude/projects/*/*.jsonl` and Codex's
@@ -220,23 +219,23 @@ def _merges(call, event, config):
     command = _command(words, first, computed)[:1]
     if command not in (["merge"], [None]):
         return None
-    what = "ws.py merge" if command == ["merge"] else "a ws.py command whose word is computed when it runs, so it " \
-                                                        "may be merge,"
+    what = "an agent's ws.py merge" if command == ["merge"] else \
+        "an agent's ws.py command whose word is computed when it runs, and so may be merge,"
     if not _here(call, event, words, at):
         if not _tops(event):
             return (f"git could not list this repository's working copies, so the hook cannot tell whether {words[at]} "
-                    f"is this repository's ws.py, and an agent's {what} is refused. Report it to the person. See "
+                    f"is this repository's ws.py, and {what} is refused. Report it to the person. See "
                     f"{POLICY_PAGE} and {PAGE}")
         return (f"{words[at]} is not the ws.py of a working copy of this repository, so the merge policy of the "
                 f"repository it merges in is not read here, and it reads as person: an agent opens drafts there and a "
-                f"person merges, so an agent's {what} is refused. Report the pull request to the person. See "
+                f"person merges, so {what} is refused. Report the pull request to the person. See "
                 f"{POLICY_PAGE} and {PAGE}")
     who, why = policy.read(config.get("merge_policy", {}), event.get("origin"),
                            (event.get("repositories") or {}).get("repositories"))
     if who == policy.AGENT:
         return None
     return (f"this repository's merge policy is person ({why}), so an agent opens drafts and a person merges, "
-            f"from their own terminal, and an agent's {what} is refused. Report the pull request to the person. See "
+            f"from their own terminal, and {what} is refused. Report the pull request to the person. See "
             f"{POLICY_PAGE} and {PAGE}")
 
 

@@ -716,11 +716,12 @@ class LazyEvent(dict):
 
 
 def _list_name(hooks):
-    """The outward-write list the `repositories` fact reads: the first "list" a hook that needs the fact sets, as
-    `outward_write` does, else the default; a hook with no "list", such as `review_gate`, takes that one (M4 slice
-    L6, review round 1)."""
+    """The outward-write list the `repositories` fact reads: the "list" of the hook that guards it, `outward_write`
+    before a shell command and `outward_list` before an edit, else the default. Another hook that needs the fact,
+    such as `review_gate`, reads that list, whatever its own entry sets and wherever it stands, as wslib/merge.py's
+    `merge_policy` does (M4 slice L6, review rounds 1 and 2)."""
     return shellfacts.list_name(getattr(part, "config", {}) for part in hooks
-                                if "repositories" in getattr(part.module, "NEEDS", ()))
+                                if getattr(part, "name", None) in ("outward_write", "outward_list"))
 
 
 def shell_event(root, event, hooks, tool, cwd):

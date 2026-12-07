@@ -41,24 +41,28 @@ def place(name):
 
 
 def read(found, repository, listed):
-    """(policy, why) for the repository: `agent` only when its entry says `agent` and listed, the outward-write
-    list's entries, holds it; `person` otherwise."""
+    """(policy, why) for the repository: `agent` only when its entry says `agent`, no other spelling of its name in
+    the map says otherwise, and listed, the outward-write list's entries, holds it; `person` otherwise."""
     if repository is None:
         return DEFAULT, "this repository's origin names no repository, so it reads as person"
     if not isinstance(found, dict):
         return DEFAULT, "the review_gate entry's merge_policy is not a map, so every repository reads as person"
     wanted = place(repository)
     entries = [item for item in listed or () if isinstance(item, dict)]
-    for name, value in found.items():
-        named = place(name)
-        if wanted is None or named is None or not gitrules.listed(wanted, [named]):
-            continue
-        if value == AGENT and not gitrules.listed(wanted, entries):
-            return DEFAULT, f"the review_gate entry's merge_policy names {name} as agent, but the outward-write " \
-                            f"list does not name it, and the policy never widens where agents may write, so it " \
-                            f"reads as person"
-        if value in POLICIES:
-            return value, f"the review_gate entry's merge_policy names {name} as {value}"
-        return DEFAULT, f"the review_gate entry's merge_policy names {name} as {value!r}, which is neither " \
-                        f"agent nor person, so it reads as person"
-    return DEFAULT, f"the review_gate entry's merge_policy has no entry for {repository}, so it reads as person"
+    places = [(name, value, place(name)) for name, value in found.items()]
+    mine = [(name, value) for name, value, named in places
+            if wanted is not None and named is not None and gitrules.listed(wanted, [named])]
+    if not mine:
+        return DEFAULT, f"the review_gate entry's merge_policy has no entry for {repository}, so it reads as person"
+    name, value = mine[0]
+    if any(other != value for _, other in mine):
+        return DEFAULT, f"the review_gate entry's merge_policy names {repository} more than once, and its entries " \
+                        f"disagree, so it reads as person"
+    if value == AGENT and not gitrules.listed(wanted, entries):
+        return DEFAULT, f"the review_gate entry's merge_policy names {name} as agent, but the outward-write " \
+                        f"list does not name it, and the policy never widens where agents may write, so it " \
+                        f"reads as person"
+    if value in POLICIES:
+        return value, f"the review_gate entry's merge_policy names {name} as {value}"
+    return DEFAULT, f"the review_gate entry's merge_policy names {name} as {value!r}, which is neither " \
+                    f"agent nor person, so it reads as person"

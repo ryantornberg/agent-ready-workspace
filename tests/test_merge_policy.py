@@ -13,15 +13,24 @@ import io
 import json
 import os
 import pathlib
+import shutil
 import sys
+import tempfile
+import types
 import unittest
+from unittest import mock
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
+from parts import outward_list  # noqa: E402
+from parts import outward_write  # noqa: E402
+from parts import review_gate  # noqa: E402
 from wslib import mark as mk  # noqa: E402
 from wslib import merge  # noqa: E402
+from wslib import parts as partlib  # noqa: E402
 from wslib import policy  # noqa: E402
+from wslib import review as reviews  # noqa: E402
 from wslib import runner  # noqa: E402
 from wslib import shellfacts  # noqa: E402
 from tests.test_review_mark import Marked, quiet  # noqa: E402
@@ -90,13 +99,72 @@ class ReadTests(unittest.TestCase):
         self.assertIsNone(why)
         self.assertEqual(policy.read({"github.com/o/r": "agent"}, "github.com/o/r", listed)[0], "agent")
 
-    def test_the_hook_s_list_is_the_one_a_hook_names_whatever_the_order(self):
-        class Part:
-            def __init__(self, needs, config):
-                self.module, self.config = type("M", (), {"NEEDS": needs}), config
-        hooks = [Part(("repositories",), {"merge_policy": {}}), Part(("repositories",), {"list": "other.json"})]
-        self.assertEqual(runner._list_name(hooks), "other.json")
-        self.assertEqual(runner._list_name(hooks[:1]), shellfacts.LIST_DEFAULT)
+    def test_two_entries_for_one_repository_that_disagree_read_as_person_in_either_order(self):
+        for first, second in (("person", "agent"), ("agent", "person")):
+            with self.subTest(first=first):
+                who, why = policy.read({"github.com/o/r": first, "GitHub.com/O/R": second}, "github.com/o/r", LISTED)
+                self.assertEqual(who, "person")
+                self.assertIn("more than once", why)
+        self.assertEqual(policy.read({"github.com/o/r": "agent", "GitHub.com/O/R": "agent"}, "github.com/o/r",
+                                     LISTED)[0], "agent")
+
+
+class ListFileTests(unittest.TestCase):
+    """Which file the runner reads as the outward-write list: the one `outward_write` or `outward_list` names, whatever
+    another hook that needs the fact sets and wherever it stands."""
+
+    def setUp(self):
+        self.root = pathlib.Path(os.path.realpath(tempfile.mkdtemp(prefix="policy-list-")))
+        self.addCleanup(shutil.rmtree, self.root, ignore_errors=True)
+        for name, repository in ((shellfacts.LIST_DEFAULT, "github.com/o/default"), ("other.json", "github.com/o/r"),
+                                 ("decoy.json", "github.com/o/decoy")):
+            (self.root / name).write_text(json.dumps({"repositories": [repository]}), encoding="utf-8")
+        environment = mock.patch.dict(os.environ, {"WS_OUTWARD_LIST": str(self.root / "none.json")})
+        environment.start()
+        self.addCleanup(environment.stop)
+
+    def before_shell(self, *hooks):
+        cwd = self.root.as_posix()
+        return runner.shell_event(self.root, {"command": "ls", "cwd": cwd}, hooks, None, cwd)["repositories"]
+
+    def before_edit(self, *hooks):
+        """The fact the first hook is given, through the runner's own before-edit route."""
+        seen = []
+        hooks[0].decide = lambda event: seen.append(event["repositories"])
+        hooks[-1].decide = lambda event: "stop here, so the ledger records nothing"
+        args = types.SimpleNamespace(event="before-edit", tool=None)
+        with mock.patch.object(partlib, "load_manifest", return_value={}), \
+                mock.patch.object(partlib, "load_hooks", return_value=list(hooks)), \
+                mock.patch.object(sys, "stdin", io.StringIO('{"version": 1, "path": "a.md"}')), \
+                mock.patch.object(sys, "stderr", io.StringIO()):
+            self.assertEqual(runner._command_hook(self.root, args), 2)
+        return seen[0]
+
+    def test_before_a_shell_command_the_list_is_outward_write_s(self):
+        for config in ({"merge_policy": {}}, {"merge_policy": {}, "list": "decoy.json"}):
+            gate = partlib.Part("review_gate", review_gate, [], config)
+            write = partlib.Part("outward_write", outward_write, [], {"list": "other.json"})
+            for hooks in ((gate, write), (write, gate)):
+                with self.subTest(config=config, first=hooks[0].name):
+                    found = self.before_shell(*hooks)
+                    self.assertEqual(found["file"], "other.json")
+                    self.assertEqual([entry["name"] for entry in found["repositories"]], ["r"])
+        self.assertEqual(self.before_shell(gate)["file"], shellfacts.LIST_DEFAULT)
+
+    def test_before_an_edit_the_list_is_outward_list_s(self):
+        for config in ({}, {"list": "decoy.json"}):
+            with self.subTest(config=config):
+                first = partlib.Part("another", types.SimpleNamespace(KIND="hook", NEEDS=("repositories",)), [], config)
+                found = self.before_edit(first, partlib.Part("outward_list", outward_list, [], {"list": "other.json"}))
+                self.assertEqual(found["file"], "other.json")
+                self.assertEqual([entry["name"] for entry in found["repositories"]], ["r"])
+
+    def test_a_list_that_is_not_text_names_no_file_and_lists_nothing(self):
+        for name in (5, None, ["other.json"]):
+            with self.subTest(name=name):
+                found = self.before_shell(partlib.Part("outward_write", outward_write, [], {"list": name}))
+                self.assertEqual(found["repositories"], [])
+                self.assertIn("not a file name", found["unresolved"])
 
 
 class ThisRepositoryTests(unittest.TestCase):
@@ -321,6 +389,48 @@ class ReadyAndMergeTests(Policy):
         self.assertEqual(code, 1, said)
         self.assertIn("merge policy is person", "\n".join(said))
 
+    def test_merge_gives_its_environment_to_the_gate_and_the_origin_read(self):
+        """The caller's environment marks an agent's session, this process's own does not, and standard input is a
+        terminal, so only the environment `merge` is given can refuse."""
+        call, calls = self.gh(False)
+        said, seen, origin = [], [], merge.origin
+        given = dict(os.environ, CLAUDECODE="1")
+
+        def read(root, environ=None):
+            seen.append(environ)
+            return origin(root, environ)
+        with mock.patch.dict(os.environ), mock.patch.object(merge, "origin", read):
+            for name in reviews.AGENT_MARKERS:
+                os.environ.pop(name, None)
+            code = merge.merge(self.root, 5, call=call, say=said.append, environ=given,
+                               gate=lambda root, base, head, **kw: merge.review_gate(
+                                   root, base, head, run=self.in_process(), stdin=Terminal(), **kw))
+        self.assertEqual(code, 1, said)
+        self.assertIn("CLAUDECODE is set", "\n".join(said))
+        self.assertTrue(seen and all(environ is given for environ in seen))
+
+
+class HookTests(unittest.TestCase):
+    """What the `review_gate` hook says when it refuses; its cases hold only whether it does."""
+
+    def refusal(self, command, tops=("/w",)):
+        return review_gate.decide({"command": command, "cwd": "/w", "worktrees": {"tops": list(tops), "cwd": "/w"},
+                                   "repositories": {"repositories": LISTED}, "origin": "github.com/o/r"},
+                                  {"merge_policy": {"github.com/o/r": "person"}})
+
+    def test_no_working_copy_listed_says_git_could_not_list_them(self):
+        self.assertIn("git could not list", self.refusal("python3 ws.py merge 5", tops=()))
+        self.assertNotIn("git could not list", self.refusal("python3 /elsewhere/ws.py merge 5"))
+
+    def test_each_refusal_reads_as_a_sentence(self):
+        for command, what in (("ws.py merge 5", "an agent's ws.py merge is refused"),
+                              ('ws.py "$C" 5', "an agent's ws.py command whose word is computed when it runs, and so "
+                                               "may be merge, is refused")):
+            for text in (self.refusal(f"python3 {command}"), self.refusal(f"python3 {command}", tops=()),
+                         self.refusal(f"python3 /elsewhere/{command}")):
+                with self.subTest(text=text):
+                    self.assertIn(what, text)
+
 
 class MergePolicyAtTests(Policy):
     """wslib/merge.py's `merge_policy`: the policy at a commit, from its manifest and the list it tracks."""
@@ -340,7 +450,10 @@ class MergePolicyAtTests(Policy):
         self.assertEqual(merge.merge_policy(self.root, "main")[0], "agent")
 
     def test_a_manifest_that_cannot_be_read_reads_as_person(self):
-        for found in (merge.merge_policy(self.root, "1" * 40), merge.merge_policy(self.root, "main", manifest=["x"])):
+        good = json.loads(self.git("show", "main:workspace.json"))
+        broken = [["x"], dict(good, parts=None), dict(good, parts=5), dict(good, parts=good["parts"] + ["x"])]
+        for found in [merge.merge_policy(self.root, "1" * 40)] + [
+                merge.merge_policy(self.root, "main", manifest=manifest) for manifest in broken]:
             self.assertEqual(found[0], "person")
             self.assertIn("cannot be read", found[1])
 
@@ -353,6 +466,12 @@ class MergePolicyAtTests(Policy):
         base = self.commit_main({"elsewhere.json": {"repositories": ["github.com/o/r2"]}})
         self.assertEqual(merge.merge_policy(self.root, base)[0], "person")
 
+    def test_a_list_that_is_not_text_lists_nothing_rather_than_the_default_list(self):
+        manifest = json.loads(self.git("show", "main:workspace.json"))
+        self.assertEqual(merge.merge_policy(self.root, "main", manifest=manifest)[0], "agent")
+        manifest["parts"].append({"use": "outward_write", "why": "a test", "list": 5})
+        self.assertEqual(merge.merge_policy(self.root, "main", manifest=manifest)[0], "person")
+
     def test_a_list_entry_not_in_the_list_s_form_empties_the_list_as_the_runner_reads_it(self):
         base = self.commit_main({"outward-repos.json": {"repositories": ["github.com/o/r", "github.com"]}})
         self.assertEqual(merge.merge_policy(self.root, base)[0], "person")
@@ -362,9 +481,20 @@ class MergePolicyAtTests(Policy):
         at the base alone. A repository named `agent` and listed only outside the repository passes the hook, and
         `ws.py merge` then reads it as person (decision 0023, "The policy never widens where agents may write")."""
         base = self.commit_main({"outward-repos.json": {"repositories": []}})
-        kept_outside = places("github.com/o/r")
-        self.assertEqual(policy.read(self.POLICY, "github.com/o/r", kept_outside)[0], "agent")
-        self.assertEqual(merge.merge_policy(self.root, base)[0], "person")
+        self.write("outward-repos.json", json.dumps({"repositories": []}))
+        private = self.root.parent / "kept-outside.json"
+        self.addCleanup(lambda: private.unlink() if private.exists() else None)
+        cwd, config = self.root.as_posix(), {"merge_policy": self.POLICY}
+
+        def hook():
+            event = runner.shell_event(self.root, {"command": "python3 ws.py merge 5", "cwd": cwd},
+                                       [partlib.Part("review_gate", review_gate, [], config)], None, cwd)
+            return review_gate.decide(event, config)
+        with mock.patch.dict(os.environ, {"WS_OUTWARD_LIST": str(private)}):
+            self.assertIn("list does not name it", hook())
+            private.write_text(json.dumps({"repositories": ["github.com/o/r"]}), encoding="utf-8")
+            self.assertIsNone(hook())
+            self.assertEqual(merge.merge_policy(self.root, base)[0], "person")
 
 
 class AgentReadyAndMergeTests(Policy):
