@@ -375,7 +375,7 @@ class BatchTests(Recording):
         self.assertEqual((self.started(), len(self.batch()["runs"])), (30, 31))
         code, output = self.call(self.CASE, "--rerecord", "guided", "--batch", "B")
         self.assertEqual((code, self.started()), (2, 30))
-        self.assertIn("needs room for 5 and has room for 0; nothing was started", output)
+        self.assertIn("needs room for 5 and has room for 0; nothing was started. More runs need a new yes", output)
         self.assertTrue((self.root / "evals/runs/nightly-job/record.json").is_file(), "a refused call changes nothing")
         with mock.patch.object(harness, "probe") as probe:
             self.assertEqual(self.call("--probe", "--batch", "B")[0], 2)

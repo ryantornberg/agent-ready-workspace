@@ -995,7 +995,8 @@ def record_runs(args):
         need, room = len(jobs) * (1 + asked), batch.room()
         if need > room:
             raise ValueError(f"{len(jobs)} runs are missing" + (f", and each starts {asked} helper" if asked else "")
-                             + f", so the batch needs room for {need} and has room for {room}; nothing was started")
+                             + f", so the batch needs room for {need} and has room for {room}; nothing was started. "
+                             f"More runs need a new yes and a new batch; --resume goes on with a recording already begun")
         print(batches.check_usage(batch.without_reading), flush=True)
     if started is None:
         out.mkdir(parents=True, exist_ok=True)
