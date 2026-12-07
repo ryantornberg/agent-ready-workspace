@@ -400,3 +400,17 @@ A class is counted from a record's findings, leaving out a finding the author de
 | [2026-12-01-loopfix2-readme.md](2026-12-01-loopfix2-readme.md) | `README.md` | contradiction |
 | [2026-12-01-loopfix2-architecture-review.md](2026-12-01-loopfix2-architecture-review.md) | `docs/playbooks/architecture-review.md` | enforcement |
 | [2026-12-01-loopfix2-reuse-checklist.md](2026-12-01-loopfix2-reuse-checklist.md) | `docs/playbooks/reuse-checklist.md` | contradiction |
+| [2026-12-07-h0b-agents.md](2026-12-07-h0b-agents.md) | `AGENTS.md` | contradiction, enforcement |
+| [2026-12-07-h0b-index.md](2026-12-07-h0b-index.md) | `INDEX.md` | trigger |
+| [2026-12-07-h0b-readme.md](2026-12-07-h0b-readme.md) | `README.md` | contradiction, enforcement |
+| [2026-12-07-h0b-evals-readme.md](2026-12-07-h0b-evals-readme.md) | `evals/README.md` | contradiction, step, enforcement |
+| [2026-12-07-h0b-kit-seed-evals-readme.md](2026-12-07-h0b-kit-seed-evals-readme.md) | `kit/seed/evals-README.md` | contradiction, step, trigger |
+| [2026-12-07-h0b-0006-what-proven-means.md](2026-12-07-h0b-0006-what-proven-means.md) | `docs/decisions/0006-what-proven-means.md` | contradiction, step, enforcement |
+| [2026-12-07-h0b-changing-the-machinery.md](2026-12-07-h0b-changing-the-machinery.md) | `docs/changing-the-machinery.md` | contradiction, step, trigger, enforcement |
+| [2026-12-07-h0b-parts.md](2026-12-07-h0b-parts.md) | `docs/parts.md` | contradiction, enforcement |
+| [2026-12-07-h0b-orchestration.md](2026-12-07-h0b-orchestration.md) | `docs/orchestration.md` | contradiction |
+| [2026-12-07-h0b-debugging.md](2026-12-07-h0b-debugging.md) | `docs/playbooks/debugging.md` | step |
+| [2026-12-07-h0b-red-team-review.md](2026-12-07-h0b-red-team-review.md) | `docs/playbooks/red-team-review.md` | enforcement |
+| [2026-12-07-h0b-size-the-work.md](2026-12-07-h0b-size-the-work.md) | `docs/size-the-work.md` | contradiction |
+| [2026-12-07-h0b-hand-off-plan.md](2026-12-07-h0b-hand-off-plan.md) | `docs/templates/hand-off-plan.md` | step |
+| [2026-12-07-h0b-milestone-record.md](2026-12-07-h0b-milestone-record.md) | `docs/templates/milestone-record.md` | step |

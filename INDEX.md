@@ -125,7 +125,7 @@ Where each topic lives, and what the code calls the things people talk about. Ag
 | Branching for product repositories; hotfixes; release branches | [Decision 0019](docs/decisions/0019-every-fix-lands-on-trunk-first.md) |
 | A knowledge graph of the code | [Decision 0013](docs/decisions/0013-knowledge-graph-output-is-scratch.md) |
 | Opening a browser; "browser is already in use"; logins gone after a session | [Browsers](docs/browsers.md) |
-| Testing a playbook | [Evals](evals/README.md) |
+| Testing a playbook; an eval run or batch refused; recording one arm again; re-grading stored runs | [Evals](evals/README.md) |
 | Wrappers; skills; the plugin; why a wrapper fires or stays quiet; selection cases | [The playbook catalog's three ways](docs/playbooks/README.md#three-ways-to-follow-a-playbook), [the wrappers' selection cases](evals/README.md) |
 | The sample code | [src](src/README.md) |
 
@@ -147,7 +147,7 @@ For each kind of change, every path it touches. The `chains` check fails on a pa
 |---|---|
 | Add or change a part | `parts/`, `workspace.json`, `docs/parts.md`, `README.md`, `tests/test_cases_bite.py` |
 | Change a playbook marked proven, the contract or the index | `docs/playbooks/`, `AGENTS.md`, `INDEX.md`, `evals/cases/`, `evals/runs/`, `evals/README.md`, `README.md` |
-| Change the eval harness or a grader | `evals/run.py`, `evals/grade.py`, `evals/proofkeys.py`, `evals/pool.py`, `evals/arms.json`, `evals/one-time.json`, `evals/cases/`, `evals/acceptance/`, `evals/runs/`, `evals/README.md`, `docs/changing-the-machinery.md` |
+| Change the eval harness or a grader | `evals/run.py`, `evals/grade.py`, `evals/proofkeys.py`, `evals/pool.py`, `evals/batch.py`, `evals/arms.json`, `evals/one-time.json`, `evals/cases/`, `evals/acceptance/`, `evals/proof/`, `evals/runs/`, `parts/eval_record.py`, `parts/no_stage_all.py`, `wslib/shell.py`, `kit/kit.json`, `kit/seed/evals-README.md`, `evals/README.md`, `docs/changing-the-machinery.md` |
 | Mark a page proven or unproven | `docs/playbooks/`, `docs/adopt-the-workspace.md`, `docs/browsers.md`, `docs/changing-the-machinery.md`, `docs/environment-self-check.md`, `docs/extend-the-workspace.md`, `docs/machine-self-check.md`, `docs/maintain-the-workspace.md`, `docs/orchestration.md`, `docs/parts.md`, `docs/predecessor-check.md`, `docs/research-ladder.md`, `docs/review-in-a-worktree.md`, `docs/safe-refactor.md`, `docs/saved-workflows.md`, `docs/ship-a-deployable.md`, `docs/size-the-work.md`, `evals/cases/`, `evals/runs/`, `README.md`, `docs/decisions/0006-what-proven-means.md`, `docs/plans/` |
 | Add a page | `docs/layout.md`, `INDEX.md`, `README.md` |
 | Add a rule page | `docs/rules/`, `INDEX.md` |

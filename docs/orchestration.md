@@ -23,7 +23,7 @@ Pick the cheapest tier that fits. Lower the effort before you lower the model.
 
 ## The binding
 
-The `tiers` entry in [workspace.json](../workspace.json) maps each tier to a model and an effort level. It is the only place a model name appears, so a model change is one edit. Read the current values there.
+The `tiers` entry in [workspace.json](../workspace.json) maps each tier to a model and an effort level. It is the only place a tier's model is set, so a model change is one edit. The evals run on one fixed model, which the `eval_record` entry of the same file names by its full id: a new one there means every case is recorded again. Read the current values there.
 
 Driver and worker may share a model and differ by effort. The tier name in the handoff is what tells them apart.
 

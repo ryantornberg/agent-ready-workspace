@@ -23,8 +23,9 @@ What a finished milestone leaves behind: the numbers that using the workspace pr
 
 ```markdown
 ---
+kind: milestone
 last-reviewed: YYYY-MM-DD
-status: in progress
+status: open
 ---
 
 # <Milestone>: milestone record
@@ -44,7 +45,7 @@ status: in progress
 |---|---|---|
 | Attack scripts against a scratch copy | <n> of <n> handled | <where the output is kept> |
 | CI on Linux, macOS and Windows | green or red | <run link> |
-| Fresh-session red team | <n> findings, all triaged | <triage table> |
+| Fresh-session red team | <n> findings, all triaged | <the plan's triage table, or each record that holds the dispositions> |
 
 ## Always-loaded size
 
