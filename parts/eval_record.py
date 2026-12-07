@@ -496,7 +496,7 @@ def run(snapshot, config):
                   if state == "proven"}
 
     by_playbook, all_paths = {}, list(snapshot.paths())
-    model = config.get("model")
+    model, building = config.get("model"), _building(snapshot)
     grader_path = _join(folder, GRADER)
     for path in case_paths:
         try:
@@ -557,6 +557,11 @@ def run(snapshot, config):
         elif unlike:
             entry["problem"] = (f"its record of case {name} cannot be compared: {unlike}; run case {name} again, every "
                                 f"arm (python3 evals/run.py {name} --batch NAME)")
+        elif changed and _closed(record, building):
+            entry["problem"] = (f"what the {' and the '.join(changed)} arm of case {name} is given changed, and the other "
+                                f"arms' runs are from {_closed(record, building)}, which is not being built now, so they "
+                                f"cannot stand beside new ones; run case {name} again, every arm (python3 "
+                                f"evals/run.py {name} --batch NAME)")
         elif changed:
             entry["problem"] = (f"what the {' and the '.join(changed)} arm of case {name} is given changed since the "
                                 f"last recorded eval run; record that arm alone, and the other runs stand "
@@ -649,6 +654,21 @@ def _not_stamped_after_a_grader_change(snapshot, grader_path, runs, entries, anc
                             f"were graded before that change. A change to grade.py itself is not stamped, since the "
                             f"grade.py that changed would judge it: record the case again, every arm (python3 "
                             f"evals/run.py {entry['name']} --batch NAME)")
+
+
+def _building(snapshot):
+    """The milestones the manifest says are being built, or None when the tree holds no readable manifest."""
+    try:
+        return json.loads(snapshot.read("workspace.json") or "").get("building", [])
+    except (ValueError, AttributeError):
+        return None
+
+
+def _closed(record, building):
+    """The milestone the record's arms were recorded in, when it is not being built now: run.py then refuses one arm
+    alone, since arms from different milestones are not compared. None otherwise. The arms share one; see mixed."""
+    made = next(iter(record["arms"].values()), {}).get("milestone")
+    return made if building is not None and made and made not in building else None
 
 
 def _stamped_at_base(snapshot, record_path):
