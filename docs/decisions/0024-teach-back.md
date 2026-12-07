@@ -28,8 +28,8 @@ From the plan:
 The builder chose the rest:
 
 - **The tool decides the pass, not the grader.** The grader grades each decision `covered`, `missed` or `wrong`, and asks one question for each gap, numbered by its row. `wslib/teachback.py` passes a reply with no gap. A reply whose questions and gaps do not match is not counted, and gets one retry.
-- **The mark's file is `<commit>-teach-back.json` in the review mark's own folder.** The guards already refuse an agent's write there, so no guard's code changed.
-- **A reader can check a mark with no transcript.** It reads the dispatch records the mark names, from the same commit, and grades their replies again. `read` in `wslib/teachback.py` gives the answer for a head. It is there for the merge policy's gate, which M4's slice L6 builds.
+- **The mark's file is `<commit>-teach-back.json` in the review mark's own folder.** The guards already refuse an agent's write there, so no guard's rule changed. One commit holds one mark, so the command refuses a second plan's run until the first mark is committed.
+- **A reader can check a mark with no transcript.** It reads the dispatch records the mark names, from the same commit, and grades their replies again. Each record must sit where the dispatch keeps it, and each commit id must be one, before git or a file is read by it. `read` in `wslib/teachback.py` gives the answer for a head. It is there for the merge policy's gate, which M4's slice L6 builds.
 - **A person may try again at the same commit.** A review dimension gets one session at a commit, so that nobody shops for a kinder reviewer. A teach-back is there for the person to learn, so each try gets new sessions. Every try leaves its records, so the count shows.
 - **A skip has no grader behind it.** It is the person's word, and it never reads as `passed`. A plan cannot be skipped, since a change with a plan failed the size gate.
 

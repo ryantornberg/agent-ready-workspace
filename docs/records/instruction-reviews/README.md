@@ -410,3 +410,8 @@ A class is counted from a record's findings, leaving out a finding the author de
 | [2026-12-07-l5-review-orchestrator.md](2026-12-07-l5-review-orchestrator.md) | `docs/playbooks/review-orchestrator.md` | trigger |
 | [2026-12-07-l5-size-the-work.md](2026-12-07-l5-size-the-work.md) | `docs/size-the-work.md` | contradiction |
 | [2026-12-07-l5-hand-off-plan.md](2026-12-07-l5-hand-off-plan.md) | `docs/templates/hand-off-plan.md` | none |
+| [2026-12-07-l5b-teach-back.md](2026-12-07-l5b-teach-back.md) | `docs/playbooks/teach-back.md` | contradiction, step |
+| [2026-12-07-l5b-0024-teach-back.md](2026-12-07-l5b-0024-teach-back.md) | `docs/decisions/0024-teach-back.md` | none |
+| [2026-12-07-l5b-orchestration.md](2026-12-07-l5b-orchestration.md) | `docs/orchestration.md` | enforcement |
+| [2026-12-07-l5b-size-the-work.md](2026-12-07-l5b-size-the-work.md) | `docs/size-the-work.md` | none |
+| [2026-12-07-l5b-seed-evals-readme.md](2026-12-07-l5b-seed-evals-readme.md) | `kit/seed/evals-README.md` | none |
