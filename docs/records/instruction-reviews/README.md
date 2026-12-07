@@ -419,3 +419,6 @@ A class is counted from a record's findings, leaving out a finding the author de
 | [2026-12-05-l7-fixes-glossary.md](2026-12-05-l7-fixes-glossary.md) | `docs/glossary.md` | contradiction |
 | [2026-12-05-l7-fixes-milestone-record.md](2026-12-05-l7-fixes-milestone-record.md) | `docs/templates/milestone-record.md` | none |
 | [2026-12-05-l7-fixes-review-orchestrator.md](2026-12-05-l7-fixes-review-orchestrator.md) | `docs/playbooks/review-orchestrator.md` | enforcement |
+| [2026-12-07-l7-round-2-kit-decision.md](2026-12-07-l7-round-2-kit-decision.md) | `docs/decisions/0007-the-kit.md` | contradiction, enforcement |
+| [2026-12-07-l7-round-2-adopt-the-workspace.md](2026-12-07-l7-round-2-adopt-the-workspace.md) | `docs/adopt-the-workspace.md` | contradiction |
+| [2026-12-07-l7-round-2-red-team-review.md](2026-12-07-l7-round-2-red-team-review.md) | `docs/playbooks/red-team-review.md` | contradiction, step, enforcement |
