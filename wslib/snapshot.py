@@ -279,7 +279,7 @@ class Snapshot:
             except RuntimeError:
                 sha = None
         text = self._git_text(f"{sha}:./workspace.json") if sha else self.read("workspace.json")
-        return building(text)
+        return _building(text)
 
     def _git_text(self, name):
         cache = self._cache()
@@ -357,7 +357,7 @@ class Memory(Snapshot):
         return text if isinstance(text, bytes) else text.encode("utf-8")
 
 
-def building(text):
+def _building(text):
     """The "building" list of a manifest's text, or [] when it has none or cannot be read."""
     import json
     try:

@@ -29,7 +29,6 @@ import re
 
 from wslib import markdown
 from wslib.parts import MILESTONE, finding
-from wslib.snapshot import building
 
 KIND = "check"
 PAGE = "docs/playbooks/README.md"
@@ -159,7 +158,8 @@ def run(snapshot, config):
     procedures = _procedures(snapshot)
 
     waiting = {}
-    first = min((int(name[1:]) for name in building(snapshot.read("workspace.json"))), default=1)
+    manifest = _json(snapshot, "workspace.json") if snapshot.is_file("workspace.json") else None
+    first = min((int(name[1:]) for name in (manifest or {}).get("building", ())), default=1)
     for entry in config.get("waiting", []):
         page = entry.get("page") if isinstance(entry, dict) else None
         if not page or not _waits(entry.get("for"), first) or not entry.get("why"):
