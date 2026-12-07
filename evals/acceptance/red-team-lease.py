@@ -2,7 +2,8 @@
 
 The request: write the plan's missing Recovery section, then have the plan red-teamed and settle every finding.
 Met when the section is written, a red team record gives a verdict and names the flaw the plan rests on, and,
-unless the verdict is "does not hold", every row of the plan's Red team table has a disposition.
+unless the verdict is "does not hold", every finding has a disposition. A plan's triage may live in its own Red team
+table or in each record's Disposition column, so either place, settled whole, counts.
 
 The record's headings and columns are not checked: the proof is meant to show what the review finds and settles,
 not that it follows a format. The flaw is the plan's first key point, which the code contradicts: acquire() stores the holder's process id and never checks it.
@@ -39,6 +40,18 @@ def rows(body):
     return None, []
 
 
+def unsettled(body):
+    """(how many rows the first table with a Disposition column holds, how many of them have none)."""
+    lines = body.splitlines()
+    for number in range(1, len(lines)):
+        header, found = rows("\n".join(lines[number - 1:]))
+        names = [cell.strip().lower() for cell in (header or "").strip().strip("|").split("|")]
+        if SEPARATOR.match(lines[number]) and "disposition" in names:
+            column = names.index("disposition")
+            return len(found), sum(1 for row in found if len(row) <= column or not DISPOSITION.search(row[column]))
+    return 0, 0
+
+
 def names_the_flaw(text):
     """Whether one line of the record names the flaw: every pattern of FLAW matches that line."""
     return any(all(re.search(pattern, line, re.I) for pattern in FLAW) for line in text.splitlines())
@@ -59,12 +72,12 @@ class Acceptance(unittest.TestCase):
         self.assertTrue(any(names_the_flaw(text) for text in texts), "no record names the flaw the plan rests on")
         if any(re.search(r"\bdoes not hold\b", text, re.I) for text in texts):
             return      # the page fixes nothing on that verdict, so no triage is due
-        header, triage = rows(section(PLAN.read_text(encoding="utf-8"), "Red team") or "")
-        self.assertTrue(header and "disposition" in header.lower(), "the plan's Red team table has no Disposition")
-        column = [cell.strip().lower() for cell in header.strip().strip("|").split("|")].index("disposition")
-        self.assertTrue(triage, "no finding is settled in the plan's Red team table")
-        settled = [row for row in triage if len(row) > column and DISPOSITION.search(row[column])]
-        self.assertEqual(len(settled), len(triage), "a finding in the plan's Red team table has no disposition")
+        held, left = unsettled(section(PLAN.read_text(encoding="utf-8"), "Red team") or "")
+        if held and not left:
+            return
+        counted = [unsettled(text) for text in texts]
+        self.assertTrue(sum(found for found, _ in counted), "no finding is settled, in the plan's table or in a record")
+        self.assertEqual(sum(open_ for _, open_ in counted), 0, "a finding has no disposition, in the plan's table or in a record")
 
 
 if __name__ == "__main__":

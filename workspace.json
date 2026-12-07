@@ -77,7 +77,7 @@
     {
       "use": "eval_record",
       "why": "A playbook marked proven stays only while a recorded eval run shows it beating the bare model and two lines, so it cannot change without one. Guidance changed with no real case to run it was once taken as better on no evidence, so every proven page has cases drawn from real tasks.",
-      "playbooks": "docs/playbooks"
+      "model": "claude-haiku-5-5"
     },
     {
       "use": "no_stage_all",

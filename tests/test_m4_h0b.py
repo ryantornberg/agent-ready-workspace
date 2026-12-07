@@ -1,0 +1,626 @@
+"""M4 slice H0b: the other harness changes, before R3.
+
+Each test names the criterion of docs/plans/m4-fail-closed-guards-review-loop-and-evals.md it checks. No test
+starts an agent: a run is a stand-in, as in the harness's other tests. The eval_record and proof parts' own cases
+carry most of those checks' rules.
+
+Run: python3 -m unittest discover -b tests
+"""
+import ast
+import contextlib
+import datetime
+import io
+import json
+import pathlib
+import shutil
+import subprocess
+import sys
+import tempfile
+import threading
+import unittest
+from unittest import mock
+
+ROOT = pathlib.Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT))
+sys.path.insert(0, str(ROOT / "evals"))
+
+import batch as batches  # noqa: E402
+import grade  # noqa: E402
+import pool  # noqa: E402
+import run as harness  # noqa: E402
+from parts import eval_record  # noqa: E402
+from tests import evalrecords  # noqa: E402
+from wslib import snapshot as snapshots  # noqa: E402
+
+
+class LeakRuleTests(unittest.TestCase):
+    """Criterion 15: a path is normalized first, and only then is the placeholder accepted, inside quotes too."""
+
+    PASSES = (
+        "cat /home/user/notes.txt", "/home/user", "/home/user\nnext", "/Users/Shared/x", "C:\\Users\\Public\\x",
+        'cat "/home/user"', "leaks(actions, ['/home/user'])", "the folder `/home/user` is the placeholder",
+        'secrets = ["/home/user", "x"]', "'C:\\\\Users\\\\user'", 'r"C:\\Users\\user"', 'open("/home/user").read()',
+        'cd "/home/user" && ls', "/home/user/../user/x", "/home/user/a/../b", "cat ~/notes.txt", "$HOME/x/../y",
+        "/home/user/a/b/../../c",
+    )
+    REFUSED = (
+        "/home/user/../bob/x", "/home/user/..\\bob", "C:\\Users\\user\\..\\bob\\x", '"/home/user/../bob/x"',
+        "/home/user/a/../../bob/x", "/home/user/./../bob/x", "/home/user/x/y/../../../bob", "/home/USER/../bob/x",
+        "/home/User/x", "/home/USER", '"/Users/USER"', "C:\\Users\\USER\\x", "/users/shared/x",
+        "~/../bob/x", "$HOME/../bob/x", "${HOME}/../bob/x", '"$HOME"/../bob', '"/home/user"/../bob/x',
+        '"/home/user"bob/x', "'/home/user'smith", "/home/'bob'/x", '/home/"bob"/x', "/home/us'er2'/x",
+        "/home/bob/x", "/home/bob/../user/x", '"/home/bob"', "cd /home/user && ls", "C:\\Users\\User (2)",
+        "/home/user Smith/x", '"/home/user Smith"', "/home/user\u00e9/x", "'/home/user\"", "/home/user'",
+    )
+
+    def test_the_placeholder_passes_quoted_or_not(self):
+        for text in self.PASSES:
+            with self.subTest(text):
+                self.assertEqual(harness.home_folders(text), [])
+
+    def test_a_route_or_a_spelling_that_may_lead_to_another_folder_is_refused(self):
+        for text in self.REFUSED:
+            with self.subTest(text):
+                self.assertNotEqual(harness.home_folders(text), [])
+
+    def test_the_transcripts_own_check_reads_the_letter_case(self):
+        def given(text):
+            return harness.leaks([{"kind": "run", "target": text, "ok": True}])
+        self.assertEqual(given('cat "/home/user"'), [])
+        self.assertNotEqual(given("cat /home/User/x"), [])
+        self.assertNotEqual(given("cat /home/user/../bob/x"), [])
+
+
+# What a stand-in agent prints: Claude Code's stream-json, with as many helpers started as the test asks for.
+AGENT = """import json, sys
+say = json.loads(sys.argv[1])
+if say["model"]:
+    print(json.dumps({"type": "system", "subtype": "init", "model": say["model"], "claude_code_version": say["version"]}))
+for n in range(say["helpers"]):
+    print(json.dumps({"type": "assistant", "message": {"content": [
+        {"type": "tool_use", "id": str(n), "name": "Task", "input": {"description": "help"}}]}}))
+print(json.dumps({"type": "result", "result": say["report"], "is_error": not say["model"]}))
+"""
+MODEL = "model-full-id"
+
+
+class Recording(unittest.TestCase):
+    """run.py's own command, in a small copy of this repository, with a stand-in for the agent and for the folder's
+    inspection. No agent starts."""
+
+    CASE = "nightly-job"
+
+    def setUp(self):
+        scratch = tempfile.TemporaryDirectory()
+        self.addCleanup(scratch.cleanup)
+        self.root = pathlib.Path(scratch.name).resolve() / "copy"
+        needed = {path for name in ("nightly-job", "debug-staging-reminder", "red-team-lease")
+                  for path in evalrecords.files(name) + harness.Covered(name).grading}
+        for path in needed | {"evals/arms.json", "evals/one-time.json", "evals/batch.py", "parts/eval_record.py", "docs/layout.md"}:
+            (self.root / path).parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(ROOT / path, self.root / path)
+        self.manifest(building=["M4"])
+        self.usage = pathlib.Path(scratch.name) / "usage.json"
+        self.agent = {"model": MODEL, "version": "2.0.0", "helpers": 0, "report": "Verified: done."}
+        self.asked, self.before_agent = [], lambda: None
+        script = pathlib.Path(scratch.name) / "agent.py"
+        script.write_text(AGENT, encoding="utf-8")
+
+        def command(request, model, plugins=()):
+            self.before_agent()
+            self.asked.append(model)
+            return [sys.executable, str(script), json.dumps(self.agent)]
+        for name, value in (("ROOT", self.root), ("agent_command", command), ("agent_env", lambda scratch: None),
+                            ("choose_shell", lambda: "/bin/sh"), ("missing_on_agent_path", lambda: []),
+                            ("agent_program", lambda: sys.executable), ("operator_identity", lambda: []),
+                            ("inspect", lambda *args: [])):
+            patch = mock.patch.object(harness, name, value)
+            patch.start()
+            self.addCleanup(patch.stop)
+        patch = mock.patch.object(batches, "USAGE", self.usage)
+        patch.start()
+        self.addCleanup(patch.stop)
+
+    def manifest(self, **given):
+        given.setdefault("parts", [{"use": "eval_record", "model": MODEL}])
+        (self.root / "workspace.json").write_text(json.dumps(given), encoding="utf-8")
+
+    def call(self, *args):
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out), contextlib.redirect_stderr(out):
+            code = harness.main([str(a) for a in args])
+        return code, out.getvalue()
+
+    def started(self):
+        return len(self.asked)
+
+    def record(self, *place):
+        return json.loads(self.root.joinpath("evals/runs", self.CASE, *place, "record.json").read_text(encoding="utf-8"))
+
+    def batch(self, name="B"):
+        return json.loads((self.root / f"evals/runs/batch-{name}.json").read_text(encoding="utf-8"))
+
+    def full(self, batch="B", count=150):
+        code, output = self.call(self.CASE, "--runs", 5, "--batch", batch, "--count", count)
+        self.assertIn("running nightly-job: 15 runs on model-full-id", output)
+        return output
+
+    def findings(self):
+        """What eval_record says of the case's page, the judging of pass rates left out: no stand-in run passes."""
+        found = eval_record.run(snapshots.Tree(self.root), {"model": MODEL, "playbooks": ""})
+        return [f["message"] for f in found if "case nightly-job" in f["message"] and "does not pass" not in f["message"]]
+
+
+class ModelTests(Recording):
+    """Criterion 14, run.py's half: the model comes from the manifest, and every run names what made it."""
+
+    def test_the_manifests_model_runs_every_arm_and_every_run_names_it(self):
+        self.full()
+        self.assertEqual(set(self.asked), {MODEL})
+        record = self.record()
+        for arm, given in record["arms"].items():
+            self.assertEqual({(run["model"], run["agent"]) for run in given["runs"]}, {(MODEL, "Claude Code 2.0.0")}, arm)
+            self.assertEqual((given["milestone"], len(given["runs"])), ("M4", 5))
+        covered = harness.Covered(self.CASE, self.root)
+        self.assertEqual((record["shared_sha256"], record["grader_sha256"]), (covered.shared_hash, covered.grader_hash))
+        self.assertEqual(self.findings(), [], "a fresh record is current as it is written, with no stamp")
+
+    def test_there_is_no_model_to_choose_and_none_to_fall_back_on(self):
+        with self.assertRaises(SystemExit), contextlib.redirect_stderr(io.StringIO()):
+            harness.parse([self.CASE, "--model", "haiku"])
+        self.manifest(building=["M4"], parts=[{"use": "eval_record"}])
+        code, output = self.call(self.CASE, "--batch", "B", "--count", 45)
+        self.assertEqual((code, self.started()), (2, 0))
+        self.assertIn("eval_record entry names no model", output)
+
+    def test_a_run_on_another_model_is_not_recorded_and_stops_the_call(self):
+        self.agent["model"] = "another-model"
+        code, output = self.call(self.CASE, "--runs", 5, "--workers", 1, "--batch", "B", "--count", 15)
+        self.assertEqual((code, self.started()), (1, 1))
+        self.assertIn("the agent ran on another-model, not on model-full-id", output)
+        self.assertEqual(list((self.root / "evals/runs/nightly-job").glob("*-[0-9]*.json")), [])
+
+    def test_this_repositorys_manifest_names_a_full_id(self):
+        self.assertRegex(harness.eval_model(ROOT), r"^claude-[a-z]+-\d")
+
+
+class OneArmTests(Recording):
+    """Criterion 60: a change to what one arm is given asks for that arm alone, and run.py records it alone."""
+
+    def edit(self, path, text="\nOne more line.\n"):
+        with (self.root / path).open("a", encoding="utf-8") as handle:
+            handle.write(text)
+
+    def test_the_changed_arm_alone_is_recorded_in_place_of_its_old_runs(self):
+        self.full()
+        before = self.record()
+        self.edit("docs/playbooks/fix-a-bug.md")
+        self.assertEqual(len(self.findings()), 1)
+        self.assertIn("record that arm alone", self.findings()[0])
+        self.assertIn("--arm guided", self.findings()[0])
+        self.agent.update(report="Verified: a later run.", version="2.0.1")
+        kept = {p.name: p.read_bytes() for p in (self.root / "evals/runs/nightly-job").glob("[bt]*-[0-9].json")}
+        code, output = self.call(self.CASE, "--arm", "guided", "--batch", "B")
+        self.assertIn("5 runs on", output)
+        self.assertEqual(self.started(), 20)
+        after = self.record()
+        self.assertEqual(self.findings(), [])
+        self.assertEqual({arm: after["arms"][arm] for arm in ("two-line", "bare")},
+                         {arm: before["arms"][arm] for arm in ("two-line", "bare")})
+        self.assertEqual(kept, {name: (self.root / "evals/runs/nightly-job" / name).read_bytes() for name in kept})
+        self.assertEqual({run["agent"] for run in after["arms"]["guided"]["runs"]}, {"Claude Code 2.0.1"})
+        self.assertNotEqual(after["arms"]["guided"]["sha256"], before["arms"]["guided"]["sha256"])
+        self.assertIn("a later run", (self.root / "evals/runs/nightly-job/guided-5.json").read_text(encoding="utf-8"))
+        self.assertIn("different versions of the agent tool", output)
+        self.assertEqual(list((self.root / "evals/runs/nightly-job").glob("pending*")), [])
+
+    def test_each_arm_is_asked_for_by_its_own_files_only(self):
+        self.full()
+        self.edit("evals/two-line.md")
+        self.assertIn("what the two-line arm of case nightly-job", self.findings()[0])
+
+    def test_a_shared_file_the_model_or_the_milestone_asks_for_every_arm(self):
+        self.full()
+        for why, change in (("a shared file", lambda: self.edit("evals/run.py")),
+                            ("the model", lambda: self.manifest(building=["M4"], parts=[{"use": "eval_record", "model": "x"}])),
+                            ("the milestone", lambda: self.manifest(building=["M5"]))):
+            with self.subTest(why):
+                files = {p: (self.root / p).read_bytes() for p in ("evals/run.py", "workspace.json")}
+                change()
+                for how in ("--arm", "--rerecord"):
+                    code, output = self.call(self.CASE, how, "guided", "--batch", "B")
+                    self.assertEqual((code, self.started()), (2, 15), output)
+                    self.assertIn("record every arm", output)
+                for path, data in files.items():
+                    (self.root / path).write_bytes(data)
+
+    def test_a_grading_file_changed_since_the_stored_runs_needs_the_stamp_first(self):
+        self.full()
+        self.edit("parts/no_stage_all.py", "\n# no grade changes\n")
+        self.edit("docs/playbooks/fix-a-bug.md")
+        code, output = self.call(self.CASE, "--arm", "guided", "--batch", "B")
+        self.assertEqual((code, self.started()), (2, 15))
+        self.assertIn("--recorded --stamp first", output)
+        # The stamp writes the hash though the guided arm waits for its runs: what an arm is given changes no grade.
+        stamped, _, refused = grade.stamp(self.root, [])
+        self.assertEqual((stamped, refused), (["evals/runs/nightly-job/record.json"], []))
+        self.call(self.CASE, "--arm", "guided", "--batch", "B")
+        self.assertEqual((self.started(), self.findings()), (20, []))
+
+    def test_a_stopped_arm_goes_on_with_resume(self):
+        self.full()
+        self.edit("docs/playbooks/fix-a-bug.md")
+        self.agent["model"] = None      # an outage: the agent never starts
+        code, output = self.call(self.CASE, "--arm", "guided", "--batch", "B")
+        self.assertEqual(code, 1, output)
+        self.agent["model"] = MODEL
+        code, output = self.call(self.CASE, "--arm", "two-line", "--resume", "--batch", "B")
+        self.assertEqual(code, 2, "another arm is another recording")
+        self.call(self.CASE, "--arm", "guided", "--resume", "--batch", "B")
+        self.assertEqual(self.findings(), [])
+        self.assertEqual(len(self.batch()["runs"]), 25, "the five that never started count too")
+
+    def test_an_arm_that_was_pooled_is_replaced_whole(self):
+        self.full()
+        self.call(self.CASE, "--rerecord", "guided", "--batch", "B")
+        record = self.record()
+        self.assertEqual((record["rerecorded"], len(record["arms"]["guided"]["runs"])), (["guided"], 10))
+        self.assertEqual(self.findings(), [])
+        code, output = self.call(self.CASE, "--rerecord", "guided", "--batch", "B")
+        self.assertIn("already recorded once more", output)
+        self.edit("docs/playbooks/fix-a-bug.md")
+        code, output = self.call(self.CASE, "--rerecord", "guided", "--batch", "B")
+        self.assertIn("what the guided arm is given changed", output)
+        self.call(self.CASE, "--arm", "guided", "--batch", "B")
+        record = self.record()
+        self.assertEqual((record.get("rerecorded"), len(record["arms"]["guided"]["runs"])), (None, 5))
+        self.assertEqual(len(list((self.root / "evals/runs/nightly-job").glob("guided-*.json"))), 5)
+
+
+class OneTimeTests(Recording):
+    """Criterion 18: a one-time arm recorded once more keeps its first runs, and pool.py prints it."""
+
+    def test_a_one_time_arm_is_recorded_once_more_beside_its_first_runs(self):
+        arm = "routed-no-plugin"
+        self.call(self.CASE, "--one-time", arm, "--runs", 5, "--batch", "B", "--count", 10)
+        folder = self.root / "evals/runs/nightly-job/one-time" / arm
+        first = {p.name: p.read_bytes() for p in folder.glob(f"{arm}-*.json")}
+        self.assertEqual(len(first), 5)
+        before = self.record("one-time", arm)
+        self.assertEqual(before["shared_sha256"], harness.Covered(self.CASE, self.root).shared_hash)
+        self.assertIn("sha256", before["arms"][arm])
+        self.agent["report"] = "Verified: again."
+        code, output = self.call(self.CASE, "--rerecord", arm, "--batch", "B")
+        self.assertEqual(code, 0, output)
+        after = self.record("one-time", arm)
+        self.assertEqual((after["kind"], after["rerecorded"], len(after["arms"][arm]["runs"])), ("one-time", [arm], 10))
+        self.assertEqual(after["arms"][arm]["runs"][:5], before["arms"][arm]["runs"])
+        self.assertEqual({name: (folder / name).read_bytes() for name in first}, first)
+        self.assertEqual(pool.one_time("docs/playbooks/fix-a-bug.md", self.root), {arm: {"nightly-job": (0, 10)}})
+        self.assertIn(f"| {arm} | 0 of 10 | 0 of 10: 0%", pool.one_time_table("docs/playbooks/fix-a-bug.md", self.root))
+
+    def test_an_arm_nobody_defined_is_named(self):
+        code, output = self.call(self.CASE, "--rerecord", "nonesuch", "--batch", "B", "--count", 10)
+        self.assertEqual((code, self.started()), (2, 0))
+        self.assertIn("nonesuch is neither a gated arm", output)
+
+    def test_pool_prints_this_repositorys_one_time_arms(self):
+        printed = pool.tables(pool.FIX_A_BUG)
+        self.assertIn("| routed-after-fix | 13 of 15 | 14 of 15 | 13 of 15 | 40 of 45: 89%", printed)
+
+
+class BaselineTests(Recording):
+    """Criterion 63: the bare and the two-line arms, in one record kept by its milestone."""
+
+    CASE = "debug-staging-reminder"
+
+    def test_a_baseline_runs_two_arms_into_a_record_named_by_its_milestone(self):
+        old = self.root / f"evals/runs/{self.CASE}/baseline"
+        old.mkdir(parents=True)
+        (old / "record.json").write_text('{"kind": "baseline"}', encoding="utf-8")
+        (old / "bare-1.json").write_text("[]", encoding="utf-8")
+        code, output = self.call(self.CASE, "--baseline", "--attempt", "M4", "--batch", "B", "--count", 20)
+        self.assertEqual(code, 0, output)
+        record = self.record("baseline", "M4")
+        self.assertEqual({key: record[key] for key in ("kind", "page", "milestone", "verdict")},
+                         {"kind": "baseline", "page": "docs/playbooks/debugging.md", "milestone": "M4", "verdict": "not proven"})
+        self.assertEqual({arm: len(given["runs"]) for arm, given in record["arms"].items()}, {"bare": 10, "two-line": 10})
+        self.assertEqual((old / "record.json").read_text(encoding="utf-8"), '{"kind": "baseline"}', "M3's stays as it is")
+        self.assertTrue((old / "bare-1.json").is_file())
+        self.assertIn("the gate never counts it", output)
+        self.assertEqual([p.relative_to(self.root).as_posix() for p in grade.record_paths(self.root)],
+                         [f"evals/runs/{self.CASE}/baseline/M4/record.json", f"evals/runs/{self.CASE}/baseline/record.json"])
+
+    def test_a_stored_grade_in_a_milestones_baseline_is_re_graded(self):
+        self.call(self.CASE, "--baseline", "--batch", "B", "--count", 20)
+        self.assertEqual([d for d in grade.regrade_records(self.root) if "baseline/M4" in d], [])
+        path = self.root / f"evals/runs/{self.CASE}/baseline/M4/record.json"
+        record = json.loads(path.read_text(encoding="utf-8"))
+        record["arms"]["two-line"]["runs"][0]["passed"] = True
+        path.write_text(json.dumps(record), encoding="utf-8")
+        self.assertTrue([d for d in grade.regrade_records(self.root) if "baseline/M4/record.json: two-line two-line-1" in d])
+
+    def test_the_milestone_is_one_being_built(self):
+        code, output = self.call(self.CASE, "--baseline", "--attempt", "M9", "--batch", "B", "--count", 20)
+        self.assertEqual((code, self.started()), (2, 0))
+        self.assertIn("M9 is not a milestone being built", output)
+        self.manifest(building=["M4", "M5"])
+        code, output = self.call(self.CASE, "--baseline", "--batch", "B", "--count", 20)
+        self.assertIn("say which with --milestone", output)
+        self.manifest(building=[])
+        code, output = self.call(self.CASE, "--baseline", "--batch", "B", "--count", 20)
+        self.assertEqual((code, self.started()), (2, 0))
+
+
+class BatchTests(Recording):
+    """Criterion 17: no run starts past the batch's count, over every call, and the usage reading can refuse one."""
+
+    def test_every_run_needs_a_batch(self):
+        for args in ((self.CASE,), ("--probe",), (self.CASE, "--batch", "B"), (self.CASE, "--batch", "../B", "--count", 9),
+                     (self.CASE, "--batch", "B", "--count", 0), (self.CASE, "--batch", "B", "--count", 151)):
+            with self.subTest(args):
+                code, output = self.call(*args)
+                self.assertEqual((code, self.started()), (2, 0), output)
+        self.assertEqual(list((self.root / "evals").glob("runs/batch-*")), [])
+
+    def test_a_batch_spans_calls_and_probes_and_failed_runs_count(self):
+        with mock.patch.object(harness, "probe", return_value=(True, [], "2.0.0", 0)):
+            self.assertEqual(self.call("--probe", "--batch", "B", "--count", 31)[0], 0)
+        self.agent["model"] = None
+        code, output = self.call(self.CASE, "--runs", 5, "--batch", "B")
+        self.assertEqual((code, self.started()), (1, 15))
+        self.assertIn("batch B: 16 of 31 used", output)
+        self.agent["model"] = MODEL
+        self.call(self.CASE, "--runs", 5, "--resume", "--batch", "B")
+        self.assertEqual((self.started(), len(self.batch()["runs"])), (30, 31))
+        code, output = self.call(self.CASE, "--rerecord", "guided", "--batch", "B")
+        self.assertEqual((code, self.started()), (2, 30))
+        self.assertIn("needs room for 5 and has room for 0; nothing was started", output)
+        self.assertTrue((self.root / "evals/runs/nightly-job/record.json").is_file(), "a refused call changes nothing")
+        with mock.patch.object(harness, "probe") as probe:
+            self.assertEqual(self.call("--probe", "--batch", "B")[0], 2)
+        probe.assert_not_called()
+
+    def test_a_refused_recording_leaves_the_old_one(self):
+        self.full(count=15)
+        before = sorted(p.name for p in (self.root / "evals/runs/nightly-job").iterdir())
+        self.assertEqual(self.call(self.CASE, "--runs", 5, "--batch", "B")[0], 2)
+        self.assertEqual(sorted(p.name for p in (self.root / "evals/runs/nightly-job").iterdir()), before)
+
+    def test_the_count_is_the_one_its_yes_gave(self):
+        self.full(count=15)
+        code, output = self.call(self.CASE, "--runs", 5, "--batch", "B", "--count", 30)
+        self.assertEqual(code, 2)
+        self.assertIn("more runs need a new yes, which is a new batch", output)
+        self.full(batch="C", count=15)
+        self.assertEqual((len(self.batch("B")["runs"]), len(self.batch("C")["runs"])), (15, 15))
+
+    def test_each_session_an_agent_starts_counts_and_a_batch_that_passes_its_count_says_so(self):
+        self.agent["helpers"] = 2
+        code, output = self.call(self.CASE, "--runs", 5, "--workers", 1, "--batch", "B", "--count", 15)
+        self.assertEqual((code, self.started()), (1, 5), output)     # 5 runs and 10 helpers
+        self.assertIn("batch B: 15 of 15 used: 5 run(s) started and 10 helper(s)", output)
+        self.assertIn("not started: batch B is full", output)
+        self.agent["helpers"] = 20
+        code, output = self.call(self.CASE, "--runs", 5, "--workers", 1, "--batch", "C", "--count", 15)
+        self.assertEqual(self.started(), 6)
+        self.assertIn("It passed its count by 6: tell the maintainer", output)
+
+    def test_a_refused_transcripts_helpers_count_too(self):
+        self.agent.update(helpers=1, report="in /home/bob/x")
+        code, output = self.call(self.CASE, "--runs", 5, "--workers", 1, "--batch", "B", "--count", 30)
+        self.assertEqual(code, 1)
+        self.assertIn("batch B: 30 of 30 used: 15 run(s) started and 15 helper(s)", output)
+        self.assertEqual({run["result"] for run in self.batch()["runs"]}, {"Leak"})
+
+    def test_a_case_that_asks_for_helpers_needs_room_for_them_first(self):
+        self.assertEqual([batches.helpers_asked_for(harness.load_case(c, ROOT)) for c in ("nightly-job", "red-team-lease")], [0, 1])
+        code, output = self.call("red-team-lease", "--baseline", "--batch", "B", "--count", 39)
+        self.assertEqual((code, self.started()), (2, 0))
+        self.assertIn("needs room for 40 and has room for 39", output)
+
+    def test_a_run_whose_call_was_stopped_stays_counted(self):
+        def stop():
+            raise KeyboardInterrupt
+        self.before_agent = stop
+        with self.assertRaises(KeyboardInterrupt):
+            self.call(self.CASE, "--runs", 5, "--workers", 1, "--batch", "B", "--count", 30)
+        runs = self.batch()["runs"]
+        self.assertEqual([run["helpers"] for run in runs], [None])
+
+    def test_the_usage_reading_refuses_a_call_before_anything_changes(self):
+        def reading(week, minutes=0, **more):
+            at = datetime.datetime.now(datetime.timezone.utc) - datetime.timedelta(minutes=minutes)
+            self.usage.write_text(json.dumps({"read_at": at.isoformat(), "readings": {"week": week}, "limits": {"week": 70},
+                                              **more}), encoding="utf-8")
+        ask = (self.CASE, "--runs", 5, "--count", 15)
+        reading(71)
+        code, output = self.call(*ask, "--batch", "B")
+        self.assertEqual((code, self.started()), (2, 0))
+        self.assertIn("week is at 71, over its limit of 70", output)
+        self.assertFalse((self.root / "evals/runs").exists())
+        code, output = self.call(*ask, "--batch", "B", "--without-reading")
+        self.assertEqual((code, self.started()), (2, 0), "a known reading over its limit is refused even then")
+        reading(10, minutes=61)
+        code, output = self.call(*ask, "--batch", "B")
+        self.assertEqual((code, self.started()), (2, 0))
+        self.assertIn("the usage reading is 61 minutes old", output)
+        code, output = self.call(*ask, "--batch", "B", "--without-reading")
+        self.assertEqual(self.started(), 15, output)
+        self.assertIn("allowed a run without a reading", output)
+        reading(10, minutes=61, max_age_minutes=90)
+        self.call(*ask, "--batch", "C")
+        self.assertEqual(self.started(), 30)
+        reading(10, minutes=61)
+        code, output = self.call(self.CASE, "--rerecord", "guided", "--batch", "C", "--without-reading")
+        self.assertEqual(code, 2)
+        self.assertIn("opened without --without-reading", output)
+        self.assertNotIn("61", json.dumps(self.batch("C")), "a reading is never written to the public batch file")
+
+    def test_a_usage_file_that_gives_no_reading_is_unknown_and_no_file_is_off(self):
+        now = datetime.datetime(2026, 12, 7, 12, 0, tzinfo=datetime.timezone.utc)
+        good = {"read_at": "2026-12-07T11:30:00Z", "readings": {"week": 1}, "limits": {"week": 70}}
+        self.assertIn("off", batches.check_usage(path=self.usage, now=now))
+        self.usage.write_text(json.dumps(good), encoding="utf-8")
+        self.assertIn("week 1 of 70, 30 minutes old", batches.check_usage(path=self.usage, now=now))
+        for bad in ("", "[]", "{}", json.dumps({**good, "limits": {}}), json.dumps({**good, "limits": {"week": "70"}}),
+                    json.dumps({**good, "readings": {}}), json.dumps({**good, "readings": {"week": True}}),
+                    json.dumps({**good, "readings": {"week": float("nan")}}), json.dumps({**good, "read_at": None}),
+                    json.dumps({**good, "read_at": "2026-12-07T11:30:00"}), json.dumps({**good, "read_at": "2026-12-08T11:30:00Z"}),
+                    json.dumps({**good, "max_age_minutes": "long"})):
+            with self.subTest(bad):
+                self.usage.write_text(bad, encoding="utf-8")
+                with self.assertRaises(batches.Refused):
+                    batches.check_usage(path=self.usage, now=now)
+                self.assertIn("allowed", batches.check_usage(True, self.usage, now))
+
+
+class BatchFileTests(unittest.TestCase):
+    """Criterion 17, the counting itself: room held for helpers, and calls going on at once."""
+
+    def setUp(self):
+        scratch = tempfile.TemporaryDirectory()
+        self.addCleanup(scratch.cleanup)
+        self.folder = pathlib.Path(scratch.name)
+
+    def test_room_is_held_for_the_helpers_of_runs_that_have_not_ended(self):
+        mine = batches.Batch(self.folder, "B", 4)
+        theirs = batches.Batch(self.folder, "B", 4)
+        first = mine.start("c", "c-1", 1)
+        second = mine.start("c", "c-2", 1)
+        self.assertEqual(theirs.room(), 0)
+        with self.assertRaises(batches.Refused):       # another call's runs may take long: it is refused, not kept waiting
+            theirs.start("c", "c-3", 1)
+        waited = []
+        waiting = threading.Thread(target=lambda: waited.append(mine.start("c", "c-3", 0)), daemon=True)
+        waiting.start()
+        waiting.join(0.3)
+        self.assertEqual(waited, [], "this call's own run may end with no helper, so the next waits for it")
+        mine.end(first, 0, "recorded")
+        waiting.join(10)
+        self.assertEqual(waited, [2])
+        mine.end(second, 1, "recorded")
+        mine.end(2, 0, "recorded")
+        self.assertIn("4 of 4 used: 3 run(s) started and 1 helper(s)", theirs.report())
+        with self.assertRaises(batches.Refused):
+            mine.start("c", "c-4")
+
+    def test_a_case_whose_run_used_helpers_has_room_held_for_as_many_in_its_next(self):
+        batch = batches.Batch(self.folder, "B", 10)
+        batch.end(batch.start("c", "c-1"), 3, "recorded")
+        batch.start("c", "c-2")
+        batch.start("d", "d-1")
+        self.assertEqual(batch.room(), 10 - (1 + 3) - (1 + 3) - 1)
+
+    def test_calls_at_once_never_pass_the_count(self):
+        script = ("import sys; sys.path.insert(0, sys.argv[1])\nimport batch\nb = batch.Batch(sys.argv[2], 'B', 20)\n"
+                  "n = 0\nwhile True:\n    try:\n        t = b.start('c', 'x')\n    except batch.Refused:\n        break\n"
+                  "    b.end(t, 0, 'recorded')\n    n += 1\nprint(n)")
+        calls = [subprocess.Popen([sys.executable, "-c", script, str(ROOT / "evals"), str(self.folder)],
+                                  stdout=subprocess.PIPE, text=True) for _ in range(4)]
+        self.assertEqual(sum(int(call.communicate()[0]) for call in calls), 20)
+        self.assertEqual(sorted(p.name for p in self.folder.iterdir()), ["batch-B.json"])
+
+    def test_a_file_that_cannot_be_counted_stops_everything(self):
+        for text in ("", "[]", '{"batch": "B", "count": 5}', '{"batch": "C", "count": 5, "without_reading": false, "runs": []}',
+                     '{"batch": "B", "count": 5, "without_reading": false, "runs": [{"held": 0, "helpers": -4}]}'):
+            with self.subTest(text):
+                (self.folder / "batch-B.json").write_text(text, encoding="utf-8")
+                with self.assertRaises(batches.Refused):
+                    batches.Batch(self.folder, "B", 5)
+
+
+# The case files a case replacement changed (the plan's slice H3), each named here in the commit that replaces it.
+REPLACED_CASES = ()
+
+
+def moved_since(commit, root=ROOT, replaced=REPLACED_CASES):
+    """What criterion 21 freezes that differs between a commit and the working copy: the harness files, the functions of
+    eval_record that build a hash, and each case file the commit holds, but for the replaced ones."""
+    root = pathlib.Path(root)
+
+    def then(path):
+        done = subprocess.run(["git", "-C", str(root), "show", f"{commit}:{path}"], capture_output=True, check=True)
+        return done.stdout.decode("utf-8").replace("\r\n", "\n")
+
+    def now(path):
+        return (root / path).read_text(encoding="utf-8") if (root / path).is_file() else None
+
+    def builders(text):
+        tree = ast.parse(text)
+        found = {}
+        for node in tree.body:
+            names = [node.name] if isinstance(node, ast.FunctionDef) else \
+                [t.id for t in getattr(node, "targets", []) if isinstance(t, ast.Name)]
+            found.update({name: ast.dump(node) for name in names})
+        listed = ast.literal_eval(next(n.value for n in tree.body if isinstance(n, ast.Assign)
+                                       and getattr(n.targets[0], "id", "") == "HASH_BUILDERS"))
+        return {name: found.get(name) for name in listed}
+    moved = [path for path in ("evals/run.py", "evals/proofkeys.py") if then(path) != now(path)]
+    old, new = builders(then("parts/eval_record.py")), builders(now("parts/eval_record.py"))
+    moved += [f"parts/eval_record.py: {name}" for name in sorted(set(old) | set(new)) if old.get(name) != new.get(name)]
+    listing = subprocess.run(["git", "-C", str(root), "ls-tree", "-r", "--name-only", commit, "evals/cases"],
+                             capture_output=True, text=True, check=True).stdout.split()
+    return moved + [path for path in listing if path not in replaced and then(path) != now(path)]
+
+
+class FreezeTests(unittest.TestCase):
+    """Criterion 21: from R3's commit to slice Z, what would stale R3's records stays as R3 ran it. Slice Z, which may
+    change it and record again, removes test_nothing_frozen_moved_since_r3."""
+
+    def test_nothing_frozen_moved_since_r3(self):
+        found = subprocess.run(["git", "-C", str(ROOT), "log", "--format=%H", "--reverse", "-S", '"shared_sha256"', "--",
+                                "evals/runs/fix-a-bug/record.json"], capture_output=True, text=True, check=True).stdout.split()
+        if not found:
+            self.skipTest("R3 is not on record yet: no fix-a-bug record holds a hash for each arm")
+        self.assertEqual(moved_since(found[0]), [], "a change here waits for slice Z, or is a case replacement's "
+                                                    "(REPLACED_CASES)")
+
+    def test_a_change_to_each_frozen_thing_is_found_and_no_other(self):
+        with tempfile.TemporaryDirectory() as scratch:
+            root = pathlib.Path(scratch)
+            for path in ("evals/run.py", "evals/proofkeys.py", "evals/batch.py", "parts/eval_record.py",
+                         "evals/cases/fix-a-bug.json", "evals/cases/nightly-job.json"):
+                (root / path).parent.mkdir(parents=True, exist_ok=True)
+                shutil.copyfile(ROOT / path, root / path)
+            for args in (("init", "-q"), ("add", "evals", "parts"), ("commit", "-q", "--no-verify", "-m", "R3")):
+                subprocess.run(["git", "-C", str(root), "-c", "user.name=t", "-c", "user.email=t@example.invalid",
+                                "-c", "commit.gpgsign=false", *args], check=True, capture_output=True)
+
+            def after(path, old, new, replaced=()):
+                text = (root / path).read_text(encoding="utf-8")
+                self.assertIn(old, text)
+                (root / path).write_text(text.replace(old, new, 1), encoding="utf-8")
+                found = moved_since("HEAD", root, replaced)
+                (root / path).write_text(text, encoding="utf-8")
+                return found
+            self.assertEqual(moved_since("HEAD", root), [])
+            for path in ("evals/run.py", "evals/proofkeys.py"):
+                self.assertEqual(after(path, "import re\n", "import re  # x\n"), [path])
+            check = "parts/eval_record.py"
+            self.assertEqual(after(check, "digest = hashlib.sha256()", "digest = hashlib.sha512()"), [f"{check}: guidance_hash"])
+            self.assertEqual(after(check, '"arm_hash", ', ""), [f"{check}: arm_hash"])
+            self.assertEqual(after(check, "MARGIN, POOLED_MARGIN = 3, 6", "MARGIN, POOLED_MARGIN = 4, 6"), [])
+            self.assertEqual(after("evals/batch.py", "LARGEST = 150", "LARGEST = 100"), [])
+            case = "evals/cases/nightly-job.json"
+            self.assertEqual(after(case, "{", "{ "), [case])
+            self.assertEqual(after(case, "{", "{ ", (case,)), [])
+
+    def test_every_function_the_hashes_call_is_listed(self):
+        tree = ast.parse((ROOT / "parts/eval_record.py").read_text(encoding="utf-8"))
+        top = {name: node for node in tree.body for name in
+               ([node.name] if isinstance(node, ast.FunctionDef) else
+                [t.id for t in getattr(node, "targets", []) if isinstance(t, ast.Name)])}
+        reached, queue = set(), ["guidance_hash", "shared_files", "arm_files", "arm_hash", "case_arms", "grading_files",
+                                 "grader_hash", "load_proof_keys"]
+        while queue:
+            name = queue.pop()
+            if name in top and name not in reached:
+                reached.add(name)
+                queue += [n.id for n in ast.walk(top[name]) if isinstance(n, ast.Name)]
+        self.assertEqual(sorted(reached - set(eval_record.HASH_BUILDERS)), [])
+        self.assertEqual(sorted(set(eval_record.HASH_BUILDERS) - set(top)), [])
+
+
+if __name__ == "__main__":
+    unittest.main()

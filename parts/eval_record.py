@@ -10,21 +10,28 @@ comes from the arms file next to the cases folder (evals/arms.json), or from the
   "add_files"  files added to a shared arm for this case only, {arm: {destination: source}}, such as the rule
                pages whose paths the case's code touches. Hashed into this case only.
 
-evals/run.py stores a record of the last run of each case, with one hash over what a run depends on: the
-case, the arm files, the scaffold, the acceptance test and the harness that runs the agent (run.py and
-proofkeys.py). Edit any of them and the hash stops matching, so this check fails until the case is run
-again. Two kinds of text are left out of the hash: a page's review date in its front matter, and the proof
-keys of decision record 0006 (proof, prove-by, proven-by and a section's proof line) in their exact forms.
-The runner takes the same keys out of every page a gated arm reads, through the same function, which lives
-in evals/proofkeys.py; this check loads that file from the snapshot's text, so the text that is hashed is
-exactly the text tested. So marking a page proven does not stale the record that proved it, while any other
-spelling of those keys is hashed (and page_kinds fails it).
+evals/run.py stores a record of the last run of each case, with a hash over what its arms share: the case, its
+hidden acceptance test, the scaffold and the harness that runs the agent (run.py and proofkeys.py). Each arm holds
+a hash of its own, over the files that arm is given and where each goes; the guided arm's also covers the case's
+playbook page (M4 slice H0b). So when only the files one arm is given change, this check asks for that arm alone
+(run.py --arm), and the other arms' runs stand. It asks for every arm when a shared file changed, when the runs
+were not all made on the model this part's entry names, or when the arms were recorded in different milestones. A
+record made before H0b, with one hash over everything, is stale. Two kinds of text are left out of both: a page's
+review date in its front matter, and the proof keys of decision record 0006 (proof, prove-by, proven-by and a
+section's proof line) in their exact forms. The runner takes the same keys out of every page a gated arm reads,
+through the same function, which lives in evals/proofkeys.py; this check loads that file from the snapshot's text,
+so the text that is hashed is exactly the text tested. So marking a page proven does not stale the record that
+proved it, while any other spelling of those keys is hashed (and page_kinds fails it).
 
-The record holds a second hash, over the grading files (M4 slice H0a): grade.py, the code of every workspace
+Every run in a record names its model and the agent tool's version. Two arms run on different versions pass with
+a warning, since the version moves under a recording that spans days.
+
+The record also holds a hash over the grading files (M4 slice H0a): grade.py, the code of every workspace
 hook a grader runs, and every module of this workspace those hooks import, read from their import lines,
 the shell parser wslib/shell.py among them. No agent reads them, so a change to them alone needs no new run:
 `python3 evals/grade.py --recorded --stamp` re-grades every stored transcript and writes the new grader hash
-only when no grade differs. Until then this check fails the record, and a record with no grader hash fails.
+only when no grade differs. run.py writes it into each new record. Until it is current this check fails the record,
+and a record with no grader hash fails.
 A change to grade.py itself is not stamped, since the grade.py that changed would judge it: when grade.py differs
 from the base commit's, a record that held a grader hash at the base fails unless every run in it was recorded
 since the base, its transcript holding other content than the base's.
@@ -51,9 +58,13 @@ In an instance made from the kit (one that holds kit.lock.json), a synced page t
 the kit, on the kit's cases and records, which are never synced. It is not gated here, with or without a case of
 the instance's own; only the pages the instance proves itself are (wslib/kitlock.py, decision record 0007).
 
-Config: "cases" (default evals/cases), "runs" (default evals/runs), "playbooks": a folder in which every page
-marked proven must have a case (optional). The arms file and the harness are found next to the cases folder,
-not set here, so a manifest edit cannot take them out of the hash.
+Config: "cases" (default evals/cases), "runs" (default evals/runs), "playbooks": the folder in which every page or
+section marked proven must have a case (default docs, all of it), "model": the full id of the model the evals run
+on, which run.py reads here and a proven page's records must name. The arms file and the harness are found next to
+the cases folder, not set here, so a manifest edit cannot take them out of the hash.
+
+The functions that build a hash are listed in HASH_BUILDERS. They are frozen with run.py while a milestone's records
+must stay current, since a change to one may stale every record.
 """
 import hashlib
 import json
@@ -66,7 +77,7 @@ from wslib import kitlock
 from wslib.parts import finding
 
 KIND = "check"
-HARNESS = ("run.py", "proofkeys.py")       # the harness that runs the agent and writes the state lines: in the hash
+HARNESS = ("run.py", "proofkeys.py")       # the harness that runs the agent and writes the state lines: in the shared hash
 GRADER = "grade.py"                        # grading files: in the grader hash
 PROOF_KEYS = "proofkeys.py"
 ARMS = "arms.json"
@@ -78,6 +89,12 @@ COMMENT = re.compile(r"#[^\n]*")
 GROUP = re.compile(r"(\bimport[ \t]*)\(([^)]*)\)")
 STATEMENT = re.compile(r"(?:from[ \t]+(\.*)([\w.]*)[ \t]+import[ \t]+(.+)|import[ \t]+(.+))")
 REQUIRED_ARMS = ("guided", "two-line", "bare")
+GUIDED = "guided"                          # the arm whose hash covers the case's playbook page
+# Every name here that decides what a hash covers or how it is built (criterion 21 of M4's plan; tests/test_m4_h0b.py).
+HASH_BUILDERS = ("HARNESS", "GRADER", "PROOF_KEYS", "ARMS", "COMMENT", "GROUP", "STATEMENT", "GUIDED", "FRONT_MATTER",
+                 "_without_review_date", "guidance_hash", "load_proof_keys", "_join", "page_of", "_files_map",
+                 "arm_sources", "case_arms", "shared_files", "arm_files", "arm_hash", "graded_hooks", "_statements",
+                 "imported_files", "grading_files", "grader_hash")
 MIN_RUNS = 5
 POOLED_P = 0.05
 POOLED_MIN_RUNS = 40
@@ -96,7 +113,7 @@ def _without_review_date(text):
 
 
 def guidance_hash(texts, strip):
-    """One hash over the case and every file it covers, in a fixed order. Line endings, a page's review date and
+    """One hash over the files given, {path: text}, in a fixed order. Line endings, a page's review date and
     its exact proof keys do not count. strip: proofkeys.strip, from the harness file the hash covers."""
     digest = hashlib.sha256()
     for name in sorted(texts):
@@ -158,20 +175,28 @@ def case_arms(case, shared):
     return found
 
 
-def covered_files(case_path, case, paths=(), arms=None, folder="evals"):
-    """What a run of the case depends on, but the grading files. paths: all known file paths. arms: the parsed
-    shared arms file."""
-    files = [case_path, page_of(case["playbook"])] + [_join(folder, name) for name in HARNESS]
-    if "arms" not in case:
-        files.append(_join(folder, ARMS))
-    for given in case_arms(case, arms).values() if ("arms" in case or arms is not None) else ():
-        files += sorted(given.values())
+def shared_files(case_path, case, paths=(), folder="evals"):
+    """What every arm of the case depends on: the case, the harness, the hidden test and the scaffold. paths: all
+    known file paths."""
+    files = [case_path] + [_join(folder, name) for name in HARNESS]
     if case.get("acceptance"):
         files.append(case["acceptance"])
     scaffold = case.get("scaffold_dir")
     if scaffold:
         files += sorted(p for p in paths if p.startswith(scaffold.strip("/") + "/"))
     return list(dict.fromkeys(files))
+
+
+def arm_files(case, arm, given):
+    """What one arm alone depends on: the files it is given, {destination: source}, and for the guided arm the
+    case's playbook page."""
+    return list(dict.fromkeys(sorted(given.values()) + ([page_of(case["playbook"])] if arm == GUIDED else [])))
+
+
+def arm_hash(given, texts, strip):
+    """One hash over what an arm is given: where each file goes, and the files' texts, as guidance_hash reads them."""
+    places = json.dumps(sorted(given.items()), ensure_ascii=True)
+    return hashlib.sha256(f"{places}\0{guidance_hash(texts, strip)}".encode("utf-8")).hexdigest()
 
 
 def graded_hooks(case):
@@ -264,6 +289,53 @@ def recorded_since_base(snapshot, folder, record):
 def grader_hash(texts):
     """One hash over the grading files, in a fixed order, as guidance_hash makes it. Line endings do not count."""
     return guidance_hash(texts, lambda text: text)
+
+
+def stale(record, shared, arms):
+    """Which of the record's arms must be recorded again for what an agent is given: (every arm?, [arm]). shared: the
+    hash over what the arms share today. arms: {arm: its hash today}."""
+    given = record.get("arms") if isinstance(record.get("arms"), dict) else {}
+    if record.get("shared_sha256") != shared:
+        return True, list(arms)
+    changed = [arm for arm, digest in arms.items()
+               if not isinstance(given.get(arm), dict) or given[arm].get("sha256") != digest]
+    return len(changed) == len(arms), changed
+
+
+def _runs(record, arm):
+    """The runs of an arm of a record, or none when they cannot be read; judge() then says so."""
+    given = record.get("arms") if isinstance(record.get("arms"), dict) else {}
+    runs = given[arm].get("runs") if isinstance(given.get(arm), dict) else None
+    return [run for run in runs if isinstance(run, dict)] if isinstance(runs, list) else []
+
+
+def mixed(record, arms, model):
+    """Why the record's arms cannot be compared, so that every arm is recorded again, or None: a run made on another
+    model than the evals', or that does not say what made it, or arms recorded in different milestones. model: the full id the manifest names."""
+    by_arm = {arm: {run.get("model") for run in _runs(record, arm)} for arm in arms}
+    used = set().union(*by_arm.values()) if by_arm else set()
+    if any(not isinstance(name, str) or not name for name in used):
+        return "a run in it names no model"
+    if any(not isinstance(run.get("agent"), str) or not run["agent"] for arm in arms for run in _runs(record, arm)):
+        return "a run in it names no version of the agent tool"
+    if len(used) > 1:
+        return "its runs were made on different models (" + "; ".join(
+            f"{arm}: {', '.join(sorted(names))}" for arm, names in by_arm.items() if names) + ")"
+    if used and used != {model}:
+        return f"its runs were made on {used.pop()}, and the manifest's eval_record entry names {model}"
+    given = record.get("arms") if isinstance(record.get("arms"), dict) else {}
+    held = {arm: given[arm] for arm in arms if isinstance(given.get(arm), dict)}
+    if any("milestone" not in arm for arm in held.values()):
+        return "an arm in it names no milestone"
+    if len({json.dumps(arm["milestone"]) for arm in held.values()}) > 1:
+        return "its arms were recorded in different milestones (" + ", ".join(
+            f"{name}: {arm['milestone'] or 'none'}" for name, arm in held.items()) + ")"
+    return None
+
+
+def versions(record, arms):
+    """{arm: the agent tool's versions its runs name, in order}."""
+    return {arm: sorted({str(run.get("agent")) for run in _runs(record, arm)}) for arm in arms}
 
 
 def passing(runs, grader_ids):
@@ -423,7 +495,8 @@ def run(snapshot, config):
                   ((n, s) for page in kitlock.synced(lock) for n, s in kitlock.proof_states(lock, page).items())
                   if state == "proven"}
 
-    by_playbook, records, all_paths = {}, {}, list(snapshot.paths())
+    by_playbook, all_paths = {}, list(snapshot.paths())
+    model = config.get("model")
     grader_path = _join(folder, GRADER)
     for path in case_paths:
         try:
@@ -432,7 +505,9 @@ def run(snapshot, config):
             if "arms" not in case and shared is None:
                 raise TypeError
             arms = case_arms(case, shared)
-            files = covered_files(path, case, all_paths, shared, folder)
+            common = shared_files(path, case, all_paths, folder)
+            covers = {arm: arm_files(case, arm, given) for arm, given in arms.items()}
+            files = list(dict.fromkeys(common + [f for listed in covers.values() for f in listed]))
             grader_ids = [g["id"] for g in case.get("graders", [])]
             if not all(isinstance(f, str) for f in [name, playbook] + files + grader_ids):
                 raise TypeError
@@ -465,14 +540,30 @@ def run(snapshot, config):
             continue
         record_path = f"{runs}/{name}/record.json"
         if not snapshot.is_file(record_path):
-            entry["problem"] = f"no eval run on record for case {name}; run python3 evals/run.py {name}"
+            entry["problem"] = f"no eval run on record for case {name}; run python3 evals/run.py {name} --batch NAME"
             continue
         record = _record(snapshot.read(record_path))
         if record is None:
             entry["problem"] = f"{record_path} is not a readable eval record"
-        elif record.get("guidance_sha256") != guidance_hash(texts, proof.strip):
-            entry["problem"] = (f"it, its guidance, its case or the eval harness changed since the last recorded eval "
-                                f"run; run case {name} again (python3 evals/run.py {name})")
+            continue
+        everything, changed = stale(record, guidance_hash({f: texts[f] for f in common}, proof.strip),
+                                    {arm: arm_hash(given, {f: texts[f] for f in covers[arm]}, proof.strip)
+                                     for arm, given in arms.items()})
+        # A baseline or a one-time arm's record in this place is judged as what it is, not as one to bring up to date.
+        unlike = None if record.get("kind") or not model else mixed(record, list(arms), model)
+        if everything:
+            entry["problem"] = (f"its guidance, its case or the eval harness changed since the last recorded eval run; "
+                                f"run case {name} again, every arm (python3 evals/run.py {name} --batch NAME)")
+        elif unlike:
+            entry["problem"] = (f"its record of case {name} cannot be compared: {unlike}; run case {name} again, every "
+                                f"arm (python3 evals/run.py {name} --batch NAME)")
+        elif changed:
+            entry["problem"] = (f"what the {' and the '.join(changed)} arm of case {name} is given changed since the "
+                                f"last recorded eval run; record that arm alone, and the other runs stand "
+                                f"({' and '.join(f'python3 evals/run.py {name} --arm {arm} --batch NAME' for arm in changed)})")
+        elif not model:
+            entry["problem"] = (f"the manifest's eval_record entry names no model, so the record of case {name} cannot "
+                                f"be held to it; add \"model\" with the model's full id")
         elif record.get("grader_sha256") != grader_hash(grading_texts):
             entry["record_path"], entry["unstamped"] = record_path, record
             entry["problem"] = ((f"its record of case {name} holds no grader hash" if "grader_sha256" not in record else
@@ -480,7 +571,7 @@ def run(snapshot, config):
                                  f"({', '.join(grading)})") +
                                 f"; run {STAMP}, which writes the new grader hash only when re-grading every stored "
                                 f"transcript changes no grade. A grade that changes means the case is recorded again "
-                                f"(python3 evals/run.py {name})")
+                                f"(python3 evals/run.py {name} --batch NAME)")
         else:
             try:
                 problem = judge(record, list(arms), grader_ids)
@@ -490,7 +581,6 @@ def run(snapshot, config):
                 entry["problem"] = f"its last recorded run of case {name} does not pass: {problem}"
             else:
                 entry["record"], entry["record_path"] = record, record_path
-                records[name] = record
 
     for playbook, entries in sorted(by_playbook.items()):
         if playbook in kit_proven:
@@ -512,11 +602,18 @@ def run(snapshot, config):
         if problem:
             found.append(finding(page, 1, f"{problem}; see {PAGE}"))
             continue
+        for entry in entries:
+            used = versions(entry["record"], entry["arms"])
+            if len({tuple(names) for names in used.values()}) > 1:
+                told = "; ".join(f"{arm}: {', '.join(names)}" for arm, names in used.items())
+                found.append(finding(page, 1, f"the arms of case {entry['name']} ran on different versions of the agent "
+                                              f"tool ({told}), so the comparison also crosses a version change; the "
+                                              f"eval page says so; see {PAGE}", level="warning"))
         found += _held_to_its_past(snapshot, page, runs, {e["name"]: e["record"] for e in entries}, anchors,
                                    {e["name"]: e["graders"] for e in entries})
 
-    playbooks = config.get("playbooks")
-    if playbooks:
+    playbooks = config.get("playbooks", "docs")
+    if playbooks and proof is not None:
         tested = {page_of(p) for p in by_playbook} | set(by_playbook)
         for page in snapshot.paths(suffixes=(".md",), under=playbooks):
             text = snapshot.read(page) or ""
@@ -550,8 +647,8 @@ def _not_stamped_after_a_grader_change(snapshot, grader_path, runs, entries, anc
         entry["record"] = None
         entry["problem"] = (f"{grader_path} changed since the base commit, and the stored runs of case {entry['name']} "
                             f"were graded before that change. A change to grade.py itself is not stamped, since the "
-                            f"grade.py that changed would judge it: record the case again (python3 evals/run.py "
-                            f"{entry['name']}), then run {STAMP}")
+                            f"grade.py that changed would judge it: record the case again, every arm (python3 "
+                            f"evals/run.py {entry['name']} --batch NAME)")
 
 
 def _stamped_at_base(snapshot, record_path):

@@ -5,7 +5,7 @@ The rules every coding agent reads before it works here. This is a fixed copy of
 ## What lives where
 
 - `src/` holds the code, and `tests/` its unit tests. Run them with `python3 -m unittest`.
-- `docs/playbooks/` holds the procedures an agent follows.
+- `docs/playbooks/` holds the procedures an agent follows. When something fails and the cause is not known, follow `docs/playbooks/debugging.md` from its first step, before you read or change code.
 
 ## Facts a model cannot derive
 

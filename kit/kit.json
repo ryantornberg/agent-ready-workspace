@@ -25,6 +25,7 @@
     {"path": "evals/run.py", "class": "synced", "why": "the eval harness"},
     {"path": "evals/grade.py", "class": "synced", "why": "the eval harness"},
     {"path": "evals/pool.py", "class": "synced", "why": "the eval harness"},
+    {"path": "evals/batch.py", "class": "synced", "why": "the eval harness's count of the runs one yes allowed, which run.py imports"},
     {"path": "evals/proofkeys.py", "class": "synced", "why": "the eval harness, which the proof checks read"},
     {"path": "evals/arms.json", "class": "seeded", "why": "the arm files a first case of the instance's own starts from"},
     {"path": "evals/two-line.md", "class": "seeded", "why": "the two-line arm's text, which the instance's arms file names"},

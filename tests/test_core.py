@@ -33,6 +33,7 @@ import symbols as symbols_cli  # noqa: E402
 import ws  # noqa: E402
 from wslib import parts as partlib  # noqa: E402
 from wslib import snapshot as snapshots  # noqa: E402
+from tests import evalrecords  # noqa: E402
 from wslib import symbols  # noqa: E402
 
 STALE = "---\nlast-reviewed: 2020-01-01\n---\n# Old\n"
@@ -1175,6 +1176,7 @@ class AdoptionPathTests(Folder):
             if (ROOT / name).is_file():
                 (self.root / name).parent.mkdir(parents=True, exist_ok=True)
                 shutil.copyfile(ROOT / name, self.root / name)
+        evalrecords.renew(self.root)      # these tests are not about recordings, which may be waiting
         for name, text in (extra or {}).items():
             self.write(name, text)
         self.git("init", "-q")
@@ -2144,16 +2146,17 @@ class EvalThatCanLoseTests(Folder):
 
     def eval_findings(self):
         from parts import eval_record
-        return [f["message"] for f in eval_record.run(snapshots.Tree(self.root), {"playbooks": "docs/playbooks"})
+        return [f["message"] for f in eval_record.run(snapshots.Tree(self.root), {"model": evalrecords.harness.eval_model()})
                 if f["level"] == "error"]
 
     def test_editing_the_harness_the_graders_the_contract_or_the_index_changes_the_hash(self):
         """An edit to what an agent is given needs a new run; an edit to the graders alone, the stamp (M4 H0a)."""
         self.copy_of_this_repository()
+        evalrecords.renew(self.root)
         self.assertEqual(self.eval_findings(), [])
-        for name, finding in (("evals/run.py", "changed since the last recorded eval run"),
-                              ("AGENTS.md", "changed since the last recorded eval run"),
-                              ("INDEX.md", "changed since the last recorded eval run"),
+        for name, finding in (("evals/run.py", "every arm (python3 evals/run.py"),
+                              ("AGENTS.md", "what the guided arm of case"),
+                              ("INDEX.md", "what the guided arm of case"),
                               ("evals/grade.py", "python3 evals/grade.py --recorded --stamp")):
             with self.subTest(name):
                 original = (self.root / name).read_text(encoding="utf-8")
@@ -2268,27 +2271,17 @@ class EvalThatCanLoseTests(Folder):
         elif isinstance(value, str):
             yield value
 
-    # Stored before Q73 made run.py refuse every home folder but the placeholder's. The debugging fixture's invented
-    # owner, "dana", is in these cases' request and scaffold, so their agents wrote /home/dana and C:\Users\dana;
-    # they name no real account. They are stale until M4, which points the fixture at /home/user when it records
-    # debugging again (Q51, Q73), and that record replaces these. In debug-leak-check's two-line-18 the agent also
-    # wrote "/home/d\u00e4n\u0430", a lookalike, as test data of its own.
-    STALE_UNTIL_M4 = {"debug-leak-check", "debug-staging-reminder"}
-    FIXTURE_OWNER = re.compile(r"(?:/(?:users|home)/|[a-z]:\\+users\\+)dana(?:[\s.].*)?", re.I)
-    LOOKALIKES = {"debug-leak-check/two-line-18.json": ["/home/d", "/home/d\u00e4n\u0430"]}
-
     def test_the_recorded_transcripts_hold_nothing_of_the_operators_environment(self):
-        stored = list((ROOT / "evals/runs").glob("*/*.json"))
-        self.assertGreaterEqual(len(stored), 120)
+        """No stored transcript is let off (M4's criterion 16). M3's baselines, */baseline/*.json, are not read: their
+        debugging runs name the fixture's first owner, an invented one, and stay as M3 recorded them."""
+        runs = ROOT / "evals/runs"
+        stored = [path for pattern in ("*/*.json", "*/one-time/*/*.json", "*/baseline/*/*.json") for path in runs.glob(pattern)]
+        self.assertGreaterEqual(len(stored), 300)
         # The harness's own rule (run.home_folders): any account's home folder but the placeholder "user".
         email = re.compile(r"[\w.+-]+@[\w-]+(\.[\w-]+)+")
         for path in stored:
             text = "\n".join(str(value) for value in self._strings(json.loads(path.read_text(encoding="utf-8"))))
-            case = path.parent.name
-            found = self.harness.home_folders(text)
-            if case in self.STALE_UNTIL_M4:
-                found = [folder for folder in found if not self.FIXTURE_OWNER.fullmatch(folder)]
-            self.assertEqual(sorted(set(found)), self.LOOKALIKES.get(f"{case}/{path.name}", []), path.name)
+            self.assertEqual(self.harness.home_folders(text), [], path.relative_to(runs))
             for address in email.finditer(text):   # the eval identity, or the agent tool's own commit trailer
                 self.assertTrue(address.group(0).endswith(".invalid") or address.group(0) == "noreply@anthropic.com",
                                 (path.name, address.group(0)))
@@ -2413,7 +2406,7 @@ class EvalRerecordTests(Folder):
         for name in self.CASES:
             case = self.harness.load_case(name)
             self.assertIn("parts/no_stage_all.py", eval_record.grading_files(case, paths, lambda p: None), name)
-            self.assertNotIn("parts/no_stage_all.py", eval_record.covered_files(f"evals/cases/{name}.json", case), name)
+            self.assertNotIn("parts/no_stage_all.py", evalrecords.files(name), name)
         for name in ("parts/no_stage_all.py", "wslib/shell.py"):
             with self.subTest(name):
                 copy = self.root / name.replace("/", "-")
@@ -2421,10 +2414,10 @@ class EvalRerecordTests(Folder):
                     if (ROOT / path).is_file() and not path.startswith(("src/", "evals/runs/")):
                         (copy / path).parent.mkdir(parents=True, exist_ok=True)
                         shutil.copy(ROOT / path, copy / path)
-                before = self.harness.covered("fix-a-bug", copy)[1], grading(copy, "fix-a-bug")
+                before = evalrecords.hashes("fix-a-bug", copy), grading(copy, "fix-a-bug")
                 with (copy / name).open("a", encoding="utf-8") as handle:
                     handle.write("\n# a looser hook\n")
-                self.assertEqual(self.harness.covered("fix-a-bug", copy)[1], before[0])
+                self.assertEqual(evalrecords.hashes("fix-a-bug", copy), before[0])
                 self.assertNotEqual(grading(copy, "fix-a-bug"), before[1])
 
     def test_the_agent_gets_exactly_the_scaffold_files_the_hash_covers(self):
@@ -2443,7 +2436,7 @@ class EvalRerecordTests(Folder):
         self.harness.prepare(folder, case, {}, copy)
         given = sorted(p.relative_to(folder).as_posix() for p in folder.rglob("*")
                        if p.is_file() and ".git" not in p.relative_to(folder).parts)
-        hashed = sorted(p[len("evals/scaffold/"):] for p in eval_record.covered_files(
+        hashed = sorted(p[len("evals/scaffold/"):] for p in eval_record.shared_files(
             "evals/cases/fix-a-bug.json", case, list(snapshots.Tree(copy).paths())) if p.startswith("evals/scaffold/"))
         self.assertNotIn(".DS_Store", given)
         self.assertEqual([p for p in given if p in hashed or p not in self.harness.OTHER_SESSION], hashed)
@@ -2546,7 +2539,7 @@ class EvalHarnessApartTests(Folder):
                                check=True).stdout.splitlines()
         for name in self.CASES:
             case = self.harness.load_case(name)
-            files = eval_record.covered_files(f"evals/cases/{name}.json", case, paths)
+            files = evalrecords.files(name)
             self.assertEqual([f for f in files if f.startswith(("wslib/", "parts/"))], [], name)
             grading = eval_record.grading_files(case, paths, lambda p: self.harness.read_text(ROOT, p))
             self.assertEqual(grading, ["evals/grade.py", "parts/no_stage_all.py", "wslib/__init__.py", "wslib/shell.py"],
@@ -2555,13 +2548,14 @@ class EvalHarnessApartTests(Folder):
     def test_an_engine_change_leaves_every_eval_record_as_it_was(self):
         """Criterion 2. Compared before and after the edit, so it holds whether or not the records are current."""
         copy = self.copy_of_this_repository(with_runs=True)
-        entry = {"use": "eval_record", "playbooks": "docs/playbooks"}
+        evalrecords.renew(copy)
+        entry = {"use": "eval_record", "model": self.harness.eval_model()}
         before = [f["message"] for f in partlib.load(copy, entry).run(snapshots.Tree(copy))]
-        hashes = {name: self.harness.covered(name, copy)[1] for name in self.CASES}
+        hashes = {name: evalrecords.hashes(name, copy) for name in self.CASES}
         self.engine_edits(copy)
         after = [f["message"] for f in partlib.load(copy, entry).run(snapshots.Tree(copy))]
         self.assertEqual(after, before)
-        self.assertEqual({name: self.harness.covered(name, copy)[1] for name in self.CASES}, hashes)
+        self.assertEqual({name: evalrecords.hashes(name, copy) for name in self.CASES}, hashes)
 
     def test_the_harness_imports_nothing_from_the_engine(self):
         import ast
@@ -2603,9 +2597,13 @@ class EvalHarnessApartTests(Folder):
         for name in self.CASES:
             with self.subTest(name):
                 case_path = f"evals/cases/{name}.json"
-                files = eval_record.covered_files(case_path, self.harness.load_case(name), list(tree.paths()), arms)
-                self.assertEqual(self.harness.covered(name),
-                                 (files, eval_record.guidance_hash({f: tree.read(f) for f in files}, PROOF_KEYS.strip)))
+                case = self.harness.load_case(name)
+                files = eval_record.shared_files(case_path, case, list(tree.paths()))
+                expected = {"shared": (files, eval_record.guidance_hash({f: tree.read(f) for f in files}, PROOF_KEYS.strip))}
+                for arm, given in eval_record.case_arms(case, arms).items():
+                    files = eval_record.arm_files(case, arm, given)
+                    expected[arm] = (files, eval_record.arm_hash(given, {f: tree.read(f) for f in files}, PROOF_KEYS.strip))
+                self.assertEqual(evalrecords.hashes(name), expected)
 
     def test_any_accounts_home_folder_is_refused_but_the_case_s_own(self):
         """M3 slice Z (Q52): a run printed the operator's PATH, which named another account's home folder."""

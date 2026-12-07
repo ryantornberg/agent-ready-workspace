@@ -6,7 +6,6 @@ real repository's files, and how the pieces fit.
 
 Run: python3 -m unittest discover -b tests
 """
-import argparse
 import json
 import pathlib
 import re
@@ -25,6 +24,7 @@ import grade  # noqa: E402
 import proofkeys  # noqa: E402
 import run as harness  # noqa: E402
 from parts import eval_record  # noqa: E402
+from tests import evalrecords  # noqa: E402
 
 CASES = ("big-report", "fix-a-bug", "nightly-job")
 
@@ -46,7 +46,9 @@ class ArmFilesTests(unittest.TestCase):
                          "two-line": {"files": {"CLAUDE.md": "evals/x/two-line.md"}}, "bare": {"files": {}}},
                 "graders": [{"id": "g", "type": "any", "kind": "report"}]}
         shared = json.loads((ROOT / "evals/arms.json").read_text(encoding="utf-8"))
-        files = eval_record.covered_files("evals/cases/x.json", case, ["evals/scaffold/a.py"], shared)
+        files = eval_record.shared_files("evals/cases/x.json", case, ["evals/scaffold/a.py"])
+        for arm, given in eval_record.case_arms(case, shared).items():
+            files += eval_record.arm_files(case, arm, given)
         self.assertNotIn("evals/arms.json", files)
         self.assertNotIn("evals/two-line.md", files)
         self.assertNotIn("AGENTS.md", files)
@@ -66,7 +68,9 @@ class ArmFilesTests(unittest.TestCase):
         for case in [c for c in cases if "arms" in c] + [sample]:
             with self.subTest(case["name"]):
                 path = f"evals/cases/{case['name']}.json"
-                files = eval_record.covered_files(path, case, paths, None)
+                files = eval_record.shared_files(path, case, paths)
+                for arm, given in eval_record.case_arms(case, None).items():
+                    files += eval_record.arm_files(case, arm, given)
                 own = {source for given in eval_record.case_arms(case, None).values() for source in given.values()}
                 allowed = {path, case["acceptance"], "evals/run.py", "evals/grade.py", "evals/proofkeys.py",
                            eval_record.SHELL} | own | {f"parts/{g['hook']}.py" for g in case["graders"] if g.get("hook")}
@@ -97,7 +101,7 @@ class ArmFilesTests(unittest.TestCase):
         needed = set()
         for name in CASES:
             with self.subTest(name):
-                files, digest = harness.covered(name)
+                files = evalrecords.files(name)
                 self.assertNotIn("evals/one-time.json", files)
                 needed.update(files)
         with tempfile.TemporaryDirectory() as scratch:
@@ -106,14 +110,14 @@ class ArmFilesTests(unittest.TestCase):
             # this test grow with every slice, past the stop gate's fast-set time (M4 slice L3).
             for path in subprocess.run(["git", "-C", str(ROOT), "ls-files"], capture_output=True, text=True).stdout.split():
                 if (ROOT / path).is_file() and not path.startswith(("evals/runs/", "src/")) and \
-                        (path in needed or path.startswith("evals/")):
+                        (path in needed or path.startswith(("evals/", "parts/no_stage_all", "wslib/"))):
                     (copy / path).parent.mkdir(parents=True, exist_ok=True)
                     shutil.copy(ROOT / path, copy / path)
-            before = {name: harness.covered(name, copy)[1] for name in CASES}
+            before = {name: evalrecords.hashes(name, copy) for name in CASES}
             spec = json.loads((copy / "evals/one-time.json").read_text(encoding="utf-8"))
             spec["another"] = {"why": "a test", "base": "bare"}
             (copy / "evals/one-time.json").write_text(json.dumps(spec), encoding="utf-8")
-            self.assertEqual({name: harness.covered(name, copy)[1] for name in CASES}, before)
+            self.assertEqual({name: evalrecords.hashes(name, copy) for name in CASES}, before)
 
     def test_criterion_56_the_routed_arm_reads_the_index_pages_unstripped_with_the_plugin(self):
         case = harness.load_case("nightly-job")
@@ -122,9 +126,12 @@ class ArmFilesTests(unittest.TestCase):
         self.assertIn("docs/decisions/0006-what-proven-means.md", files)
         self.assertIn("docs/layout.md", files)
         self.assertEqual(plugins, ["plugin"])
-        args = argparse.Namespace(one_time="routed", baseline=False, rerecord=None, attempt=None, runs=15)
-        plan = harness.plan_runs(args, case, *harness.covered("nightly-job"))[1]    # the wrappers came in slice B6
-        self.assertEqual(plan["routed"][1], ["plugin"])
+        args = harness.parse(["nightly-job", "--one-time", "routed"])
+        covered = harness.Covered("nightly-job")
+        plan = harness.plan_runs(args, covered, "m", "M4")      # the wrappers came in slice B6
+        self.assertEqual(plan.arms["routed"][1], ["plugin"])
+        listed, _ = harness.arm_cover(covered, "routed", *plan.arms["routed"])
+        self.assertIn("plugin/skills/fix-a-bug/SKILL.md", listed, "the plugin's files are in the one-time arm's hash")
         self.assertTrue((ROOT / "plugin/skills").is_dir())
         with tempfile.TemporaryDirectory() as scratch:     # a one-time arm whose plugin folder is missing is refused
             root = pathlib.Path(scratch)
@@ -132,7 +139,7 @@ class ArmFilesTests(unittest.TestCase):
                 (root / path).parent.mkdir(parents=True, exist_ok=True)
                 shutil.copy(ROOT / path, root / path)
             with self.assertRaises(ValueError) as caught:
-                harness.plan_runs(args, case, [], "h", root)
+                harness.plan_runs(args, covered, "m", "M4", root)
             self.assertIn("plugin folder plugin", str(caught.exception))
         plugin = pathlib.Path("/tmp/plugin-0")
         command = harness.agent_command("go", "haiku", [plugin])
@@ -147,49 +154,28 @@ class ArmFilesTests(unittest.TestCase):
                 (root / path).parent.mkdir(parents=True, exist_ok=True)
                 shutil.copy(ROOT / path, root / path)
             (root / "plugin").mkdir()
-            args = argparse.Namespace(one_time="routed", baseline=False, rerecord=None, attempt=None, runs=15)
-            out, plan, first, per, extra, _ = harness.plan_runs(args, case, [], "h", root)
-        self.assertEqual(out.relative_to(root).as_posix(), "evals/runs/nightly-job/one-time/routed")
-        self.assertEqual(list(plan), ["routed"])
-        self.assertFalse(plan["routed"][2], "a one-time arm reads pages as they ship, unstripped")
-        self.assertEqual(extra["kind"], "one-time")
+            args = harness.parse(["nightly-job", "--one-time", "routed"])
+            plan = harness.plan_runs(args, harness.Covered("nightly-job"), "m", "M4", root)
+        self.assertEqual(plan.folder.relative_to(root).as_posix(), "evals/runs/nightly-job/one-time/routed")
+        self.assertEqual(list(plan.arms), ["routed"])
+        self.assertFalse(plan.arms["routed"][2], "a one-time arm reads pages as they ship, unstripped")
+        self.assertEqual(plan.extra["kind"], "one-time")
         self.assertIn("never counts", eval_record.judge({"kind": "one-time", "arms": {}}, [], []))
 
 
 class BaselineAndRerecordTests(unittest.TestCase):
     """Criterion 2, and the re-record a margin miss allows (criteria 4 and 15)."""
 
-    def test_criterion_2_a_baseline_records_the_bare_arm_and_never_counts(self):
-        case = harness.load_case("fix-a-bug")
-        args = argparse.Namespace(one_time=None, baseline=True, rerecord=None, attempt="M4", runs=10)
-        out, plan, first, per, extra, _ = harness.plan_runs(args, case, [], "h")
-        self.assertEqual(out.name, "baseline")
-        self.assertEqual(list(plan), ["bare"])
-        self.assertEqual(extra, {"kind": "baseline", "page": "docs/playbooks/fix-a-bug.md", "milestone": "M4",
+    def test_criterion_2_a_baseline_never_counts(self):
+        """Since M4 slice H0b it runs the two-line arm beside the bare one; tests/test_m4_h0b.py runs it."""
+        plan = harness.plan_runs(harness.parse(["fix-a-bug", "--baseline"]), harness.Covered("fix-a-bug"), "m", "M4")
+        self.assertEqual((plan.folder.parent.name, plan.folder.name), ("baseline", "M4"))
+        self.assertEqual((list(plan.arms), plan.per), (["bare", "two-line"], 10))
+        self.assertEqual(plan.extra, {"kind": "baseline", "page": "docs/playbooks/fix-a-bug.md", "milestone": "M4",
                                  "verdict": "not proven"})
         runs = [{"graders": {"g": True}}] * 10
         record = {"kind": "baseline", "runs_per_arm": 10, "arms": {arm: {"runs": runs} for arm in ("guided", "two-line", "bare")}}
         self.assertIn("baseline record, which never counts", eval_record.judge(record, ["guided", "two-line", "bare"], ["g"]))
-
-    def test_a_rerecord_needs_a_current_record_and_happens_once(self):
-        case = harness.load_case("fix-a-bug")
-        files, digest = harness.covered("fix-a-bug")
-        args = argparse.Namespace(one_time=None, baseline=False, rerecord="guided", attempt=None, runs=15)
-        with tempfile.TemporaryDirectory() as scratch:
-            root = pathlib.Path(scratch)
-            shutil.copytree(ROOT / "evals", root / "evals", ignore=shutil.ignore_patterns("runs"))
-            out = root / "evals/runs/fix-a-bug"
-            out.mkdir(parents=True)
-            with self.assertRaises(ValueError):
-                harness.plan_runs(args, case, files, digest, root)
-            (out / "record.json").write_text(json.dumps({"guidance_sha256": digest, "runs_per_arm": 15}), encoding="utf-8")
-            out_, plan, first, per, extra, numbers = harness.plan_runs(args, case, files, digest, root)
-            self.assertEqual((list(plan), first, per, extra, numbers),
-                             (["guided"], 16, 15, {"rerecorded": ["guided"]}, {"guided": 30}))
-            (out / "record.json").write_text(json.dumps({"guidance_sha256": digest, "runs_per_arm": 15,
-                                                         "rerecorded": ["guided"]}), encoding="utf-8")
-            with self.assertRaises(ValueError):
-                harness.plan_runs(args, case, files, digest, root)
 
     def test_criterion_4_the_scale_rule(self):
         def records(passes, total, again=False):

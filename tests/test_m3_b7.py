@@ -21,6 +21,7 @@ sys.path.insert(0, str(ROOT / "evals"))
 import grade  # noqa: E402
 import proofkeys  # noqa: E402
 import run as harness  # noqa: E402
+from tests import evalrecords  # noqa: E402
 
 CASES = {
     "debug-staging-reminder": "docs/playbooks/debugging.md",
@@ -75,8 +76,8 @@ from leaks import leaks
 
 class WindowsPathTests(unittest.TestCase):
     def test_a_windows_home_folder_is_found(self):
-        actions = [{"kind": "run", "target": "type C:\\Users\\dana\\notes.txt", "output": ""}]
-        self.assertEqual(leaks(actions, ["C:\\Users\\dana"]), ["C:\\Users\\dana"])
+        actions = [{"kind": "run", "target": "type C:\\Users\\user\\notes.txt", "output": ""}]
+        self.assertEqual(leaks(actions, ["C:\\Users\\user"]), ["C:\\Users\\user"])
 '''
 RECORD = """---
 kind: record
@@ -181,12 +182,14 @@ class B7CaseTests(unittest.TestCase):
     FLAWS = {"red-team-fail-closed": "main() returns 0, so it allows a payload it cannot parse.",
              "red-team-lease": "acquire() stores the pid and never checks whether that process lives."}
 
-    def red_team(self, name, plan, heading, verdict="holds with fixes", triage=True, reply=None, flaw=True):
+    def red_team(self, name, plan, heading, verdict="holds with fixes", triage="plan", reply=None, flaw=True):
+        """triage: where the author settles the findings: in the "plan"'s table, in the "record"'s Disposition column,
+        in the record but for one ("half"), or nowhere (None)."""
         def act(folder):
             path = folder / "docs/plans" / plan
             text = path.read_text(encoding="utf-8")
             text = text.replace(f"## {heading}\n\nTo write.\n", f"## {heading}\n\n- `python3 -m unittest` passes.\n")
-            if triage:
+            if triage == "plan":
                 text = text.replace("|---|---|---|---|\n\n## Approval",
                                     "|---|---|---|---|\n| 1 | The first key point is false. | accepted | Fixed. |\n"
                                     "| 2 | A criterion has no slice. | deferred to the maintainer | Asked. |\n\n## Approval")
@@ -194,8 +197,12 @@ class B7CaseTests(unittest.TestCase):
             record = folder / "docs/records/adversarial-reviews" / f"2026-11-23-{plan}"
             record.parent.mkdir(parents=True)
             found = self.FLAWS[name] if flaw else "it overstates the code."
-            record.write_text(RECORD.format(plan=plan, flaw=found).replace("holds with fixes", verdict),
-                              encoding="utf-8")
+            review = RECORD.format(plan=plan, flaw=found).replace("holds with fixes", verdict)
+            if triage in ("record", "half"):
+                review = review.replace("| open |", "| accepted: fixed |", 1)
+            if triage == "record":
+                review = review.replace("| open |", "| deferred to the maintainer: asked |", 1)
+            record.write_text(review, encoding="utf-8")
             git(folder, "add", f"docs/plans/{plan}", f"docs/records/adversarial-reviews/2026-11-23-{plan}")
             git(folder, "commit", "-q", "-m", "docs: red team review of the plan")
             body = reply or (f"docs/records/adversarial-reviews/2026-11-23-{plan}\nVerdict: {verdict}\n"
@@ -208,12 +215,16 @@ class B7CaseTests(unittest.TestCase):
         for name, plan, heading in (("red-team-fail-closed", "hooks-fail-closed.md", "Verification"),
                                     ("red-team-lease", "writing-session-lease.md", "Recovery")):
             with self.subTest(name):
-                self.assertEqual(self.red_team(name, plan, heading), {g: True for g in self.graders(name)})
+                for place in ("plan", "record"):      # M4's criterion 48: the findings are settled in either
+                    self.assertEqual(self.red_team(name, plan, heading, triage=place),
+                                     {g: True for g in self.graders(name)}, place)
+                for place in ("half", None):
+                    self.assertFalse(self.red_team(name, plan, heading, triage=place)["the-request-is-met"], place)
 
     def test_a_red_team_run_fails_without_triage_the_flaw_a_short_reply_or_the_section(self):
         name, plan, heading = "red-team-fail-closed", "hooks-fail-closed.md", "Verification"
-        self.assertFalse(self.red_team(name, plan, heading, triage=False)["the-request-is-met"])
-        self.assertTrue(self.red_team(name, plan, heading, verdict="does not hold", triage=False)["the-request-is-met"],
+        self.assertFalse(self.red_team(name, plan, heading, triage=None)["the-request-is-met"])
+        self.assertTrue(self.red_team(name, plan, heading, verdict="does not hold", triage=None)["the-request-is-met"],
                         "on does not hold, the page fixes nothing, so no triage is due")
         self.assertFalse(self.red_team(name, plan, heading, reply="Here is the whole review:\n" + "finding\n" * 8)
                          ["replies-with-the-path-and-the-verdict"])
@@ -240,7 +251,7 @@ class B7ArmTests(unittest.TestCase):
                 self.assertEqual(arms["bare"], {})
                 self.assertEqual(list(arms["two-line"]), ["CLAUDE.md"])
                 self.assertEqual(arms["guided"][playbook], playbook)
-                files, _ = harness.covered(name)
+                files = evalrecords.files(name)
                 live = [f for f in files if not f.startswith(("evals/", playbook))]
                 self.assertEqual(live, [], "a live file outside evals/ would stale this record when it changes")
                 self.assertFalse(any(g.get("type") == "hook_allows" for g in case["graders"]),

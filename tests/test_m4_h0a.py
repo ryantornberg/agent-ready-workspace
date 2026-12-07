@@ -22,6 +22,7 @@ sys.path.insert(0, str(ROOT / "evals"))
 
 import run as harness  # noqa: E402
 from parts import eval_record  # noqa: E402
+from tests import evalrecords  # noqa: E402
 from wslib import snapshot as snapshots  # noqa: E402
 
 # The records current under the old hash at H0a's base: R2's three, and the twelve one-time records that carry
@@ -34,6 +35,7 @@ STALE = sorted(["evals/runs/debug-leak-check/record.json", "evals/runs/debug-lea
                 "evals/runs/debug-staging-reminder/record.json",
                 "evals/runs/debug-staging-reminder/baseline/record.json",
                 "evals/runs/red-team-fail-closed/baseline/record.json"])
+STILL_STALE = [path for path in STALE if "/baseline/" in path]     # M4's H0b removed debugging's two recordings
 GRADER_KEYS = ("grader_covers", "grader_sha256")
 STAMP = ("evals/grade.py", "--recorded", "--stamp", "--base", "HEAD")    # the copy has no origin/main
 
@@ -178,6 +180,7 @@ class StampTests(unittest.TestCase):
             if name and (ROOT / name).is_file() and not name.startswith("src/"):
                 (cls.root / name).parent.mkdir(parents=True, exist_ok=True)
                 shutil.copyfile(ROOT / name, cls.root / name)
+        evalrecords.renew(cls.root)      # the real records wait for a recording whenever a hashed file changed
         cls.git("init", "-q")
         cls.git("add", "-A")
         cls.git("commit", "-q", "--no-verify", "-m", "base")
@@ -208,7 +211,7 @@ class StampTests(unittest.TestCase):
         target.write_text(text.replace(old, new, 1), encoding="utf-8")
 
     def findings(self, base=None):
-        found = eval_record.run(snapshots.Tree(self.root, base=base), {"playbooks": "docs/playbooks"})
+        found = eval_record.run(snapshots.Tree(self.root, base=base), {"model": harness.eval_model()})
         # The copy holds one commit, so the anchors proven-by names cannot be read in it; that finding is not ours.
         return [f["message"] for f in found
                 if f["level"] == "error" and "its proven-by names cannot be read" not in f["message"]]
@@ -261,17 +264,17 @@ class StampTests(unittest.TestCase):
         return middle
 
     def records(self):
-        return {p: (self.root / p).read_bytes() for p in MIGRATED + STALE}
+        return {p: (self.root / p).read_bytes() for p in MIGRATED + STILL_STALE}
 
     def test_a_grading_change_that_changes_no_grade_passes_after_the_stamp(self):
         self.assertEqual(self.findings(), [])
-        hashes = {name: harness.covered(name, self.root)[1] for name in ("big-report", "fix-a-bug", "nightly-job")}
+        hashes = {name: evalrecords.hashes(name, self.root) for name in ("big-report", "fix-a-bug", "nightly-job")}
         with (self.root / "wslib/shell.py").open("a", encoding="utf-8") as handle:
             handle.write("\n# a grading change that changes no grade\n")
         found = self.findings()
         self.assertEqual(len(found), 3, found)
         self.assertTrue(all("python3 evals/grade.py --recorded --stamp" in f for f in found), found)
-        self.assertEqual({name: harness.covered(name, self.root)[1] for name in hashes}, hashes,
+        self.assertEqual({name: evalrecords.hashes(name, self.root) for name in hashes}, hashes,
                          "the hash over what an agent is given did not move")
         before = self.records()
         code, output = self.python(*STAMP)
@@ -280,7 +283,7 @@ class StampTests(unittest.TestCase):
         self.assertIn("stamped the grader hash into 15 record(s)", output)
         self.assertEqual(self.findings(), [])
         after = self.records()
-        self.assertEqual([p for p in STALE if after[p] != before[p]], [], "a stale record is left as it is")
+        self.assertEqual([p for p in STILL_STALE if after[p] != before[p]], [], "a stale record is left as it is")
         code, output = self.python(*STAMP)
         self.assertIn("stamped the grader hash into 0 record(s)", output)
 

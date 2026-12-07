@@ -5,6 +5,8 @@ a section merged into another page says so in a line under its heading. This che
 
   - an unproven page or section names its milestone in prove-by; a proven one names its evidence in proven-by
     and no prove-by;
+  - only a playbook or a how-to carries the front-matter keys: one on a page of any other kind fails. A section's
+    line may stand in a page of any kind, since it marks the section;
   - every proven-by item exists: a bare path in the workspace, or <sha>:<path> at a full 40-hex sha that is an
     ancestor of the commit being checked; and at least one item is a real-run record, not an eval record;
   - an unproven page fails once its prove-by milestone's record (docs/milestones/m<n>.md) is signed off;
@@ -39,6 +41,7 @@ from wslib.parts import finding
 KIND = "check"
 PAGE = "docs/decisions/0006-what-proven-means.md"
 KIT_PAGE = "docs/decisions/0007-the-kit.md"
+CARRIES_PROOF = ("playbook", "how-to")      # the kinds whose front matter says whether the page is proven
 ENTRY = re.compile(r"^### \d{4}-\d{2}-\d{2}\b")
 APPROVED = re.compile(r"^Approved by: \S.*, \d{4}-\d{2}-\d{2}\s*$")
 
@@ -67,6 +70,18 @@ def marks(keys, text):
         found["#" + _slug(heading)] = (state, value if state == "unproven" else None,
                                        keys.parse_list(value) if state == "proven" else [])
     return found
+
+
+def _out_of_place(keys, page, text):
+    """A finding when the front matter of a page whose kind carries no proof key has one. A page with no kind is
+    page_kinds' to fail."""
+    kind = next((row.partition(":")[2].strip() for row in markdown.split_front_matter(text)[0]
+                 if row.partition(":")[0].strip() == "kind"), None)
+    held = sorted(keys.keys(text)[0])
+    if kind is None or kind in CARRIES_PROOF or not held:
+        return []
+    return [finding(page, 1, f"{page} is of kind {kind}, which carries no proof key, and has {', '.join(held)} in its "
+                             f"front matter; remove it, or make the page a {' or a '.join(CARRIES_PROOF)}; see {PAGE}")]
 
 
 def _number(milestone):
@@ -160,6 +175,7 @@ def run(snapshot, config):
         if page in kit_pages:
             found += _kit_marks(page, current, lock, all_marks)
             continue
+        found += _out_of_place(keys, page, snapshot.read(page) or "")
         for key, (state, prove_by, items) in current.items():
             name = page + key
             all_marks[name] = state
