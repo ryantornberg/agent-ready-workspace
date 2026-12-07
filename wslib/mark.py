@@ -828,7 +828,7 @@ def refusals(root, branch, reviewed, main=None):
         row = every.get(str(number))
         if row is None or rank.get(str(number), 0) < collects.RANK["blocker"]:
             continue
-        disposition = " ".join(row[7].replace("`", "").replace("*", "").split()).lower()
+        disposition = collects._disposition(row)
         if not disposition.startswith("declined"):
             reasons.append(f"row {number} is a blocking finding this round reported, {disposition or 'open'}: a "
                            f"round that reports a blocking finding is marked only when the row is declined with a "
