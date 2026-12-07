@@ -18,7 +18,7 @@ The plan for the fourth milestone: close the shell guards' known gaps with one r
 - **The review loop:** dispatch, a completion record, a review mark, a gate at pull-request creation, teach-back and a merge policy.
 - **The eval system:** suites, a gate at the push, and proof attempts for ten pages.
 - **Eval runs:** about 1,330 planned with a routed reserve, a stop at 1,400. After M4, an edit batch to a proven page costs about 132 runs.
-- **Review sessions:** about 237 planned, stop at 350 (Q139), 16 per pull request unless the maintainer raises a branch's cap.
+- **Review sessions:** 237 planned, re-estimated on 2026-12-07 at 377 to 465, stop at 350 (Q139). The maintainer decides before H3. The cap is 16 per pull request unless he raises a branch's.
 - **The stop rule splits findings.** A gap a slice caused can stop it. A gap open on main is recorded instead.
 - **The decision queue is cut:** its trial closed no item from evidence.
 - **Red team:** 21 rounds held with fixes; the loop has ended.
@@ -812,6 +812,26 @@ Per slice, for M4's own build:
 - **Where the count is reported.** In each dispatch record. In the completion record, per round. By `python3 ws.py review status`, against the cap. In one line of the pull request's review record, such as `Sessions: 11 of 16`. In each slice's report under "Results", against its row here. And in `docs/milestones/m4.md`, in a "Review sessions used" table beside "Eval runs used".
 - **Before L1 merges,** a builder counts by hand each fresh session it starts for a review, and reports the count the same way.
 - **The cap is an instance's own.** It lives in the manifest, so a team sets its number where it sets its tiers.
+
+### The re-estimate of 2026-12-07
+
+The table above is the approved estimate. This one prices what is left at what rounds have cost: 6 sessions for a full round and 8 or 9 for a fix round, so about 15 for a pull request with one fix round and 23 with two. L4, L6 and L7 each need a second fix round, so the right-hand column is the likelier one (inferred).
+
+| What | One fix round each | Two each |
+|---|---|---|
+| Used, counted from the dispatch records during the day | 169 | 169 |
+| L4, L6 and L7, one more round each | 28 | 28 |
+| L5 and H0b, with their pages' instruction reviews, less the 4 used | 31 | 47 |
+| H2, two pull requests | 33 | 49 |
+| H3, five pull requests | 75 | 115 |
+| Z | 19 | 27 |
+| One more fix pull request nobody planned; `m4/loop-fix` was the first | 15 | 23 |
+| The close: the outside red team and the teach-back graders | 7 | 7 |
+| **Total, against a stop of 350** | **377** | **465** |
+
+- **H3 is where the stop would fire.** Through H2 the total is 261 to 293.
+- **Three pull requests for H3 in place of five** give 347 to 419. The order "H3" sets already falls into three groups: debugging and the pages no slice edits, then orchestration, delegating and the instruction review, then `parts.md` and `changing-the-machinery.md`. Splitting the cases from their graders saves nothing, since a range with a grader takes the full machinery row.
+- **Before H3 starts,** the coordinator counts again and the maintainer chooses H3's scope and the stop.
 
 ## Execution profile
 
