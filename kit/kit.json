@@ -20,7 +20,7 @@
     {"path": "docs/rules/", "class": "seeded", "why": "rule pages describe the sample code; the instance rewrites them"},
     {"path": "docs/glossary.md", "class": "seeded", "why": "the instance adds its own words"},
     {"path": "docs/playbooks/feature-layer-walk.md", "class": "seeded", "why": "its lists of layers are rewritten for each instance's code"},
-    {"path": "docs/lifecycle-map.md", "class": "seeded", "why": "the lifecycle_map check asks a row for each procedure, and an instance adds its own; an upgrade that brings a new procedure leaves the instance to add its row"},
+    {"path": "docs/lifecycle-map.md", "class": "seeded", "why": "the lifecycle_map check asks a row for each procedure, and an instance adds its own; an upgrade that brings, drops or renames a procedure leaves the instance to add, drop or repoint its link"},
     {"path": "docs/", "class": "synced", "why": "procedures, how-tos, references, templates and the kit's decision records"},
 
     {"path": "evals/run.py", "class": "synced", "why": "the eval harness"},
