@@ -166,7 +166,8 @@ class TemplateTests(unittest.TestCase):
     def test_every_template_file_parses_and_its_first_line_names_a_tier(self):
         names = d.template_names(ROOT)
         self.assertEqual(sorted(names), sorted(["review-dimension", "advisory-dimension", "review-recheck",
-                                                "architecture-review", "red-team", "instruction-review",
+                                                "architecture-review", "red-team", "red-team-milestone",
+                                                "instruction-review",
                                                 "instruction-recheck", "teach-back-grader"]))
         for name in names:
             with self.subTest(name):
@@ -366,6 +367,32 @@ class ClosingLineTests(Workspace):
         template = d.load_template(ROOT, "red-team")
         values = {"record path": "docs/records/adversarial-reviews/x.md"}
         self.assertTrue(template.closed("docs/records/adversarial-reviews/x.md, holds\nTop finding: one", values))
+
+    def test_the_outside_check_s_template_writes_its_record_alone_and_commits_nothing(self):
+        """M4 slice L7: red team review's second form, for a milestone's outside check."""
+        template = d.load_template(ROOT, "red-team-milestone")
+        self.assertEqual((template.tier, template.header["writes"]), ("driver", "<record path>"))
+        self.assertEqual(sorted(template.inputs), ["date", "folder", "milestone record", "plan path", "record path"])
+        self.assertIn("Edit nothing else, and commit nothing.", template.body)
+        values = {"record path": "docs/records/adversarial-reviews/2026-12-05-m4.md"}
+        self.assertTrue(template.closed("docs/records/adversarial-reviews/2026-12-05-m4.md, holds with fixes", values))
+        self.assertEqual(template.header["shell"], "yes")
+
+    def test_a_template_that_needs_a_shell_is_refused_before_anything_starts(self):
+        """Its red team may re-run cited commands, and a dispatched session has no shell (M4 slice L7)."""
+        class Never:
+            def __getattr__(self, name):
+                raise AssertionError(f"the dispatch reached the agent tool: {name}")
+        with self.assertRaises(d.DispatchError) as caught:
+            d.dispatch(ROOT, "red-team-milestone", "driver", {}, adapter=Never())
+        self.assertIn("needs a shell", str(caught.exception))
+        self.assertIn("docs/playbooks/red-team-review.md#the-outside-checks-template", str(caught.exception))
+        with self.assertRaises(d.DispatchError) as caught:
+            d.Template("x", "tier: driver\ncap: no\nclose: anywhere\ncloses: done\nshell: maybe\n---\nTier: driver\n\ndone")
+        self.assertIn("its shell line", str(caught.exception))
+        for name in d.template_names(ROOT):
+            if name != "red-team-milestone":
+                self.assertNotEqual(d.load_template(ROOT, name).header.get("shell"), "yes", name)
 
 
 class OnePerTipTests(Workspace):

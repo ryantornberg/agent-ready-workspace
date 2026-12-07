@@ -1,0 +1,82 @@
+{
+ "version": 1,
+ "template": "instruction-review",
+ "label": "instruction-review",
+ "branch": "m4/l7",
+ "tip": "88b17255b547f39e7ae12630f70b2af25f32ec5a",
+ "base": null,
+ "repository": ".",
+ "worktree": "dispatch-88b17255b547-instruction-review-98375-3744",
+ "round": null,
+ "tier": "driver",
+ "model": "opus",
+ "effort": "high",
+ "tool": "claude-code",
+ "attempt": 1,
+ "counts": false,
+ "whole_branch": false,
+ "inputs": {
+  "pages": "docs/lifecycle-map.md, docs/parts.md, README.md, docs/extend-the-workspace.md, docs/maintain-the-workspace.md, docs/playbooks/README.md",
+  "record paths": "docs/records/instruction-reviews/2026-12-05-l7-lifecycle-map.md, docs/records/instruction-reviews/2026-12-05-l7-parts.md, docs/records/instruction-reviews/2026-12-05-l7-readme.md, docs/records/instruction-reviews/2026-12-05-l7-extend-the-workspace.md, docs/records/instruction-reviews/2026-12-05-l7-maintain-the-workspace.md, docs/records/instruction-reviews/2026-12-05-l7-playbook-catalog.md",
+  "base commit": "cec530871ce7f739e9cff0b148bdf9e279ec7c21",
+  "date": "2026-12-05"
+ },
+ "prompt": "Tier: driver\n\nRun an instruction review, as docs/playbooks/instruction-review.md says from its step 3 to the end of its section \"The record\", on these guidance pages: docs/lifecycle-map.md, docs/parts.md, README.md, docs/extend-the-workspace.md, docs/maintain-the-workspace.md, docs/playbooks/README.md\nYour working folder holds them as the author left them. The change, git diff cec530871ce7f739e9cff0b148bdf9e279ec7c21 with those pages, is in the file .dispatch/change.diff there. Read each page beside the files loaded with it: AGENTS.md, INDEX.md and the pages they link to.\nWrite one record per page, at these paths in the same order: docs/records/instruction-reviews/2026-12-05-l7-lifecycle-map.md, docs/records/instruction-reviews/2026-12-05-l7-parts.md, docs/records/instruction-reviews/2026-12-05-l7-readme.md, docs/records/instruction-reviews/2026-12-05-l7-extend-the-workspace.md, docs/records/instruction-reviews/2026-12-05-l7-maintain-the-workspace.md, docs/records/instruction-reviews/2026-12-05-l7-playbook-catalog.md. Use 2026-12-05 as each record's date.\nEdit nothing else.\nReply with each record's path and its count of findings per class.\nEnd the reply with this line, and write nothing after it:\nInstruction review complete",
+ "prompt_sha256": "f5f5dab6d4dafbbf6b0f61a1858b00cc404800e2e75d2270f86953a6704321f5",
+ "session": "833684ef-ae7b-46c4-9d61-2db51ab5f596",
+ "started": "2026-12-05T21:08:32Z",
+ "limit_seconds": 1800,
+ "ended": "2026-12-05T21:37:55Z",
+ "duration_seconds": 318.0,
+ "outcome": "closed",
+ "reply": "The `review_index` check now fails on all six records because none of them has a row in `docs/records/instruction-reviews/README.md` yet. I'm leaving that failure as it is. The brief said to edit nothing but the records, and adding index rows is step 5 of the playbook, which falls to the author once they've settled the findings. That step is outside the part I was asked to run, which ends with \"The record\".\n\nThe records are unchanged from my first reply. There are 6 findings across them, and none is blocking:\n\n- `docs/records/instruction-reviews/2026-12-05-l7-lifecycle-map.md`: contradiction 0, step 0, trigger 0, enforcement 1, placement 0, eval-case 0\n- `docs/records/instruction-reviews/2026-12-05-l7-parts.md`: contradiction 0, step 0, trigger 0, enforcement 0, placement 0, eval-case 0\n- `docs/records/instruction-reviews/2026-12-05-l7-readme.md`: contradiction 0, step 0, trigger 0, enforcement 0, placement 0, eval-case 0\n- `docs/records/instruction-reviews/2026-12-05-l7-extend-the-workspace.md`: contradiction 0, step 1, trigger 0, enforcement 1, placement 0, eval-case 0\n- `docs/records/instruction-reviews/2026-12-05-l7-maintain-the-workspace.md`: contradiction 0, step 0, trigger 0, enforcement 1, placement 1, eval-case 0\n- `docs/records/instruction-reviews/2026-12-05-l7-playbook-catalog.md`: contradiction 0, step 0, trigger 1, enforcement 0, placement 0, eval-case 0\n\nInstruction review complete",
+ "usage": {
+  "input_tokens": 68,
+  "cache_creation_input_tokens": 134018,
+  "cache_read_input_tokens": 3007856,
+  "output_tokens": 31451,
+  "output_tokens_details": {
+   "thinking_tokens": 14112
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 134018,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 672,
+    "cache_read_input_tokens": 136029,
+    "cache_creation_input_tokens": 2660,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 2660
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null,
+  "total_cost_usd": 2.3419472
+ },
+ "transcript_sha256": "eb627486288f4a5ce80215a0a9abffbedca2bfd8646debf0da9a2251d904c777",
+ "writes": [
+  "docs/records/instruction-reviews/2026-12-05-l7-lifecycle-map.md",
+  "docs/records/instruction-reviews/2026-12-05-l7-parts.md",
+  "docs/records/instruction-reviews/2026-12-05-l7-readme.md",
+  "docs/records/instruction-reviews/2026-12-05-l7-extend-the-workspace.md",
+  "docs/records/instruction-reviews/2026-12-05-l7-maintain-the-workspace.md",
+  "docs/records/instruction-reviews/2026-12-05-l7-playbook-catalog.md"
+ ],
+ "reported_model": "claude-opus-5-5",
+ "owner": {
+  "pid": 98375,
+  "host": "457220f46293"
+ }
+}

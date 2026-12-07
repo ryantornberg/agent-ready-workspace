@@ -1,0 +1,79 @@
+{
+ "version": 1,
+ "template": "advisory-dimension",
+ "label": "reuse",
+ "branch": "m4/l7",
+ "tip": "25bb36f7202504b321ff11ff408ac2fe04a53a7e",
+ "base": "cec530871ce7f739e9cff0b148bdf9e279ec7c21",
+ "repository": ".",
+ "worktree": "dispatch-25bb36f72025-reuse-96343-736",
+ "round": "delta-25bb36f72025",
+ "tier": "worker",
+ "model": "opus",
+ "effort": "medium",
+ "tool": "claude-code",
+ "attempt": 1,
+ "counts": true,
+ "whole_branch": false,
+ "inputs": {
+  "dimension": "reuse",
+  "guide": "steps 2 to 4 of the reviewer's steps in docs/playbooks/reuse-checklist.md",
+  "base commit": "6fc80707490a0076d616a8b798d7ae2cd219b0c4",
+  "tip commit": "25bb36f7202504b321ff11ff408ac2fe04a53a7e",
+  "request text": "### L7: Small pieces\n\n- **`lifecycle_map`,** a check with cases. It fails a playbook or how-to with no row on the [lifecycle map](../lifecycle-map.md), and a row that links an archived page.\n- **Red team review's second form** (the red team's finding 10): what a red team is sent for a milestone's outside check, that it may re-run the commands the record cites, and that it writes its record and commits nothing. The page stays thin, and gains no method.\n- **Handoff's keep mode** (Q35): where a tracked copy of a note lives, and the rule that a path on the author's machine is flagged.\n- **One rule for a review's record** (Q41): a record about a branch is committed on that branch and reaches main with its pull request. [Procedure endings](../procedure-endings.md) states it once, and the three known defects M3's review records list are fixed against it.\n\nSuccess criteria:\n\n46. `lifecycle_map` fails a playbook or how-to with no row on the map, and a row that links an archived page. (V2)\n47. Red team review states its form for a milestone's outside check. Handoff states keep mode. Procedure endings states where a review's record is committed. Each edit names its instruction review. (V2)",
+  "plan": "docs/plans/m4-fail-closed-guards-review-loop-and-evals.md",
+  "path": "other",
+  "reuse line": "Searched parts/ and wslib/ for a front-matter kind reader, a table-row finder and a link resolver before writing lifecycle_map. Reused wslib/markdown's split_front_matter, prose_lines, links and resolve, and wslib/parts' finding; kind_of is a four-line local reader, as page_kinds, plan_budgets and wrappers each keep one, since parts do not import parts. The shell refusal reuses the dispatch template's header parser and DispatchError rather than a new check. The outside check's template copies red-team.txt's header shape."
+ },
+ "prompt": "Tier: worker\n\nReview one advisory dimension of a change: reuse.\nUse steps 2 to 4 of the reviewer's steps in docs/playbooks/reuse-checklist.md.\nYour working folder holds the code at the tip. The change, git diff 6fc80707490a0076d616a8b798d7ae2cd219b0c4..25bb36f7202504b321ff11ff408ac2fe04a53a7e, is in the file .dispatch/change.diff there.\nThe request it answers, word for word: ### L7: Small pieces\n\n- **`lifecycle_map`,** a check with cases. It fails a playbook or how-to with no row on the [lifecycle map](../lifecycle-map.md), and a row that links an archived page.\n- **Red team review's second form** (the red team's finding 10): what a red team is sent for a milestone's outside check, that it may re-run the commands the record cites, and that it writes its record and commits nothing. The page stays thin, and gains no method.\n- **Handoff's keep mode** (Q35): where a tracked copy of a note lives, and the rule that a path on the author's machine is flagged.\n- **One rule for a review's record** (Q41): a record about a branch is committed on that branch and reaches main with its pull request. [Procedure endings](../procedure-endings.md) states it once, and the three known defects M3's review records list are fixed against it.\n\nSuccess criteria:\n\n46. `lifecycle_map` fails a playbook or how-to with no row on the map, and a row that links an archived page. (V2)\n47. Red team review states its form for a milestone's outside check. Handoff states keep mode. Procedure endings states where a review's record is committed. Each edit names its instruction review. (V2)\nThe plan: docs/plans/m4-fail-closed-guards-review-loop-and-evals.md\nThe path: other\nThe author's reuse line: Searched parts/ and wslib/ for a front-matter kind reader, a table-row finder and a link resolver before writing lifecycle_map. Reused wslib/markdown's split_front_matter, prose_lines, links and resolve, and wslib/parts' finding; kind_of is a four-line local reader, as page_kinds, plan_budgets and wrappers each keep one, since parts do not import parts. The shell refusal reuses the dispatch template's header parser and DispatchError rather than a new check. The outside check's template copies red-team.txt's header shape.\nCheck each finding against the code at the tip before you report it, and mark its evidence verified or inferred.\nYour findings are advisory: label each obvious-fix or decision, and should-fix or nit, never blocker.\nEdit nothing.\nReply with a table | # | Severity | Kind | Where | Finding | Evidence |, one numbered row per finding. Put any other note before the closing lines.\nEnd the reply with these closing lines, each on a line of its own, where N is the number of rows in your table; for the reuse dimension only, put your guide's line Reuse: searched between these two. Write nothing after the last line.\nFindings: N\nDimension complete: reuse",
+ "prompt_sha256": "f69bb172d56f53278bb95401ee7123e5730c8a99e6a160fcd58b9a18fe6e24ba",
+ "session": "c2673eea-4bf2-4791-94af-2b1b3bfcc5bc",
+ "started": "2026-12-06T02:45:51Z",
+ "limit_seconds": 1800,
+ "ended": "2026-12-06T03:03:10Z",
+ "duration_seconds": 47.8,
+ "outcome": "closed",
+ "reply": "I re-ran the reviewer's searches for the code this range adds and found nothing to report. The range adds four pieces of new code: the `shell:` header key and its yes/no check in `wslib/dispatch_template.py`, the refusal in `wslib/dispatch.py` `dispatch`, a singular or plural message in `parts/lifecycle_map.py` `run`, and the removal of the `skip=(\"archive\",)` argument there. The pages, records and the `kit/kit.json` rule are not logic.\n\n- **Missed helper (none).** The shell refusal uses what already exists, as the author's line says: the `HEADER` regex (extended), `Template`'s yes/no check written like the one for `cap`, `DispatchError`, and the template's existing `page:` line for where to send the reader (**verified**, read `wslib/dispatch_template.py:51-105` and `wslib/templates/red-team-milestone.txt:1-8`). The only other code about a shell is `ClaudeCode.DENY` at `wslib/dispatch.py:228`, the reason for the refusal rather than a helper it could call (**verified**, Grep \"needs a shell|no shell|\\\"Bash\\\"\" over `wslib/`).\n- **Repeated logic (none).** The plural message has no shared helper to call. Grep finds the same kind of inline `== 1 else` choice at `parts/chain_reminder.py:41` and `wslib/collect.py:809`, and no plural function anywhere in `wslib/`, `parts/` or `tools/` (**verified**). One conditional per message is not worth a helper (**inferred**).\n- **Already settled.** Findings 5, 14 and 15 of the round on `6fc8070` already covered the `kind_of` and `PROCEDURES` copies, and they were declined. This range does not change those lines, so I did not raise them again (**verified**, read the diff's hunk for `parts/lifecycle_map.py`).\n- **Debt patterns (none).** No new copy of an existing function. No prescribed pattern bypassed: the new key goes through the header parser that both `ws.py dispatch` and the `dispatch_templates` check use. No literal newly scattered: `\"yes\"`/`\"no\"` match how `cap` and `diff` are already read. No interface with a single user: the new code adds a header key, not an interface, base class or option (**verified**, read the diff and Grep `in \\(\"yes\", \"no\"\\)|header\\.get\\(\"(cap|diff|shell)\"` over `wslib/`).\n- **The author's line.** It describes the whole slice. The parts that cover this range (the header parser, `DispatchError`, the header layout copied from `red-team.txt`) match the code at the tip (**verified**, read).\n\n| # | Severity | Kind | Where | Finding | Evidence |\n|---|---|---|---|---|---|\n\nNo findings.\n\nFindings: 0\nReuse: searched INDEX.md's cross-cutting chains, names by Grep, key verbs and literals by Grep over wslib/, parts/ and tools/, and sibling files by Glob in wslib/; 0 findings, 0 of them debt.\nDimension complete: reuse",
+ "usage": {
+  "input_tokens": 18,
+  "cache_creation_input_tokens": 58042,
+  "cache_read_input_tokens": 387708,
+  "output_tokens": 4460,
+  "output_tokens_details": {
+   "thinking_tokens": 1303
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 58042,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 1111,
+    "cache_read_input_tokens": 60777,
+    "cache_creation_input_tokens": 2354,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 2354
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null,
+  "total_cost_usd": 0.6311496
+ },
+ "transcript_sha256": "29b2fe9cb490eac6b5a91a1c8333f674c826ccf751058a9869749ce1379dcc1e",
+ "writes": [],
+ "reported_model": "claude-opus-5-5",
+ "owner": {
+  "pid": 96343,
+  "host": "457220f46293"
+ }
+}

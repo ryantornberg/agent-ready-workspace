@@ -1,0 +1,322 @@
+{
+ "version": 1,
+ "branch": "m4/l7",
+ "tip": "6fc80707490a0076d616a8b798d7ae2cd219b0c4",
+ "base": "cec530871ce7f739e9cff0b148bdf9e279ec7c21",
+ "range": "cec530871ce7f739e9cff0b148bdf9e279ec7c21..6fc80707490a0076d616a8b798d7ae2cd219b0c4",
+ "patch_id": "7f3b6600f45550246071b98da815615b64de292b",
+ "collected": "2026-12-05T22:53:42Z",
+ "complete": true,
+ "not_complete": [],
+ "sessions": {
+  "started": 6,
+  "retried": 0,
+  "not_complete": 0,
+  "branch_used": 6,
+  "cap": 16
+ },
+ "whole_branch_pass": "code",
+ "dimensions": [
+  {
+   "label": "architecture",
+   "template": "review-dimension",
+   "complete": true,
+   "why_not": null,
+   "findings": 3,
+   "rows": [
+    1,
+    2,
+    3
+   ],
+   "inputs": {
+    "dimension": "architecture",
+    "guide": "step 4 of docs/playbooks/architecture-review.md",
+    "base commit": "cec530871ce7f739e9cff0b148bdf9e279ec7c21",
+    "tip commit": "6fc80707490a0076d616a8b798d7ae2cd219b0c4",
+    "request text": "### L7: Small pieces\n\n- **`lifecycle_map`,** a check with cases. It fails a playbook or how-to with no row on the [lifecycle map](../lifecycle-map.md), and a row that links an archived page.\n- **Red team review's second form** (the red team's finding 10): what a red team is sent for a milestone's outside check, that it may re-run the commands the record cites, and that it writes its record and commits nothing. The page stays thin, and gains no method.\n- **Handoff's keep mode** (Q35): where a tracked copy of a note lives, and the rule that a path on the author's machine is flagged.\n- **One rule for a review's record** (Q41): a record about a branch is committed on that branch and reaches main with its pull request. [Procedure endings](../procedure-endings.md) states it once, and the three known defects M3's review records list are fixed against it.\n\nSuccess criteria:\n\n46. `lifecycle_map` fails a playbook or how-to with no row on the map, and a row that links an archived page. (V2)\n47. Red team review states its form for a milestone's outside check. Handoff states keep mode. Procedure endings states where a review's record is committed. Each edit names its instruction review. (V2)",
+    "plan": "docs/plans/m4-fail-closed-guards-review-loop-and-evals.md",
+    "path": "other",
+    "reuse line": "Reuse: searched wslib/ and parts/ for a markdown table reader, a person check and a findings-row reader; reused collect.cells, collect.read_findings, collect.grades, review.not_a_person and mark.TRACKER_KEY; wslib/defects.py is new, since nothing read the defect register."
+   },
+   "attempts": [
+    {
+     "record": "docs/records/reviews/dispatches/m4-l7/6fc80707490a-architecture-1.json",
+     "attempt": 1,
+     "outcome": "closed",
+     "tier": "driver",
+     "session": "3a600753-2b87-4a87-a640-94bb9514a7ce",
+     "accepted": true,
+     "complete": true,
+     "why_not": null,
+     "inputs": {
+      "dimension": "architecture",
+      "guide": "step 4 of docs/playbooks/architecture-review.md",
+      "base commit": "cec530871ce7f739e9cff0b148bdf9e279ec7c21",
+      "tip commit": "6fc80707490a0076d616a8b798d7ae2cd219b0c4",
+      "request text": "### L7: Small pieces\n\n- **`lifecycle_map`,** a check with cases. It fails a playbook or how-to with no row on the [lifecycle map](../lifecycle-map.md), and a row that links an archived page.\n- **Red team review's second form** (the red team's finding 10): what a red team is sent for a milestone's outside check, that it may re-run the commands the record cites, and that it writes its record and commits nothing. The page stays thin, and gains no method.\n- **Handoff's keep mode** (Q35): where a tracked copy of a note lives, and the rule that a path on the author's machine is flagged.\n- **One rule for a review's record** (Q41): a record about a branch is committed on that branch and reaches main with its pull request. [Procedure endings](../procedure-endings.md) states it once, and the three known defects M3's review records list are fixed against it.\n\nSuccess criteria:\n\n46. `lifecycle_map` fails a playbook or how-to with no row on the map, and a row that links an archived page. (V2)\n47. Red team review states its form for a milestone's outside check. Handoff states keep mode. Procedure endings states where a review's record is committed. Each edit names its instruction review. (V2)",
+      "plan": "docs/plans/m4-fail-closed-guards-review-loop-and-evals.md",
+      "path": "other",
+      "reuse line": "Reuse: searched wslib/ and parts/ for a markdown table reader, a person check and a findings-row reader; reused collect.cells, collect.read_findings, collect.grades, review.not_a_person and mark.TRACKER_KEY; wslib/defects.py is new, since nothing read the defect register."
+     }
+    }
+   ]
+  },
+  {
+   "label": "code",
+   "template": "review-dimension",
+   "complete": true,
+   "why_not": null,
+   "findings": 4,
+   "rows": [
+    4,
+    5,
+    6,
+    7
+   ],
+   "inputs": {
+    "dimension": "code",
+    "guide": "none",
+    "base commit": "cec530871ce7f739e9cff0b148bdf9e279ec7c21",
+    "tip commit": "6fc80707490a0076d616a8b798d7ae2cd219b0c4",
+    "request text": "### L7: Small pieces\n\n- **`lifecycle_map`,** a check with cases. It fails a playbook or how-to with no row on the [lifecycle map](../lifecycle-map.md), and a row that links an archived page.\n- **Red team review's second form** (the red team's finding 10): what a red team is sent for a milestone's outside check, that it may re-run the commands the record cites, and that it writes its record and commits nothing. The page stays thin, and gains no method.\n- **Handoff's keep mode** (Q35): where a tracked copy of a note lives, and the rule that a path on the author's machine is flagged.\n- **One rule for a review's record** (Q41): a record about a branch is committed on that branch and reaches main with its pull request. [Procedure endings](../procedure-endings.md) states it once, and the three known defects M3's review records list are fixed against it.\n\nSuccess criteria:\n\n46. `lifecycle_map` fails a playbook or how-to with no row on the map, and a row that links an archived page. (V2)\n47. Red team review states its form for a milestone's outside check. Handoff states keep mode. Procedure endings states where a review's record is committed. Each edit names its instruction review. (V2)",
+    "plan": "docs/plans/m4-fail-closed-guards-review-loop-and-evals.md",
+    "path": "other",
+    "reuse line": "Reuse: searched wslib/ and parts/ for a markdown table reader, a person check and a findings-row reader; reused collect.cells, collect.read_findings, collect.grades, review.not_a_person and mark.TRACKER_KEY; wslib/defects.py is new, since nothing read the defect register."
+   },
+   "attempts": [
+    {
+     "record": "docs/records/reviews/dispatches/m4-l7/6fc80707490a-code-1.json",
+     "attempt": 1,
+     "outcome": "closed",
+     "tier": "driver",
+     "session": "9e096cb8-4062-442f-8fa3-6a3076494085",
+     "accepted": true,
+     "complete": true,
+     "why_not": null,
+     "inputs": {
+      "dimension": "code",
+      "guide": "none",
+      "base commit": "cec530871ce7f739e9cff0b148bdf9e279ec7c21",
+      "tip commit": "6fc80707490a0076d616a8b798d7ae2cd219b0c4",
+      "request text": "### L7: Small pieces\n\n- **`lifecycle_map`,** a check with cases. It fails a playbook or how-to with no row on the [lifecycle map](../lifecycle-map.md), and a row that links an archived page.\n- **Red team review's second form** (the red team's finding 10): what a red team is sent for a milestone's outside check, that it may re-run the commands the record cites, and that it writes its record and commits nothing. The page stays thin, and gains no method.\n- **Handoff's keep mode** (Q35): where a tracked copy of a note lives, and the rule that a path on the author's machine is flagged.\n- **One rule for a review's record** (Q41): a record about a branch is committed on that branch and reaches main with its pull request. [Procedure endings](../procedure-endings.md) states it once, and the three known defects M3's review records list are fixed against it.\n\nSuccess criteria:\n\n46. `lifecycle_map` fails a playbook or how-to with no row on the map, and a row that links an archived page. (V2)\n47. Red team review states its form for a milestone's outside check. Handoff states keep mode. Procedure endings states where a review's record is committed. Each edit names its instruction review. (V2)",
+      "plan": "docs/plans/m4-fail-closed-guards-review-loop-and-evals.md",
+      "path": "other",
+      "reuse line": "Reuse: searched wslib/ and parts/ for a markdown table reader, a person check and a findings-row reader; reused collect.cells, collect.read_findings, collect.grades, review.not_a_person and mark.TRACKER_KEY; wslib/defects.py is new, since nothing read the defect register."
+     }
+    }
+   ]
+  },
+  {
+   "label": "docs drift",
+   "template": "advisory-dimension",
+   "complete": true,
+   "why_not": null,
+   "findings": 5,
+   "rows": [
+    8,
+    9,
+    10,
+    11,
+    12
+   ],
+   "inputs": {
+    "dimension": "docs drift",
+    "guide": "steps 1 and 5 of docs/playbooks/impact-analysis.md, step 1 on the change named here and step 5 for the pages likely stale; skip its step 7 offer and its step 8 return, and put any offer in your reply",
+    "base commit": "cec530871ce7f739e9cff0b148bdf9e279ec7c21",
+    "tip commit": "6fc80707490a0076d616a8b798d7ae2cd219b0c4",
+    "request text": "### L7: Small pieces\n\n- **`lifecycle_map`,** a check with cases. It fails a playbook or how-to with no row on the [lifecycle map](../lifecycle-map.md), and a row that links an archived page.\n- **Red team review's second form** (the red team's finding 10): what a red team is sent for a milestone's outside check, that it may re-run the commands the record cites, and that it writes its record and commits nothing. The page stays thin, and gains no method.\n- **Handoff's keep mode** (Q35): where a tracked copy of a note lives, and the rule that a path on the author's machine is flagged.\n- **One rule for a review's record** (Q41): a record about a branch is committed on that branch and reaches main with its pull request. [Procedure endings](../procedure-endings.md) states it once, and the three known defects M3's review records list are fixed against it.\n\nSuccess criteria:\n\n46. `lifecycle_map` fails a playbook or how-to with no row on the map, and a row that links an archived page. (V2)\n47. Red team review states its form for a milestone's outside check. Handoff states keep mode. Procedure endings states where a review's record is committed. Each edit names its instruction review. (V2)",
+    "plan": "docs/plans/m4-fail-closed-guards-review-loop-and-evals.md",
+    "path": "other",
+    "reuse line": "Reuse: searched wslib/ and parts/ for a markdown table reader, a person check and a findings-row reader; reused collect.cells, collect.read_findings, collect.grades, review.not_a_person and mark.TRACKER_KEY; wslib/defects.py is new, since nothing read the defect register."
+   },
+   "attempts": [
+    {
+     "record": "docs/records/reviews/dispatches/m4-l7/6fc80707490a-docs-drift-1.json",
+     "attempt": 1,
+     "outcome": "closed",
+     "tier": "worker",
+     "session": "a613e486-9c98-48f5-aac7-92ae0636608b",
+     "accepted": true,
+     "complete": true,
+     "why_not": null,
+     "inputs": {
+      "dimension": "docs drift",
+      "guide": "steps 1 and 5 of docs/playbooks/impact-analysis.md, step 1 on the change named here and step 5 for the pages likely stale; skip its step 7 offer and its step 8 return, and put any offer in your reply",
+      "base commit": "cec530871ce7f739e9cff0b148bdf9e279ec7c21",
+      "tip commit": "6fc80707490a0076d616a8b798d7ae2cd219b0c4",
+      "request text": "### L7: Small pieces\n\n- **`lifecycle_map`,** a check with cases. It fails a playbook or how-to with no row on the [lifecycle map](../lifecycle-map.md), and a row that links an archived page.\n- **Red team review's second form** (the red team's finding 10): what a red team is sent for a milestone's outside check, that it may re-run the commands the record cites, and that it writes its record and commits nothing. The page stays thin, and gains no method.\n- **Handoff's keep mode** (Q35): where a tracked copy of a note lives, and the rule that a path on the author's machine is flagged.\n- **One rule for a review's record** (Q41): a record about a branch is committed on that branch and reaches main with its pull request. [Procedure endings](../procedure-endings.md) states it once, and the three known defects M3's review records list are fixed against it.\n\nSuccess criteria:\n\n46. `lifecycle_map` fails a playbook or how-to with no row on the map, and a row that links an archived page. (V2)\n47. Red team review states its form for a milestone's outside check. Handoff states keep mode. Procedure endings states where a review's record is committed. Each edit names its instruction review. (V2)",
+      "plan": "docs/plans/m4-fail-closed-guards-review-loop-and-evals.md",
+      "path": "other",
+      "reuse line": "Reuse: searched wslib/ and parts/ for a markdown table reader, a person check and a findings-row reader; reused collect.cells, collect.read_findings, collect.grades, review.not_a_person and mark.TRACKER_KEY; wslib/defects.py is new, since nothing read the defect register."
+     }
+    }
+   ]
+  },
+  {
+   "label": "reuse",
+   "template": "advisory-dimension",
+   "complete": true,
+   "why_not": null,
+   "findings": 3,
+   "rows": [
+    13,
+    14,
+    15
+   ],
+   "inputs": {
+    "dimension": "reuse",
+    "guide": "steps 2 to 4 of the reviewer's steps in docs/playbooks/reuse-checklist.md",
+    "base commit": "cec530871ce7f739e9cff0b148bdf9e279ec7c21",
+    "tip commit": "6fc80707490a0076d616a8b798d7ae2cd219b0c4",
+    "request text": "### L7: Small pieces\n\n- **`lifecycle_map`,** a check with cases. It fails a playbook or how-to with no row on the [lifecycle map](../lifecycle-map.md), and a row that links an archived page.\n- **Red team review's second form** (the red team's finding 10): what a red team is sent for a milestone's outside check, that it may re-run the commands the record cites, and that it writes its record and commits nothing. The page stays thin, and gains no method.\n- **Handoff's keep mode** (Q35): where a tracked copy of a note lives, and the rule that a path on the author's machine is flagged.\n- **One rule for a review's record** (Q41): a record about a branch is committed on that branch and reaches main with its pull request. [Procedure endings](../procedure-endings.md) states it once, and the three known defects M3's review records list are fixed against it.\n\nSuccess criteria:\n\n46. `lifecycle_map` fails a playbook or how-to with no row on the map, and a row that links an archived page. (V2)\n47. Red team review states its form for a milestone's outside check. Handoff states keep mode. Procedure endings states where a review's record is committed. Each edit names its instruction review. (V2)",
+    "plan": "docs/plans/m4-fail-closed-guards-review-loop-and-evals.md",
+    "path": "other",
+    "reuse line": "Reuse: searched wslib/ and parts/ for a markdown table reader, a person check and a findings-row reader; reused collect.cells, collect.read_findings, collect.grades, review.not_a_person and mark.TRACKER_KEY; wslib/defects.py is new, since nothing read the defect register."
+   },
+   "attempts": [
+    {
+     "record": "docs/records/reviews/dispatches/m4-l7/6fc80707490a-reuse-1.json",
+     "attempt": 1,
+     "outcome": "closed",
+     "tier": "worker",
+     "session": "4fca3839-9281-47b6-a779-e61a632714a0",
+     "accepted": true,
+     "complete": true,
+     "why_not": null,
+     "inputs": {
+      "dimension": "reuse",
+      "guide": "steps 2 to 4 of the reviewer's steps in docs/playbooks/reuse-checklist.md",
+      "base commit": "cec530871ce7f739e9cff0b148bdf9e279ec7c21",
+      "tip commit": "6fc80707490a0076d616a8b798d7ae2cd219b0c4",
+      "request text": "### L7: Small pieces\n\n- **`lifecycle_map`,** a check with cases. It fails a playbook or how-to with no row on the [lifecycle map](../lifecycle-map.md), and a row that links an archived page.\n- **Red team review's second form** (the red team's finding 10): what a red team is sent for a milestone's outside check, that it may re-run the commands the record cites, and that it writes its record and commits nothing. The page stays thin, and gains no method.\n- **Handoff's keep mode** (Q35): where a tracked copy of a note lives, and the rule that a path on the author's machine is flagged.\n- **One rule for a review's record** (Q41): a record about a branch is committed on that branch and reaches main with its pull request. [Procedure endings](../procedure-endings.md) states it once, and the three known defects M3's review records list are fixed against it.\n\nSuccess criteria:\n\n46. `lifecycle_map` fails a playbook or how-to with no row on the map, and a row that links an archived page. (V2)\n47. Red team review states its form for a milestone's outside check. Handoff states keep mode. Procedure endings states where a review's record is committed. Each edit names its instruction review. (V2)",
+      "plan": "docs/plans/m4-fail-closed-guards-review-loop-and-evals.md",
+      "path": "other",
+      "reuse line": "Reuse: searched wslib/ and parts/ for a markdown table reader, a person check and a findings-row reader; reused collect.cells, collect.read_findings, collect.grades, review.not_a_person and mark.TRACKER_KEY; wslib/defects.py is new, since nothing read the defect register."
+     }
+    }
+   ]
+  },
+  {
+   "label": "security",
+   "template": "review-dimension",
+   "complete": true,
+   "why_not": null,
+   "findings": 3,
+   "rows": [
+    16,
+    17,
+    18
+   ],
+   "inputs": {
+    "dimension": "security",
+    "guide": "none",
+    "base commit": "cec530871ce7f739e9cff0b148bdf9e279ec7c21",
+    "tip commit": "6fc80707490a0076d616a8b798d7ae2cd219b0c4",
+    "request text": "### L7: Small pieces\n\n- **`lifecycle_map`,** a check with cases. It fails a playbook or how-to with no row on the [lifecycle map](../lifecycle-map.md), and a row that links an archived page.\n- **Red team review's second form** (the red team's finding 10): what a red team is sent for a milestone's outside check, that it may re-run the commands the record cites, and that it writes its record and commits nothing. The page stays thin, and gains no method.\n- **Handoff's keep mode** (Q35): where a tracked copy of a note lives, and the rule that a path on the author's machine is flagged.\n- **One rule for a review's record** (Q41): a record about a branch is committed on that branch and reaches main with its pull request. [Procedure endings](../procedure-endings.md) states it once, and the three known defects M3's review records list are fixed against it.\n\nSuccess criteria:\n\n46. `lifecycle_map` fails a playbook or how-to with no row on the map, and a row that links an archived page. (V2)\n47. Red team review states its form for a milestone's outside check. Handoff states keep mode. Procedure endings states where a review's record is committed. Each edit names its instruction review. (V2)",
+    "plan": "docs/plans/m4-fail-closed-guards-review-loop-and-evals.md",
+    "path": "other",
+    "reuse line": "Reuse: searched wslib/ and parts/ for a markdown table reader, a person check and a findings-row reader; reused collect.cells, collect.read_findings, collect.grades, review.not_a_person and mark.TRACKER_KEY; wslib/defects.py is new, since nothing read the defect register."
+   },
+   "attempts": [
+    {
+     "record": "docs/records/reviews/dispatches/m4-l7/6fc80707490a-security-1.json",
+     "attempt": 1,
+     "outcome": "closed",
+     "tier": "driver",
+     "session": "d0b48beb-fb55-4b12-8554-fb71668d8bea",
+     "accepted": true,
+     "complete": true,
+     "why_not": null,
+     "inputs": {
+      "dimension": "security",
+      "guide": "none",
+      "base commit": "cec530871ce7f739e9cff0b148bdf9e279ec7c21",
+      "tip commit": "6fc80707490a0076d616a8b798d7ae2cd219b0c4",
+      "request text": "### L7: Small pieces\n\n- **`lifecycle_map`,** a check with cases. It fails a playbook or how-to with no row on the [lifecycle map](../lifecycle-map.md), and a row that links an archived page.\n- **Red team review's second form** (the red team's finding 10): what a red team is sent for a milestone's outside check, that it may re-run the commands the record cites, and that it writes its record and commits nothing. The page stays thin, and gains no method.\n- **Handoff's keep mode** (Q35): where a tracked copy of a note lives, and the rule that a path on the author's machine is flagged.\n- **One rule for a review's record** (Q41): a record about a branch is committed on that branch and reaches main with its pull request. [Procedure endings](../procedure-endings.md) states it once, and the three known defects M3's review records list are fixed against it.\n\nSuccess criteria:\n\n46. `lifecycle_map` fails a playbook or how-to with no row on the map, and a row that links an archived page. (V2)\n47. Red team review states its form for a milestone's outside check. Handoff states keep mode. Procedure endings states where a review's record is committed. Each edit names its instruction review. (V2)",
+      "plan": "docs/plans/m4-fail-closed-guards-review-loop-and-evals.md",
+      "path": "other",
+      "reuse line": "Reuse: searched wslib/ and parts/ for a markdown table reader, a person check and a findings-row reader; reused collect.cells, collect.read_findings, collect.grades, review.not_a_person and mark.TRACKER_KEY; wslib/defects.py is new, since nothing read the defect register."
+     }
+    }
+   ]
+  },
+  {
+   "label": "test adequacy",
+   "template": "review-dimension",
+   "complete": true,
+   "why_not": null,
+   "findings": 5,
+   "rows": [
+    19,
+    20,
+    21,
+    22,
+    23
+   ],
+   "inputs": {
+    "dimension": "test adequacy",
+    "guide": "the sections \"A bug fix: the red-green proof\" and \"Writing a good test\" of docs/playbooks/test-first.md, read as what to check, not steps to run",
+    "base commit": "cec530871ce7f739e9cff0b148bdf9e279ec7c21",
+    "tip commit": "6fc80707490a0076d616a8b798d7ae2cd219b0c4",
+    "request text": "### L7: Small pieces\n\n- **`lifecycle_map`,** a check with cases. It fails a playbook or how-to with no row on the [lifecycle map](../lifecycle-map.md), and a row that links an archived page.\n- **Red team review's second form** (the red team's finding 10): what a red team is sent for a milestone's outside check, that it may re-run the commands the record cites, and that it writes its record and commits nothing. The page stays thin, and gains no method.\n- **Handoff's keep mode** (Q35): where a tracked copy of a note lives, and the rule that a path on the author's machine is flagged.\n- **One rule for a review's record** (Q41): a record about a branch is committed on that branch and reaches main with its pull request. [Procedure endings](../procedure-endings.md) states it once, and the three known defects M3's review records list are fixed against it.\n\nSuccess criteria:\n\n46. `lifecycle_map` fails a playbook or how-to with no row on the map, and a row that links an archived page. (V2)\n47. Red team review states its form for a milestone's outside check. Handoff states keep mode. Procedure endings states where a review's record is committed. Each edit names its instruction review. (V2)",
+    "plan": "docs/plans/m4-fail-closed-guards-review-loop-and-evals.md",
+    "path": "other",
+    "reuse line": "Reuse: searched wslib/ and parts/ for a markdown table reader, a person check and a findings-row reader; reused collect.cells, collect.read_findings, collect.grades, review.not_a_person and mark.TRACKER_KEY; wslib/defects.py is new, since nothing read the defect register."
+   },
+   "attempts": [
+    {
+     "record": "docs/records/reviews/dispatches/m4-l7/6fc80707490a-test-adequacy-1.json",
+     "attempt": 1,
+     "outcome": "closed",
+     "tier": "driver",
+     "session": "2eb8fdb5-73fa-4026-8dd5-cd31b476ba26",
+     "accepted": true,
+     "complete": true,
+     "why_not": null,
+     "inputs": {
+      "dimension": "test adequacy",
+      "guide": "the sections \"A bug fix: the red-green proof\" and \"Writing a good test\" of docs/playbooks/test-first.md, read as what to check, not steps to run",
+      "base commit": "cec530871ce7f739e9cff0b148bdf9e279ec7c21",
+      "tip commit": "6fc80707490a0076d616a8b798d7ae2cd219b0c4",
+      "request text": "### L7: Small pieces\n\n- **`lifecycle_map`,** a check with cases. It fails a playbook or how-to with no row on the [lifecycle map](../lifecycle-map.md), and a row that links an archived page.\n- **Red team review's second form** (the red team's finding 10): what a red team is sent for a milestone's outside check, that it may re-run the commands the record cites, and that it writes its record and commits nothing. The page stays thin, and gains no method.\n- **Handoff's keep mode** (Q35): where a tracked copy of a note lives, and the rule that a path on the author's machine is flagged.\n- **One rule for a review's record** (Q41): a record about a branch is committed on that branch and reaches main with its pull request. [Procedure endings](../procedure-endings.md) states it once, and the three known defects M3's review records list are fixed against it.\n\nSuccess criteria:\n\n46. `lifecycle_map` fails a playbook or how-to with no row on the map, and a row that links an archived page. (V2)\n47. Red team review states its form for a milestone's outside check. Handoff states keep mode. Procedure endings states where a review's record is committed. Each edit names its instruction review. (V2)",
+      "plan": "docs/plans/m4-fail-closed-guards-review-loop-and-evals.md",
+      "path": "other",
+      "reuse line": "Reuse: searched wslib/ and parts/ for a markdown table reader, a person check and a findings-row reader; reused collect.cells, collect.read_findings, collect.grades, review.not_a_person and mark.TRACKER_KEY; wslib/defects.py is new, since nothing read the defect register."
+     }
+    }
+   ]
+  }
+ ],
+ "earlier_findings": null,
+ "set_aside": [],
+ "rechecked": [],
+ "not_rechecked": [],
+ "open_blocking_rows": [],
+ "rows": {
+  "1": "f630655e78817d13a6654e759feaaa528f69f825e7dc733014f9867ac32d8dbf",
+  "2": "37c3e9b910aae63d1b94564d4ca97c45a572b094147417a4f55f1b665d409c05",
+  "3": "c0893cbbe525715019697135564056c07b658527d973b3a6b43a8c7a05c83e36",
+  "4": "a051e7741ccc0d34ef6526df42ce94dbdb8d0424c1d9bc89d6e12489e0ad0c06",
+  "5": "f84040e17a5dcb78829403a3bc701cbbbd51a1d4cc2294ae1875e38284a0f7e7",
+  "6": "f0a3222ae850f4c98254179a26f9f06c8be8d9e181006566b474aecf696b0aad",
+  "7": "d02ccbc9c0a36c6b311c6b39ae96fc1aeb7ebd70739fab71a401a1607031d1db",
+  "8": "12b062a222d0e29abefe023306ea713f8fd1b8dd488a36ee5f894f7a520282b8",
+  "9": "cf55c0f0c13a2a8072285dbf633fa08ca9c7e33c487bfbb19e494ca22a7fd1e8",
+  "10": "7ee8cf4078d9fa2eb4a1ed34af8362a497ee439bd15a51d1a10dc95c2ed08270",
+  "11": "8d8475081ec21625469f01c4093473cadb58c9e54b14fa39243ded11acdee421",
+  "12": "126cffb531f5c24cab6699fb78436923f1b3f62672bf5905ee975b1d86c47ca9",
+  "13": "dd6f0603e42b90766f085bcf0405a876e01df129add8591b0a8e3fb7780cae45",
+  "14": "5e5d494338dfc9f91a51606c4acc319caa0ba5f09a3b11491709fd83d24fd275",
+  "15": "ef0e255b90432d33dfa7691f9fc1d1fd33e3090f090560e575fb7fcf52d7ef66",
+  "16": "696415ade9c011017e0975b8e8cf68975ad080db652b23fedac337457908b019",
+  "17": "49b013ff30383e0bfe09077bfa8cb5d508f357772f46a5b03a5d41e4f58e1ffa",
+  "18": "8aadb1532de86e1253a2a14f93261685f3d898f6d6a4f9d0f3b00f67b9bc9c27",
+  "19": "2d74361073dc82eaa46d173b88505e5b76451ddf942fd281c321120d6468caaf",
+  "20": "ee6579d5d9c0c7ad640c643b31518735743b6c36f45608676c0235c871286f91",
+  "21": "a3044ca095464e4b3fadde485eaa43c3cff13e0882cd18829d1d7d428150b472",
+  "22": "30f64d9f8a5336ef967b2a759f0fc1e8b1df5fa107306933b06420ae55261a14",
+  "23": "e2cf0afa8a14a72c2bf05d431e71ac3ed3fd1913f4a5d8f3ad20f7166c4d506c"
+ },
+ "skipped": [],
+ "findings_record": "docs/records/reviews/findings/m4-l7/6fc80707490a.md"
+}

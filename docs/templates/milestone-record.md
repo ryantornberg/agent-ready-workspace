@@ -44,7 +44,7 @@ status: in progress
 |---|---|---|
 | Attack scripts against a scratch copy | <n> of <n> handled | <where the output is kept> |
 | CI on Linux, macOS and Windows | green or red | <run link> |
-| Fresh-session red team | <n> findings, all triaged | <triage table> |
+| Fresh-session red team | <n> findings, all triaged | <the red team's record, which holds the triage, as [a milestone's outside check](../playbooks/red-team-review.md#a-milestones-outside-check) says> |
 
 ## Always-loaded size
 

@@ -91,7 +91,8 @@ class ManifestTests(unittest.TestCase):
             if entry["class"] == "synced":
                 self.assertEqual(entry["hash"], kitlock.digest((ROOT / path).read_bytes()), path)
         seeded = {p for p, e in self.manifest["files"].items() if e["class"] == "seeded"}
-        for path in ("AGENTS.md", "INDEX.md", "README.md", "workspace.json", "docs/question-log.md", ".gitignore"):
+        for path in ("AGENTS.md", "INDEX.md", "README.md", "workspace.json", "docs/question-log.md",
+                     "docs/lifecycle-map.md", ".gitignore"):
             self.assertIn(path, seeded)
         self.assertEqual(self.manifest["files"]["README.md"]["from"], "kit/seed/README.md")
 
@@ -204,6 +205,29 @@ class DriftTests(unittest.TestCase):
             handle.write("\nA trap the team found.\n")
         result = ws(self.instance, "drift")
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+
+    def test_an_instance_adds_a_procedure_and_its_map_row_with_no_keep(self):
+        page = "docs/ship-our-app.md"
+        (self.instance / page).write_text(
+            "---\nkind: how-to\nlane: devops\nproof: unproven\nprove-by: M9\nlast-reviewed: 2026-12-07\n---\n\n"
+            "# Ship our app\n\nHow the team ships its app. For whoever ships it.\n\n**In short:** run the script.\n\n"
+            "## Steps\n\n1. Run the script.\n", encoding="utf-8")
+        readme = self.instance / "README.md"
+        row = "| [docs/browsers.md](docs/browsers.md) | unproven |"
+        text = readme.read_text(encoding="utf-8")
+        self.assertIn(row, text)
+        readme.write_text(text.replace(row, f"| [{page}]({page}) | unproven | M9 |\n{row}"), encoding="utf-8")
+        check = ws(self.instance, "check")
+        self.assertNotEqual(check.returncode, 0)
+        self.assertIn(f"{page} is a how-to with no row on the lifecycle map", check.stdout)
+        lifecycle = self.instance / "docs/lifecycle-map.md"
+        text = lifecycle.read_text(encoding="utf-8")
+        self.assertIn("| Deploy and rollback | ", text)
+        lifecycle.write_text(text.replace("| Deploy and rollback | ",
+                                          "| Deploy and rollback | [Ship our app](ship-our-app.md), "), encoding="utf-8")
+        for command in ("drift", "check"):
+            result = ws(self.instance, command)
+            self.assertEqual(result.returncode, 0, f"ws.py {command}:\n{result.stdout}{result.stderr}")
 
     def test_a_kept_file_is_the_instance_own(self):
         with open(self.instance / "docs/parts.md", "a", encoding="utf-8") as handle:
@@ -332,6 +356,21 @@ class UpgradeTests(unittest.TestCase):
                    f"chore: take the newer kit\n\nInstructions-review: skipped: as the kit wrote it\n"
                    f"Instructions-review: {record}")
         self.assertEqual(made.returncode, 0, made.stdout + made.stderr)
+
+    def test_its_report_reminds_the_upgrader_of_the_lifecycle_map(self):
+        lifecycle = self.instance / "docs/lifecycle-map.md"
+        lifecycle.write_text(lifecycle.read_text(encoding="utf-8") + "\nThe instance's own line.\n", encoding="utf-8")
+        before = lifecycle.read_bytes()
+        (self.new / "docs/playbooks/effort-estimate.md").unlink()
+        git(self.new, "add", "--all")
+        git(self.new, "-c", "core.hooksPath=/dev/null", "commit", "--quiet", "--no-verify", "-m", "chore: dropped")
+        report = kit.upgrade(self.new, self.instance)
+        self.assertIn("  removed docs/playbooks/effort-estimate.md", report)
+        self.assertEqual(lifecycle.read_bytes(), before, "the map is the instance's own, so its rows are too")
+        reminder = [line for line in report if "docs/lifecycle-map.md" in line]
+        self.assertEqual(len(reminder), 1, report)
+        for word in ("brought", "removed or renamed", "review record"):
+            self.assertIn(word, reminder[0])
 
     def test_it_refuses_on_drift_and_changes_nothing(self):
         with open(self.instance / "docs/parts.md", "a", encoding="utf-8") as handle:
