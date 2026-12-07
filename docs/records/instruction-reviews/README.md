@@ -414,3 +414,4 @@ A class is counted from a record's findings, leaving out a finding the author de
 | [2026-12-07-h0b-size-the-work.md](2026-12-07-h0b-size-the-work.md) | `docs/size-the-work.md` | contradiction |
 | [2026-12-07-h0b-hand-off-plan.md](2026-12-07-h0b-hand-off-plan.md) | `docs/templates/hand-off-plan.md` | step |
 | [2026-12-07-h0b-milestone-record.md](2026-12-07-h0b-milestone-record.md) | `docs/templates/milestone-record.md` | step |
+| [2026-12-07-h0b-0014-three-tiers-bound-in-one-place.md](2026-12-07-h0b-0014-three-tiers-bound-in-one-place.md) | `docs/decisions/0014-three-tiers-bound-in-one-place.md` | step |

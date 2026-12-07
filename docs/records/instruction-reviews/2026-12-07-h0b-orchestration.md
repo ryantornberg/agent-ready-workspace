@@ -21,7 +21,7 @@ Read beside it: `AGENTS.md`, `INDEX.md`, `docs/decisions/0014-three-tiers-bound-
 
 | # | Class | Where | Finding | Disposition |
 |---|---|---|---|---|
-| 1 | contradiction | "The binding" | Not blocking. The page now says the evals run on one fixed model, which the manifest's `eval_record` entry names. Decision 0014, which the index links beside this page, says "The eval harness picks the model for its runs on its own". That is no longer true: `run.py` reads the manifest and has no model of its own to fall back on. This page is right, so add a dated amendment to decision 0014, as its kind requires. Verified, read. | queued for this slice's next page commit: decision 0014 gets a dated amendment, with a review of its own. |
+| 1 | contradiction | "The binding" | Not blocking. The page now says the evals run on one fixed model, which the manifest's `eval_record` entry names. Decision 0014, which the index links beside this page, says "The eval harness picks the model for its runs on its own". That is no longer true: `run.py` reads the manifest and has no model of its own to fall back on. This page is right, so add a dated amendment to decision 0014, as its kind requires. Verified, read. | fixed: decision 0014 has a dated amendment, with a review of its own. |
 
 ## Checked with no finding
 
