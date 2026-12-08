@@ -1076,6 +1076,10 @@ Approved by: Ryan Tornberg, 2026-11-28. His teach-back on the plan is deferred t
 - **2026-11-28, pull request #69.** 30 force-push rows marked `server`; evasion outcomes the server does not cover get one defect row as a class.
 - **2026-11-28, the maintainer.** Slice G3 dropped: every row it owned is `server`.
 - **2026-11-29, G4's reviews.** Criterion 11's config-before-`HEAD` clause dropped with the rest of row F24's family: a bare folder made elsewhere touches nothing shared.
+- **2026-12-07, Q149, the maintainer.** `ws.py review round` cannot start on H0b, since H0b makes the three fix-a-bug recordings stale until R3. So H0b's review sessions, fix rounds included, start directly through `ws.py dispatch`, once the stale recordings are shown to be the only new failure. Entered on 2026-12-08, after the first rounds.
+- **2026-12-08, Q152, the maintainer.** The cap on review sessions for `m4/h` goes from 16 to 32. If the third round leads to another fix round, he decides.
+- **2026-12-08, Q153, the maintainer.** One exception to round rule 2: H0b fixes two gaps in the leak rule that its last fixes did not touch, since R3 freezes `evals/run.py`. Entered the same day, after the code.
+- **2026-12-08, Q154, the maintainer.** H0b gets one last fix round, for the third round's four faults, and the cap goes to 40. After it only a blocker holds H0b, and the rest go to the [defect register](../records/defects.md). This is an exception, for H0b's fourth round only, to Q134. It approves no eval run.
 
 ## Results
 
