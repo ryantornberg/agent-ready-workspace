@@ -419,3 +419,6 @@ A class is counted from a record's findings, leaving out a finding the author de
 | [2026-12-08-h0b-0004-the-hook-contract.md](2026-12-08-h0b-0004-the-hook-contract.md) | `docs/decisions/0004-the-hook-contract.md` | contradiction |
 | [2026-12-08-h0b-glossary.md](2026-12-08-h0b-glossary.md) | `docs/glossary.md` | contradiction |
 | [2026-12-08-h0b-kit-seed-evals-readme.md](2026-12-08-h0b-kit-seed-evals-readme.md) | `kit/seed/evals-README.md` | none |
+| [2026-12-08-h0b-round2-evals-readme.md](2026-12-08-h0b-round2-evals-readme.md) | `evals/README.md` | contradiction, enforcement, step |
+| [2026-12-08-h0b-round2-kit-seed-evals-readme.md](2026-12-08-h0b-round2-kit-seed-evals-readme.md) | `kit/seed/evals-README.md` | step |
+| [2026-12-08-h0b-round2-parts.md](2026-12-08-h0b-round2-parts.md) | `docs/parts.md` | enforcement |
