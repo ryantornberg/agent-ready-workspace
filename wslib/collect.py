@@ -58,6 +58,10 @@ HEADER = "| # | Dimension | Severity | Kind | Where | Finding | Evidence | Dispo
 SLACK = 5             # seconds: a record's start and end are written to the second
 COUNT = re.compile(r"^[\s*_`]*Findings:[\s*_`]*(\d+)\b", re.M)
 VERDICT = re.compile(r"\b(confirmed|reopened)\b", re.I)
+JOINING = r"(?:and|or|but|then)\b[\W_]*"
+GIVEN = re.compile(rf"[\W_]*(?:{JOINING})?(confirmed|reopened)\b", re.I)          # a verdict that starts its text
+JOINED = re.compile(rf"\b{JOINING}(confirmed|reopened)\b", re.I)
+STOP = re.compile(r"[,;:|./(\u2013\u2014]|\s-+\s")                                # ends the verdict's own words
 CONFIRMED = "; confirmed by the re-check at "
 REOPENED = "; reopened by the re-check at "
 
@@ -160,15 +164,30 @@ def recheck_rows(values):
     return found
 
 
+def _verdict(text):
+    """The verdict a re-check's line gives, from its text after the row number: the word right after the number. None
+    when neither word is there, or when the line gives both as its verdict: the other one right beside the first,
+    joined to it, or starting the words after it. Either word later in the line, such as a reopened row the evidence
+    names, is not a verdict (Q147)."""
+    given = GIVEN.match(text)
+    if not given:
+        return None
+    own, *rest = STOP.split(text[given.end():])
+    after = next((words for words in rest if words.strip()), "")
+    found = (given, GIVEN.match(own), JOINED.search(own), GIVEN.match(after))
+    words = {match.group(1).lower() for match in found if match}
+    return words.pop() if len(words) == 1 else None
+
+
 def _judge_recheck(values, reply):
     verdicts = []
     for number in recheck_rows(values):
-        lines = [line for line in reply.splitlines()
-                 if re.match(rf"^[\s*_`|#-]*(?:row\s+)?{number}\b", line, re.I) and VERDICT.search(line)]
-        words = {VERDICT.search(line).group(1).lower() for line in lines}
-        if len(lines) != 1 or len(set(VERDICT.findall(lines[0].lower()))) != 1:
+        start = re.compile(rf"^[\s*_`|#-]*(?:row\s+)?{number}\b", re.I)
+        lines = [line for line in reply.splitlines() if start.match(line) and VERDICT.search(line)]
+        word = _verdict(lines[0][start.match(lines[0]).end():]) if len(lines) == 1 else None
+        if not word:
             return False, f"its reply does not give row {number} one line, confirmed or reopened", []
-        verdicts.append((number, words.pop(), lines[0].strip()))
+        verdicts.append((number, word, lines[0].strip()))
     if not verdicts:
         return False, "its prompt names no row", []
     return True, None, verdicts

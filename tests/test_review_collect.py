@@ -733,6 +733,30 @@ class SettledRowsTests(RoundsTests):
         self.delta(recheck="1 confirmed, or reopened, verified\nRe-check complete")
         self.assertIn("row 1 one line", self.dimension(self.collect(), "re-check")["why_not"])
 
+    def test_a_re_check_s_verdict_is_the_word_right_after_the_row_number(self):
+        """Q147: the other verdict's word in the evidence is not a verdict, and a line that gives both as its verdict,
+        or gives none in its place, is refused."""
+        values = {"rows": "| 23 | code | nit | obvious-fix | a.py | a fault | read | fixed: x |"}
+        cases = {"23, confirmed, test_x. Verified, read: the reopened row 3 is added": "confirmed",
+                 '23, confirmed, test_x, which strips ", reopened" from a label, verified': "confirmed",
+                 "23 confirmed test_x guards a reopened row, verified": "confirmed",
+                 "| 23 | **reopened** | none | the fix confirmed at abc1234 is gone, verified |": "reopened",
+                 "Row 23: Reopened, no test; the earlier round confirmed it": "reopened",
+                 "23 confirmed, or reopened, verified": None,
+                 "23, confirmed and reopened, test_x": None,
+                 "23, confirmed/reopened, test_x": None,
+                 "23, confirmed in part, reopened in part, test_x": None,
+                 "23, confirmed for the code but reopened for the page, test_x": None,
+                 "23, confirmed for the code - reopened for the page, test_x": None,
+                 "23, confirmed (reopened for the page), test_x": None,
+                 "23, not confirmed, test_x": None,
+                 "23, test_x, confirmed": None}
+        for line, verdict in cases.items():
+            with self.subTest(line):
+                complete, why, rows = c._judge_recheck(values, f"{line}\nRe-check complete")
+                self.assertEqual((complete, [row[:2] for row in rows]),
+                                 (True, [("23", verdict)]) if verdict else (False, []), why)
+
 
 class DuplicateChainTests(unittest.TestCase):
     """D1: a duplicate is followed to the row it names."""
