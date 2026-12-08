@@ -1,0 +1,79 @@
+{
+ "version": 1,
+ "template": "advisory-dimension",
+ "label": "reuse",
+ "branch": "m4/l4",
+ "tip": "c7cd9ec8f0e4d895754894f4c914c14aba4a090c",
+ "base": "cec530871ce7f739e9cff0b148bdf9e279ec7c21",
+ "repository": ".",
+ "worktree": "dispatch-c7cd9ec8f0e4-reuse-66312-4400",
+ "round": "delta-c7cd9ec8f0e4",
+ "tier": "worker",
+ "model": "opus",
+ "effort": "medium",
+ "tool": "claude-code",
+ "attempt": 1,
+ "counts": true,
+ "whole_branch": false,
+ "inputs": {
+  "dimension": "reuse",
+  "guide": "steps 2 to 4 of the reviewer's steps in docs/playbooks/reuse-checklist.md",
+  "base commit": "f88665e070998bef7fa0bccf41a69847ce3eb025",
+  "tip commit": "c7cd9ec8f0e4d895754894f4c914c14aba4a090c",
+  "request text": "### L4: The finding lifecycle\n\nThe rules go on [the review orchestrator's page](../playbooks/review-orchestrator.md), each tagged with what enforces it.\n\n- **Verify before fixing.** The author checks a finding against the code before acting on it.\n- **\"Fixed\" names the check that fails without the fix.** A row marked fixed with no check named stops the mark.\n- **A decline names where the defect now lives,** and a decline rests on a search of the whole code, not a part of it. A deferred row names an open row of the [defect register](../records/defects.md).\n- **A direction rule replaces a round count.** Rounds go on while each round's findings are fewer or narrower than the last. A round that widens the change stops for the person.\n- **At most five nits are reported to the person,** and the rest are given as a count. Each reviewer's reply and the findings record keep every row, so L2's count and L3's row check hold. The template draws a written line between a finding that blocks and one that does not.\n- **The cross-check.** `python3 ws.py defects check` fails a deferred finding whose register row is closed or missing. Until M8 it reads the register's file only.\n\n41. The mark writer refuses a row marked fixed that names no check, and a declined row that names no home. `ws.py defects check` fails a deferred finding whose register row is closed or missing. (V1)\n42. A recorded review with more than five nits reports five and a count to the person, while its findings record keeps every row. (V1)",
+  "plan": "docs/plans/m4-fail-closed-guards-review-loop-and-evals.md",
+  "path": "other",
+  "reuse line": "Reuse: searched wslib/ and parts/ for a markdown table reader, a person check and a findings-row reader; reused collect.cells, collect.read_findings, collect.grades, review.not_a_person and mark.TRACKER_KEY; wslib/defects.py is new, since nothing read the defect register."
+ },
+ "prompt": "Tier: worker\n\nReview one advisory dimension of a change: reuse.\nUse steps 2 to 4 of the reviewer's steps in docs/playbooks/reuse-checklist.md.\nYour working folder holds the code at the tip. The change, git diff f88665e070998bef7fa0bccf41a69847ce3eb025..c7cd9ec8f0e4d895754894f4c914c14aba4a090c, is in the file .dispatch/change.diff there.\nThe request it answers, word for word: ### L4: The finding lifecycle\n\nThe rules go on [the review orchestrator's page](../playbooks/review-orchestrator.md), each tagged with what enforces it.\n\n- **Verify before fixing.** The author checks a finding against the code before acting on it.\n- **\"Fixed\" names the check that fails without the fix.** A row marked fixed with no check named stops the mark.\n- **A decline names where the defect now lives,** and a decline rests on a search of the whole code, not a part of it. A deferred row names an open row of the [defect register](../records/defects.md).\n- **A direction rule replaces a round count.** Rounds go on while each round's findings are fewer or narrower than the last. A round that widens the change stops for the person.\n- **At most five nits are reported to the person,** and the rest are given as a count. Each reviewer's reply and the findings record keep every row, so L2's count and L3's row check hold. The template draws a written line between a finding that blocks and one that does not.\n- **The cross-check.** `python3 ws.py defects check` fails a deferred finding whose register row is closed or missing. Until M8 it reads the register's file only.\n\n41. The mark writer refuses a row marked fixed that names no check, and a declined row that names no home. `ws.py defects check` fails a deferred finding whose register row is closed or missing. (V1)\n42. A recorded review with more than five nits reports five and a count to the person, while its findings record keeps every row. (V1)\nThe plan: docs/plans/m4-fail-closed-guards-review-loop-and-evals.md\nThe path: other\nThe author's reuse line: Reuse: searched wslib/ and parts/ for a markdown table reader, a person check and a findings-row reader; reused collect.cells, collect.read_findings, collect.grades, review.not_a_person and mark.TRACKER_KEY; wslib/defects.py is new, since nothing read the defect register.\nCheck each finding against the code at the tip before you report it, and mark its evidence verified or inferred.\nYour findings are advisory: label each obvious-fix or decision, and should-fix or nit, never blocker.\nList every finding, nits too. The person is shown five nits and a count of the rest, so put your most useful nits first.\nEdit nothing.\nReply with a table | # | Severity | Kind | Where | Finding | Evidence |, one numbered row per finding. Put any other note before the closing lines.\nEnd the reply with these closing lines, each on a line of its own, where N is the number of rows in your table; for the reuse dimension only, put your guide's line Reuse: searched between these two. Write nothing after the last line.\nFindings: N\nDimension complete: reuse",
+ "prompt_sha256": "9298b89bbf92dbc2ae7c2198ed205779585078b71f66f74d9cd2482a4c3a0494",
+ "session": "f0de7b21-c6f1-42ff-bca3-d5e9fdbd9f3d",
+ "started": "2026-12-06T01:12:01Z",
+ "limit_seconds": 1800,
+ "ended": "2026-12-06T01:44:44Z",
+ "duration_seconds": 111.9,
+ "outcome": "closed",
+ "reply": "Findings are advisory. The diff changes code only in `wslib/collect.py`, `wslib/defects.py` and `wslib/mark.py`; I didn't search the test file or the record files. Each finding was checked against the files at the tip. I had no shell, so Grep and Read stood in for `symbols.py`, `git grep` and `git ls-files`. I didn't run the INDEX.md cross-cutting-chains row. No helper exists to strip control characters for the new `_printable`, so I raise nothing on it (verified: a Grep of every `*.py` for control-character ranges and `isprintable` finds only `wslib/collect.py:829`).\n\n| # | Severity | Kind | Where | Finding | Evidence |\n|---|---|---|---|---|---|\n| 1 | should-fix | obvious-fix | `wslib/mark.py:672-676`, `Checks.__init__` | Missed helper: the new code that reads the manifest's part names repeats `used_names` at `wslib/parts.py:589`. `used_names` already reads the `\"use\"` values of `workspace.json`'s `parts` list, and keeps only string values. The new set comprehension also keeps `None` for an entry with no `use`. Read the file and call `partlib.used_names(text)`, catching its `ValueError` (`mark.py:1033` already imports `parts` as `partlib`). `parts/rules.py:59-60` has the same inline reading, but that file is outside this diff. | Verified, read: `wslib/parts.py:589-595`, `wslib/mark.py:673-674`, `parts/rules.py:59-60`. Inferred: that catching `ValueError` keeps today's behavior when the manifest can't be read. |\n| 2 | should-fix | decision | `wslib/mark.py:638-639`, `HOME_KEY` | Copy and tweak: `HOME_KEY` repeats `TRACKER_KEY` at `wslib/mark.py:76` with two changes. It skips standard names such as `UTF-8` and `SHA-1`, and it accepts a bare `#12` only after \"issue\", \"pull request\" or \"PR\". `TRACKER_KEY` still checks a declined security or architecture finding (`mark.py:627`). So a disposition holding only `UTF-8` passes as a tracker key there but fails as a home here. The same false key now gets two answers. The person decides whether both regexes should share the stricter project-key part, or whether the difference is on purpose. | Verified, read: both regexes and their uses at `mark.py:627` and `mark.py:731`. Inferred: how `UTF-8` matches each, from reading the regexes; nothing was run. |\n| 3 | nit | obvious-fix | `wslib/mark.py:615`, `declined_without_basis` | Repeated logic: the change replaced `_plain_disposition` with `defects.plain` in `fixed_without_check` and `declined_without_home`. `declined_without_basis` still writes the same expression inline: `\" \".join(row[7].replace(\"`\", \"\").replace(\"*\", \"\").split())`. This is the body of `defects.plain` at `wslib/defects.py:29-30`. Call `defects.plain(row[7])` here too. | Verified, read: `mark.py:615`, `defects.py:29-30`, and the diff's removal of `_plain_disposition`. |\n| 4 | nit | obvious-fix | `wslib/defects.py:105-107`, `newest_record` | Missed helper: the new `rev-parse --verify -q ... ^{commit}` call, with its returncode check, repeats `mark._rev` at `wslib/mark.py:114-116`. The only difference is `--end-of-options`. Add `--end-of-options` to `_rev`, which shouldn't change what its callers get, and call it from here. Another option is a shared helper in `collect`, next to `ancestor`. | Verified, read: `mark.py:114-116`, `defects.py:105-107`. Inferred: that adding `--end-of-options` leaves `_rev`'s current callers unchanged. |\n| 5 | nit | decision | `wslib/collect.py:820` | Scattered value: the new `re.sub(r\",\\s*reopened$\", \"\", ...)` repeats the same pattern at `wslib/mark.py:614`. The suffix it removes is written by hand at `collect.py:718` (`f\"{row[1]}, reopened\"`). That makes three places with no named constant or helper. The fix is its own change, following safe refactor. | Verified: a Grep of `wslib/` for `reopened` finds the regex at `collect.py:820` and `mark.py:614`, and the writer at `collect.py:718`. Count: 3. |\n| 6 | nit | decision | `wslib/defects.py:103` | Scattered value: the new check that a record is named for 12 hex characters, `re.fullmatch(r\"[0-9a-f]{12}\", path.stem)`, repeats the pattern at `wslib/mark.py:344` and `mark.py:370`. Each place that names a record writes `[:12]` by hand (`collect.py:286`, `290`; `mark.py:276`). The name length has no named home. | Verified: a Grep of `wslib/` for `\\{12\\}` finds 3 regex uses (`defects.py:103`, `mark.py:344`, `mark.py:370`). The `[:12]` record-path builders are at `collect.py:286`, `collect.py:290` and `mark.py:276`. |\n| 7 | nit | obvious-fix | the author's reuse line | No searched line: the author's reuse line covers the slice's first commit. It names nothing for the new logic this fix round adds: `_printable`, `HOME_KEY`, the manifest read in `Checks`, and the record-name check in `newest_record`. Findings 1, 2 and 4 are in that new logic. Add the fix round's searches to the line. | Verified, read: the reuse line in the request and the code the diff adds. Inferred: that no other searched line exists for this round. I saw only the line the request gives. |\n\nFindings: 7\nReuse: searched a name it might already have (Grep for the new and nearby helper names), its key verbs and literals (Grep in `wslib/` and `parts/`), and sibling files (`wslib/`, `parts/`); not run: INDEX.md cross-cutting chains; code shared across repositories: this sample has none; 7 findings, 3 of them debt.\nDimension complete: reuse",
+ "usage": {
+  "input_tokens": 24,
+  "cache_creation_input_tokens": 46283,
+  "cache_read_input_tokens": 401641,
+  "output_tokens": 7911,
+  "output_tokens_details": {
+   "thinking_tokens": 2202
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 46283,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 4,
+    "output_tokens": 3118,
+    "cache_read_input_tokens": 51306,
+    "cache_creation_input_tokens": 66,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 66
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null,
+  "total_cost_usd": 0.6784082000000001
+ },
+ "transcript_sha256": "61d44c2e076c41aa8ba9e0553236f3d9944df31ab91767ed4ebe6e8a273eef6d",
+ "writes": [],
+ "reported_model": "claude-opus-5-5",
+ "owner": {
+  "pid": 66312,
+  "host": "457220f46293"
+ }
+}

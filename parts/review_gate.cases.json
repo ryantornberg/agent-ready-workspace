@@ -609,6 +609,23 @@
     "allow": true
   },
   {
+    "name": "ws.py defects check --record with a findings record passes (M4 slice L4)",
+    "event": {
+      "version": 1,
+      "command": "python3 ws.py defects check --record docs/records/reviews/findings/m4-x/0123456789ab.md",
+      "cwd": "/w/ws",
+      "worktrees": {
+        "tops": [
+          "/w/ws",
+          "/w/ws/.claude/worktrees/wt",
+          "/w/other-wt"
+        ],
+        "cwd": "/w/ws"
+      }
+    },
+    "allow": true
+  },
+  {
     "name": "the launcher's review collect --carry passes",
     "event": {
       "version": 1,

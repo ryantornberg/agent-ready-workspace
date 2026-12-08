@@ -1112,6 +1112,9 @@ Approved by: Ryan Tornberg, 2026-11-28. His teach-back on the plan is deferred t
 - **2026-11-28, pull request #69.** 30 force-push rows marked `server`; evasion outcomes the server does not cover get one defect row as a class.
 - **2026-11-28, the maintainer.** Slice G3 dropped: every row it owned is `server`.
 - **2026-11-29, G4's reviews.** Criterion 11's config-before-`HEAD` clause dropped with the rest of row F24's family: a bare folder made elsewhere touches nothing shared.
+- **2026-12-07, Q147, the maintainer.** One exception to L4's frozen scope: L4 also fixes `_judge_recheck` in `wslib/collect.py`, which refused a valid re-check because a row's evidence used the other verdict word. Entered on 2026-12-08, after the code.
+- **2026-12-08, the coordinator, under round rule 3.** The reading of a re-check's verdict failed in two rounds, so L4 replaces it with a fixed form: one line per row, `row 23 | confirmed | evidence`, with the verdict alone in its field and the evidence never read for one. A fault fixed only in part is `reopened`. Entered the same day, after the code.
+- **2026-12-08, the maintainer.** L4 merges as reviewed at `c7ee452`, with no further round. Round 4 found no blocker, and its findings go to the [defect register](../records/defects.md). This is an exception, for L4's round 4 only, to Q134, by which a slice fixes what its own fixes caused, and to the stop in round rule 3, since the verdict's reading failed a third time. A follow-up pull request after L5 fixes round 4's should-fix faults, the sign-off a deferred security finding or earlier blocker does not need, and the overwrite a second `review collect` at an earlier tip causes.
 
 ## Results
 

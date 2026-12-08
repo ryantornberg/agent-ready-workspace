@@ -51,9 +51,10 @@ TRANSCRIPT = re.compile(r"(?:^|/)\.claude/projects/[^/]+/[^/]+\.jsonl$|(?:^|/)\.
 GIT_WRITERS = {"rm", "mv", "checkout", "restore", "clean", "apply", "am", "stash", "checkout-index", "update-index"}
 MARK = "python3 ws.py review mark"
 # The review's own commands, which name its records to read or carry them and write them only as the collector,
-# the dispatch or the mark writes them (M4 slice L3, fix round 1).
+# the dispatch or the mark writes them (M4 slice L3, fix round 1); and the defect register's cross-check, which reads a
+# findings record (M4 slice L4).
 OWN_COMMANDS = (("review", "round"), ("review", "collect"), ("review", "mark"), ("review", "status"), ("review", "gate"),
-                ("dispatch",))
+                ("dispatch",), ("defects", "check"))
 
 
 

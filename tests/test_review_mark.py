@@ -35,6 +35,16 @@ def quiet(*_):
     pass
 
 
+class _Terminal:
+    """Standard input as a person's terminal gives it."""
+
+    def isatty(self):
+        return True
+
+
+TERMINAL = _Terminal()
+
+
 class Marked(Collecting):
     """A workspace on `work` whose range changes a machinery path, with a bare `origin` holding main and work."""
 
@@ -163,8 +173,9 @@ class MarkRefusalTests(Marked):
         self.review(REPLY.replace("should-fix", "blocker"))
         cases = [("open", False), ("deferred to the defect register", False),
                  ("declined: not a fault here", False),
-                 ('declined: SEC-12 says "the sum is defined this way by the spec"', True),
-                 ("declined: the spec defines it so; accepted by RT 2026-11-30", True)]
+                 ('declined: SEC-12 says "the sum is defined this way by the spec"', False),       # no home (Q133)
+                 ('declined: calc.py holds it; SEC-12 says "the sum is defined this way by the spec"', True),
+                 ("declined: calc.py defines it so; accepted by RT 2026-11-30", True)]
         for disposition, passes in cases:
             with self.subTest(disposition):
                 self.settle(1, disposition)
@@ -178,7 +189,7 @@ class MarkRefusalTests(Marked):
 
     def test_a_should_fix_declined_at_its_round_is_marked(self):
         self.review(REPLY)
-        self.settle(1, "declined: the sum is defined this way by the spec")
+        self.settle(1, "declined: calc.py defines the sum this way, as the spec asks")
         self.publish()
         self.mark()
 
@@ -286,7 +297,7 @@ class StricterDuplicateTests(Marked):
         self.session(values=self.values(base=first))
         self.session("whole-branch", values=self.values(), whole_branch=True)
         rows = d._rows(self.root, f"{earlier.relative_to(self.root).as_posix()}#review-of-{first}:1", "rows")
-        self.session("re-check", "review-recheck", reply="1, reopened, no test guards it, verified\nRe-check complete",
+        self.session("re-check", "review-recheck", reply="row 1 | reopened | no test guards it, verified\nRe-check complete",
                      values={"rows": rows, "base commit": first, "tip commit": self.tip, "tier": "driver"})
         completion = self.collect()
         self.assertEqual(completion["rechecked"][0]["new_row"], 3)
@@ -294,6 +305,25 @@ class StricterDuplicateTests(Marked):
         self.findings_file = self.root / completion["findings_record"]
         self.publish()
         self.refused("row 3 is open at a blocking severity")
+        chain = c.carried(self.root, self.findings_file)
+        self.assertEqual([info["path"] for info in chain], [self.findings_file, earlier])
+        self.assertEqual(c.reopened_as(self.root, chain), [(1, 3)])
+        lines = []
+        c.report(completion, out=lines.append, root=self.root)
+        self.assertTrue(any(line.startswith("  row 3, ") and "counted as blocker" in line for line in lines), lines)
+        second = self.tip                                 # a third round reopens row 3, by a pair only this round's record holds
+        self.settle(3, "fixed: tests.test_calc")
+        self.commit("wslib/extra.py", "X = 5\n")
+        self.tip = self.head()
+        self.session("code 3", values=self.values(base=second))
+        self.session("whole-branch 3", values=self.values(), whole_branch=True)
+        rows = d._rows(self.root, f"{self.findings_file.relative_to(self.root).as_posix()}#review-of-{second}:3", "rows")
+        self.session("re-check 3", "review-recheck", reply="row 3 | reopened | no test guards it, verified\nRe-check complete",
+                     values={"rows": rows, "base commit": second, "tip commit": self.tip, "tier": "driver"})
+        completion, lines = self.collect(), []
+        new = completion["rechecked"][0]["new_row"]
+        c.report(completion, out=lines.append, root=self.root)
+        self.assertTrue(any(line.startswith(f"  row {new}, ") and "counted as blocker" in line for line in lines), lines)
 
     def test_grades_follow_a_duplicate_chain_and_a_reopen(self):
         rows = [["1", "code", "nit", "k", "a", "b", "c", "fixed"],
@@ -433,15 +463,16 @@ class StatusTests(Marked):
         self.git("checkout", "-q", "work")
         self.git("rebase", "-q", "main")
         rebased = self.status()
-        mark = mk.accept(self.root, out=quiet)
+        mark = mk.accept(self.root, out=quiet, stdin=TERMINAL, environ={})
         self.assertEqual(mark["accepted"]["from"], rebased["path"])
         found = self.status()
         self.assertEqual(found["answer"], "reviewed")
         self.assertIsNotNone(found["mark"]["accepted"])
 
     def test_accept_refuses_a_tip_that_is_not_rebased(self):
-        with self.assertRaises(mk.MarkError):
-            mk.accept(self.root, out=quiet)
+        with self.assertRaises(mk.MarkError) as caught:
+            mk.accept(self.root, out=quiet, stdin=TERMINAL, environ={})
+        self.assertIn("not rebased", str(caught.exception))
 
     def test_the_command_prints_the_answer(self):
         self.marked()

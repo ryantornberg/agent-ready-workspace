@@ -1,0 +1,79 @@
+{
+ "version": 1,
+ "template": "instruction-review",
+ "label": "instruction-review",
+ "branch": "m4/l4",
+ "tip": "2a661bdb45c6a1246b9cedabe50071ac2cbd4607",
+ "base": null,
+ "repository": ".",
+ "worktree": "dispatch-2a661bdb45c6-instruction-review-38016-3744",
+ "round": null,
+ "tier": "driver",
+ "model": "opus",
+ "effort": "high",
+ "tool": "claude-code",
+ "attempt": 1,
+ "counts": false,
+ "whole_branch": false,
+ "inputs": {
+  "pages": "README.md, docs/parts.md, docs/playbooks/review-orchestrator.md",
+  "record paths": "docs/records/instruction-reviews/2026-12-07-l4-join-readme.md, docs/records/instruction-reviews/2026-12-07-l4-join-parts.md, docs/records/instruction-reviews/2026-12-07-l4-join-review-orchestrator.md",
+  "base commit": "3ba004bc2f3974cf05f00ea37ed6c469893c8949",
+  "date": "2026-12-07"
+ },
+ "prompt": "Tier: driver\n\nRun an instruction review, as docs/playbooks/instruction-review.md says from its step 3 to the end of its section \"The record\", on these guidance pages: README.md, docs/parts.md, docs/playbooks/review-orchestrator.md\nYour working folder holds them as the author left them. The change, git diff 3ba004bc2f3974cf05f00ea37ed6c469893c8949 with those pages, is in the file .dispatch/change.diff there. Read each page beside the files loaded with it: AGENTS.md, INDEX.md and the pages they link to.\nWrite one record per page, at these paths in the same order: docs/records/instruction-reviews/2026-12-07-l4-join-readme.md, docs/records/instruction-reviews/2026-12-07-l4-join-parts.md, docs/records/instruction-reviews/2026-12-07-l4-join-review-orchestrator.md. Use 2026-12-07 as each record's date.\nEdit nothing else.\nReply with each record's path and its count of findings per class.\nEnd the reply with this line, and write nothing after it:\nInstruction review complete",
+ "prompt_sha256": "e2e4df16e9a324260b45d191329df4f47a91a24dd429c3be45e307067b54cd25",
+ "session": "c49131d7-c7ee-4fb1-a874-ea329fd3baaf",
+ "started": "2026-12-08T03:52:24Z",
+ "limit_seconds": 1800,
+ "ended": "2026-12-08T03:54:57Z",
+ "duration_seconds": 152.8,
+ "outcome": "closed",
+ "reply": "The three records are written, but `python3 ws.py check` still fails with 3 `review_index` errors, and I'm leaving them. Each one says a new record has no row in `docs/records/instruction-reviews/README.md`. You told me to edit nothing but the records, and step 5 of the playbook gives the index rows to the author. The check reported no other errors, only an `eval_record` warning that there was no base commit to compare with (verified, from the stop gate's output).\n\n| Record | Findings per class | Classes for its index row |\n|---|---|---|\n| `docs/records/instruction-reviews/2026-12-07-l4-join-readme.md` | enforcement: 1 (not blocking); all other classes: 0 | enforcement |\n| `docs/records/instruction-reviews/2026-12-07-l4-join-parts.md` | all six classes: 0 | none |\n| `docs/records/instruction-reviews/2026-12-07-l4-join-review-orchestrator.md` | all six classes: 0 | none |\n\n**The README finding (verified, read):** the `person_only` bullet under \"Limits\" lists `ledger --close` and `review cap` as commands that refuse to run in an agent's session. It leaves out `review accept`, which refuses the same way. Its disposition is `open`.\n\n**Left for the author:** add the three index rows, which should clear the errors (inferred), and settle the README finding.\n\nInstruction review complete",
+ "usage": {
+  "input_tokens": 16,
+  "cache_creation_input_tokens": 255965,
+  "cache_read_input_tokens": 1100991,
+  "output_tokens": 16672,
+  "output_tokens_details": {
+   "thinking_tokens": 5500
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 255965,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 512,
+    "cache_read_input_tokens": 257699,
+    "cache_creation_input_tokens": 2073,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 2073
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null,
+  "total_cost_usd": 2.6014222
+ },
+ "transcript_sha256": "ea693f60b0fca408d0e4672d876c442317213f220c8902dd70551cb4390e5efc",
+ "writes": [
+  "docs/records/instruction-reviews/2026-12-07-l4-join-readme.md",
+  "docs/records/instruction-reviews/2026-12-07-l4-join-parts.md",
+  "docs/records/instruction-reviews/2026-12-07-l4-join-review-orchestrator.md"
+ ],
+ "reported_model": "claude-opus-5-5",
+ "owner": {
+  "pid": 38016,
+  "host": "457220f46293"
+ }
+}
