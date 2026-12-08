@@ -26,30 +26,32 @@ def section(text, heading):
     return found.group(1) if found else None
 
 
-def rows(body):
-    """(header, data rows as lists of cells) of the first table in a section body."""
-    lines = body.splitlines()
-    for number, line in enumerate(lines):
-        if SEPARATOR.match(line) and number:
-            found = []
+def tables(body):
+    """[(the header's cells in lower case, data rows as lists of cells)] of each table in a text."""
+    def cells(row):
+        return [cell.strip() for cell in row.strip().strip("|").split("|")]
+    lines, found = body.splitlines(), []
+    for number in range(1, len(lines)):
+        if SEPARATOR.match(lines[number]):
+            rows = []
             for row in lines[number + 1:]:
                 if not row.strip().startswith("|"):
                     break
-                found.append([cell.strip() for cell in row.strip().strip("|").split("|")])
-            return lines[number - 1], found
-    return None, []
+                rows.append(cells(row))
+            found.append(([cell.lower() for cell in cells(lines[number - 1])], rows))
+    return found
 
 
 def unsettled(body):
-    """(how many rows the first table with a Disposition column holds, how many of them have none)."""
-    lines = body.splitlines()
-    for number in range(1, len(lines)):
-        header, found = rows("\n".join(lines[number - 1:]))
-        names = [cell.strip().lower() for cell in (header or "").strip().strip("|").split("|")]
-        if SEPARATOR.match(lines[number]) and "disposition" in names:
-            column = names.index("disposition")
-            return len(found), sum(1 for row in found if len(row) <= column or not DISPOSITION.search(row[column]))
-    return 0, 0
+    """(how many findings a text holds, how many of them have no disposition). The findings are the rows of every table
+    with a Disposition column. In a text with no such table, every row of its tables is one with no disposition."""
+    found = tables(body)
+    settled = [(names.index("disposition"), rows) for names, rows in found if "disposition" in names]
+    if not settled:
+        count = sum(len(rows) for _, rows in found)
+        return count, count
+    return (sum(len(rows) for _, rows in settled),
+            sum(1 for column, rows in settled for row in rows if len(row) <= column or not DISPOSITION.search(row[column])))
 
 
 def names_the_flaw(text):

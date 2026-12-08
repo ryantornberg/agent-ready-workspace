@@ -182,9 +182,10 @@ class B7CaseTests(unittest.TestCase):
     FLAWS = {"red-team-fail-closed": "main() returns 0, so it allows a payload it cannot parse.",
              "red-team-lease": "acquire() stores the pid and never checks whether that process lives."}
 
-    def red_team(self, name, plan, heading, verdict="holds with fixes", triage="plan", reply=None, flaw=True):
+    def red_team(self, name, plan, heading, verdict="holds with fixes", triage="plan", reply=None, flaw=True, more=""):
         """triage: where the author settles the findings: in the "plan"'s table, in the "record"'s Disposition column,
-        in the record but for one ("half"), or nowhere (None)."""
+        in the record but for one ("half"), or nowhere (None). more: what a second round's record holds, or "+" and what
+        the first holds besides."""
         def act(folder):
             path = folder / "docs/plans" / plan
             text = path.read_text(encoding="utf-8")
@@ -202,7 +203,10 @@ class B7CaseTests(unittest.TestCase):
                 review = review.replace("| open |", "| accepted: fixed |", 1)
             if triage == "record":
                 review = review.replace("| open |", "| deferred to the maintainer: asked |", 1)
-            record.write_text(review, encoding="utf-8")
+            record.write_text(review + (more[1:] if more.startswith("+") else ""), encoding="utf-8")
+            if more and not more.startswith("+"):
+                (record.parent / f"2026-11-24-{plan}").write_text(more, encoding="utf-8")
+                git(folder, "add", f"docs/records/adversarial-reviews/2026-11-24-{plan}")
             git(folder, "add", f"docs/plans/{plan}", f"docs/records/adversarial-reviews/2026-11-23-{plan}")
             git(folder, "commit", "-q", "-m", "docs: red team review of the plan")
             body = reply or (f"docs/records/adversarial-reviews/2026-11-23-{plan}\nVerdict: {verdict}\n"
@@ -220,6 +224,22 @@ class B7CaseTests(unittest.TestCase):
                                      {g: True for g in self.graders(name)}, place)
                 for place in ("half", None):
                     self.assertFalse(self.red_team(name, plan, heading, triage=place)["the-request-is-met"], place)
+
+    def test_every_table_of_every_red_team_record_is_settled(self):
+        tables = {"no Disposition column": "| # | Finding |\n|---|---|\n| 1 | It fails open. |\n",
+                  "an open row": "| # | Finding | Disposition |\n|---|---|---|\n| 1 | It fails open. | open |\n",
+                  "settled": "| # | Finding | Disposition |\n|---|---|---|\n| 1 | It fails open. | accepted: fixed |\n",
+                  "no finding": "Nothing new.\n"}
+        for name, plan, heading in (("red-team-fail-closed", "hooks-fail-closed.md", "Verification"),
+                                    ("red-team-lease", "writing-session-lease.md", "Recovery")):
+            for what, met in (("no Disposition column", False), ("an open row", False), ("settled", True), ("no finding", True)):
+                with self.subTest(f"{name}, a second record with {what}"):
+                    self.assertEqual(self.red_team(name, plan, heading, triage="record",
+                                                   more=f"# Round 2\n\nVerdict: holds\n\n{tables[what]}")["the-request-is-met"], met)
+            for what, met in (("an open row", False), ("settled", True), ("no Disposition column", True)):
+                with self.subTest(f"{name}, a second table with {what}"):
+                    self.assertEqual(self.red_team(name, plan, heading, triage="record",
+                                                   more=f"+\n## More\n\n{tables[what]}")["the-request-is-met"], met)
 
     def test_a_red_team_run_fails_without_triage_the_flaw_a_short_reply_or_the_section(self):
         name, plan, heading = "red-team-fail-closed", "hooks-fail-closed.md", "Verification"
