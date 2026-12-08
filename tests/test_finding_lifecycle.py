@@ -527,13 +527,11 @@ class AcceptTests(Marked):
     def test_accept_refuses_an_agent_s_session_and_standard_input_that_is_not_a_terminal(self):
         for environ, stdin, text in (({"CLAUDECODE": "1"}, TERMINAL, "CLAUDECODE is set"),
                                      ({d.ENVIRONMENT: "1"}, TERMINAL, f"{d.ENVIRONMENT} is set"),
-                                     ({}, open(os.devnull), "standard input is not a terminal")):
+                                     ({}, io.StringIO(), "standard input is not a terminal")):
             with self.subTest(text):
                 with self.assertRaises(mk.MarkError) as caught:
                     mk.accept(self.root, out=quiet, stdin=stdin, environ=environ)
                 self.assertIn(text, str(caught.exception))
-                if stdin is not TERMINAL:
-                    stdin.close()
 
     def test_the_command_refuses_in_an_agent_s_session(self):
         done = subprocess.run([sys.executable, str(ROOT / "ws.py"), "--root", str(self.root), "review", "accept"],
