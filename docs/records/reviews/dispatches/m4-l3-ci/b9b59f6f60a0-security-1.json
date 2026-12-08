@@ -1,0 +1,79 @@
+{
+ "version": 1,
+ "template": "review-dimension",
+ "label": "security",
+ "branch": "m4/l3-ci",
+ "tip": "b9b59f6f60a0c3092df0cff247fbb97c2524e3ec",
+ "base": "ca815a72ee222905bd6d8298095e000b207b0941",
+ "repository": ".",
+ "worktree": "dispatch-b9b59f6f60a0-security-91739-5312",
+ "round": "full-b9b59f6f60a0",
+ "tier": "driver",
+ "model": "opus",
+ "effort": "high",
+ "tool": "claude-code",
+ "attempt": 1,
+ "counts": true,
+ "whole_branch": false,
+ "inputs": {
+  "dimension": "security",
+  "guide": "none",
+  "base commit": "ca815a72ee222905bd6d8298095e000b207b0941",
+  "tip commit": "b9b59f6f60a0c3092df0cff247fbb97c2524e3ec",
+  "request text": "Review the workflow half of M4 slice L3: plan docs/plans/m4-fail-closed-guards-review-loop-and-evals.md, section \"L3\", criterion 40, and Q117.",
+  "plan": "docs/plans/m4-fail-closed-guards-review-loop-and-evals.md",
+  "path": "other",
+  "reuse line": "none"
+ },
+ "prompt": "Tier: driver\n\nReview one dimension of a change: security.\nUse none where one is named; otherwise judge the change for security alone.\nYour working folder holds the code at the tip. The change, git diff ca815a72ee222905bd6d8298095e000b207b0941..b9b59f6f60a0c3092df0cff247fbb97c2524e3ec, is in the file .dispatch/change.diff there.\nThe request it answers, word for word: Review the workflow half of M4 slice L3: plan docs/plans/m4-fail-closed-guards-review-loop-and-evals.md, section \"L3\", criterion 40, and Q117.\nThe plan: docs/plans/m4-fail-closed-guards-review-loop-and-evals.md\nThe path: other\nThe author's reuse line: none\nCheck each finding against the code at the tip before you report it, and mark its evidence verified or inferred.\nLabel each finding obvious-fix or decision, and blocker, should-fix or nit.\nEdit nothing.\nReply with a table | # | Severity | Kind | Where | Finding | Evidence |, one numbered row per finding, then the line Findings: followed by the number of rows, then any closing lines your guide asks for, then the line: Dimension complete: security",
+ "prompt_sha256": "ef5d0d2e019b73d2874910761f44a85cee5474f19c95d0d17f7874c260b3adf6",
+ "session": "cf656a69-624a-4a32-92a1-97ec98bb7a6d",
+ "started": "2026-12-01T03:19:37Z",
+ "limit_seconds": 1800,
+ "ended": "2026-12-01T03:23:11Z",
+ "duration_seconds": 213.6,
+ "outcome": "closed",
+ "reply": "| # | Severity | Kind | Where | Finding | Evidence |\n|---|---|---|---|---|---|\n| 1 | should-fix | decision | `.github/workflows/ci.yml:39-76` | The review gate step shares the `check` job with steps that run the pull request's own code: unittest over `tests/`, `ws.py selftest`, `hook_cases.py`, the head's `grade.py` and `ws.py check`. All of those run before the gate. Any of them can change what the gate step later runs: it can write `$GITHUB_PATH` (a fake `python3`, `bash` or `git`) or `$GITHUB_ENV` (such as `PYTHONPATH`, which comes before the standard library). It can also change the checkout's `.git`: `git replace` the `$BASE` commit, which `git archive` follows; set `core.fsmonitor`; or add an export-ignore line to `.git/info/attributes`. Those changes carry into the gate step. So an unreviewed machinery change can make the gate pass. The claim that \"a pull request cannot weaken the gate that judges it\" (`ci.yml:65`, `README.md:257`) holds against accidental breakage only, not against a pull request written to get past the gate. Fix: move the gate into its own job, where nothing but checkout, setup-python and the base's engine runs. `ws.py merge` already requires every check run to pass (`README.md:283`), so it would count the new job. This undoes R16-2's choice to put the step in `check`, so a person decides. If the step stays, the README's limits should name this route. | **Verified:** `ci.yml:39-62` runs code from the pull request before `ci.yml:67-76`, in the same job. `tests/` is a machinery path (`workspace.json:137`), so such a change needs the very mark this step checks. **Inferred:** that `GITHUB_PATH`, `GITHUB_ENV` and `.git` changes reach later steps (GitHub Actions behavior, not run here), and that `git archive` follows replace refs unless `GIT_NO_REPLACE_OBJECTS` is set (not run). |\n| 2 | should-fix | decision | `.github/workflows/ci.yml:88-89` | The Q117 step runs the base's `grade.py` through the head's `wslib/launch.sh` and `wslib/start.py`. `start.py` also puts the head's `evals/` first on `sys.path` (`start.py:53`). So when the base's copy imports `json`, `re`, `pathlib`, `subprocess` and `types` (`grade.py:62-68`), Python looks first at files the pull request can add under `evals/`. A pull request that changes `grade.py` can therefore also edit the launcher, or add `evals/json.py`, and pass its own grading change. The comment at `ci.yml:46-47` says it cannot. Easy partial fix: start it with `\"$engine/wslib/launch.sh\"`, as the gate step does. The import problem stays while the copy sits under `evals/`. Fixing it means running the base's copy from outside the checkout with the root passed in, but `grade.py` takes its ROOT from `__file__` (`grade.py:70`), so that part is a decision. Today's only backstop: `wslib/` and `evals/*.py` are machinery paths (`workspace.json:123,126`), so such a pull request needs a mark, and finding 1 applies to that mark check. | **Verified:** read `launch.sh:25`, `start.py:49-53` and `grade.py:62-70`. **Inferred:** that `json` and `re` are not yet loaded when `grade_at_base.py` starts (not run). |\n| 3 | nit | obvious-fix | `README.md:257`, `README.md:301` | The README's limits still describe CI as it was before this change. Line 301 says CI runs only the head's `grade.py` and that a step running the base's copy \"waits for the maintainer\". Line 257 says \"once it lands\". Once this merges, line 301 understates what CI does. Given findings 1 and 2, line 257 overstates what the gate step guarantees. Neither line is in this diff; they probably belong to the docs half. | **Verified:** read `README.md:257` and `README.md:301`. The diff changes only `ci.yml`. |\n\nFindings: 3\n\nDimension complete: security",
+ "usage": {
+  "input_tokens": 30,
+  "cache_creation_input_tokens": 74478,
+  "cache_read_input_tokens": 542969,
+  "output_tokens": 21587,
+  "output_tokens_details": {
+   "thinking_tokens": 15375
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 74478,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 3021,
+    "cache_read_input_tokens": 72740,
+    "cache_creation_input_tokens": 4961,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 4961
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null,
+  "total_cost_usd": 1.1362778
+ },
+ "transcript_sha256": "750912d11666a957918d9e636aa1488f0b81be9d80aac5ea8a9b3691a7646818",
+ "writes": [],
+ "reported_model": "claude-opus-5-5",
+ "owner": {
+  "pid": 91739,
+  "host": "457220f46293"
+ }
+}

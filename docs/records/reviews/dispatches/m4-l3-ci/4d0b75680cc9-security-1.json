@@ -1,0 +1,79 @@
+{
+ "version": 1,
+ "template": "review-dimension",
+ "label": "security",
+ "branch": "m4/l3-ci",
+ "tip": "4d0b75680cc92269cc25b0ea702cbe4fac64dac6",
+ "base": "cec530871ce7f739e9cff0b148bdf9e279ec7c21",
+ "repository": ".",
+ "worktree": "dispatch-4d0b75680cc9-security-31190-5088",
+ "round": "delta-4d0b75680cc9",
+ "tier": "driver",
+ "model": "opus",
+ "effort": "high",
+ "tool": "claude-code",
+ "attempt": 1,
+ "counts": true,
+ "whole_branch": false,
+ "inputs": {
+  "dimension": "security",
+  "guide": "none",
+  "base commit": "aac3bb266b00f163c10b5766e7fe9642e5914f82",
+  "tip commit": "4d0b75680cc92269cc25b0ea702cbe4fac64dac6",
+  "request text": "Review the workflow half of M4 slice L3: plan docs/plans/m4-fail-closed-guards-review-loop-and-evals.md, section \"L3\", criterion 40, and Q117.",
+  "plan": "docs/plans/m4-fail-closed-guards-review-loop-and-evals.md",
+  "path": "other",
+  "reuse line": "none"
+ },
+ "prompt": "Tier: driver\n\nReview one dimension of a change: security.\nUse none where one is named; otherwise judge the change for security alone.\nYour working folder holds the code at the tip. The change, git diff aac3bb266b00f163c10b5766e7fe9642e5914f82..4d0b75680cc92269cc25b0ea702cbe4fac64dac6, is in the file .dispatch/change.diff there.\nThe request it answers, word for word: Review the workflow half of M4 slice L3: plan docs/plans/m4-fail-closed-guards-review-loop-and-evals.md, section \"L3\", criterion 40, and Q117.\nThe plan: docs/plans/m4-fail-closed-guards-review-loop-and-evals.md\nThe path: other\nThe author's reuse line: none\nCheck each finding against the code at the tip before you report it, and mark its evidence verified or inferred.\nLabel each finding obvious-fix or decision, and blocker, should-fix or nit.\nEdit nothing.\nReply with a table | # | Severity | Kind | Where | Finding | Evidence |, one numbered row per finding. Put any other note before the closing lines.\nEnd the reply with these closing lines, each on a line of its own, where N is the number of rows in your table; for the architecture dimension only, put your guide's two lines, Invariants checked: and Big picture:, between these two. Write nothing after the last line.\nFindings: N\nDimension complete: security",
+ "prompt_sha256": "b6ce3b500b5c3a5769dac3a016177bd7d2e6076de08d0dfe795ca3ddc75dc0a2",
+ "session": "6e58cb0a-ddc3-4f55-a1a9-ed3f4564e311",
+ "started": "2026-12-07T13:55:50Z",
+ "limit_seconds": 1800,
+ "ended": "2026-12-07T13:58:07Z",
+ "duration_seconds": 135.8,
+ "outcome": "closed",
+ "reply": "I reviewed the range for security only, by reading the code at the tip; I ran nothing. I found no blocker or should-fix, only the two nits below.\n\nThese earlier security fixes hold at the tip (**verified** by reading):\n- **Judge order and launcher (rows 8 and 9):** the unpack, the gate and the base `grade.py` step run before any of the pull request's code. Both judges start from the base engine's launcher.\n- **Shadowed library modules (row 11):** the tree's root goes last on the import path, so a root `shlex.py` no longer shadows the library. Row 1 below is a leftover route.\n- **Renamed runs and crafted names (rows 21 and 22):** transcripts are matched by content, and arm or transcript names that are not one word are refused.\n- **Planted `git.exe` (row 23):** both judges run from the runner's temporary folder. How Windows finds a program is **inferred**.\n- **Three-dot diff (row 31):** if git cannot find a merge base, the diff errors and the judge runs, so it fails closed.\n- **`first_push_base` with `GITHUB_REF`:** it returns the head itself only for a branch other than main whose head main already holds, so it skips nothing new.\n\n| # | Severity | Kind | Where | Finding | Evidence |\n|---|---|---|---|---|---|\n| 1 | nit | obvious-fix | `wslib/base_grade.py:172`, `:186-187`; `evals/grade.py:70`, `:124-125` | **A symlinked `evals/grade.py` reopens the import route that row 11 closed.** `base_copy` sets the copy's `__file__` to the checkout's `evals/grade.py`, and the base's text computes `ROOT` with `.resolve()`, which follows links. If the pull request makes that file a link to, say, `runs/a/grade.py`, `ROOT` becomes `evals/runs`. That folder is not on the import path, so `load_hook` inserts it first. An `evals/runs/shlex.py` or `evals/runs/wslib/` would then load ahead of the library or the tree's parser, and could end the judge with exit 0. `evals/runs/` is also a record path, so those files could be added or changed after the mark. The link itself is a machinery change and needs a reviewed mark, so this is not a bypass on its own. Fix: set `module.ROOT = pathlib.Path(root)` after the `exec`, or refuse a linked `evals` or `evals/grade.py`, and add a test. | **Verified** by reading: the lines cited; `wslib/shell.py:139` imports `shlex`; `LEFT_OUT` at `wslib/mark.py:68` holds `evals/runs/`; `evals/*.py` is machinery at `workspace.json:126`; `tests/test_base_grade.py` has no symlink case. **Inferred**, not run: the full exploit on a Linux or macOS runner. A Windows checkout usually writes the link as a plain file, so that job would probably still judge correctly. |\n| 2 | nit | decision | `.github/workflows/ci.yml:24-27`; `README.md:258`, `:284` | **Another pull request with the same head can still hide a red gate on GitHub's merge page.** The new job names stop a push run from standing in for the pull request's run. Every `pull_request` run still reports the same `check (OS, PYTHON)` names on the head commit, whatever its base. A second pull request from the same head, onto a branch that already holds the machinery commits, has a range of pages alone. Its gate passes, and its newer green checks can answer for the first one's red gate. `ws.py merge` runs the gate again itself, so only a merge by hand is exposed, and that is the route for workflow changes. `README.md:284` names the same-head case only for `ws.py merge`, and `:258` names only a change of base. Either add the case to `:258`, or put the base branch in the job name when it is not main. | **Verified** by reading: the name expression uses only the event, system and Python version; the gate judges from `pull_request.base.sha`; `wslib/merge.py:260-265` filters by event, not by pull request, and `:440` runs the gate again. **Inferred**, not run: that GitHub's branch rule takes the newest check of a name on the commit. |\n\nFindings: 2\nDimension complete: security",
+ "usage": {
+  "input_tokens": 14,
+  "cache_creation_input_tokens": 169082,
+  "cache_read_input_tokens": 415274,
+  "output_tokens": 14964,
+  "output_tokens_details": {
+   "thinking_tokens": 9045
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 169082,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 2925,
+    "cache_read_input_tokens": 156318,
+    "cache_creation_input_tokens": 17776,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 17776
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null,
+  "total_cost_usd": 1.7350468000000001
+ },
+ "transcript_sha256": "b186ac4d819302b3af9ab2438375eaa1b02a8762bdd57a40070b1ce49ceab369",
+ "writes": [],
+ "reported_model": "claude-opus-5-5",
+ "owner": {
+  "pid": 31190,
+  "host": "457220f46293"
+ }
+}

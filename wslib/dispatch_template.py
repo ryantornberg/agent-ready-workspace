@@ -2,8 +2,8 @@
 
 A template file in wslib/templates/ holds header lines, a line ---, then the text a fresh session is sent. The header
 names the lowest tier it runs at, whether it counts against a pull request's cap of review sessions, the page that
-prints it, the lines a closed reply holds, what the session may write and what it is carried, and each placeholder's
-type. This module reads text only, and starts nothing: `ws.py dispatch` (wslib/dispatch.py) fills a template with
+prints it, the lines a closed reply holds, what the session may write and what it is carried, whether its session
+needs a shell, which `ws.py dispatch` never gives, so it refuses such a template, and each placeholder's type. This module reads text only, and starts nothing: `ws.py dispatch` (wslib/dispatch.py) fills a template with
 it, and the dispatch_templates check parses each file with it, so the two read a file alike.
 """
 import re
@@ -11,7 +11,7 @@ import re
 TEMPLATES = "wslib/templates"
 TIERS = ("mechanical", "worker", "driver")      # lowest first
 PLACEHOLDER = re.compile(r"<([a-z][a-z ]*[a-z])>")
-HEADER = re.compile(r"^(about|tier|cap|page|closes|close|writes|carries|diff|input ([a-z][a-z ]*[a-z])|owes ([^:]+)): (.+)$")
+HEADER = re.compile(r"^(about|tier|cap|page|closes|close|writes|carries|diff|shell|input ([a-z][a-z ]*[a-z])|owes ([^:]+)): (.+)$")
 TYPES = ("commit", "path", "paths", "record path", "record paths", "date", "rows", "text file", "choice")
 AUTOMATIC = ("tier",)
 BLOCK = 12          # lines: a reply's closing lines stand among its last 12 lines that hold text, each once
@@ -75,6 +75,8 @@ class Template:
             raise DispatchError(f"{where}: its tier line names no tier; the tiers are {', '.join(TIERS)}")
         if self.header.get("cap") not in ("yes", "no"):
             raise DispatchError(f"{where}: its cap line says whether it counts against the cap: yes or no")
+        if self.header.get("shell", "no") not in ("yes", "no"):
+            raise DispatchError(f"{where}: its shell line says whether its session needs a shell: yes or no")
         if "closes" not in self.header:
             raise DispatchError(f"{where}: its closes line names the text a closed reply holds")
         first = self.body.split("\n", 1)[0]

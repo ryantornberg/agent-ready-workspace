@@ -25,6 +25,7 @@ The path: <path>
 The author's reuse line: <reuse line>
 Check each finding against the code at the tip before you report it, and mark its evidence verified or inferred.
 Your findings are advisory: label each obvious-fix or decision, and should-fix or nit, never blocker.
+List every finding, nits too. The person is shown five nits and a count of the rest, so put your most useful nits first.
 Edit nothing.
 Reply with a table | # | Severity | Kind | Where | Finding | Evidence |, one numbered row per finding. Put any other note before the closing lines.
 End the reply with these closing lines, each on a line of its own, where N is the number of rows in your table; for the reuse dimension only, put your guide's line Reuse: searched between these two. Write nothing after the last line.

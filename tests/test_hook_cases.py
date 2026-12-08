@@ -55,6 +55,7 @@ class BudgetTests(unittest.TestCase):
         code, out = self.summary("linux")
         self.assertEqual(code, 1)
         self.assertIn("FAIL  before-handoff: median", out)
+        self.assertIn("median ms", out, "the timing table went past the redirect, to the console")
         self.assertTrue(out.rstrip().endswith("1 of 1 cases pass"), out)
         for platform, name in (("darwin", "macOS"), ("win32", "Windows")):
             with self.subTest(platform):

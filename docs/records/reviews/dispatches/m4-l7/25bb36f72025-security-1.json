@@ -1,0 +1,79 @@
+{
+ "version": 1,
+ "template": "review-dimension",
+ "label": "security",
+ "branch": "m4/l7",
+ "tip": "25bb36f7202504b321ff11ff408ac2fe04a53a7e",
+ "base": "cec530871ce7f739e9cff0b148bdf9e279ec7c21",
+ "repository": ".",
+ "worktree": "dispatch-25bb36f72025-security-96343-1632",
+ "round": "delta-25bb36f72025",
+ "tier": "driver",
+ "model": "opus",
+ "effort": "high",
+ "tool": "claude-code",
+ "attempt": 1,
+ "counts": true,
+ "whole_branch": false,
+ "inputs": {
+  "dimension": "security",
+  "guide": "none",
+  "base commit": "6fc80707490a0076d616a8b798d7ae2cd219b0c4",
+  "tip commit": "25bb36f7202504b321ff11ff408ac2fe04a53a7e",
+  "request text": "### L7: Small pieces\n\n- **`lifecycle_map`,** a check with cases. It fails a playbook or how-to with no row on the [lifecycle map](../lifecycle-map.md), and a row that links an archived page.\n- **Red team review's second form** (the red team's finding 10): what a red team is sent for a milestone's outside check, that it may re-run the commands the record cites, and that it writes its record and commits nothing. The page stays thin, and gains no method.\n- **Handoff's keep mode** (Q35): where a tracked copy of a note lives, and the rule that a path on the author's machine is flagged.\n- **One rule for a review's record** (Q41): a record about a branch is committed on that branch and reaches main with its pull request. [Procedure endings](../procedure-endings.md) states it once, and the three known defects M3's review records list are fixed against it.\n\nSuccess criteria:\n\n46. `lifecycle_map` fails a playbook or how-to with no row on the map, and a row that links an archived page. (V2)\n47. Red team review states its form for a milestone's outside check. Handoff states keep mode. Procedure endings states where a review's record is committed. Each edit names its instruction review. (V2)",
+  "plan": "docs/plans/m4-fail-closed-guards-review-loop-and-evals.md",
+  "path": "other",
+  "reuse line": "Searched parts/ and wslib/ for a front-matter kind reader, a table-row finder and a link resolver before writing lifecycle_map. Reused wslib/markdown's split_front_matter, prose_lines, links and resolve, and wslib/parts' finding; kind_of is a four-line local reader, as page_kinds, plan_budgets and wrappers each keep one, since parts do not import parts. The shell refusal reuses the dispatch template's header parser and DispatchError rather than a new check. The outside check's template copies red-team.txt's header shape."
+ },
+ "prompt": "Tier: driver\n\nReview one dimension of a change: security.\nUse none where one is named; otherwise judge the change for security alone.\nYour working folder holds the code at the tip. The change, git diff 6fc80707490a0076d616a8b798d7ae2cd219b0c4..25bb36f7202504b321ff11ff408ac2fe04a53a7e, is in the file .dispatch/change.diff there.\nThe request it answers, word for word: ### L7: Small pieces\n\n- **`lifecycle_map`,** a check with cases. It fails a playbook or how-to with no row on the [lifecycle map](../lifecycle-map.md), and a row that links an archived page.\n- **Red team review's second form** (the red team's finding 10): what a red team is sent for a milestone's outside check, that it may re-run the commands the record cites, and that it writes its record and commits nothing. The page stays thin, and gains no method.\n- **Handoff's keep mode** (Q35): where a tracked copy of a note lives, and the rule that a path on the author's machine is flagged.\n- **One rule for a review's record** (Q41): a record about a branch is committed on that branch and reaches main with its pull request. [Procedure endings](../procedure-endings.md) states it once, and the three known defects M3's review records list are fixed against it.\n\nSuccess criteria:\n\n46. `lifecycle_map` fails a playbook or how-to with no row on the map, and a row that links an archived page. (V2)\n47. Red team review states its form for a milestone's outside check. Handoff states keep mode. Procedure endings states where a review's record is committed. Each edit names its instruction review. (V2)\nThe plan: docs/plans/m4-fail-closed-guards-review-loop-and-evals.md\nThe path: other\nThe author's reuse line: Searched parts/ and wslib/ for a front-matter kind reader, a table-row finder and a link resolver before writing lifecycle_map. Reused wslib/markdown's split_front_matter, prose_lines, links and resolve, and wslib/parts' finding; kind_of is a four-line local reader, as page_kinds, plan_budgets and wrappers each keep one, since parts do not import parts. The shell refusal reuses the dispatch template's header parser and DispatchError rather than a new check. The outside check's template copies red-team.txt's header shape.\nCheck each finding against the code at the tip before you report it, and mark its evidence verified or inferred.\nLabel each finding obvious-fix or decision, and blocker, should-fix or nit.\nEdit nothing.\nReply with a table | # | Severity | Kind | Where | Finding | Evidence |, one numbered row per finding. Put any other note before the closing lines.\nEnd the reply with these closing lines, each on a line of its own, where N is the number of rows in your table; for the architecture dimension only, put your guide's two lines, Invariants checked: and Big picture:, between these two. Write nothing after the last line.\nFindings: N\nDimension complete: security",
+ "prompt_sha256": "a497057e7830a8c92283a9ecdbf60d856e62153a556198f5f1d43ecd2198d0c9",
+ "session": "433caf08-22f9-4e25-b22d-d03048be3b4e",
+ "started": "2026-12-06T02:45:51Z",
+ "limit_seconds": 1800,
+ "ended": "2026-12-06T03:13:46Z",
+ "duration_seconds": 146.7,
+ "outcome": "closed",
+ "reply": "I found two security issues, both should-fix or smaller. Neither blocks the change. I had no shell, so I ran nothing: each verified mark below means I read the code at the tip.\n\n| # | Severity | Kind | Where | Finding | Evidence |\n|---|---|---|---|---|---|\n| 1 | should-fix | obvious-fix | `docs/playbooks/red-team-review.md`, \"Where it runs\" (diff line 101); the outside check's rules row | Earlier row 16 is marked fixed, but part of it is still open. The red team now reads a review worktree. Even so, the helper still starts in the author's own working copy, with a full shell. Only the template's wording keeps the commands it re-runs inside `<folder>` and writing only to a temporary folder. After the run, the only cleanliness check is review in a worktree's step 6, and it checks the worktree, not the author's working copy where the helper sits. The page then tells the author to `ws.py ledger --add PATH` the record. That overrides the edit-ledger guard for a file a shell-holding helper wrote, and nothing says to first confirm it changed nothing else. An edit to a tracked file, or to the author's uncommitted work, would not be caught: the commit check only refuses staging files it doesn't know. **Fix:** record `git status --short` of your own working copy before you start the helper. Compare it after the run. Report any change beyond `<record path>` instead of committing it, and only then run `ledger --add`. | **Verified**, read: the \"Where it runs\" bullet; `docs/review-in-a-worktree.md` step 6, which checks only `git -C PATH status`; `wslib/templates/red-team-milestone.txt` lines 1-8 and its body. **Inferred:** that a helper the agent tool starts shares the parent's working folder and Bash. |\n| 2 | nit | decision | `docs/playbooks/handoff.md`, step 3 and \"A kept note\", the `~` bullet; its two new `prose` rules rows | Keep mode now requires a private deny list to exist. But the rule to write the home folder as `~`, never with the user's name, is enforced only by prose. `deny_list` checks that the list exists, not that it holds the user's name. It also never runs in CI. So a kept note holding an absolute home path such as `/Users/<name>/…` reaches a public branch unless the author's list happens to name them. No part looks for absolute home paths. One option: a check on `docs/records/handoffs/` that fails on `/Users/<x>/`, `/home/<x>/` or `C:\\Users\\<x>\\`. It would also run in CI. Other pages use such paths as examples, so the check has to stay scoped to handoffs. | **Verified**, read: `parts/deny_list.py` `read_list`, where a missing list gives a `warning` and the list's contents are never checked for any particular term; a Grep of `parts/*.py` for home-path patterns finds no such check. **Inferred:** that a note would carry such a path, since \"Current state\" names working copies by path. |\n\nThe rest of the change checked out with no security finding:\n- **The `shell: yes` refusal can't be bypassed (verified, read).** It sits in `wslib/dispatch.py:707`, before the tier check and before anything starts. `dispatch()` is the only way a session gets started: `ws.py dispatch` (`:922`) and `wslib/review.py:378` both call it. `collect.py` loads templates only to judge replies.\n- **The header is parsed safely (verified, read).** `wslib/dispatch_template.py:78` refuses any value other than yes or no. The template's `page:` value matches the anchor the refusal names.\n- **The cited commands can't touch the git folder by shell (verified, read).** The tighter limit (\"changes no tracked file and writes only to a temporary folder\") closes earlier row 18. A shell write into the git folder that the worktree shares is refused anyway by `parts/git_folder_shell.py`.\n- **Seeding `docs/lifecycle-map.md` in `kit/kit.json` loosens no guard on machinery or secrets (verified, read).** It only takes the map out of `kit_drift`.\n- **Not run:** `tests/test_dispatch.py`'s new refusal test.\n\nFindings: 2\nDimension complete: security",
+ "usage": {
+  "input_tokens": 30,
+  "cache_creation_input_tokens": 70679,
+  "cache_read_input_tokens": 800210,
+  "output_tokens": 10429,
+  "output_tokens_details": {
+   "thinking_tokens": 6607
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 70679,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 2264,
+    "cache_read_input_tokens": 75412,
+    "cache_creation_input_tokens": 356,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 356
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null,
+  "total_cost_usd": 1.0009140000000003
+ },
+ "transcript_sha256": "7695c538b838c2fa28d0b3ad24ce04d791f2af852f849c6f7cfd9cdaa982e4c2",
+ "writes": [],
+ "reported_model": "claude-opus-5-5",
+ "owner": {
+  "pid": 96343,
+  "host": "457220f46293"
+ }
+}

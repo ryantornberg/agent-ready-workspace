@@ -25,7 +25,7 @@ The words this workspace uses in its own sense. For anyone reading its pages for
 | Instance | A copy of this workspace that a team adopts and runs on its own code. See [adopt the workspace](adopt-the-workspace.md). |
 | Invariant | A numbered decision the system already rests on, which every [architecture review](playbooks/architecture-review.md) checks a diff against. |
 | Kind | What a page is: playbook, how-to, tutorial, reference, template, record, decision, plan or milestone. See [layout](layout.md). |
-| Kit | The packaged workspace an instance is made from. Its manifest classes each file as synced, seeded once or never synced. Planned in slice C8 of M3; see [adopt the workspace](adopt-the-workspace.md). |
+| Kit | The packaged workspace an instance is made from. Its manifest classes each file as synced, seeded once or never synced. See [decision 0007](decisions/0007-the-kit.md) and [adopt the workspace](adopt-the-workspace.md). |
 | Lease | The claim a live agent session holds on the main working copy while it edits there. See [decision 0005](decisions/0005-concurrent-sessions-and-the-edit-ledger.md). |
 | Ledger | The list of files an agent's edit tools wrote, which the commit check compares with what is staged. |
 | Machinery | Scripts, parts, hooks and CI. They change on a branch that passes CI on three systems. See [changing the machinery](changing-the-machinery.md). |
@@ -33,7 +33,7 @@ The words this workspace uses in its own sense. For anyone reading its pages for
 | Outside source | Anywhere an answer may sit that is not this repository: a tracker, a wiki, mail, chat or a code host's discussions. See [federated search](playbooks/search-every-source.md). |
 | Part | One check or hook: a Python file and its cases. See [parts](parts.md). |
 | Proven | A playbook or how-to with a real run on record and an eval that beats both the bare model and two lines. See [decision 0006](decisions/0006-what-proven-means.md). |
-| Red team | The critic that attacks a finished hand-off plan or requirements document before anyone builds from it. See [red team review](playbooks/red-team-review.md). |
+| Red team | The critic that attacks a finished hand-off plan or requirements document before anyone builds from it, or a milestone's record before its sign-off. See [red team review](playbooks/red-team-review.md). |
 | Rule page | A page under `docs/rules/` shown to the agent when it edits a file its `applies-to` matches. |
 | Spec | What a piece of work will make true: the goal, non-goals and success criteria of its hand-off plan, which a person agrees to before the rest of the plan is written. See [the spec process](size-the-work.md#the-spec-process). |
 | Spine | The steps of a tracker or git-host procedure that hold on any tracker or host. Each team writes its own trap table beside it, planned for M8. See [tracker operations](playbooks/tracker-operations.md) and [git-host operations](playbooks/git-host-operations.md). |

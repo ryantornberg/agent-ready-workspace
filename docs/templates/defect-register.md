@@ -14,7 +14,7 @@ The shape of the defect register, which keeps each defect found in passing until
 Add a row when you find a defect that is not the one you are working on:
 
 - [Fix a bug](../playbooks/fix-a-bug.md) says to write down a second bug found on the way and leave it alone. Write it here.
-- A finding the [review orchestrator](../playbooks/review-orchestrator.md) records, which the author defers instead of fixing, goes here. When a tracker item already holds it, its row starts in the `filed` state, with the item's key.
+- A finding the [review orchestrator](../playbooks/review-orchestrator.md) records, which the author defers instead of fixing, goes here. When a tracker item already holds it, its row starts in the `filed` state, with the item's key. The finding's disposition then quotes the row's Where cell whole, in double quotes, even when the cell holds quotes of its own, such as: deferred: defect register row "wslib/merge.py, ready". `python3 ws.py defects check` fails a deferred finding whose row is closed, missing or not yet committed, as [the finding lifecycle](../playbooks/review-orchestrator.md#the-finding-lifecycle) says, so commit the row first, and keep a row's Where cell as it was while a finding names it.
 
 Before you add a row, reproduce the defect or read it in the code at the current commit. A suspicion you have not checked is not a row: put it in your report, marked inferred.
 
@@ -52,7 +52,7 @@ One file, `docs/records/defects.md`, a record page. Add and move rows with your 
 - **Where:** name the file and the method, class or heading. Never a line number: it goes stale with the next edit.
 - **Evidence:** a row is verified, never inferred. Cite the command you ran and what it printed, or the code you read at which commit.
 - **Moving a row:** to close it, cut it from the open table and add it to the closed table with the date and how it closed. Never delete a row.
-- **Reconciling:** step 5 of the review orchestrator is where a review checks the change against the open rows. No script does this yet, so the review does it by hand.
+- **Reconciling:** step 5 of the review orchestrator is where a review checks the change against the open rows. No script does this, so the review does it by hand. `python3 ws.py defects check` checks the other direction only: that each deferred finding names an open row.
 
 ## Rules
 

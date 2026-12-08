@@ -1,0 +1,79 @@
+{
+ "version": 1,
+ "template": "review-dimension",
+ "label": "test adequacy",
+ "branch": "m4/l7",
+ "tip": "e32a7939592c84b28f749d1a218ea83397dde24e",
+ "base": "39cee16e36fc61885f32cd8a1ab90b2f8f8a784c",
+ "repository": ".",
+ "worktree": "dispatch-e32a7939592c-test-adequacy-41894-2464",
+ "round": "delta-e32a7939592c",
+ "tier": "driver",
+ "model": "opus",
+ "effort": "high",
+ "tool": "claude-code",
+ "attempt": 1,
+ "counts": true,
+ "whole_branch": false,
+ "inputs": {
+  "dimension": "test adequacy",
+  "guide": "the sections \"A bug fix: the red-green proof\" and \"Writing a good test\" of docs/playbooks/test-first.md, read as what to check, not steps to run",
+  "base commit": "25bb36f7202504b321ff11ff408ac2fe04a53a7e",
+  "tip commit": "e32a7939592c84b28f749d1a218ea83397dde24e",
+  "request text": "### L7: Small pieces\n\n- **`lifecycle_map`,** a check with cases. It fails a playbook or how-to with no row on the [lifecycle map](../lifecycle-map.md), and a row that links an archived page.\n- **Red team review's second form** (the red team's finding 10): what a red team is sent for a milestone's outside check, that it may re-run the commands the record cites, and that it writes its record and commits nothing. The page stays thin, and gains no method.\n- **Handoff's keep mode** (Q35): where a tracked copy of a note lives, and the rule that a path on the author's machine is flagged.\n- **One rule for a review's record** (Q41): a record about a branch is committed on that branch and reaches main with its pull request. [Procedure endings](../procedure-endings.md) states it once, and the three known defects M3's review records list are fixed against it.\n\nSuccess criteria:\n\n46. `lifecycle_map` fails a playbook or how-to with no row on the map, and a row that links an archived page. (V2)\n47. Red team review states its form for a milestone's outside check. Handoff states keep mode. Procedure endings states where a review's record is committed. Each edit names its instruction review. (V2)",
+  "plan": "docs/plans/m4-fail-closed-guards-review-loop-and-evals.md",
+  "path": "other",
+  "reuse line": "Searched parts/ and wslib/ for a front-matter kind reader, a table-row finder and a link resolver before writing lifecycle_map. Reused wslib/markdown's split_front_matter, prose_lines, links and resolve, and wslib/parts' finding; kind_of is a four-line local reader, as page_kinds, plan_budgets and wrappers each keep one, since parts do not import parts. The shell refusal reuses the dispatch template's header parser and DispatchError rather than a new check. The outside check's template copies red-team.txt's header shape. The upgrade's reminder is one more line in the report upgrade already builds, beside the README's, and its tests reuse test_kit.py's ws, git and copy_kit helpers."
+ },
+ "prompt": "Tier: driver\n\nReview one dimension of a change: test adequacy.\nUse the sections \"A bug fix: the red-green proof\" and \"Writing a good test\" of docs/playbooks/test-first.md, read as what to check, not steps to run where one is named; otherwise judge the change for test adequacy alone.\nYour working folder holds the code at the tip. The change, git diff 25bb36f7202504b321ff11ff408ac2fe04a53a7e..e32a7939592c84b28f749d1a218ea83397dde24e, is in the file .dispatch/change.diff there.\nThe request it answers, word for word: ### L7: Small pieces\n\n- **`lifecycle_map`,** a check with cases. It fails a playbook or how-to with no row on the [lifecycle map](../lifecycle-map.md), and a row that links an archived page.\n- **Red team review's second form** (the red team's finding 10): what a red team is sent for a milestone's outside check, that it may re-run the commands the record cites, and that it writes its record and commits nothing. The page stays thin, and gains no method.\n- **Handoff's keep mode** (Q35): where a tracked copy of a note lives, and the rule that a path on the author's machine is flagged.\n- **One rule for a review's record** (Q41): a record about a branch is committed on that branch and reaches main with its pull request. [Procedure endings](../procedure-endings.md) states it once, and the three known defects M3's review records list are fixed against it.\n\nSuccess criteria:\n\n46. `lifecycle_map` fails a playbook or how-to with no row on the map, and a row that links an archived page. (V2)\n47. Red team review states its form for a milestone's outside check. Handoff states keep mode. Procedure endings states where a review's record is committed. Each edit names its instruction review. (V2)\nThe plan: docs/plans/m4-fail-closed-guards-review-loop-and-evals.md\nThe path: other\nThe author's reuse line: Searched parts/ and wslib/ for a front-matter kind reader, a table-row finder and a link resolver before writing lifecycle_map. Reused wslib/markdown's split_front_matter, prose_lines, links and resolve, and wslib/parts' finding; kind_of is a four-line local reader, as page_kinds, plan_budgets and wrappers each keep one, since parts do not import parts. The shell refusal reuses the dispatch template's header parser and DispatchError rather than a new check. The outside check's template copies red-team.txt's header shape. The upgrade's reminder is one more line in the report upgrade already builds, beside the README's, and its tests reuse test_kit.py's ws, git and copy_kit helpers.\nCheck each finding against the code at the tip before you report it, and mark its evidence verified or inferred.\nLabel each finding obvious-fix or decision, and blocker, should-fix or nit.\nEdit nothing.\nReply with a table | # | Severity | Kind | Where | Finding | Evidence |, one numbered row per finding. Put any other note before the closing lines.\nEnd the reply with these closing lines, each on a line of its own, where N is the number of rows in your table; for the architecture dimension only, put your guide's two lines, Invariants checked: and Big picture:, between these two. Write nothing after the last line.\nFindings: N\nDimension complete: test adequacy",
+ "prompt_sha256": "33ed8c087f4a83988b75336a886a5d9b315f89b2b8581e6766528cf3262313e8",
+ "session": "479c1ef3-67ed-45ca-b05a-0b21310e2025",
+ "started": "2026-12-07T17:51:46Z",
+ "limit_seconds": 1800,
+ "ended": "2026-12-07T17:52:49Z",
+ "duration_seconds": 62.2,
+ "outcome": "closed",
+ "reply": "I had no shell, so I ran no tests; every \"verified\" below means I read the code at the tip.\n\n**Both fixes have tests that depend on them:**\n- **Seeding the map (rows 24 and 34 of the last round):** `docs/lifecycle-map.md` is now in the seeded list test. `test_an_instance_adds_a_procedure_and_its_map_row_with_no_keep` first expects `check` to fail for the missing row, then expects `drift` and `check` to pass. With the rule removed, the edited map would be a synced file and `drift` would fail (inferred). The findings record says this was run.\n- **The upgrade's reminder (row 26):** the new test reads the report the upgrader sees and checks that the map is left alone. Without the new `lines.append`, `assertEqual(len(reminder), 1)` fails (inferred). The findings record says it failed before the fix.\n\n**Not raised again:** the defect register already holds the untested map commit with its review record, the template's unpinned write limit and the archive folder link.\n\n**Pinned date:** the new how-to fixture has `last-reviewed: 2026-12-07`, and `page_kinds` compares that with the real clock. It won't start failing with age, because a plain `check` passes no changed files and a stale page is then only a warning. I left it out of the table.\n\n| # | Severity | Kind | Where | Finding | Evidence |\n|---|---|---|---|---|---|\n| 1 | nit | obvious-fix | `tests/test_kit.py:360-373`, `test_its_report_reminds_the_upgrader_of_the_lifecycle_map`; decision 0007's \"Amended 2026-12-05\" paragraph | The amendment now says `links` fails the upgrade's commit while the map links a removed procedure. The new test sets up exactly that state: it removes `effort-estimate.md` while the instance's map still links it. It then stops at the report's wording and never runs the instance's `check`. If `docs/` were later added to the `links` skip list, or the map's link exempted, the promise would break and this test would still pass. Fix: after the upgrade, run `ws(self.instance, \"check\")`, then assert that it fails and that one output line names both `docs/lifecycle-map.md` and `link to missing file: playbooks/effort-estimate.md`. | **Verified**, read: the test body has no `ws(...)` call; `docs/lifecycle-map.md:33` links the page; `parts/links.py:99-100` gives that message; no other test in `tests/` covers a dead map link. The general case is covered by `links#a missing file fails`, so the risk is low. **Inferred:** that the added assertion passes today; the findings record says the behavior was run by hand. |\n| 2 | nit | decision | `wslib/kit.py:457-461`, `upgrade`; `kit/kit.json:23`; `tests/test_kit.py` `UpgradeTests` | No test upgrades an instance whose lock still holds the map as synced to a kit that seeds it. Every instance made before this slice takes that path once. The amendment's \"An upgrade leaves the map alone\" depends on the `gone` test not counting a newly seeded file as removed. The upgrade tests build the old and new kits from the same rules, so the map is seeded on both sides. The only class change tested is synced to never, which deletes the file. A change to `gone` that deleted any file no longer synced would remove an instance's map with every test passing. The code predates this range, so choose between adding a case and recording the gap in the defect register. A case would make the map synced in the old kit's rules, upgrade, then assert that the file is unchanged and the lock says seeded. | **Verified**, read: `UpgradeTests.setUp` calls `copy_kit` for both kits; `test_it_deletes_a_file_the_kit_now_never_syncs_and_names_a_new_part` is the only test that changes a class in the rules; `gone` is true only for a path missing from the manifest or classed `never`, so the code is right today. **Inferred:** that a broader `gone` would pass the current tests. |\n\nFindings: 2\nDimension complete: test adequacy",
+ "usage": {
+  "input_tokens": 14,
+  "cache_creation_input_tokens": 95231,
+  "cache_read_input_tokens": 346488,
+  "output_tokens": 7327,
+  "output_tokens_details": {
+   "thinking_tokens": 1705
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 95231,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 2584,
+    "cache_read_input_tokens": 94581,
+    "cache_creation_input_tokens": 3873,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 3873
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null,
+  "total_cost_usd": 0.9777416000000001
+ },
+ "transcript_sha256": "80ac9944e065a528abe8ee5f24f24b1e735926713f4d6bf2873d63d1d47ac2af",
+ "writes": [],
+ "reported_model": "claude-opus-5-5",
+ "owner": {
+  "pid": 41894,
+  "host": "457220f46293"
+ }
+}

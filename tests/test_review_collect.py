@@ -515,15 +515,15 @@ class ClosingBlockTests(unittest.TestCase):
         return c.judge(d.load_template(ROOT, "review-recheck"), self.RECHECK, reply)
 
     def test_a_re_check_with_a_note_after_its_closing_line_is_complete(self):
-        complete, why, verdicts = self.recheck("4: confirmed, test_x guards it, verified\nRe-check complete\n\n"
+        complete, why, verdicts = self.recheck("row 4 | confirmed | test_x guards it, verified\nRe-check complete\n\n"
                                                "A note after the line.")
         self.assertTrue(complete, why)
         self.assertEqual(verdicts[0][:2], ("4", "confirmed"))
 
     def test_a_re_check_with_its_closing_line_twice_or_missing_is_not_complete(self):
-        twice = self.recheck("4: confirmed, verified\nRe-check complete\nRe-check complete")
+        twice = self.recheck("row 4 | confirmed | verified\nRe-check complete\nRe-check complete")
         self.assertIn("'Re-check complete' 2 times", twice[1])
-        missing = self.recheck("4: confirmed, verified\nDone.")
+        missing = self.recheck("row 4 | confirmed | verified\nDone.")
         self.assertIn("lacks the closing line 'Re-check complete'", missing[1])
 
     def test_a_missing_line_a_wrong_count_and_half_of_architecture_are_still_refused(self):
@@ -605,7 +605,7 @@ class RoundsTests(Collecting):
         self.assertIn("Not complete: the re-check of row 1", self.findings(completion))
 
     def test_a_row_the_re_check_confirms_is_carried_with_the_confirmation(self):
-        self.delta(recheck="1, confirmed, tests.test_calc fails without the fix, verified\nRe-check complete")
+        self.delta(recheck="row 1 | confirmed | tests.test_calc fails without the fix, verified\nRe-check complete")
         completion = self.collect()
         self.assertTrue(completion["complete"], completion["not_complete"])
         self.assertEqual(completion["earlier_findings"], self.earlier.relative_to(self.root).as_posix())
@@ -616,13 +616,13 @@ class RoundsTests(Collecting):
         self.assertIn("| 3 | whole-branch | should-fix |", text)
 
     def test_a_row_the_re_check_reopens_becomes_a_new_open_row(self):
-        self.delta(recheck="1, reopened, no test guards it, verified\nRe-check complete")
+        self.delta(recheck="row 1 | reopened | no test guards it, verified\nRe-check complete")
         completion = self.collect()
         self.assertEqual(completion["rechecked"][0]["new_row"], 2)
         text = self.findings(completion)
         self.assertIn(f"reopened by the re-check at {self.tip[:12]} as row 2 |", text)
         self.assertIn("| 2 | code, reopened | should-fix | obvious-fix | calc.py:2 | add has no test | "
-                      "1, reopened, no test guards it, verified | open |", text)
+                      "row 1 \\| reopened \\| no test guards it, verified | open |", text)
 
     def test_a_re_check_that_skips_a_row_is_not_complete(self):
         self.delta(recheck="All good.\nRe-check complete")
@@ -631,7 +631,7 @@ class RoundsTests(Collecting):
         self.assertEqual(completion["not_rechecked"], [1])
 
     def test_a_branch_with_no_whole_branch_pass_is_not_complete(self):
-        self.delta(whole=False, recheck="1 confirmed tests.test_calc verified\nRe-check complete")
+        self.delta(whole=False, recheck="row 1 | confirmed | tests.test_calc verified\nRe-check complete")
         completion = self.collect()
         self.assertIsNone(completion["whole_branch_pass"])
         self.assertEqual(completion["not_complete"], ["the whole-branch pass"])
@@ -641,7 +641,7 @@ class RoundsTests(Collecting):
         self.assertTrue(completion["complete"])
 
     def test_collecting_again_keeps_the_dispositions_written_at_the_tip(self):
-        self.delta(recheck="1 confirmed tests.test_calc verified\nRe-check complete")
+        self.delta(recheck="row 1 | confirmed | tests.test_calc verified\nRe-check complete")
         completion = self.collect()
         path = self.root / completion["findings_record"]
         path.write_text(path.read_text(encoding="utf-8").replace("verified | open |\n| 3",
@@ -676,7 +676,7 @@ class SettledRowsTests(RoundsTests):
                 self.assertTrue(completion["complete"], completion["not_complete"])
 
     def test_a_row_an_earlier_re_check_confirmed_is_not_re_checked_again(self):
-        self.delta(recheck="1, confirmed, tests.test_calc, verified\nRe-check complete")
+        self.delta(recheck="row 1 | confirmed | tests.test_calc, verified\nRe-check complete")
         second = self.collect()
         self.assertTrue(second["complete"])
         self.earlier, self.first = self.root / second["findings_record"], self.tip
@@ -720,18 +720,91 @@ class SettledRowsTests(RoundsTests):
         self.delta()
         self.session("re-check", "review-recheck", values={"rows": other, "base commit": self.first,
                                                            "tip commit": self.tip, "tier": "driver"},
-                     reply="1, confirmed, x, verified\nRe-check complete")
+                     reply="row 1 | confirmed | x, verified\nRe-check complete")
         completion = self.collect()
         self.assertTrue(self.dimension(completion, "re-check")["complete"])
         self.assertEqual(completion["not_rechecked"], [1])
 
     def test_a_re_check_with_two_lines_for_a_row_is_not_complete(self):
-        self.delta(recheck="1 confirmed tests.test_calc verified\n1 reopened no test, verified\nRe-check complete")
+        self.delta(recheck="row 1 | confirmed | tests.test_calc verified\nrow 1 | reopened | no test, verified\nRe-check complete")
         self.assertIn("row 1 one line", self.dimension(self.collect(), "re-check")["why_not"])
 
     def test_a_re_check_line_with_both_verdicts_is_not_complete(self):
-        self.delta(recheck="1 confirmed, or reopened, verified\nRe-check complete")
+        self.delta(recheck="row 1 | confirmed, or reopened | verified\nRe-check complete")
         self.assertIn("row 1 one line", self.dimension(self.collect(), "re-check")["why_not"])
+
+    ROW = {"rows": "| 23 | code | nit | obvious-fix | a.py | a fault | read | fixed: x |"}
+
+    def judged(self, *lines):
+        """The verdict a re-check of row 23 gives in these lines, or None when its reply is not complete."""
+        complete, why, rows = c.judge(d.load_template(ROOT, "review-recheck"), self.ROW,
+                                      "\n".join(lines + ("Re-check complete",)))
+        self.assertEqual(complete, why is None)
+        return rows[0][1] if complete else None
+
+    def test_a_re_check_s_verdict_is_its_own_field_and_the_evidence_is_never_read_for_one(self):
+        """Q147 and the review of c035272, row 69: the same reading failed twice, once on each side."""
+        cases = {"row 23 | confirmed | test_x. Verified, read: the reopened row 3 is added": "confirmed",
+                 'row 23 | confirmed | test_x, which strips ", reopened" from a label, verified': "confirmed",
+                 "row 23 | reopened | the fix confirmed at abc1234 is gone, verified": "reopened",
+                 "row 23 | reopened | fixed for wslib/collect.py, not for wslib/mark.py, verified": "reopened",
+                 "row 23 | confirmed | test_x, but reopened for the page": "confirmed",      # against the template
+                 "row 23 | confirmed for wslib/collect.py but reopened for wslib/mark.py | test_x": None,
+                 "row 23 | confirmed for the code; reopened for the page | test_x": None,
+                 "row 23 | confirmed, reopened | test_x": None,
+                 "row 23 | confirmed/reopened | test_x": None,
+                 "row 23 | confirmed in part | test_x": None,
+                 "row 23 | not confirmed | test_x": None,
+                 "row 23 | fixed | test_x": None,
+                 "row 23 | | confirmed": None,
+                 "row 23 | test_x | confirmed": None,
+                 "row 23 | confirmed": None,
+                 "row 23 | confirmed |": None,
+                 "row 23, confirmed, test_x, verified": None,
+                 "row 23 confirmed | test_x, verified": None,
+                 "row 2 | confirmed | test_x, verified": None,
+                 "row 230 | confirmed | test_x, verified": None,
+                 "rows 23 and 24 | confirmed | test_x, verified": None}
+        for line, verdict in cases.items():
+            with self.subTest(line):
+                self.assertEqual(self.judged(line), verdict)
+
+    def test_markdown_around_a_re_check_s_fields_is_harmless(self):
+        for line in ("| 23 | confirmed | test_x, verified |", "| Row 23 | **Confirmed** | test_x, verified |",
+                     "- row 23 | `confirmed` | test_x, verified", "* **row 23** | confirmed | `a | b`, verified",
+                     "**Row 23 | confirmed | test_x, verified**", "`row 23 | confirmed | test_x, verified`",
+                     "  > row 23|confirmed|test_x, verified", "23 | CONFIRMED | test_x, verified"):
+            with self.subTest(line):
+                self.assertEqual(self.judged(line), "confirmed")
+        self.assertEqual(self.judged("| Row | Verdict | Evidence |", "|---|---|---|", "| 23 | reopened | no test |"),
+                         "reopened")
+
+    def test_a_second_line_for_a_row_is_refused_whatever_its_verdict_field_holds(self):
+        own = "row 23 | confirmed | test_x, verified"
+        for second in (own, "row 23 | reopened | on a second look", "row 23 | partly | the page is not fixed",
+                       "- **Row 23** | | see above"):
+            with self.subTest(second):
+                self.assertIsNone(self.judged(own, second))
+                self.assertIsNone(self.judged(second, own))
+
+    def test_a_line_that_counts_rows_is_no_row_s_line(self):
+        own = "row 23 | confirmed | test_x, verified"
+        for count in ("23 confirmed, 2 reopened", "23 confirmed and 2 reopened.", "23 rows were reopened",
+                      "23 of 25 confirmed", "Row 23: the README is fixed, but its docstring is not."):
+            with self.subTest(count):
+                self.assertEqual(self.judged(count, own), "confirmed")
+                self.assertIsNone(self.judged(count))
+
+    def test_the_re_check_s_prompt_gives_the_form_its_line_is_judged_by(self):
+        sent = d.load_template(ROOT, "review-recheck").fill(
+            {"rows": "| 1 | x |", "base commit": self.first, "tip commit": self.tip, "tier": "driver"})
+        form = [line for line in sent.splitlines() if line.startswith("row NUMBER |")]
+        self.assertEqual(len(form), 1, sent)
+        for verdict in ("confirmed", "reopened"):
+            self.assertEqual(self.judged(form[0].replace("NUMBER", "23").replace("VERDICT", verdict)), verdict)
+        self.assertIsNone(self.judged(form[0].replace("NUMBER", "23")))
+        self.assertIn("VERDICT is one word, confirmed or reopened", sent)
+        self.assertIn("A fault fixed only in part is reopened", sent)
 
 
 class DuplicateChainTests(unittest.TestCase):

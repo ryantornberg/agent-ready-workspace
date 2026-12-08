@@ -115,6 +115,8 @@ VARIABLES = {
     "LANG": "the locale",
     "WS_DISPATCH": "the session-start runner: set by ws.py dispatch, it runs no session-start hook",
     "CLAUDECODE": "ws.py review cap and ledger --close: set in Claude Code's shell, so the command refuses an agent",
+    "GITHUB_REF": "check --commits and --changed-from in CI: the ref pushed, so a branch on main's line is judged "
+                  "from its own head",
 }
 # Variables with which a guard still refuses, for a reason other than its own. (guard or "*", variable): why.
 FAILS_CLOSED = {
