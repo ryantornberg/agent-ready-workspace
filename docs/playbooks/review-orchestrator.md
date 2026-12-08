@@ -153,7 +153,7 @@ It reads each dispatch record at the tip, and judges the reviewer from the sessi
 - the transcript holds one person's turn, the prompt, whose hash is the one the dispatch sent, and that prompt reviews this tip. A session resumed or continued after its dispatch holds a second turn, so it does not count. The `review_gate` hook refuses an agent's `claude --resume` or `--continue` and `codex resume` for that reason;
 - the session ended cleanly, and the dispatch did not stop it at its 30-minute limit.
 
-A dimension is complete when one of its sessions counts and its reply holds every closing line its template owes, each starting a line of its own once among the reply's last 12 lines that hold text, in any order, with something after a label such as `Big picture:`. A closing line given twice there does not count. That includes both of architecture's lines, and a `Findings:` line equal to the numbered rows of its findings table, the table whose header starts with `#` and names `Severity`. Each row has the template's six cells, a number of its own, and a severity and a kind from the two labels. A line that starts with a pipe outside that table, such as a quoted row of a page, is not read. A re-check is complete when its reply holds its closing line, `Re-check complete`, by the same rule, and gives each row it was sent one line, whose verdict, `confirmed` or `reopened`, is the word right after the row number. In a confirmed line, a later `reopened` counts as a second verdict, and the reply is not complete, unless the word is inside a longer quote or describes a row, such as "the reopened row 3". In a reopened line, only a `confirmed` right beside the verdict, such as "reopened and confirmed", is refused. A session briefed by hand, or started by any other command, has no dispatch record, so it never counts.
+A dimension is complete when one of its sessions counts and its reply holds every closing line its template owes, each starting a line of its own once among the reply's last 12 lines that hold text, in any order, with something after a label such as `Big picture:`. A closing line given twice there does not count. That includes both of architecture's lines, and a `Findings:` line equal to the numbered rows of its findings table, the table whose header starts with `#` and names `Severity`. Each row has the template's six cells, a number of its own, and a severity and a kind from the two labels. A line that starts with a pipe outside that table, such as a quoted row of a page, is not read. A re-check is complete when its reply holds its closing line, `Re-check complete`, by the same rule, and gives each row it was sent one line in the template's form, `row 23 | confirmed | evidence`. The second field is the verdict, `confirmed` or `reopened` and nothing else; markdown around a field is ignored. The evidence must be there, and is never read for a verdict. A missing, second or malformed line for a row makes the reply not complete. A session briefed by hand, or started by any other command, has no dispatch record, so it never counts.
 
 It writes two files, which the edit ledger holds so you can stage them by name. In both paths, `<branch>` is the branch's folder name, made as for the dispatch records, so `m4/l2` becomes `m4-l2`, and `<tip>` is the tip commit's first 12 characters:
 
@@ -281,8 +281,10 @@ These findings were marked fixed: <rows>
 Your working folder holds the code at the tip. The change, git diff <base commit>..<tip commit>, is in the file .dispatch/change.diff there.
 For each row: trace the case that failed, name the test that now guards it, and search the code again for the same fault elsewhere.
 Edit nothing.
-Reply with one line per row: its number, confirmed or reopened, the guarding test, and the evidence, marked verified or inferred.
-Put the verdict right after the number, and use neither word again in that line.
+Reply with one line per row, in this form, with the bars:
+row NUMBER | VERDICT | the guarding test and the evidence, marked verified or inferred
+VERDICT is one word, confirmed or reopened, with nothing else between its bars. A fault fixed only in part is reopened: say in the evidence which part is left.
+Give each row its own line, and only one, even when rows share a cause.
 End the reply with this line, and write nothing after it:
 Re-check complete
 ```

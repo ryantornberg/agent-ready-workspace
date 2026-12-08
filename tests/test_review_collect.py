@@ -795,6 +795,17 @@ class SettledRowsTests(RoundsTests):
                 self.assertEqual(self.judged(count, own), "confirmed")
                 self.assertIsNone(self.judged(count))
 
+    def test_the_re_check_s_prompt_gives_the_form_its_line_is_judged_by(self):
+        sent = d.load_template(ROOT, "review-recheck").fill(
+            {"rows": "| 1 | x |", "base commit": self.first, "tip commit": self.tip, "tier": "driver"})
+        form = [line for line in sent.splitlines() if line.startswith("row NUMBER |")]
+        self.assertEqual(len(form), 1, sent)
+        for verdict in ("confirmed", "reopened"):
+            self.assertEqual(self.judged(form[0].replace("NUMBER", "23").replace("VERDICT", verdict)), verdict)
+        self.assertIsNone(self.judged(form[0].replace("NUMBER", "23")))
+        self.assertIn("VERDICT is one word, confirmed or reopened", sent)
+        self.assertIn("A fault fixed only in part is reopened", sent)
+
 
 class DuplicateChainTests(unittest.TestCase):
     """D1: a duplicate is followed to the row it names."""

@@ -14,7 +14,9 @@ These findings were marked fixed: <rows>
 Your working folder holds the code at the tip. The change, git diff <base commit>..<tip commit>, is in the file .dispatch/change.diff there.
 For each row: trace the case that failed, name the test that now guards it, and search the code again for the same fault elsewhere.
 Edit nothing.
-Reply with one line per row: its number, confirmed or reopened, the guarding test, and the evidence, marked verified or inferred.
-Put the verdict right after the number, and use neither word again in that line.
+Reply with one line per row, in this form, with the bars:
+row NUMBER | VERDICT | the guarding test and the evidence, marked verified or inferred
+VERDICT is one word, confirmed or reopened, with nothing else between its bars. A fault fixed only in part is reopened: say in the evidence which part is left.
+Give each row its own line, and only one, even when rows share a cause.
 End the reply with this line, and write nothing after it:
 Re-check complete

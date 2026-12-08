@@ -458,3 +458,4 @@ A class is counted from a record's findings, leaving out a finding the author de
 | [2026-12-08-l4r3-code-review.md](2026-12-08-l4r3-code-review.md) | `docs/code-review.md` | none |
 | [2026-12-08-l4r3-architecture-review.md](2026-12-08-l4r3-architecture-review.md) | `docs/playbooks/architecture-review.md` | step |
 | [2026-12-08-l4r3-review-orchestrator.md](2026-12-08-l4r3-review-orchestrator.md) | `docs/playbooks/review-orchestrator.md` | step, enforcement |
+| [2026-12-08-l4r4-review-orchestrator.md](2026-12-08-l4r4-review-orchestrator.md) | `docs/playbooks/review-orchestrator.md` | contradiction |
