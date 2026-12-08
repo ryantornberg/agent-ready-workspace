@@ -75,8 +75,8 @@ def marks(keys, text):
 def _out_of_place(keys, page, text):
     """A finding when the front matter of a page whose kind carries no proof key has one. A page with no kind is
     page_kinds' to fail."""
-    kind = next((row.partition(":")[2].strip() for row in markdown.split_front_matter(text)[0]
-                 if row.partition(":")[0].strip() == "kind"), None)
+    kind = next((row.partition(":")[2].strip().strip("\"'") for row in markdown.split_front_matter(text)[0]
+                 if row.partition(":")[0].strip() == "kind"), None)      # quotes dropped, as page_kinds drops them
     held = sorted(keys.keys(text)[0])
     if kind is None or kind in CARRIES_PROOF or not held:
         return []
