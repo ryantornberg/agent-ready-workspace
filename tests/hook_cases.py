@@ -368,9 +368,10 @@ def holder_of(places):
         return None
 
 
-def run(cases, out=sys.stdout, platform=None, repeat=None):
-    """Run the cases and print the timing table. Returns (failures, rows), where rows is
-    {row: (samples, median seconds, verdict)}. A failure is "event / case: what went wrong"."""
+def run(cases, out=None, platform=None, repeat=None):
+    """Run the cases and print the timing table to out, or to sys.stdout as it is when called. Returns (failures,
+    rows), where rows is {row: (samples, median seconds, verdict)}. A failure is "event / case: what went wrong"."""
+    out = sys.stdout if out is None else out
     failures, samples = [], {}
     scratch = Scratch()
     try:

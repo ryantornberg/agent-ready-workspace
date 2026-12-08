@@ -1,0 +1,79 @@
+{
+ "version": 1,
+ "template": "review-dimension",
+ "label": "code",
+ "branch": "m4/l3-ci",
+ "tip": "4d0b75680cc92269cc25b0ea702cbe4fac64dac6",
+ "base": "cec530871ce7f739e9cff0b148bdf9e279ec7c21",
+ "repository": ".",
+ "worktree": "dispatch-4d0b75680cc9-code-31190-8720",
+ "round": "delta-4d0b75680cc9",
+ "tier": "driver",
+ "model": "opus",
+ "effort": "high",
+ "tool": "claude-code",
+ "attempt": 1,
+ "counts": true,
+ "whole_branch": false,
+ "inputs": {
+  "dimension": "code",
+  "guide": "none",
+  "base commit": "aac3bb266b00f163c10b5766e7fe9642e5914f82",
+  "tip commit": "4d0b75680cc92269cc25b0ea702cbe4fac64dac6",
+  "request text": "Review the workflow half of M4 slice L3: plan docs/plans/m4-fail-closed-guards-review-loop-and-evals.md, section \"L3\", criterion 40, and Q117.",
+  "plan": "docs/plans/m4-fail-closed-guards-review-loop-and-evals.md",
+  "path": "other",
+  "reuse line": "none"
+ },
+ "prompt": "Tier: driver\n\nReview one dimension of a change: code.\nUse none where one is named; otherwise judge the change for code alone.\nYour working folder holds the code at the tip. The change, git diff aac3bb266b00f163c10b5766e7fe9642e5914f82..4d0b75680cc92269cc25b0ea702cbe4fac64dac6, is in the file .dispatch/change.diff there.\nThe request it answers, word for word: Review the workflow half of M4 slice L3: plan docs/plans/m4-fail-closed-guards-review-loop-and-evals.md, section \"L3\", criterion 40, and Q117.\nThe plan: docs/plans/m4-fail-closed-guards-review-loop-and-evals.md\nThe path: other\nThe author's reuse line: none\nCheck each finding against the code at the tip before you report it, and mark its evidence verified or inferred.\nLabel each finding obvious-fix or decision, and blocker, should-fix or nit.\nEdit nothing.\nReply with a table | # | Severity | Kind | Where | Finding | Evidence |, one numbered row per finding. Put any other note before the closing lines.\nEnd the reply with these closing lines, each on a line of its own, where N is the number of rows in your table; for the architecture dimension only, put your guide's two lines, Invariants checked: and Big picture:, between these two. Write nothing after the last line.\nFindings: N\nDimension complete: code",
+ "prompt_sha256": "f369e51f83804405a8bcab7e58994542578e2e26b49565d4e105604acca53767",
+ "session": "7828abbf-2399-4fe6-827a-3df100f0fc94",
+ "started": "2026-12-07T13:55:50Z",
+ "limit_seconds": 1800,
+ "ended": "2026-12-07T13:58:07Z",
+ "duration_seconds": 136.7,
+ "outcome": "closed",
+ "reply": "I reviewed the code half of this range: `ci.yml`, `base_grade.py`, `runner.py`, `hook_cases.py` and their tests. I had read and search tools only, so I ran no test and no workflow step. \"Verified\" below means read at the tip.\n\nI found no blocker and no should-fix. These held up when I read them:\n\n- **`first_push_base`:** a head on main's line gives an empty range when the pushed ref is another branch. It still fails closed when the ref is main, is missing, or is a pull request's ref.\n- **`base_grade.py`:** renamed and moved runs stay the base's to judge. Records it cannot read, non-JSON transcripts and an exit raised by a hook all fail closed. No stored transcript name breaks the new one-word rule. I saw no arm name that breaks it, but my search stopped at 60 lines, so I did not see every record.\n- **Base `grade.py` step:** if `git diff --quiet \"$BASE...$HEAD_SHA\"` errors, the judge runs rather than being skipped.\n- **Job renaming:** `wslib/ci.py` does not match on job names. `wslib/merge.py` matches the names the branch rule requires, and pull request runs keep the old form.\n\n| # | Severity | Kind | Where | Finding | Evidence |\n|---|---|---|---|---|---|\n| 1 | nit | obvious-fix | `tests/test_core.py:409-418`, `tests/test_baselines.py:151-156`; cause at `wslib/runner.py:1261` | **Two more tests depend on `GITHUB_REF`, and only one like them was fixed.** `check --changed-from` now reads `GITHUB_REF`, which CI sets to the pushed branch. The change clears it in `test_a_range_with_no_base_checks_nothing_and_says_so`. It does not clear it in `test_ci_fails_closed_when_it_cannot_compare` or `test_with_no_base_to_compare_nothing_is_tolerated`. Both pass a base that cannot be used and expect exit 1. Both create their repository with a plain `git init -q`, so the branch name comes from the machine's git default. If that default is `main`, a branch push run makes `first_push_base` return the head itself. Nothing then counts as changed, or the baseline tolerates the findings, and the command exits 0. These tests pass on a branch push only while the runner's git default is not `main`. Fix: clear `GITHUB_REF` in both, or once in `Folder.ws`. | **Verified** by reading: both tests, `Folder.ws` calling `ws.main` in the same process with the environment as it is, and `runner.py:342-348`. **Inferred**, not run: that the tests fail with a `main` default, and that today's hosted runners default to `master`. |\n| 2 | nit | obvious-fix | `tests/test_base_grade.py:4-5` | **The test module's docstring still gives the old rule.** It says the base's `grade.py` \"judges only the runs the base holds, by path and content\". This change made the rule content alone, under any name or folder, and tests in the same file check that. The change edited the sentence just above and left this one. Fix: say \"by content, under any name or folder\". | **Verified** by reading: the docstring, `wslib/base_grade.py:12-15` and `:101-121`, and `test_a_run_the_base_holds_is_judged_under_a_new_name_or_in_a_moved_folder`. |\n\nFindings: 2\nDimension complete: code",
+ "usage": {
+  "input_tokens": 16,
+  "cache_creation_input_tokens": 184508,
+  "cache_read_input_tokens": 613967,
+  "output_tokens": 15341,
+  "output_tokens_details": {
+   "thinking_tokens": 8564
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 184508,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 2109,
+    "cache_read_input_tokens": 175316,
+    "cache_creation_input_tokens": 12415,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 12415
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null,
+  "total_cost_usd": 1.9057414
+ },
+ "transcript_sha256": "a79d798604f59ca5f2a4d60f07bf1f250532c822aacfb7c747c076d1a1b1132f",
+ "writes": [],
+ "reported_model": "claude-opus-5-5",
+ "owner": {
+  "pid": 31190,
+  "host": "457220f46293"
+ }
+}

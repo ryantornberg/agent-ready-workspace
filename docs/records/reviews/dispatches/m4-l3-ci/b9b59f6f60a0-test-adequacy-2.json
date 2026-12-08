@@ -1,0 +1,79 @@
+{
+ "version": 1,
+ "template": "review-dimension",
+ "label": "test adequacy",
+ "branch": "m4/l3-ci",
+ "tip": "b9b59f6f60a0c3092df0cff247fbb97c2524e3ec",
+ "base": "ca815a72ee222905bd6d8298095e000b207b0941",
+ "repository": ".",
+ "worktree": "dispatch-b9b59f6f60a0-test-adequacy-91739-1680",
+ "round": "full-b9b59f6f60a0",
+ "tier": "driver",
+ "model": "opus",
+ "effort": "high",
+ "tool": "claude-code",
+ "attempt": 2,
+ "counts": true,
+ "whole_branch": false,
+ "inputs": {
+  "dimension": "test adequacy",
+  "guide": "the sections \"A bug fix: the red-green proof\" and \"Writing a good test\" of docs/playbooks/test-first.md, read as what to check, not steps to run",
+  "base commit": "ca815a72ee222905bd6d8298095e000b207b0941",
+  "tip commit": "b9b59f6f60a0c3092df0cff247fbb97c2524e3ec",
+  "request text": "Review the workflow half of M4 slice L3: plan docs/plans/m4-fail-closed-guards-review-loop-and-evals.md, section \"L3\", criterion 40, and Q117.",
+  "plan": "docs/plans/m4-fail-closed-guards-review-loop-and-evals.md",
+  "path": "other",
+  "reuse line": "none"
+ },
+ "prompt": "Tier: driver\n\nReview one dimension of a change: test adequacy.\nUse the sections \"A bug fix: the red-green proof\" and \"Writing a good test\" of docs/playbooks/test-first.md, read as what to check, not steps to run where one is named; otherwise judge the change for test adequacy alone.\nYour working folder holds the code at the tip. The change, git diff ca815a72ee222905bd6d8298095e000b207b0941..b9b59f6f60a0c3092df0cff247fbb97c2524e3ec, is in the file .dispatch/change.diff there.\nThe request it answers, word for word: Review the workflow half of M4 slice L3: plan docs/plans/m4-fail-closed-guards-review-loop-and-evals.md, section \"L3\", criterion 40, and Q117.\nThe plan: docs/plans/m4-fail-closed-guards-review-loop-and-evals.md\nThe path: other\nThe author's reuse line: none\nCheck each finding against the code at the tip before you report it, and mark its evidence verified or inferred.\nLabel each finding obvious-fix or decision, and blocker, should-fix or nit.\nEdit nothing.\nReply with a table | # | Severity | Kind | Where | Finding | Evidence |, one numbered row per finding, then the line Findings: followed by the number of rows, then any closing lines your guide asks for, then the line: Dimension complete: test adequacy",
+ "prompt_sha256": "a83e324ed9fffef9f889863d24ae24d9389edcc11b6d5af7a07622bbaecf3466",
+ "session": "8447fbc6-c912-4816-87a1-2c43c7acc69e",
+ "started": "2026-12-01T03:22:08Z",
+ "limit_seconds": 1800,
+ "ended": "2026-12-01T03:24:33Z",
+ "duration_seconds": 145.0,
+ "outcome": "no-closed-report",
+ "reply": "I found 4 problems with test adequacy. The engine behind the new CI steps is well tested. None of the tests read the new workflow steps, so a wrong change to them would still pass the whole suite.\n\n| # | Severity | Kind | Where | Finding | Evidence |\n|---|---|---|---|---|---|\n| 1 | should-fix | obvious-fix | `.github/workflows/ci.yml:5-6`, `:67`, `:79` | No test pins the first clause of criterion 40. That clause is the new trigger `push: branches: [\"**\"]` plus the `if: github.event_name == 'pull_request'` lines that keep the gate step and the grade step to pull requests. Putting back `branches: [main]` or deleting either `if:` would still pass every test. Other workflow facts already have tests like this (`tests/test_core.py:1560`, `tests/test_instruction_review.py:246`). `tests/test_cold_clone.py:48` pins the push branches of its own workflow and is a model for this one. | **Verified:** searching `tests/` for `branches` and `event_name == 'pull_request'` finds only cold-clone's `branches: [main]` and nothing about `ci.yml`'s trigger or the new step conditions. |\n| 2 | should-fix | decision | `.github/workflows/ci.yml:67-76` | The CI gate step starts the base's engine with its own shell lines: `git archive` into `$RUNNER_TEMP`, `tar`, then the base's `launch.sh` with `--root \"$GITHUB_WORKSPACE\"`. This does the same job as `run_from_base` (`wslib/mark.py:887`), but no test runs it. The recorded run tests the Python path instead: `review gate --from-base` (`tests/test_review_gate_run.py:181`, `:194`). Nothing checks that the step uses the base's engine rather than the head's. If it were edited to `bash wslib/launch.sh ws.py review gate …`, all tests would still pass and the claim \"a pull request cannot weaken the gate that judges it\" would be lost. The choice: run the extracted step under bash in a scratch repository with `BASE`, `HEAD_SHA`, `RUNNER_TEMP` and `GITHUB_WORKSPACE` set, or add a static test of the step's text and rely on the pull request's own CI run. | **Verified:** no test mentions `RUNNER_TEMP`, the archive step or `--root \"$GITHUB_WORKSPACE\"`. **Inferred:** the step does run the base's `ws.py`, because `launch.sh` passes `$here/..` as the root and `wslib/start.py:50` joins `ws.py` onto it. |\n| 3 | should-fix | decision | `.github/workflows/ci.yml:79-89` (Q117) | The Q117 step has no test for either outcome. One outcome skips when `evals/grade.py` is unchanged. The other copies the base's file to `evals/grade_at_base.py` and should fail a head `grade.py` change that flips a stored grade. There is also an untested edge case. In this step the base's copy is the top-level script, so it re-grades every run with its own rules (`grade.py:308`), including runs recorded since the base. The H0a design hands those new runs to the head's copy (docstring, `grade.py:44-45`). So a `grade.py` change that comes with newly recorded runs may fail this step, and no test shows whether that is intended. | **Verified:** no test names `grade_at_base` or this step. H0a's base-copy tests (`tests/test_m4_h0a.py:312`, `:413`) call the copy from inside the head's `grade.py`, not as the script. **Inferred:** the behavior on new runs, from reading `grade.py:303-317`. |\n| 4 | nit | obvious-fix | `tests/test_instruction_review.py:246` | The test is named `test_ci_checks_every_commit_of_a_pull_request_and_of_a_push_to_main`. The diff changed the comment it mirrors from \"a push to main\" to \"a push\", because the trigger now covers every branch. The name now describes the old trigger, and the test checks only the `--commits` expression. | **Verified:** I read the test and `ci.yml:48-53` at the tip. |\n\nFindings: 4\n\n- **Red-green proof:** this doesn't apply. The change is a new workflow step, not a bug fix with a failing test (inferred).\n- **Engine coverage is good:** `GateTests` (`tests/test_review_mark.py:532-562`) cover the gate passing when only pages changed, passing a marked head followed by record-only commits, and failing on a code commit after the mark. `FirstPushTests` (`tests/test_review_mark.py:1026`) covers the base CI uses for a branch's first push (verified by reading them; I didn't run them).\n- **CI on main is red:** a startup notice says the newest run on main failed at `tests/hook_cases.py` on macOS with Python 3.9. That failure comes from outside this diff, but this pull request starts from a failing main.\n\nDimension complete: test adequacy",
+ "usage": {
+  "input_tokens": 44,
+  "cache_creation_input_tokens": 64065,
+  "cache_read_input_tokens": 967183,
+  "output_tokens": 15668,
+  "output_tokens_details": {
+   "thinking_tokens": 7058
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 64065,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 2887,
+    "cache_read_input_tokens": 68573,
+    "cache_creation_input_tokens": 580,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 580
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null,
+  "total_cost_usd": 1.0194926
+ },
+ "transcript_sha256": "044d83886c41014ea23d312f7afebc17a80cb074ce5479c850ec7c4d5f9ed507",
+ "writes": [],
+ "reported_model": "claude-opus-5-5",
+ "owner": {
+  "pid": 91739,
+  "host": "457220f46293"
+ }
+}

@@ -1,0 +1,79 @@
+{
+ "version": 1,
+ "template": "advisory-dimension",
+ "label": "reuse",
+ "branch": "m4/l7",
+ "tip": "6fc80707490a0076d616a8b798d7ae2cd219b0c4",
+ "base": "cec530871ce7f739e9cff0b148bdf9e279ec7c21",
+ "repository": ".",
+ "worktree": "dispatch-6fc80707490a-reuse-28197-1120",
+ "round": "full-6fc80707490a",
+ "tier": "worker",
+ "model": "opus",
+ "effort": "medium",
+ "tool": "claude-code",
+ "attempt": 1,
+ "counts": true,
+ "whole_branch": false,
+ "inputs": {
+  "dimension": "reuse",
+  "guide": "steps 2 to 4 of the reviewer's steps in docs/playbooks/reuse-checklist.md",
+  "base commit": "cec530871ce7f739e9cff0b148bdf9e279ec7c21",
+  "tip commit": "6fc80707490a0076d616a8b798d7ae2cd219b0c4",
+  "request text": "### L7: Small pieces\n\n- **`lifecycle_map`,** a check with cases. It fails a playbook or how-to with no row on the [lifecycle map](../lifecycle-map.md), and a row that links an archived page.\n- **Red team review's second form** (the red team's finding 10): what a red team is sent for a milestone's outside check, that it may re-run the commands the record cites, and that it writes its record and commits nothing. The page stays thin, and gains no method.\n- **Handoff's keep mode** (Q35): where a tracked copy of a note lives, and the rule that a path on the author's machine is flagged.\n- **One rule for a review's record** (Q41): a record about a branch is committed on that branch and reaches main with its pull request. [Procedure endings](../procedure-endings.md) states it once, and the three known defects M3's review records list are fixed against it.\n\nSuccess criteria:\n\n46. `lifecycle_map` fails a playbook or how-to with no row on the map, and a row that links an archived page. (V2)\n47. Red team review states its form for a milestone's outside check. Handoff states keep mode. Procedure endings states where a review's record is committed. Each edit names its instruction review. (V2)",
+  "plan": "docs/plans/m4-fail-closed-guards-review-loop-and-evals.md",
+  "path": "other",
+  "reuse line": "Reuse: searched wslib/ and parts/ for a markdown table reader, a person check and a findings-row reader; reused collect.cells, collect.read_findings, collect.grades, review.not_a_person and mark.TRACKER_KEY; wslib/defects.py is new, since nothing read the defect register."
+ },
+ "prompt": "Tier: worker\n\nReview one advisory dimension of a change: reuse.\nUse steps 2 to 4 of the reviewer's steps in docs/playbooks/reuse-checklist.md.\nYour working folder holds the code at the tip. The change, git diff cec530871ce7f739e9cff0b148bdf9e279ec7c21..6fc80707490a0076d616a8b798d7ae2cd219b0c4, is in the file .dispatch/change.diff there.\nThe request it answers, word for word: ### L7: Small pieces\n\n- **`lifecycle_map`,** a check with cases. It fails a playbook or how-to with no row on the [lifecycle map](../lifecycle-map.md), and a row that links an archived page.\n- **Red team review's second form** (the red team's finding 10): what a red team is sent for a milestone's outside check, that it may re-run the commands the record cites, and that it writes its record and commits nothing. The page stays thin, and gains no method.\n- **Handoff's keep mode** (Q35): where a tracked copy of a note lives, and the rule that a path on the author's machine is flagged.\n- **One rule for a review's record** (Q41): a record about a branch is committed on that branch and reaches main with its pull request. [Procedure endings](../procedure-endings.md) states it once, and the three known defects M3's review records list are fixed against it.\n\nSuccess criteria:\n\n46. `lifecycle_map` fails a playbook or how-to with no row on the map, and a row that links an archived page. (V2)\n47. Red team review states its form for a milestone's outside check. Handoff states keep mode. Procedure endings states where a review's record is committed. Each edit names its instruction review. (V2)\nThe plan: docs/plans/m4-fail-closed-guards-review-loop-and-evals.md\nThe path: other\nThe author's reuse line: Reuse: searched wslib/ and parts/ for a markdown table reader, a person check and a findings-row reader; reused collect.cells, collect.read_findings, collect.grades, review.not_a_person and mark.TRACKER_KEY; wslib/defects.py is new, since nothing read the defect register.\nCheck each finding against the code at the tip before you report it, and mark its evidence verified or inferred.\nYour findings are advisory: label each obvious-fix or decision, and should-fix or nit, never blocker.\nEdit nothing.\nReply with a table | # | Severity | Kind | Where | Finding | Evidence |, one numbered row per finding. Put any other note before the closing lines.\nEnd the reply with these closing lines, each on a line of its own, where N is the number of rows in your table; for the reuse dimension only, put your guide's line Reuse: searched between these two. Write nothing after the last line.\nFindings: N\nDimension complete: reuse",
+ "prompt_sha256": "a8a6c37e35af0187820e210d5872490abc74564d17eefd92ae7ad40fdceffbfe",
+ "session": "4fca3839-9281-47b6-a779-e61a632714a0",
+ "started": "2026-12-05T22:50:39Z",
+ "limit_seconds": 1800,
+ "ended": "2026-12-05T22:51:35Z",
+ "duration_seconds": 52.4,
+ "outcome": "closed",
+ "reply": "No part imports another part, so the template is the only place a reuse question came up outside the check. I checked it and it is fine.\n\n**Notes before the table**\n- Every template is its own data file, and `wslib/templates/red-team-milestone.txt` follows that pattern. It shares its header shape and three lines with `red-team.txt` but adds different inputs, a different task and the \"commit nothing\" line. This matches how the other templates are split (for example `review-dimension` and `advisory-dimension`), so it is not a finding. (verified: read both files)\n- `wslib/kit.py:119` `table_rows` reads table rows but does not skip fenced blocks, and it needs a header and separator row. `lifecycle_map.rows` needs the fence skip (the fenced-block test case shows this) and also reads a map with no header (the config test case). So the new `rows` is not a missed helper. (verified: read `kit.py:106-132`)\n- `markdown.split_front_matter`, `markdown.prose_lines`, `markdown.links`, `markdown.resolve`, `snapshot.pages(skip=…)` and `finding` are all existing helpers, and the new check uses them. (verified)\n- No part under `parts/` imports another part. So the fix for findings 2 and 3 is a shared helper in `wslib/`. That is a refactor, which would be a change of its own. (verified: a search for `from parts` / `import parts` in `parts/*.py` found nothing)\n\n| # | Severity | Kind | Where | Finding | Evidence |\n|---|---|---|---|---|---|\n| 1 | should-fix | obvious-fix | the author's Reuse line | no searched line: the author's line does not describe this change. It names `collect.cells`, `collect.read_findings`, `collect.grades`, `review.not_a_person`, `mark.TRACKER_KEY` and a new `wslib/defects.py`. None of these appear in the diff, and the diff touches no file under `wslib/` except one template. Nothing records what was searched for the new code: `kind_of`, `rows`, the procedure collection in `run`, `PROCEDURES` and `ARCHIVE`. The line looks like it belongs to another slice. | **verified**: the `diff --git` headers in `.dispatch/change.diff` list only `parts/lifecycle_map.py` and its cases, one test, `workspace.json` and one template outside docs. A Glob for `wslib/defects*.py` at the tip finds no file. |\n| 2 | should-fix | decision | `parts/lifecycle_map.py:31-40` `kind_of` and `:50-55` in `run` | Copy and tweak: `kind_of` repeats `parts/wrappers.py:47-57` `fields`, cut down to one key. Both run `split_front_matter(text or \"\")`, match each row against a `key: value` regex and strip quotes with the same `len(value) >= 2 and value[0] == value[-1] and value[0] in \"'\\\"\"` test. The loop in `run` that collects the playbooks and how-tos (`snapshot.pages(skip=(\"archive\",))`, `startswith(\"docs/\")`, kind in `PROCEDURES`) repeats `parts/wrappers.py:107-115` `_procedures`. Only two things differ: the new loop also skips the map's own path, and it keeps the kind where `_procedures` keeps all the keys. Other copies of this front-matter reader already exist (`page_kinds._front`, `plan_budgets` lines 31-37). A shared `markdown.fields` or `procedures(snapshot)` helper in `wslib/` would be a separate refactor. | **verified**: read both files at the tip, and a Grep for `split_front_matter\\(text or \"\"\\)` shows the matching bodies. **inferred**: that `wslib/markdown.py` is the right home, since parts do not import parts. |\n| 3 | nit | decision | `parts/lifecycle_map.py:26` | Scattered value: `PROCEDURES = (\"playbook\", \"how-to\")`, the set of kinds that count as procedures, is now written by hand in 2 parts with no single named home. If a kind is added to one and not the other, the wrapper check and the lifecycle-map check will disagree about which pages count as procedures. | **verified**: Grep `PROCEDURES = ` over `parts/` and `wslib/` finds 2 matches, `parts/lifecycle_map.py:26` and `parts/wrappers.py:35`. |\n\nFindings: 3\nReuse: searched paths this kind of change touches (parts/, wslib/markdown.py, wslib/kit.py, wslib/templates/), names (kind_of, fields, front, procedures, rows, table_rows, cells), verbs and literals (\"kind\", PROCEDURES, \"archive/\", startswith(\"|\"), split_front_matter), sibling files in parts/ and wslib/templates/; no code shared across repositories applies; 3 findings, 2 of them debt.\nDimension complete: reuse",
+ "usage": {
+  "input_tokens": 22,
+  "cache_creation_input_tokens": 35165,
+  "cache_read_input_tokens": 295654,
+  "output_tokens": 5595,
+  "output_tokens_details": {
+   "thinking_tokens": 1063
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 35165,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 1744,
+    "cache_read_input_tokens": 39317,
+    "cache_creation_input_tokens": 937,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 937
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null,
+  "total_cost_usd": 0.4524388
+ },
+ "transcript_sha256": "97bd7592b4644a2554ed8cad37574c2cbeaf0e0a5b576c9809b098a8db92bb1d",
+ "writes": [],
+ "reported_model": "claude-opus-5-5",
+ "owner": {
+  "pid": 28197,
+  "host": "457220f46293"
+ }
+}

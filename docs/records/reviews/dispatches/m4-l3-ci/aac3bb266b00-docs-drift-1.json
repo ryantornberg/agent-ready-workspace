@@ -1,0 +1,79 @@
+{
+ "version": 1,
+ "template": "advisory-dimension",
+ "label": "docs drift",
+ "branch": "m4/l3-ci",
+ "tip": "aac3bb266b00f163c10b5766e7fe9642e5914f82",
+ "base": "cec530871ce7f739e9cff0b148bdf9e279ec7c21",
+ "repository": ".",
+ "worktree": "dispatch-aac3bb266b00-docs-drift-7384-9744",
+ "round": "delta-aac3bb266b00",
+ "tier": "worker",
+ "model": "opus",
+ "effort": "medium",
+ "tool": "claude-code",
+ "attempt": 1,
+ "counts": true,
+ "whole_branch": false,
+ "inputs": {
+  "dimension": "docs drift",
+  "guide": "steps 1 and 5 of docs/playbooks/impact-analysis.md, step 1 on the change named here and step 5 for the pages likely stale; skip its step 7 offer and its step 8 return, and put any offer in your reply",
+  "base commit": "b9b59f6f60a0c3092df0cff247fbb97c2524e3ec",
+  "tip commit": "aac3bb266b00f163c10b5766e7fe9642e5914f82",
+  "request text": "Review the workflow half of M4 slice L3: plan docs/plans/m4-fail-closed-guards-review-loop-and-evals.md, section \"L3\", criterion 40, and Q117.",
+  "plan": "docs/plans/m4-fail-closed-guards-review-loop-and-evals.md",
+  "path": "other",
+  "reuse line": "none"
+ },
+ "prompt": "Tier: worker\n\nReview one advisory dimension of a change: docs drift.\nUse steps 1 and 5 of docs/playbooks/impact-analysis.md, step 1 on the change named here and step 5 for the pages likely stale; skip its step 7 offer and its step 8 return, and put any offer in your reply.\nYour working folder holds the code at the tip. The change, git diff b9b59f6f60a0c3092df0cff247fbb97c2524e3ec..aac3bb266b00f163c10b5766e7fe9642e5914f82, is in the file .dispatch/change.diff there.\nThe request it answers, word for word: Review the workflow half of M4 slice L3: plan docs/plans/m4-fail-closed-guards-review-loop-and-evals.md, section \"L3\", criterion 40, and Q117.\nThe plan: docs/plans/m4-fail-closed-guards-review-loop-and-evals.md\nThe path: other\nThe author's reuse line: none\nCheck each finding against the code at the tip before you report it, and mark its evidence verified or inferred.\nYour findings are advisory: label each obvious-fix or decision, and should-fix or nit, never blocker.\nEdit nothing.\nReply with a table | # | Severity | Kind | Where | Finding | Evidence |, one numbered row per finding. Put any other note before the closing lines.\nEnd the reply with these closing lines, each on a line of its own, where N is the number of rows in your table; for the reuse dimension only, put your guide's line Reuse: searched between these two. Write nothing after the last line.\nFindings: N\nDimension complete: docs drift",
+ "prompt_sha256": "c41e3d7e4b2741887c231f32de16676aa38ad37a9e2d20ef5aed001003295a6d",
+ "session": "062a95ed-21ea-4bb5-95a6-d6c6bdb072ee",
+ "started": "2026-12-01T12:54:16Z",
+ "limit_seconds": 1800,
+ "ended": "2026-12-01T12:56:21Z",
+ "duration_seconds": 124.6,
+ "outcome": "closed",
+ "reply": "I checked the change against the pages likely to have gone stale, using steps 1 and 5 of the impact-analysis playbook. The pages it rewords (README, `evals/README.md`, `changing-the-machinery.md`, `parts.md`, `review-orchestrator.md`, `orchestration.md`, `machine-self-check.md`, decision 0004) now match the code at the tip. Four other pages and one code docstring still describe things as they were before; the table lists them.\n\n| # | Severity | Kind | Where | Finding | Evidence |\n|---|---|---|---|---|---|\n| 1 | should-fix | obvious-fix | `docs/parts.md:290` (\"Removing a part\") | The page still says \"When CI has no base commit, as on a first push, no part is required.\" That is no longer true. A branch's first push, and now a force-push, are compared with the merge base with main, so a part is still required. Only a push that creates main has nothing to compare with. This change rewrote the README's CI paragraph to say exactly that, so the two pages now disagree. The first-push half came in with L3's code half; the force-push half comes from this change. Suggested wording: \"When CI has no base commit, as on a push that creates main, no part is required…\". | **Verified**, read: `wslib/runner.py:1257` passes `--changed-from` through `first_push_base`. `first_push_base` (`runner.py:325-345`) now swaps an old tip the branch no longer holds for the merge base. `README.md:135` at the tip says \"Only a push that creates main… leaves CI with nothing to compare with\". **Inferred**: that a reader of `parts.md` expects a manifest part to go unchecked on a branch's first push. |\n| 2 | nit | decision | `INDEX.md:150` (chain row \"Change the eval harness or a grader\"); `evals/grade.py:48-50` | `wslib/base_grade.py` now calls the base's `regrade_records(root)` and reads its lines as `\"<record>: <arm> <transcript>: ...\"`. `grade.py`'s docstring says that call and that form \"must stay\", but it does not name the new code that relies on them. The chain row lists neither `wslib/base_grade.py` nor `tests/test_base_grade.py`. A grader change that rewords its output lines would pass this row's list and quietly change what CI's base step keeps. This is a decision because `INDEX.md` is eval-covered, so the edit should be batched (for example with slice Z's queued `INDEX.md` rows). | **Verified**, read: `INDEX.md:150`; `evals/grade.py:49-50`; `wslib/base_grade.py:9`, where it says it relies on \"the call and the form grade.py's docstring promises to keep\", and its `LINE`/`RUN_LINE`/`ARM_LINE` regexes. **Inferred**: that a reworded line would be kept as a difference rather than dropped. Per `judged`, a line in a form it doesn't recognise is kept, so CI would fail, not pass silently. |\n| 3 | nit | decision | `docs/decisions/0021-the-review-mark.md:45` (criterion 39 row) | The row says the record paths are fixed by the base's code \"where the check runs from the base, in CI's mark and suite steps\". After this change, only the mark step and the base `grade.py` step run the base engine. The suite steps (`unittest`, `selftest`, `hook_cases.py`, `ws.py check`) run the pull request's own `wslib/launch.sh` and code, and the new `ci.yml` comment says so outright. The claim predates this change but now contradicts the workflow's own comment. 0021 is an accepted record, so fixing it means a dated amendment. | **Verified**, read: `0021:45`; `ci.yml` lines 23-27, where the comment puts the base-engine steps \"before any step runs the pull request's own code\", and line 66 on, the `bash wslib/launch.sh …` steps from the checkout. **Inferred**: that \"suite steps\" means those steps. |\n| 4 | nit | obvious-fix | `docs/changing-the-machinery.md:48` (step 5), `README.md:135` | Neither page mentions the new `concurrency` group. A newer push to a branch other than main now cancels that branch's push run still going. Step 5 says \"CI runs on three systems at each push of any branch\", and the README says CI compares each push with the commit before it. Neither says a superseded push run ends **cancelled**. Nothing breaks, because `ws.py merge` reads only the pull request's run. But a person or agent who sees a cancelled push run has no page that explains it. One clause in step 5 would do. | **Verified**, read: `ci.yml:15-20` (`cancel-in-progress: true`, grouped `push-<ref>` off main), and a search for \"concurrency\" or \"cancel\" in `*.md` outside records and plans finds nothing. **Inferred**: that a cancelled run confuses a reader. |\n\nOther notes:\n- **Left out, already settled.** `evals/grade.py:58` (\"CI runs this grade.py, not the base's\") and `docs/decisions/0006-what-proven-means.md:51` (\"holds until a CI step runs the base commit's `grade.py`\") are both stale now that the step exists. Row 2 of `docs/records/reviews/findings/m4-l3-ci/b9b59f6f60a0.md` already declined them: RT keeps the hold, and the docstring waits for the next batched `grade.py` change. Once this merges, 0006's wording reads as a condition that has been met but not acted on. When the hold is revisited, a dated amendment there would close that gap. **Verified**, read.\n- **Left out, outside step 5's scope.** The plan's L3 \"For the maintainer\" bullet still says the README Limits, `changing-the-machinery.md` step 5 and the orchestrator's \"The gate\" paragraph need rewording after the merge. This change already rewords all three. Step 5 excludes `docs/plans/` hits, but the next plan update could drop that bullet. **Verified**, read the diff, lines 293 and 449.\n- **Left out, partly predates the change.** `EVIDENCE.md:28` (\"CI runs it on Linux\") is row 21 of the d481532 review, already deferred.\n- **Offer:** I can draft the replacement wording for rows 1 and 4, and the `INDEX.md:150` row plus the `grade.py` docstring line for row 2, ready to batch with slice Z.\n\nFindings: 4\nDimension complete: docs drift",
+ "usage": {
+  "input_tokens": 56,
+  "cache_creation_input_tokens": 127599,
+  "cache_read_input_tokens": 2730922,
+  "output_tokens": 13006,
+  "output_tokens_details": {
+   "thinking_tokens": 4766
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 127599,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 2416,
+    "cache_read_input_tokens": 128928,
+    "cache_creation_input_tokens": 1894,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 1894
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null,
+  "total_cost_usd": 1.8273203999999998
+ },
+ "transcript_sha256": "f6d2c561b39ea7cc82b210d58142a6136c2d5bb8a0eebfeceffc5d4c8742af50",
+ "writes": [],
+ "reported_model": "claude-opus-5-5",
+ "owner": {
+  "pid": 7384,
+  "host": "457220f46293"
+ }
+}

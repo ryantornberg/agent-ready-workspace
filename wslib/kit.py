@@ -484,6 +484,9 @@ def upgrade(source, target):
                      ", ".join(posixpath.basename(p)[:-3] for p in parts))
     lines.append("  the README's proof table is the instance's own: run python3 ws.py check, and correct each row "
                  "it names")
+    lines.append("  docs/lifecycle-map.md is the instance's own: link each playbook or how-to this upgrade brought, drop "
+                 "or repoint the link of each it removed or renamed, and name a review record that covers the map in "
+                 "the upgrade's commit if you change it")
     return lines
 
 

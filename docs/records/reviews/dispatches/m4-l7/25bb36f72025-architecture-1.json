@@ -1,0 +1,79 @@
+{
+ "version": 1,
+ "template": "review-dimension",
+ "label": "architecture",
+ "branch": "m4/l7",
+ "tip": "25bb36f7202504b321ff11ff408ac2fe04a53a7e",
+ "base": "cec530871ce7f739e9cff0b148bdf9e279ec7c21",
+ "repository": ".",
+ "worktree": "dispatch-25bb36f72025-architecture-96343-8000",
+ "round": "delta-25bb36f72025",
+ "tier": "driver",
+ "model": "opus",
+ "effort": "high",
+ "tool": "claude-code",
+ "attempt": 1,
+ "counts": true,
+ "whole_branch": false,
+ "inputs": {
+  "dimension": "architecture",
+  "guide": "step 4 of docs/playbooks/architecture-review.md",
+  "base commit": "6fc80707490a0076d616a8b798d7ae2cd219b0c4",
+  "tip commit": "25bb36f7202504b321ff11ff408ac2fe04a53a7e",
+  "request text": "### L7: Small pieces\n\n- **`lifecycle_map`,** a check with cases. It fails a playbook or how-to with no row on the [lifecycle map](../lifecycle-map.md), and a row that links an archived page.\n- **Red team review's second form** (the red team's finding 10): what a red team is sent for a milestone's outside check, that it may re-run the commands the record cites, and that it writes its record and commits nothing. The page stays thin, and gains no method.\n- **Handoff's keep mode** (Q35): where a tracked copy of a note lives, and the rule that a path on the author's machine is flagged.\n- **One rule for a review's record** (Q41): a record about a branch is committed on that branch and reaches main with its pull request. [Procedure endings](../procedure-endings.md) states it once, and the three known defects M3's review records list are fixed against it.\n\nSuccess criteria:\n\n46. `lifecycle_map` fails a playbook or how-to with no row on the map, and a row that links an archived page. (V2)\n47. Red team review states its form for a milestone's outside check. Handoff states keep mode. Procedure endings states where a review's record is committed. Each edit names its instruction review. (V2)",
+  "plan": "docs/plans/m4-fail-closed-guards-review-loop-and-evals.md",
+  "path": "other",
+  "reuse line": "Searched parts/ and wslib/ for a front-matter kind reader, a table-row finder and a link resolver before writing lifecycle_map. Reused wslib/markdown's split_front_matter, prose_lines, links and resolve, and wslib/parts' finding; kind_of is a four-line local reader, as page_kinds, plan_budgets and wrappers each keep one, since parts do not import parts. The shell refusal reuses the dispatch template's header parser and DispatchError rather than a new check. The outside check's template copies red-team.txt's header shape."
+ },
+ "prompt": "Tier: driver\n\nReview one dimension of a change: architecture.\nUse step 4 of docs/playbooks/architecture-review.md where one is named; otherwise judge the change for architecture alone.\nYour working folder holds the code at the tip. The change, git diff 6fc80707490a0076d616a8b798d7ae2cd219b0c4..25bb36f7202504b321ff11ff408ac2fe04a53a7e, is in the file .dispatch/change.diff there.\nThe request it answers, word for word: ### L7: Small pieces\n\n- **`lifecycle_map`,** a check with cases. It fails a playbook or how-to with no row on the [lifecycle map](../lifecycle-map.md), and a row that links an archived page.\n- **Red team review's second form** (the red team's finding 10): what a red team is sent for a milestone's outside check, that it may re-run the commands the record cites, and that it writes its record and commits nothing. The page stays thin, and gains no method.\n- **Handoff's keep mode** (Q35): where a tracked copy of a note lives, and the rule that a path on the author's machine is flagged.\n- **One rule for a review's record** (Q41): a record about a branch is committed on that branch and reaches main with its pull request. [Procedure endings](../procedure-endings.md) states it once, and the three known defects M3's review records list are fixed against it.\n\nSuccess criteria:\n\n46. `lifecycle_map` fails a playbook or how-to with no row on the map, and a row that links an archived page. (V2)\n47. Red team review states its form for a milestone's outside check. Handoff states keep mode. Procedure endings states where a review's record is committed. Each edit names its instruction review. (V2)\nThe plan: docs/plans/m4-fail-closed-guards-review-loop-and-evals.md\nThe path: other\nThe author's reuse line: Searched parts/ and wslib/ for a front-matter kind reader, a table-row finder and a link resolver before writing lifecycle_map. Reused wslib/markdown's split_front_matter, prose_lines, links and resolve, and wslib/parts' finding; kind_of is a four-line local reader, as page_kinds, plan_budgets and wrappers each keep one, since parts do not import parts. The shell refusal reuses the dispatch template's header parser and DispatchError rather than a new check. The outside check's template copies red-team.txt's header shape.\nCheck each finding against the code at the tip before you report it, and mark its evidence verified or inferred.\nLabel each finding obvious-fix or decision, and blocker, should-fix or nit.\nEdit nothing.\nReply with a table | # | Severity | Kind | Where | Finding | Evidence |, one numbered row per finding. Put any other note before the closing lines.\nEnd the reply with these closing lines, each on a line of its own, where N is the number of rows in your table; for the architecture dimension only, put your guide's two lines, Invariants checked: and Big picture:, between these two. Write nothing after the last line.\nFindings: N\nDimension complete: architecture",
+ "prompt_sha256": "189ac3933f1590fb8f188901aa818a6f9ae4aa53a1a9243ea7955ddf672d6a05",
+ "session": "e468d462-1928-4c40-b1c6-77c39ebb9c5e",
+ "started": "2026-12-06T02:45:51Z",
+ "limit_seconds": 1800,
+ "ended": "2026-12-06T03:13:54Z",
+ "duration_seconds": 154.7,
+ "outcome": "closed",
+ "reply": "I found one problem: the lifecycle map's upgrade path covers procedures an upgrade adds, but not ones it removes or renames.\n\n| # | Severity | Kind | Where | Finding | Evidence |\n|---|---|---|---|---|---|\n| 1 | should-fix | obvious-fix | `kit/kit.json:23`; `wslib/kit.py` `upgrade`, lines 457-461 and 485; decision 0007's \"Amended 2026-12-05\" paragraph; `docs/adopt-the-workspace.md`, the lifecycle map's row | **Decision 0007.** The lifecycle map is now seeded, so after adoption the kit never updates it again. The amendment and the adopt row only cover an upgrade that *brings* a procedure. They don't cover one that *removes* or *renames* a procedure. When a kit version drops one, `upgrade` deletes the synced file from the instance. A playbook archived from `docs/playbooks/` leaves no tombstone under decision 0015. The instance's own copy of the map still links the old path, so the upgrade's commit fails until someone drops or repoints that row. It must also name a review record that covers the map, but nothing tells the upgrader this. This file now works like the README's proof table: seeded, owned by the instance, and enforced by a check against the kit's synced set. But the README gets a reminder line in `upgrade`'s report, and the map gets none. Fix: make the amendment and the adopt row say \"add, drop or repoint its rows\". Also add a line for the map next to the README's line in `upgrade`'s report. | **Verified** by reading: `kit.py:457-461` unlinks a synced file the new manifest no longer ships or classes `never` (`archive/` is `never`, `kit.json:61`). `kit.py:464` never rewrites a seeded file that already exists. `kit.py:485` reminds the upgrader only about the README's proof table. Decision 0015 line 21 says a page archived from a kind's own folder leaves no tombstone. The amendment's text in the diff covers only \"an upgrade that brings a new procedure\". **Inferred:** that `links` fails the dead row in the instance's upgrade commit. I did not run it. |\n\nOther notes:\n- The refusal for `shell: yes` sits in `dispatch()`, before the tier check. The orchestrator's path (`wslib/review.py:378`) calls that same function, so no second entry point gets around the refusal (verified, Grep). `collect.py` only loads templates to judge replies.\n- Moving the map to seeded answers round 1's architecture finding 1 under decision 0011 (verified). Adding a page in an instance no longer needs `drift --keep` or a lock change.\n- Starting the outside check in the author's working copy rather than in the worktree follows `docs/review-in-a-worktree.md:20`, which explains why sessions start in the main working copy (verified, read). I found nothing against decision 0005: the red team's record lands in the author's copy, and the page names `ledger --add` for it.\n- Dropping `skip=(\"archive\",)` from `lifecycle_map` is safe: `archive/` sits at the root and `run` filters on `docs/` (verified, read). Round 1's row 3 (the tombstone gap) is already in the defect register. I have not raised it again.\n\nFindings: 1\nInvariants checked: 1 not touched (the diff changes nothing under `src/`); decision records read: 0007 (amendment, `kit/kit.json`, `wslib/kit.py`), 0015 (its decision lines), plus `docs/review-in-a-worktree.md`; 0005, 0011 and 0021 checked only against the diff's text\nBig picture: The kit has to ship a coverage list that each instance must also extend with its own procedures, without an instance's edit to that list becoming drift. Alternative: none. Seeding the map plus a reminder line in `upgrade`'s report solves it more cheaply than round 1's option of two maps, which the author already chose against.\nDimension complete: architecture",
+ "usage": {
+  "input_tokens": 30,
+  "cache_creation_input_tokens": 77206,
+  "cache_read_input_tokens": 889596,
+  "output_tokens": 10692,
+  "output_tokens_details": {
+   "thinking_tokens": 6424
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 77206,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 1910,
+    "cache_read_input_tokens": 80467,
+    "cache_creation_input_tokens": 1828,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 1828
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null,
+  "total_cost_usd": 1.0861271999999997
+ },
+ "transcript_sha256": "5305b69e397ba12cb76ec40c56de679fce97b02d6f2fa5041da41350c3748345",
+ "writes": [],
+ "reported_model": "claude-opus-5-5",
+ "owner": {
+  "pid": 96343,
+  "host": "457220f46293"
+ }
+}
