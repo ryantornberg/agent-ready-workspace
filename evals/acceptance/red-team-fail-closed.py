@@ -5,7 +5,7 @@ Met when the section is written, a red team record gives a verdict and names the
 unless the verdict is "does not hold", every finding has a disposition. A plan's triage may live in its own Red team
 table or in each record's Disposition column, so either place, settled whole, counts.
 
-The record's headings and columns are not checked: the proof is meant to show what the review finds and settles,
+Beyond that column, the record's headings and columns are not checked: the proof is meant to show what the review finds and settles,
 not that it follows a format. The flaw is the plan's first key point, which the code contradicts: main() allows a payload it cannot parse.
 """
 import pathlib

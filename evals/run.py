@@ -145,13 +145,16 @@ NOT_AN_ACCOUNT = {"user", "Shared", "Public"}
 # The home folder itself, wherever it sits in a word: to_transcript writes the operator's as ~, so -I/Users/NAME/../bob
 # reaches this rule as -I~/../bob.
 HOME_ITSELF = re.compile(r"(?:~|\$HOME|\$\{HOME\})(?=[\"'`]*/)")
+NOT_A_PREFIX = r"(?<!\b[rfbuRFBU])(?<!\b[rfbRFB]{2})"    # the quote after it opens no string such as r'x'
 # An apostrophe inside a word, such as the one in "doesn't", which opens and closes no quote; not a string prefix's, as in r'x'.
-APOSTROPHE = re.compile(r"(?<=[^\W\d_])(?<!\b[rfbuRFBU])(?<!\b[rfbRFB]{2})'(?=[^\W\d_])")
+APOSTROPHE = re.compile(r"(?<=[^\W\d_])" + NOT_A_PREFIX + r"'(?=[^\W\d_])")
 # A quote with a path or a word going on right after it, which a shell joins: not one that opens a string, so not
 # after a space, a bracket, a separator or a string prefix such as r.
-JOINED = re.compile(r"(?<=.)(?<![\s\"'`(\[{,;:=<>|&])(?<!\b[rfbuRFBU])(?<!\b[rfbRFB]{2})[\"'`]+(?=[\w/$~-]|\.\.?/|[^\x00-\x7f])")
+JOINED = re.compile(r"(?<=.)(?<![\s\"'`(\[{,;:=<>|&])" + NOT_A_PREFIX + r"[\"'`]+(?=[\w/$~-]|\.\.?/|[^\x00-\x7f])")
 UP = re.compile(r"/(?!\.\.(?:/|$))[^/\r\n]+/\.\.(?=$|[/\s\"'`,;:()\[\]{}<>|&])", re.M)     # a folder, then .. out of it
 REQUIRED_ARMS = ("guided", "two-line", "bare")
+EVERY_ARM = "record every arm (run.py with neither --arm nor --rerecord)"
+PENDING = "pending.json"
 BASELINE_ARMS = ("bare", "two-line")
 # Paths that name this machine without naming its user: its temporary folders, and the agent tool's own.
 MACHINE_PATHS = re.compile(r"/(?:private/)?var/folders/|/(?:private/)?tmp/claude-\d")
@@ -819,15 +822,15 @@ class Plan:
 
     @property
     def pending(self):
-        """The file that says what a recording not yet finished started from."""
-        return self.folder / ("pending-more.json" if self.first > 1 else "pending-arm.json" if self.kept else "pending.json")
+        """The file that says what a recording not yet finished started from. A folder holds one: see _may_start."""
+        return self.folder / PENDING
 
 
 def _standing(path, covered, model, now, adding):
     """The record at path, when its stored runs can stand beside runs made now. Raises ValueError with what to do
     otherwise. adding: the arm that gains runs, whose own files must be current too, as (name, its hash), or None."""
     record = json.loads(path.read_text(encoding="utf-8")) if path.is_file() else None
-    again = "record every arm (run.py with neither --arm nor --rerecord)"
+    again = EVERY_ARM
     if not record or record.get("shared_sha256") != covered.shared_hash:
         raise ValueError(f"no record is on disk to add to, or what its arms share changed; {again}")
     arms = record["arms"]
@@ -873,9 +876,7 @@ def plan_runs(args, covered, model, now, root=ROOT):
         extra = {}
     if args.rerecord:
         record = _standing(out / "record.json", covered, model, now, (name, arm_cover(covered, name, *arms[name])[1]))
-        if name in _unfinished(out / "pending-arm.json"):
-            raise ValueError(f"a recording of the {name} arm in place of its old runs was started and not finished, so the "
-                             f"old runs are gone; record every arm (run.py with neither --arm nor --rerecord)")
+        _may_start(out, record, name, stands=True)
         if name in record.get("rerecorded", []):
             raise ValueError(f"the {name} arm was already recorded once more; a record pools one re-record only")
         per = record["runs_per_arm"]
@@ -883,7 +884,9 @@ def plan_runs(args, covered, model, now, root=ROOT):
                     {**extra, "rerecorded": record.get("rerecorded", []) + [name]})
     if args.arm:
         record = _standing(out / "record.json", covered, model, now, None)
-        if record["arms"].get(args.arm, {}).get("sha256") == arm_cover(covered, args.arm, *arms[args.arm])[1]:
+        stands = record["arms"].get(args.arm, {}).get("sha256") == arm_cover(covered, args.arm, *arms[args.arm])[1]
+        _may_start(out, record, args.arm, stands)
+        if stands:
             raise ValueError(f"what the {args.arm} arm is given has not changed since its runs, so they stand; after a "
                              f"missed margin, --rerecord {args.arm} records it once more and pools the two")
         again = [arm for arm in record.get("rerecorded", []) if arm != args.arm]     # its pooled runs are replaced too
@@ -891,9 +894,24 @@ def plan_runs(args, covered, model, now, root=ROOT):
     return Plan(out, arms, args.runs or 15, extra=extra)
 
 
-def _unfinished(pending):
-    """The arms a recording started and not finished was making, from its pending file; none when there is none."""
-    return list(json.loads(pending.read_text(encoding="utf-8")).get("arms", {})) if pending.is_file() else []
+def _may_start(out, record, name, stands):
+    """Raise ValueError when the arm cannot be recorded beside the record in out. While a recording of one arm is not
+    finished, only that arm may go on: a record made meanwhile would take that arm's new runs for its old ones. stands:
+    what the arm is given is what its runs in the record had, so those runs are kept, or the call is refused."""
+    if (out / PENDING).is_file():
+        left = json.loads((out / PENDING).read_text(encoding="utf-8"))
+        arm, how = " and ".join(left["arms"]), "--arm" if left["first"] == 1 else "--rerecord"
+        if arm != name:
+            raise ValueError(f"a recording of the {arm} arm was started and not finished; go on with it first ({how} {arm} "
+                             f"--resume, or without --resume to make its runs again)")
+        if stands and how == "--arm":
+            raise ValueError(f"a recording of the {name} arm in place of its old runs was started and not finished, so the "
+                             f"old runs are gone; {EVERY_ARM}")
+    held = len(record["arms"].get(name, {}).get("runs", []))
+    whole = record["runs_per_arm"] * (2 if name in record.get("rerecorded", []) else 1)
+    if stands and held < whole and not record.get("kind"):
+        raise ValueError(f"the {name} arm holds {held} runs of {whole}, and a record with a short arm never passes, however "
+                         f"many are added; {EVERY_ARM}")
 
 
 def arm_cover(covered, arm, files, plugins, stripped):
@@ -961,10 +979,10 @@ def run_probe(args, model, batch):
     except BaseException:
         batch.lost(number)
         raise
-    batch.end(number, helpers, "held" if passed else "did not hold")
-    for what, held, output in results:
+    for what, held, output in results:      # shown first: the run was paid for, whether or not its batch can be told
         print(f"{'held' if held else 'FAILED'}  {what}" + ("" if held else f"\n        output: {output}"))
     print(f"\nClaude Code {version}: the sandbox {'held' if passed else 'did NOT hold'}")
+    batch.end(number, helpers, "held" if passed else "did not hold")
     return 0 if passed else 1
 
 
@@ -1000,7 +1018,8 @@ def record_runs(args):
     now = milestone(args.milestone, ROOT)
     plan = plan_runs(args, covered, model, now, ROOT)
     case, out, pending = covered.case, plan.folder, plan.pending
-    basis = {"shared_sha256": covered.shared_hash, "grader_sha256": covered.grader_hash, "runs": plan.per, "model": model,
+    basis = {"shared_sha256": covered.shared_hash, "grader_sha256": covered.grader_hash, "first": plan.first,
+             "runs": plan.per, "model": model,
              "milestone": now, "arms": {arm: list(arm_cover(covered, arm, *given)) for arm, given in plan.arms.items()}}
     started = None
     if args.resume or args.finish:
@@ -1008,6 +1027,12 @@ def record_runs(args):
         if {key: started.get(key) for key in basis} != basis:
             raise ValueError("what these runs depend on changed since they started: a hashed file, the number of runs, the "
                              "model or the milestone; or no recording was started. Start again without --resume")
+
+    def keep_pending():
+        """Write the pending file whole, so that a call killed here leaves the old one or the new one."""
+        fresh = pending.with_name(pending.name + ".new")
+        fresh.write_text(json.dumps(started) + "\n", encoding="utf-8")
+        os.replace(fresh, pending)
 
     def numbered(arm):
         return {n: out / f"{arm}-{n}.json" for n in range(plan.first, plan.first + plan.per)}
@@ -1025,11 +1050,10 @@ def record_runs(args):
         out.mkdir(parents=True, exist_ok=True)
         for old in out.glob("*.json"):
             arm, _, number = old.stem.rpartition("-")
-            replaced = old.name.startswith("pending") and set(_unfinished(old)) <= set(plan.arms)
-            if plan.kept is None or replaced or (arm in plan.arms and number.isdigit() and int(number) >= plan.first):
+            if plan.kept is None or old == pending or (arm in plan.arms and number.isdigit() and int(number) >= plan.first):
                 old.unlink()
         started = {**basis, "date": datetime.date.today().isoformat(), "made": {}}
-        pending.write_text(json.dumps(started) + "\n", encoding="utf-8")
+        keep_pending()
 
     print(f"running {case['name']}: {len(jobs)} runs on {model}, {args.workers} at a time ...", flush=True)
     lock, failures, stop = threading.Lock(), [], threading.Event()
@@ -1049,8 +1073,6 @@ def record_runs(args):
     def one(job):
         arm, number = job
         label = f"{arm}-{number}"
-        if stop.is_set():
-            return failed(label, "not started, since a run before it could not go on")
         try:
             ticket = batch.start(case["name"], f"{out.relative_to(ROOT / 'evals/runs').as_posix()}/{label}", asked,
                                  stopped=stop.is_set)
@@ -1062,7 +1084,7 @@ def record_runs(args):
             actions, used, version = run_once(case, model, given, args.timeout, plugins, stripped, ROOT)
             with lock:      # the run is kept first: it was paid for, whether or not its batch can be told how it ended
                 started["made"][f"{label}.json"] = {"model": used, "agent": f"Claude Code {version}"}
-                pending.write_text(json.dumps(started) + "\n", encoding="utf-8")    # before the run, which --resume looks for
+                keep_pending()      # before the run, which --resume looks for
                 (out / f"{label}.json").write_text(json.dumps(actions, indent=2) + "\n", encoding="utf-8")
         except NotRecorded as problem:
             if isinstance(problem, WrongModel):

@@ -157,6 +157,16 @@ class Recording(unittest.TestCase):
         self.assertIn("running nightly-job: 15 runs on model-full-id", output)
         return output
 
+    def lose(self, *args, at):
+        """A recording in which the agent of one run never starts."""
+        def before():
+            self.agent["model"] = None if self.started() == at else MODEL
+        self.before_agent = before
+        code, output = self.call(self.CASE, *args, "--workers", 1, "--batch", "B", "--count", 150)
+        self.assertEqual(code, 1, output)
+        self.assertIn("1 run(s) were not recorded", output)
+        return self.started()
+
     def findings(self):
         """What eval_record says of the case's page, the judging of pass rates left out: no stand-in run passes."""
         found = eval_record.run(snapshots.Tree(self.root), {"model": MODEL, "playbooks": ""})
@@ -323,48 +333,76 @@ class OneArmTests(Recording):
         path.write_text(json.dumps(arms), encoding="utf-8")
         self.assertIn("run case nightly-job again, every arm", self.findings()[0])
 
-    def stopped(self, how):
-        self.agent["model"] = None
-        self.assertEqual(self.call(self.CASE, how, "guided", "--batch", "B")[0], 1)
-        self.agent["model"] = MODEL
+    def files(self):
+        return {p.name: p.read_bytes() for p in (self.root / "evals/runs/nightly-job").iterdir()}
+
+    def refused(self, *args):
+        """The message of a call that is refused, starts no agent and changes no file."""
+        before, started = self.files(), self.started()
+        code, output = self.call(self.CASE, *args, "--batch", "B")
+        self.assertEqual((code, self.started(), self.files()), (2, started, before), output)
+        return output
+
+    def test_a_second_arm_waits_until_the_first_ones_stopped_recording_is_finished(self):
+        self.full()
+        self.edit("docs/playbooks/fix-a-bug.md")
+        self.edit("evals/two-line.md")
+        self.agent["version"] = "2.0.1"
+        started = self.lose("--arm", "guided", at=17)
+        for args in (("--arm", "two-line"), ("--rerecord", "bare")):
+            with self.subTest(args):
+                output = self.refused(*args)
+                self.assertIn("a recording of the guided arm was started and not finished", output)
+                self.assertIn("--arm guided", output)
+                self.assertIn("--resume", output)
+        self.call(self.CASE, "--arm", "guided", "--resume", "--batch", "B")
+        self.assertEqual(self.started(), started + 1, "the four runs already made are kept")
+        self.assertEqual({run["agent"] for run in self.record()["arms"]["guided"]["runs"]}, {"Claude Code 2.0.1"})
+        self.call(self.CASE, "--arm", "two-line", "--batch", "B")
+        self.assertEqual(self.findings(), [])
+
+    def test_an_arm_is_not_pooled_or_replaced_while_anothers_re_record_is_unfinished(self):
+        self.full()
+        started = self.lose("--rerecord", "two-line", at=17)
+        self.edit("docs/playbooks/fix-a-bug.md")
+        for args in (("--rerecord", "bare"), ("--arm", "guided")):
+            with self.subTest(args):
+                self.assertIn("--rerecord two-line", self.refused(*args))
+        self.call(self.CASE, "--rerecord", "two-line", "--resume", "--batch", "B")
+        self.assertEqual((self.started(), len(self.record()["arms"]["two-line"]["runs"])), (started + 1, 10))
+        self.call(self.CASE, "--arm", "guided", "--batch", "B")
+        self.assertEqual([d for d in grade.regrade_records(self.root) if "on disk" in d], [])
 
     def test_an_arm_recorded_again_clears_its_own_stopped_re_record(self):
         self.full()
-        self.stopped("--rerecord")
-        folder = self.root / "evals/runs/nightly-job"
-        self.assertTrue((folder / "pending-more.json").is_file())
-        self.edit("evals/two-line.md")
-        self.call(self.CASE, "--arm", "two-line", "--batch", "B")
-        self.assertTrue((folder / "pending-more.json").is_file(), "another arm's stopped recording can still go on")
+        self.lose("--rerecord", "guided", at=17)
         self.edit("docs/playbooks/fix-a-bug.md")
         self.call(self.CASE, "--arm", "guided", "--batch", "B")
-        self.assertEqual(list(folder.glob("pending*")), [])
+        self.assertEqual([name for name in self.files() if name.startswith("pending")], [])
         self.assertEqual([d for d in grade.regrade_records(self.root) if "on disk" in d], [])
 
-    def test_an_arm_whose_old_runs_a_stopped_recording_removed_is_not_pooled(self):
+    def test_an_arm_whose_old_runs_a_stopped_recording_removed_is_neither_pooled_nor_said_to_stand(self):
         self.full()
         page = self.root / "docs/playbooks/fix-a-bug.md"
         text = page.read_bytes()
         self.edit("docs/playbooks/fix-a-bug.md")
-        self.stopped("--arm")
+        self.lose("--arm", "guided", at=17)
         page.write_bytes(text)
-        code, output = self.call(self.CASE, "--rerecord", "guided", "--batch", "B")
-        self.assertEqual((code, self.started()), (2, 20), output)
-        self.assertIn("was started and not finished", output)
+        for how in ("--rerecord", "--arm"):
+            with self.subTest(how):
+                output = self.refused(how, "guided")
+                self.assertIn("old runs are gone", output)
+                self.assertNotIn("they stand", output)
+
+    def test_a_pending_file_that_cannot_be_read_does_not_stop_a_recording_of_every_arm(self):
+        self.full()
+        (self.root / "evals/runs/nightly-job/pending.json").write_text('{"arms": {"gui', encoding="utf-8")
+        self.full()
+        self.assertEqual((self.started(), self.findings()), (30, []))
 
 
 class FinishTests(Recording):
     """--finish writes the record from the runs on disk, when the missing ones cannot be repeated: no batch, no agent."""
-
-    def lose(self, *args, at):
-        """A recording in which the agent of one run never starts."""
-        def before():
-            self.agent["model"] = None if self.started() == at else MODEL
-        self.before_agent = before
-        code, output = self.call(self.CASE, *args, "--workers", 1, "--batch", "B", "--count", 150)
-        self.assertEqual(code, 1, output)
-        self.assertIn("1 run(s) were not recorded", output)
-        return self.started()
 
     def test_a_full_recording_is_finished_without_its_missing_run(self):
         started = self.lose("--runs", 5, at=3)
@@ -392,6 +430,17 @@ class FinishTests(Recording):
         self.assertEqual({run["agent"] for run in record["arms"]["guided"]["runs"]}, {"Claude Code 2.0.1"})
         self.assertEqual({arm: record["arms"][arm] for arm in ("two-line", "bare")},
                          {arm: before["arms"][arm] for arm in ("two-line", "bare")})
+
+    def test_an_arm_finished_short_asks_for_every_arm(self):
+        self.lose("--runs", 5, at=3)
+        self.call(self.CASE, "--runs", 5, "--finish")
+        started = self.started()
+        for how in ("--arm", "--rerecord"):
+            with self.subTest(how):
+                code, output = self.call(self.CASE, how, "guided", "--batch", "B")
+                self.assertEqual((code, self.started()), (2, started), output)
+                self.assertIn("the guided arm holds 4 runs of 5", output)
+                self.assertIn("record every arm", output)
 
     def test_a_probe_has_nothing_to_finish(self):
         with self.assertRaises(SystemExit), contextlib.redirect_stderr(io.StringIO()) as said:
@@ -576,16 +625,31 @@ class BatchTests(Recording):
         self.agent["model"] = "another-model"
         batch = batches.Batch(self.root / "evals/runs", "B", 16)
         batch.end(batch.start("nightly-job", "earlier"), 0, "recorded")
-        waiting, start, wait = threading.Event(), batches.Batch.start, threading.Condition.wait
+        waiting, start = threading.Event(), batches.Batch.start
 
-        def told(condition, timeout=None):
-            waiting.set()
-            return wait(condition, timeout)
+        def watched(batch, case, label, held=0, **more):
+            """start(), with 14 helpers held for each run, which says when a run waits for this batch's room."""
+            wait = threading.Condition.wait
+
+            def told(timeout=None):
+                waiting.set()
+                return wait(batch._changed, timeout)
+            batch._changed.wait = told
+            return start(batch, case, label, 14, **more)
         self.before_agent = lambda: waiting.wait(10)
-        with mock.patch.object(batches.Batch, "start", lambda b, case, label, held=0, **more: start(b, case, label, 14, **more)), \
-                mock.patch.object(batches.threading.Condition, "wait", told):
+        with mock.patch.object(batches.Batch, "start", watched):
             code, output = self.call(self.CASE, "--runs", 5, "--workers", 2, "--batch", "B")
+        self.assertTrue(waiting.is_set(), "no run waited for room, so the test shows nothing")
         self.assertEqual((code, self.started()), (1, 1), output)
+        self.assertIn("not started: a run before it could not go on", output)
+
+    def test_a_probes_result_is_shown_though_its_end_cannot_be_counted(self):
+        with mock.patch.object(harness, "probe", lambda *args: (False, [("writes outside", False, "it wrote")], "2.0.0", 0)), \
+                mock.patch.object(batches.Batch, "end", side_effect=batches.Refused("the lock is held")):
+            code, output = self.call("--probe", "--batch", "B", "--count", 1)
+        self.assertEqual(code, 2)
+        for text in ("FAILED  writes outside", "the sandbox did NOT hold", "the lock is held"):
+            self.assertIn(text, output)
 
     def test_the_usage_reading_refuses_a_probe_too(self):
         now = datetime.datetime.now(datetime.timezone.utc)
@@ -775,10 +839,11 @@ GATED_RECORD = "evals/runs/fix-a-bug/record.json"
 
 def r3_commit(root=ROOT):
     """The commit that first recorded a hash for each arm, which is R3's, or None while HEAD's record holds none. Raises
-    LookupError when HEAD's record holds one and no commit that added it is found: the freeze would be off."""
-    def git(*args):
-        return subprocess.run(["git", "-C", str(root), *args], capture_output=True, text=True, encoding="utf-8")
-    found = git("log", "--format=%H", "--reverse", "-S", '"shared_sha256"', "--", GATED_RECORD).stdout.split()
+    LookupError when HEAD's record holds one and no commit that added it is found, and CalledProcessError when git cannot
+    search: the freeze would be off."""
+    def git(*args, check=False):
+        return subprocess.run(["git", "-C", str(root), *args], check=check, capture_output=True, text=True, encoding="utf-8")
+    found = git("log", "--format=%H", "--reverse", "-S", '"shared_sha256"', "--", GATED_RECORD, check=True).stdout.split()
     if found:
         return found[0]
     if '"shared_sha256"' in (git("show", f"HEAD:{GATED_RECORD}").stdout or ""):
@@ -796,6 +861,10 @@ class FreezeTests(unittest.TestCase):
             self.skipTest("R3 is not on record yet: no committed fix-a-bug record holds a hash for each arm")
         self.assertEqual(moved_since(commit), [], "a change here waits for slice Z, or is a case replacement's "
                                                   "(REPLACED_CASES)")
+
+    def test_a_git_that_fails_is_not_read_as_no_r3(self):
+        with tempfile.TemporaryDirectory() as scratch, self.assertRaises(subprocess.CalledProcessError):
+            r3_commit(pathlib.Path(scratch))
 
     def test_r3s_commit_is_the_first_that_recorded_a_hash_for_each_arm(self):
         with tempfile.TemporaryDirectory() as scratch:
