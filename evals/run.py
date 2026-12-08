@@ -29,7 +29,8 @@ one, and refuses when usage is over its limits or unknown. The model is the one 
 names, by its full id; a run made on another model is not recorded.
 
 --arm ARM records one arm of a record again, in place of its old runs, when only the files that arm is given changed.
-The other arms' runs stand, so it needs a record whose shared files, model, milestone and grader hash are current.
+The other arms' runs stand, so it needs a record whose shared files, model, milestone and grader hash are current. It
+refuses an arm whose files did not change: its runs stand, and a missed margin is pooled, not replaced.
 --rerecord ARM runs an arm of a current record once more, the same number of runs, and the record then pools both:
 the arm holds twice the runs per arm, and the record lists it under "rerecorded". ARM may be a one-time arm, whose
 first runs stay where they are. --baseline runs the bare and the two-line arms into
@@ -131,7 +132,8 @@ AGENT_NEEDS = ("python3", "git")    # what every case's agent runs; run.py refus
 # "Documents and Settings". home_folders normalizes the text first: every run of backslashes becomes a slash, //
 # and /./ become /, so \home\bob, C:/Users\bob, \\wsl$\Ubuntu\home\bob and /home/./bob are read as /home/bob (M3
 # slice Z, the maintainer's answer to Q76); then quotes a shell joins across are dropped and each NAME/.. is
-# resolved, so "/home/user"/../bob is read as /home/bob (M4 slice H0b, Q92). It errs toward refusing: a route such as
+# resolved, one at a time, so "/home/user"/../bob is read as /home/bob, and a folder a path enters and leaves again is
+# read too (M4 slice H0b, Q92). It errs toward refusing: a route such as
 # /api/users/42 counts too, which costs a run, not a leak. The folder's name runs to the next separator, quote or shell
 # character, so a name that goes on past an ASCII part, such as "useré" or "user Smith", is read whole. "user" is
 # what the user name becomes in a transcript; Shared and Public belong to no account. Each passes in that letter
@@ -140,7 +142,11 @@ AGENT_NEEDS = ("python3", "git")    # what every case's agent runs; run.py refus
 # scaffold makes a name pass (Q73). tests/test_core.py reads the stored transcripts with this same rule.
 HOME_FOLDER = re.compile(r"/(?:users|home|documents and settings)/([^/\r\n\t\"'`<>|;&(){}\[\],:*?$=]+)", re.I)
 NOT_AN_ACCOUNT = {"user", "Shared", "Public"}
-HOME_ITSELF = re.compile(r"(?<![\w/.])(?:~|\$HOME|\$\{HOME\})(?=[\"'`]*/)")    # its path starts at the home folder
+# The home folder itself, wherever it sits in a word: to_transcript writes the operator's as ~, so -I/Users/NAME/../bob
+# reaches this rule as -I~/../bob.
+HOME_ITSELF = re.compile(r"(?:~|\$HOME|\$\{HOME\})(?=[\"'`]*/)")
+# An apostrophe inside a word, such as the one in "doesn't", which opens and closes no quote; not a string prefix's, as in r'x'.
+APOSTROPHE = re.compile(r"(?<=[^\W\d_])(?<!\b[rfbuRFBU])(?<!\b[rfbRFB]{2})'(?=[^\W\d_])")
 # A quote with a path or a word going on right after it, which a shell joins: not one that opens a string, so not
 # after a space, a bracket, a separator or a string prefix such as r.
 JOINED = re.compile(r"(?<=.)(?<![\s\"'`(\[{,;:=<>|&])(?<!\b[rfbuRFBU])(?<!\b[rfbRFB]{2})[\"'`]+(?=[\w/$~-]|\.\.?/|[^\x00-\x7f])")
@@ -467,30 +473,34 @@ def _one_separator(text):
         text = shorter
 
 
-def _resolved(text):
-    """The text with the quotes a shell joins across dropped, and each folder/.. resolved (Q92)."""
-    text = JOINED.sub("", text)
-    while True:
-        shorter = _one_separator(UP.sub("", text))
-        if shorter == text:
-            return text
-        text = shorter
+def _readings(text):
+    """The text as written; then, with the quotes a shell joins across dropped, each line of it after each folder/.. is
+    resolved, the leftmost first (Q92). So a folder a path enters and then leaves is in one of them."""
+    yield text
+    joined = JOINED.sub("", text)
+    yield joined
+    for line in joined.split("\n"):
+        while True:
+            shorter = _one_separator(UP.sub("", line, count=1))
+            if shorter == line:
+                break
+            yield shorter
+            line = shorter
 
 
 def _closes_a_quote(text, start, end):
-    """Whether the character at end is a quote that closes one opened on the same line before start."""
+    """Whether the character at end is a quote that closes one opened on the same line before start. An apostrophe inside
+    a word is not a quote."""
     if text[end] not in "\"'`":
         return False
-    line = text.rfind("\n", 0, start) + 1
-    return text.count(text[end], line, start) % 2 == 1
+    return APOSTROPHE.sub("", text[text.rfind("\n", 0, start) + 1:start]).count(text[end]) % 2 == 1
 
 
 def home_folders(text):
     """The home folders the text names, other than the placeholder's and those that belong to no account. The text is
-    read as written and with its .. resolved, so neither a folder it names nor one it leads to is missed."""
-    text = HOME_ITSELF.sub("/home/user", _one_separator(text))
+    read as written and at each step of resolving its .., so no folder it names, passes through or leads to is missed."""
     found = []
-    for read in (text, _resolved(text)):
+    for read in _readings(HOME_ITSELF.sub("/home/user", _one_separator(text))):
         for match in HOME_FOLDER.finditer(read):
             name, end = match.group(1).rstrip(" ."), match.end(1)
             if not name:
@@ -673,7 +683,7 @@ class Covered:
 
     def __init__(self, case_name, root=ROOT):
         self.root, case_path = pathlib.Path(root), f"evals/cases/{case_name}.json"
-        self.case = json.loads((self.root / case_path).read_text(encoding="utf-8"))
+        self.case = load_case(case_name, self.root)
         paths = workspace_files(self.root)
         self._keys = eval_record.load_proof_keys(read_text(self.root, f"evals/{eval_record.PROOF_KEYS}"),
                                                  "evals/proofkeys.py")
@@ -863,6 +873,9 @@ def plan_runs(args, covered, model, now, root=ROOT):
         extra = {}
     if args.rerecord:
         record = _standing(out / "record.json", covered, model, now, (name, arm_cover(covered, name, *arms[name])[1]))
+        if name in _unfinished(out / "pending-arm.json"):
+            raise ValueError(f"a recording of the {name} arm in place of its old runs was started and not finished, so the "
+                             f"old runs are gone; record every arm (run.py with neither --arm nor --rerecord)")
         if name in record.get("rerecorded", []):
             raise ValueError(f"the {name} arm was already recorded once more; a record pools one re-record only")
         per = record["runs_per_arm"]
@@ -870,9 +883,17 @@ def plan_runs(args, covered, model, now, root=ROOT):
                     {**extra, "rerecorded": record.get("rerecorded", []) + [name]})
     if args.arm:
         record = _standing(out / "record.json", covered, model, now, None)
+        if record["arms"].get(args.arm, {}).get("sha256") == arm_cover(covered, args.arm, *arms[args.arm])[1]:
+            raise ValueError(f"what the {args.arm} arm is given has not changed since its runs, so they stand; after a "
+                             f"missed margin, --rerecord {args.arm} records it once more and pools the two")
         again = [arm for arm in record.get("rerecorded", []) if arm != args.arm]     # its pooled runs are replaced too
         return Plan(out, {args.arm: arms[args.arm]}, record["runs_per_arm"], 1, record, {"rerecorded": again} if again else {})
     return Plan(out, arms, args.runs or 15, extra=extra)
+
+
+def _unfinished(pending):
+    """The arms a recording started and not finished was making, from its pending file; none when there is none."""
+    return list(json.loads(pending.read_text(encoding="utf-8")).get("arms", {})) if pending.is_file() else []
 
 
 def arm_cover(covered, arm, files, plugins, stripped):
@@ -922,6 +943,8 @@ def parse(argv):
     args = parser.parse_args(argv)
     if not args.case and not args.probe:
         parser.error("name a case, or pass --probe")
+    if args.probe and args.finish:
+        parser.error("--probe makes one run and keeps no record, so there is nothing to --finish")
     if sum(bool(x) for x in (args.arm, args.rerecord, args.baseline, args.one_time)) > 1:
         parser.error("--arm, --rerecord, --baseline and --one-time are separate recordings; pass one")
     if args.runs is not None and (args.arm or args.rerecord):
@@ -1002,7 +1025,8 @@ def record_runs(args):
         out.mkdir(parents=True, exist_ok=True)
         for old in out.glob("*.json"):
             arm, _, number = old.stem.rpartition("-")
-            if plan.kept is None or (arm in plan.arms and number.isdigit() and int(number) >= plan.first):
+            replaced = old.name.startswith("pending") and set(_unfinished(old)) <= set(plan.arms)
+            if plan.kept is None or replaced or (arm in plan.arms and number.isdigit() and int(number) >= plan.first):
                 old.unlink()
         started = {**basis, "date": datetime.date.today().isoformat(), "made": {}}
         pending.write_text(json.dumps(started) + "\n", encoding="utf-8")
@@ -1015,23 +1039,35 @@ def record_runs(args):
             failures.append(label)
             print(f"  {label}: not recorded: {why}", flush=True)
 
+    def ended(ticket, helpers, result):
+        try:
+            batch.end(ticket, helpers, result)
+        except BaseException:       # the batch cannot be counted, so nothing more may start
+            stop.set()
+            raise
+
     def one(job):
         arm, number = job
         label = f"{arm}-{number}"
         if stop.is_set():
             return failed(label, "not started, since a run before it could not go on")
         try:
-            ticket = batch.start(case["name"], f"{out.relative_to(ROOT / 'evals/runs').as_posix()}/{label}", asked)
+            ticket = batch.start(case["name"], f"{out.relative_to(ROOT / 'evals/runs').as_posix()}/{label}", asked,
+                                 stopped=stop.is_set)
         except batches.Refused as problem:
             stop.set()
             return failed(label, f"not started: {problem}")
         try:
             given, plugins, stripped = plan.arms[arm]
             actions, used, version = run_once(case, model, given, args.timeout, plugins, stripped, ROOT)
+            with lock:      # the run is kept first: it was paid for, whether or not its batch can be told how it ended
+                started["made"][f"{label}.json"] = {"model": used, "agent": f"Claude Code {version}"}
+                pending.write_text(json.dumps(started) + "\n", encoding="utf-8")    # before the run, which --resume looks for
+                (out / f"{label}.json").write_text(json.dumps(actions, indent=2) + "\n", encoding="utf-8")
         except NotRecorded as problem:
             if isinstance(problem, WrongModel):
                 stop.set()
-            batch.end(ticket, problem.helpers, type(problem).__name__)
+            ended(ticket, problem.helpers, type(problem).__name__)
             return failed(label, problem)
         except RuntimeError as problem:     # git, or the folder's inspection: how many helpers it started is not known
             batch.lost(ticket)
@@ -1040,12 +1076,9 @@ def record_runs(args):
             stop.set()
             batch.lost(ticket)
             raise
-        batch.end(ticket, batches.helpers_in(actions), "recorded")
+        ended(ticket, batches.helpers_in(actions), "recorded")
         passed = all(ok for _, ok in grading.grade(case, actions, ROOT))
         with lock:
-            started["made"][f"{label}.json"] = {"model": used, "agent": f"Claude Code {version}"}
-            pending.write_text(json.dumps(started) + "\n", encoding="utf-8")    # before the run, which --resume looks for
-            (out / f"{label}.json").write_text(json.dumps(actions, indent=2) + "\n", encoding="utf-8")
             print(f"  {label}: {'passed every grader' if passed else 'failed a grader'}", flush=True)
 
     try:
@@ -1074,10 +1107,9 @@ def summary(case, record, model):
                                              for given in arms.values()))
     print(f"{'every grader':<44}" + "".join(f"{given['runs_passing_every_grader']:>10}/{len(given['runs'])}"
                                             for given in arms.values()))
-    used = eval_record.versions(record, list(arms))
-    if len({tuple(names) for names in used.values()}) > 1:
-        print("\nthe arms ran on different versions of the agent tool: "
-              + "; ".join(f"{arm}: {', '.join(names)}" for arm, names in used.items()))
+    unlike = eval_record.unlike_versions(record, list(arms))
+    if unlike:
+        print(f"\nthe arms ran on different versions of the agent tool: {unlike}")
     if record.get("kind"):
         print(f"\na {record['kind']} record: the gate never counts it as passing")
         return 0

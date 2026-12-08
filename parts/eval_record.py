@@ -99,6 +99,7 @@ MIN_RUNS = 5
 POOLED_P = 0.05
 POOLED_MIN_RUNS = 40
 MARGIN, POOLED_MARGIN = 3, 6
+NEVER_PASSING = ("baseline", "one-time")   # the kinds of record the gate never counts; run.py writes no other kind
 PAGE = "evals/README.md#the-gate"
 FRONT_MATTER = re.compile(r"\A---\n.*?\n---\n", re.S)
 
@@ -338,6 +339,14 @@ def versions(record, arms):
     return {arm: sorted({str(run.get("agent")) for run in _runs(record, arm)}) for arm in arms}
 
 
+def unlike_versions(record, arms):
+    """Each arm with its versions of the agent tool, as text, when the arms' differ; else None."""
+    used = versions(record, arms)
+    if len({tuple(names) for names in used.values()}) < 2:
+        return None
+    return "; ".join(f"{arm}: {', '.join(names)}" for arm, names in used.items())
+
+
 def passing(runs, grader_ids):
     """How many runs pass every grader of the case."""
     return sum(1 for run in runs if all(run.get("graders", {}).get(g) is True for g in grader_ids))
@@ -352,7 +361,7 @@ def fisher_greater(a, n1, b, n2):
 
 def judge(record, arm_names, grader_ids):
     """Why a record whose hash matches still does not pass, or None."""
-    if record.get("kind") in ("baseline", "one-time"):
+    if record.get("kind") in NEVER_PASSING:
         return f"it is a {record['kind']} record, which never counts as passing"
     given = record.get("arms")
     if not isinstance(given, dict):
@@ -550,7 +559,7 @@ def run(snapshot, config):
                                     {arm: arm_hash(given, {f: texts[f] for f in covers[arm]}, proof.strip)
                                      for arm, given in arms.items()})
         # A baseline or a one-time arm's record in this place is judged as what it is, not as one to bring up to date.
-        unlike = None if record.get("kind") or not model else mixed(record, list(arms), model)
+        unlike = None if record.get("kind") in NEVER_PASSING or not model else mixed(record, list(arms), model)
         if everything:
             entry["problem"] = (f"its guidance, its case or the eval harness changed since the last recorded eval run; "
                                 f"run case {name} again, every arm (python3 evals/run.py {name} --batch NAME)")
@@ -559,7 +568,7 @@ def run(snapshot, config):
                                 f"arm (python3 evals/run.py {name} --batch NAME)")
         elif changed and _closed(record, building):
             entry["problem"] = (f"what the {' and the '.join(changed)} arm of case {name} is given changed, and the other "
-                                f"arms' runs are from {_closed(record, building)}, which is not being built now, so they "
+                                f"arms' runs are from {_closed(record, building)}, so they "
                                 f"cannot stand beside new ones; run case {name} again, every arm (python3 "
                                 f"evals/run.py {name} --batch NAME)")
         elif changed:
@@ -608,9 +617,8 @@ def run(snapshot, config):
             found.append(finding(page, 1, f"{problem}; see {PAGE}"))
             continue
         for entry in entries:
-            used = versions(entry["record"], entry["arms"])
-            if len({tuple(names) for names in used.values()}) > 1:
-                told = "; ".join(f"{arm}: {', '.join(names)}" for arm, names in used.items())
+            told = unlike_versions(entry["record"], entry["arms"])
+            if told:
                 found.append(finding(page, 1, f"the arms of case {entry['name']} ran on different versions of the agent "
                                               f"tool ({told}), so the comparison also crosses a version change; the "
                                               f"eval page says so; see {PAGE}", level="warning"))
@@ -619,7 +627,7 @@ def run(snapshot, config):
 
     playbooks = config.get("playbooks", "docs")
     if playbooks and proof is not None:
-        tested = {page_of(p) for p in by_playbook} | set(by_playbook)
+        tested = set(by_playbook)       # a case of one section gates that section, not its page
         for page in snapshot.paths(suffixes=(".md",), under=playbooks):
             text = snapshot.read(page) or ""
             if proof.keys(text)[0].get("proof") == "proven" and page not in tested and page not in kit_proven:
@@ -665,10 +673,13 @@ def _building(snapshot):
 
 
 def _closed(record, building):
-    """The milestone the record's arms were recorded in, when it is not being built now: run.py then refuses one arm
-    alone, since arms from different milestones are not compared. None otherwise. The arms share one; see mixed."""
+    """Which milestone the record's arms were recorded in, as text, when it is not being built now, or when there was none
+    and there is one now: run.py then refuses one arm alone, since arms from different milestones are not compared. None
+    otherwise. The arms share one; see mixed."""
     made = next(iter(record["arms"].values()), {}).get("milestone")
-    return made if building is not None and made and made not in building else None
+    if building is None or made in building or not (made or building):
+        return None
+    return f"{made}, which is not being built now" if made else "before the manifest named a milestone being built"
 
 
 def _stamped_at_base(snapshot, record_path):

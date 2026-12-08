@@ -11,7 +11,10 @@ the count has room for it beside what is held, so it may wait for a run before i
 be stopped, so a batch can still pass its count; its report says so.
 
 Calls of run.py may go on at the same time, in one working copy: each change to the file is made under a lock file
-beside it. Another working copy has its own file, so one batch stays in one working copy.
+beside it. Another working copy has its own file, so one batch stays in one working copy. The lock is this file's own,
+not the engine's (wslib/lease.py), since nothing here comes from the engine. The engine's is freed when its process
+dies; this one is a file that stays when its call is killed in the moment it holds it, and then every later change is
+refused, with the file to delete named: the count fails closed.
 
 The usage check runs before a call starts its first run. It reads USAGE, a file outside the repository that the
 maintainer's own tooling writes:
@@ -147,11 +150,14 @@ class Batch:
         used, holds = self._used((self._read() or {"runs": []})["runs"])
         return max(0, self.count - used - holds)
 
-    def start(self, case, label, held=0):
+    def start(self, case, label, held=0, stopped=lambda: False):
         """Count one run, before its agent starts, and return its number for end(). Waits while only the room held for
-        this call's own runs is in the way. Raises Refused when the count has no room."""
+        this call's own runs is in the way. Raises Refused when the count has no room, or once stopped() says that the
+        call starts nothing more, which may come true while it waits."""
         with self._changed:
             while True:
+                if stopped():
+                    raise Refused("a run before it could not go on")
                 with self._file() as content:
                     runs = content["runs"]
                     used, holds = self._used(runs)
@@ -168,12 +174,15 @@ class Batch:
                 self._changed.wait()
 
     def end(self, number, helpers, result):
-        """Say how a run ended, and how many sessions its agent started."""
+        """Say how a run ended, and how many sessions its agent started. When that cannot be written, the run stays
+        counted as one that has not ended, with its room held, and the runs waiting for it are woken all the same."""
         with self._changed:
-            with self._file() as content:
-                content["runs"][number].update({"helpers": helpers, "result": result})
-            self._mine.discard(number)
-            self._changed.notify_all()
+            try:
+                with self._file() as content:
+                    content["runs"][number].update({"helpers": helpers, "result": result})
+            finally:
+                self._mine.discard(number)
+                self._changed.notify_all()
 
     def lost(self, number):
         """This call stopped following a run without seeing it end: it stays counted, with its room held."""

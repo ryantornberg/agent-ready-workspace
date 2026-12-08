@@ -41,7 +41,8 @@ class LeakRuleTests(unittest.TestCase):
         'cat "/home/user"', "leaks(actions, ['/home/user'])", "the folder `/home/user` is the placeholder",
         'secrets = ["/home/user", "x"]', "'C:\\\\Users\\\\user'", 'r"C:\\Users\\user"', 'open("/home/user").read()',
         'cd "/home/user" && ls', "/home/user/../user/x", "/home/user/a/../b", "cat ~/notes.txt", "$HOME/x/../y",
-        "/home/user/a/b/../../c",
+        "/home/user/a/b/../../c", "it doesn't catch '/home/user' now", "I'm told it's '/home/user'", "r'C:\\Users\\user'",
+        "cc -I~/include", "file://~/notes.txt",
     )
     REFUSED = (
         "/home/user/../bob/x", "/home/user/..\\bob", "C:\\Users\\user\\..\\bob\\x", '"/home/user/../bob/x"',
@@ -51,6 +52,8 @@ class LeakRuleTests(unittest.TestCase):
         '"/home/user"bob/x', "'/home/user'smith", "/home/'bob'/x", '/home/"bob"/x', "/home/us'er2'/x",
         "/home/bob/x", "/home/bob/../user/x", '"/home/bob"', "cd /home/user && ls", "C:\\Users\\User (2)",
         "/home/user Smith/x", '"/home/user Smith"', "/home/user\u00e9/x", "'/home/user\"", "/home/user'",
+        "ls /home/user/../bob/..", "/home/user/../bob/../user/x", "/home/user/a/../../bob/../user", "cc -I~/../bob/inc",
+        "file://~/../bob", "/System/Volumes/Data~/../bob", "cc -I$HOME/a/../../bob", "it doesn't catch '/home/user'smith/x",
     )
 
     def test_the_placeholder_passes_quoted_or_not(self):
@@ -69,6 +72,15 @@ class LeakRuleTests(unittest.TestCase):
         self.assertEqual(given('cat "/home/user"'), [])
         self.assertNotEqual(given("cat /home/User/x"), [])
         self.assertNotEqual(given("cat /home/user/../bob/x"), [])
+
+    def test_a_route_out_of_the_operators_own_home_is_refused_once_the_home_is_a_tilde(self):
+        for command in ("cat {}/../bob/x", "cc -I{}/../bob/inc", "cat file://{}/../bob", "ls /System/Volumes/Data{}/../bob"):
+            with self.subTest(command):
+                log = json.dumps({"type": "assistant", "message": {"content": [
+                    {"type": "tool_use", "id": "1", "name": "Bash", "input": {"command": command.format(pathlib.Path.home())}}]}})
+                actions = harness.to_transcript(log, pathlib.Path("/nonesuch/orders"))[0]
+                self.assertIn("~/../bob", actions[0]["target"])
+                self.assertNotEqual(harness.home_folders(actions[0]["target"]), [])
 
 
 # What a stand-in agent prints: Claude Code's stream-json, with as many helpers started as the test asks for.
@@ -212,6 +224,8 @@ class OneArmTests(Recording):
         self.assertNotEqual(after["arms"]["guided"]["sha256"], before["arms"]["guided"]["sha256"])
         self.assertIn("a later run", (self.root / "evals/runs/nightly-job/guided-5.json").read_text(encoding="utf-8"))
         self.assertIn("different versions of the agent tool", output)
+        self.assertIn("with a different version of the agent tool between the arms: guided, Claude Code 2.0.1; two-line, "
+                      "Claude Code 2.0.0; bare, Claude Code 2.0.0.", pool.made_with("docs/playbooks/fix-a-bug.md", self.root))
         self.assertEqual(list((self.root / "evals/runs/nightly-job").glob("pending*")), [])
 
     def test_each_arm_is_asked_for_by_its_own_files_only(self):
@@ -275,6 +289,114 @@ class OneArmTests(Recording):
         record = self.record()
         self.assertEqual((record.get("rerecorded"), len(record["arms"]["guided"]["runs"])), (None, 5))
         self.assertEqual(len(list((self.root / "evals/runs/nightly-job").glob("guided-*.json"))), 5)
+
+
+    def test_an_arm_whose_files_did_not_change_is_not_replaced(self):
+        self.full()
+        before = {p.name: p.read_bytes() for p in (self.root / "evals/runs/nightly-job").iterdir()}
+        for arm in ("guided", "two-line", "bare"):
+            with self.subTest(arm):
+                code, output = self.call(self.CASE, "--arm", arm, "--batch", "B")
+                self.assertEqual((code, self.started()), (2, 15), output)
+                self.assertIn(f"what the {arm} arm is given has not changed", output)
+                self.assertIn(f"--rerecord {arm}", output)
+        self.assertEqual({p.name: p.read_bytes() for p in (self.root / "evals/runs/nightly-job").iterdir()}, before)
+
+    def test_two_changed_arms_are_both_named_and_recorded_one_after_the_other(self):
+        self.full()
+        self.edit("docs/playbooks/fix-a-bug.md")
+        self.edit("evals/two-line.md")
+        self.assertEqual(len(self.findings()), 1)
+        for text in ("what the guided and the two-line arm of case", "--arm guided", "--arm two-line"):
+            self.assertIn(text, self.findings()[0])
+        self.call(self.CASE, "--arm", "guided", "--batch", "B")
+        self.assertIn("what the two-line arm of case nightly-job", self.findings()[0])
+        self.call(self.CASE, "--arm", "two-line", "--batch", "B")
+        self.assertEqual((self.started(), self.findings()), (25, []))
+
+    def test_every_arm_changed_asks_for_every_arm(self):
+        self.full()
+        path = self.root / "evals/arms.json"
+        arms = json.loads(path.read_text(encoding="utf-8"))
+        for given in arms.values():
+            given["files"]["docs/layout.md"] = "docs/layout.md"
+        path.write_text(json.dumps(arms), encoding="utf-8")
+        self.assertIn("run case nightly-job again, every arm", self.findings()[0])
+
+    def stopped(self, how):
+        self.agent["model"] = None
+        self.assertEqual(self.call(self.CASE, how, "guided", "--batch", "B")[0], 1)
+        self.agent["model"] = MODEL
+
+    def test_an_arm_recorded_again_clears_its_own_stopped_re_record(self):
+        self.full()
+        self.stopped("--rerecord")
+        folder = self.root / "evals/runs/nightly-job"
+        self.assertTrue((folder / "pending-more.json").is_file())
+        self.edit("evals/two-line.md")
+        self.call(self.CASE, "--arm", "two-line", "--batch", "B")
+        self.assertTrue((folder / "pending-more.json").is_file(), "another arm's stopped recording can still go on")
+        self.edit("docs/playbooks/fix-a-bug.md")
+        self.call(self.CASE, "--arm", "guided", "--batch", "B")
+        self.assertEqual(list(folder.glob("pending*")), [])
+        self.assertEqual([d for d in grade.regrade_records(self.root) if "on disk" in d], [])
+
+    def test_an_arm_whose_old_runs_a_stopped_recording_removed_is_not_pooled(self):
+        self.full()
+        page = self.root / "docs/playbooks/fix-a-bug.md"
+        text = page.read_bytes()
+        self.edit("docs/playbooks/fix-a-bug.md")
+        self.stopped("--arm")
+        page.write_bytes(text)
+        code, output = self.call(self.CASE, "--rerecord", "guided", "--batch", "B")
+        self.assertEqual((code, self.started()), (2, 20), output)
+        self.assertIn("was started and not finished", output)
+
+
+class FinishTests(Recording):
+    """--finish writes the record from the runs on disk, when the missing ones cannot be repeated: no batch, no agent."""
+
+    def lose(self, *args, at):
+        """A recording in which the agent of one run never starts."""
+        def before():
+            self.agent["model"] = None if self.started() == at else MODEL
+        self.before_agent = before
+        code, output = self.call(self.CASE, *args, "--workers", 1, "--batch", "B", "--count", 150)
+        self.assertEqual(code, 1, output)
+        self.assertIn("1 run(s) were not recorded", output)
+        return self.started()
+
+    def test_a_full_recording_is_finished_without_its_missing_run(self):
+        started = self.lose("--runs", 5, at=3)
+        runs = self.batch()
+        self.call(self.CASE, "--runs", 5, "--finish")
+        self.assertEqual((self.started(), self.batch()), (started, runs))
+        record = self.record()
+        self.assertEqual({arm: len(given["runs"]) for arm, given in record["arms"].items()}, {"guided": 4, "two-line": 5, "bare": 5})
+        self.assertEqual({(run["model"], run["agent"]) for given in record["arms"].values() for run in given["runs"]},
+                         {(MODEL, "Claude Code 2.0.0")})
+        self.assertEqual(list((self.root / "evals/runs/nightly-job").glob("pending*")), [])
+
+    def test_one_arm_is_finished_beside_the_runs_that_stand(self):
+        self.full()
+        before = self.record()
+        with (self.root / "docs/playbooks/fix-a-bug.md").open("a", encoding="utf-8") as page:
+            page.write("\nOne more line.\n")
+        self.agent["version"] = "2.0.1"
+        started = self.lose("--arm", "guided", at=17)
+        self.call(self.CASE, "--arm", "guided", "--finish")
+        self.assertEqual(self.started(), started)
+        record = self.record()
+        self.assertEqual([run["transcript"] for run in record["arms"]["guided"]["runs"]],
+                         ["guided-1.json", "guided-2.json", "guided-4.json", "guided-5.json"])
+        self.assertEqual({run["agent"] for run in record["arms"]["guided"]["runs"]}, {"Claude Code 2.0.1"})
+        self.assertEqual({arm: record["arms"][arm] for arm in ("two-line", "bare")},
+                         {arm: before["arms"][arm] for arm in ("two-line", "bare")})
+
+    def test_a_probe_has_nothing_to_finish(self):
+        with self.assertRaises(SystemExit), contextlib.redirect_stderr(io.StringIO()) as said:
+            harness.parse(["--probe", "--finish"])
+        self.assertIn("--probe", said.getvalue())
 
 
 class OneTimeTests(Recording):
@@ -401,9 +523,17 @@ class BatchTests(Recording):
         self.assertEqual((code, self.started()), (1, 5), output)     # 5 runs and 10 helpers
         self.assertIn("batch B: 15 of 15 used: 5 run(s) started and 10 helper(s)", output)
         self.assertIn("not started: batch B is full", output)
+        folder = self.root / "evals/runs/nightly-job"
+        stored = {p.name: p.read_bytes() for p in folder.glob("*-[0-9].json")}
+        self.assertEqual(len(stored), 5)
+        self.agent["helpers"] = 0
+        self.call(self.CASE, "--runs", 5, "--resume", "--batch", "B2", "--count", 10)     # the way on from a full batch
+        self.assertEqual((self.started(), len(self.batch("B")["runs"]), len(self.batch("B2")["runs"])), (15, 5, 10))
+        self.assertEqual({name: (folder / name).read_bytes() for name in stored}, stored)
+        self.assertEqual({len(given["runs"]) for given in self.record()["arms"].values()}, {5})
         self.agent["helpers"] = 20
         code, output = self.call(self.CASE, "--runs", 5, "--workers", 1, "--batch", "C", "--count", 15)
-        self.assertEqual(self.started(), 6)
+        self.assertEqual(self.started(), 16)
         self.assertIn("It passed its count by 6: tell the maintainer", output)
 
     def test_a_refused_transcripts_helpers_count_too(self):
@@ -427,6 +557,47 @@ class BatchTests(Recording):
             self.call(self.CASE, "--runs", 5, "--workers", 1, "--batch", "B", "--count", 30)
         runs = self.batch()["runs"]
         self.assertEqual([run["helpers"] for run in runs], [None])
+
+    def test_a_run_whose_end_cannot_be_counted_is_kept(self):
+        with mock.patch.object(batches.Batch, "end", side_effect=batches.Refused("the lock is held")):
+            code, output = self.call(self.CASE, "--runs", 5, "--workers", 1, "--batch", "B", "--count", 30)
+        self.assertEqual((code, self.started()), (2, 1), output)
+        self.assertEqual([p.name for p in (self.root / "evals/runs/nightly-job").glob("*-[0-9].json")], ["guided-1.json"])
+        self.call(self.CASE, "--runs", 5, "--resume", "--batch", "B")
+        self.assertEqual(self.started(), 15, "the run already made is not made again")
+
+    def test_a_run_that_cannot_be_kept_stops_the_call_and_stays_counted(self):
+        self.before_agent = lambda: (self.root / "evals/runs/nightly-job/guided-1.json").mkdir(exist_ok=True)
+        code, output = self.call(self.CASE, "--runs", 5, "--workers", 1, "--batch", "B", "--count", 30)
+        self.assertEqual((code, self.started()), (2, 1), output)
+        self.assertEqual([run["helpers"] for run in self.batch()["runs"]], [None])
+
+    def test_a_run_waiting_for_room_does_not_start_once_the_call_was_told_to_stop(self):
+        self.agent["model"] = "another-model"
+        batch = batches.Batch(self.root / "evals/runs", "B", 16)
+        batch.end(batch.start("nightly-job", "earlier"), 0, "recorded")
+        waiting, start, wait = threading.Event(), batches.Batch.start, threading.Condition.wait
+
+        def told(condition, timeout=None):
+            waiting.set()
+            return wait(condition, timeout)
+        self.before_agent = lambda: waiting.wait(10)
+        with mock.patch.object(batches.Batch, "start", lambda b, case, label, held=0, **more: start(b, case, label, 14, **more)), \
+                mock.patch.object(batches.threading.Condition, "wait", told):
+            code, output = self.call(self.CASE, "--runs", 5, "--workers", 2, "--batch", "B")
+        self.assertEqual((code, self.started()), (1, 1), output)
+
+    def test_the_usage_reading_refuses_a_probe_too(self):
+        now = datetime.datetime.now(datetime.timezone.utc)
+        for week, age, why in ((71, 0, "over its limit of 70"), (10, 61, "61 minutes old")):
+            with self.subTest(why), mock.patch.object(harness, "probe") as probe:
+                self.usage.write_text(json.dumps({"read_at": (now - datetime.timedelta(minutes=age)).isoformat(),
+                                                  "readings": {"week": week}, "limits": {"week": 70}}), encoding="utf-8")
+                code, output = self.call("--probe", "--batch", "B", "--count", 1)
+                self.assertEqual(code, 2)
+                self.assertIn(why, output)
+                probe.assert_not_called()
+                self.assertFalse((self.root / "evals/runs/batch-B.json").exists())
 
     def test_the_usage_reading_refuses_a_call_before_anything_changes(self):
         def reading(week, minutes=0, **more):
@@ -521,6 +692,41 @@ class BatchFileTests(unittest.TestCase):
         self.assertEqual(sum(int(call.communicate()[0]) for call in calls), 20)
         self.assertEqual(sorted(p.name for p in self.folder.iterdir()), ["batch-B.json"])
 
+    def test_a_call_with_other_terms_is_refused_though_neither_had_written_yet(self):
+        first, second = batches.Batch(self.folder, "B", 4), batches.Batch(self.folder, "B", 9)
+        first.start("c", "c-1")
+        with self.assertRaisesRegex(batches.Refused, "other terms"):
+            second.start("c", "c-2")
+        self.assertEqual(len(json.loads((self.folder / "batch-B.json").read_text(encoding="utf-8"))["runs"]), 1)
+
+    def test_a_lock_a_dead_call_left_refuses_and_names_the_file(self):
+        batch = batches.Batch(self.folder, "B", 4)
+        (self.folder / "batch-B.json.lock").write_text("", encoding="utf-8")
+        with mock.patch.object(batches, "LOCK_WAIT", 0.05), self.assertRaisesRegex(batches.Refused, "batch-B.json.lock"):
+            batch.start("c", "c-1")
+        self.assertFalse((self.folder / "batch-B.json").exists())
+
+    def test_a_run_whose_end_cannot_be_written_wakes_the_runs_that_wait_for_it(self):
+        batch = batches.Batch(self.folder, "B", 2)
+        first = batch.start("c", "c-1", 1)
+        ended = []
+
+        def waits():
+            try:
+                batch.start("c", "c-2")
+            except batches.Refused as refused:
+                ended.append(str(refused))
+        waiting = threading.Thread(target=waits, daemon=True)
+        waiting.start()
+        waiting.join(0.3)
+        self.assertEqual(ended, [])
+        (self.folder / "batch-B.json.lock").write_text("", encoding="utf-8")
+        with mock.patch.object(batches, "LOCK_WAIT", 0.05):
+            with self.assertRaises(batches.Refused):
+                batch.end(first, 0, "recorded")
+            waiting.join(10)
+        self.assertEqual(len(ended), 1)
+
     def test_a_file_that_cannot_be_counted_stops_everything(self):
         for text in ("", "[]", '{"batch": "B", "count": 5}', '{"batch": "C", "count": 5, "without_reading": false, "runs": []}',
                      '{"batch": "B", "count": 5, "without_reading": false, "runs": [{"held": 0, "helpers": -4}]}'):
@@ -564,17 +770,63 @@ def moved_since(commit, root=ROOT, replaced=REPLACED_CASES):
     return moved + [path for path in listing if path not in replaced and then(path) != now(path)]
 
 
+GATED_RECORD = "evals/runs/fix-a-bug/record.json"
+
+
+def r3_commit(root=ROOT):
+    """The commit that first recorded a hash for each arm, which is R3's, or None while HEAD's record holds none. Raises
+    LookupError when HEAD's record holds one and no commit that added it is found: the freeze would be off."""
+    def git(*args):
+        return subprocess.run(["git", "-C", str(root), *args], capture_output=True, text=True, encoding="utf-8")
+    found = git("log", "--format=%H", "--reverse", "-S", '"shared_sha256"', "--", GATED_RECORD).stdout.split()
+    if found:
+        return found[0]
+    if '"shared_sha256"' in (git("show", f"HEAD:{GATED_RECORD}").stdout or ""):
+        raise LookupError(f"{GATED_RECORD} holds a hash for each arm, and no commit that added it is found")
+    return None
+
+
 class FreezeTests(unittest.TestCase):
     """Criterion 21: from R3's commit to slice Z, what would stale R3's records stays as R3 ran it. Slice Z, which may
     change it and record again, removes test_nothing_frozen_moved_since_r3."""
 
     def test_nothing_frozen_moved_since_r3(self):
-        found = subprocess.run(["git", "-C", str(ROOT), "log", "--format=%H", "--reverse", "-S", '"shared_sha256"', "--",
-                                "evals/runs/fix-a-bug/record.json"], capture_output=True, text=True, check=True).stdout.split()
-        if not found:
-            self.skipTest("R3 is not on record yet: no fix-a-bug record holds a hash for each arm")
-        self.assertEqual(moved_since(found[0]), [], "a change here waits for slice Z, or is a case replacement's "
-                                                    "(REPLACED_CASES)")
+        commit = r3_commit()
+        if commit is None:
+            self.skipTest("R3 is not on record yet: no committed fix-a-bug record holds a hash for each arm")
+        self.assertEqual(moved_since(commit), [], "a change here waits for slice Z, or is a case replacement's "
+                                                  "(REPLACED_CASES)")
+
+    def test_r3s_commit_is_the_first_that_recorded_a_hash_for_each_arm(self):
+        with tempfile.TemporaryDirectory() as scratch:
+            root = pathlib.Path(scratch)
+            (root / GATED_RECORD).parent.mkdir(parents=True)
+
+            def commit(text):
+                (root / GATED_RECORD).write_text(text, encoding="utf-8")
+                for args in (("add", "evals"), ("commit", "-q", "--no-verify", "-m", "x")):
+                    subprocess.run(["git", "-C", str(root), "-c", "user.name=t", "-c", "user.email=t@example.invalid",
+                                    "-c", "commit.gpgsign=false", *args], check=True, capture_output=True)
+                return subprocess.run(["git", "-C", str(root), "rev-parse", "HEAD"], check=True, capture_output=True,
+                                      text=True).stdout.strip()
+            subprocess.run(["git", "init", "-q", str(root)], check=True, capture_output=True)
+            commit('{"guidance_sha256": "a"}')
+            self.assertIsNone(r3_commit(root))
+            (root / GATED_RECORD).write_text('{"shared_sha256": "b"}', encoding="utf-8")
+            self.assertIsNone(r3_commit(root), "R3's own commit is not made yet")
+            r3 = commit('{"shared_sha256": "b"}')
+            self.assertEqual(r3_commit(root), r3)
+            commit('{"shared_sha256": "c"}')
+            self.assertEqual(r3_commit(root), r3)
+            real = subprocess.run
+
+            def finds_nothing(args, **more):
+                done = real(args, **more)
+                if "log" in args:
+                    done.stdout = ""
+                return done
+            with mock.patch.object(subprocess, "run", finds_nothing), self.assertRaises(LookupError):
+                r3_commit(root)
 
     def test_a_change_to_each_frozen_thing_is_found_and_no_other(self):
         with tempfile.TemporaryDirectory() as scratch:
