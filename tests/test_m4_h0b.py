@@ -74,32 +74,51 @@ class LeakRuleTests(unittest.TestCase):
         self.assertNotEqual(given("cat /home/User/x"), [])
         self.assertNotEqual(given("cat /home/user/../bob/x"), [])
 
-    def ran(self, command):
-        """The transcript of one command, with {} in it the operator's own home folder."""
+    HOMES = (pathlib.PurePosixPath("/Users/ann"), pathlib.PurePosixPath("/home/ann"), pathlib.PurePosixPath("/root"),
+             pathlib.PureWindowsPath("C:\\Users\\ann"))
+
+    def ran(self, command, home=HOMES[0]):
+        """(the one command as the transcript holds it, what leaks finds there), for an operator with this home folder,
+        which each {} in the command stands for."""
         log = json.dumps({"type": "assistant", "message": {"content": [
-            {"type": "tool_use", "id": "1", "name": "Bash", "input": {"command": command.format(pathlib.Path.home())}}]}})
-        return harness.to_transcript(log, pathlib.Path("/nonesuch/orders"))[0]
+            {"type": "tool_use", "id": "1", "name": "Bash", "input": {"command": command.replace("{}", str(home))}}]}})
+        with mock.patch.object(harness.pathlib.Path, "home", return_value=home), \
+                mock.patch.object(harness.getpass, "getuser", return_value=home.name):
+            actions = harness.to_transcript(log, pathlib.Path("/nonesuch/orders"))[0]
+            return actions[0]["target"], harness.leaks(actions)
 
     def test_a_route_out_of_the_operators_own_home_is_refused_once_the_home_is_a_tilde(self):
         for command in ("cat {}/../bob/x", "cc -I{}/../bob/inc", "cat file://{}/../bob", "ls /System/Volumes/Data{}/../bob"):
             with self.subTest(command):
-                actions = self.ran(command)
-                self.assertIn("~/../bob", actions[0]["target"])
-                self.assertNotEqual(harness.home_folders(actions[0]["target"]), [])
+                written, found = self.ran(command)
+                self.assertIn("~/../bob", written)
+                self.assertNotEqual(found, [])
 
-    def test_an_account_whose_name_starts_with_the_operators_is_refused(self):
-        for command in ("cat {}-work/x", "cat {}.smith/x", "cat {}2/x", "cat {}_old/x", "cat {}\u00e9/x", "cat '{}'-work/x",
-                        "ls {}-work"):
-            with self.subTest(command):
-                self.assertNotEqual(harness.leaks(self.ran(command)), [])
+    def test_a_home_folder_whose_name_does_not_clearly_end_is_refused(self):
+        after = [chr(n) for n in range(33, 127) if chr(n) not in "/:;|<>\\"] + ["\u00e9", "\u3000", "\u00a0", "\u200b"]
+        commands = [f"cat {{}}{mark}corp/x" for mark in after] + [f"cat '{{}}'{mark}corp/x" for mark in "-_@+%#~=2a.$*?"]
+        commands += ["cat {}.smith/x", 'cat "{} Smith/x"', "cat {} Smith/x", 'cat {}" Smith/x"', "cat '{}'' Smith'/x",
+                     "cat {}2>/dev/null", "cat {}\t2/x", "ls {}-work", "ls {}. Smith", "{}-work/x and {}/x"]
+        for home in self.HOMES:
+            for command in commands:
+                with self.subTest(command, home=home):
+                    self.assertNotEqual(self.ran(command, home)[1], [])
 
-    def test_the_operators_own_home_is_still_a_tilde_where_its_name_ends(self):
-        for command, kept in (("cat {}/x", "cat ~/x"), ("ls {}", "ls ~"), ('ls "{}"', 'ls "~"'), ("ls {} -l", "ls ~ -l"),
-                              ("echo in {}. Then", "echo in ~. Then"), ("echo ({})", "echo (~)"), ("a={}:b", "a=~:b"),
-                              ("'{}'.split('/')", "'~'.split('/')")):
-            with self.subTest(command):
-                actions = self.ran(command)
-                self.assertEqual((actions[0]["target"], harness.leaks(actions)), (kept, []))
+    def test_a_backslash_after_the_home_folder_is_a_separator_on_windows_alone(self):
+        self.assertEqual(self.ran("type {}\\x", self.HOMES[-1]), ("type ~\\x", []))
+        for command in ("cat {}\\ smith/x", "cat {}\\-work/x", "cat {}\\\n-work/x"):
+            for home in self.HOMES[:-1]:
+                with self.subTest(command, home=home):
+                    self.assertNotEqual(self.ran(command, home)[1], [])
+
+    def test_the_operators_own_home_is_a_tilde_where_its_name_clearly_ends(self):
+        for command in ("cat {}/x", "ls {}", "ls {}\nls", "ls {} \nls", "I ran it in {}.", 'ls "{}"', 'ls "{}" -l', "cat '{}'/x",
+                        "a={}:b", "ls: {}: Operation not permitted", "cd {} 2>/dev/null; ls", "cd {} && ls", "ls {} | wc",
+                        "cd {}; ls", "ls {} > x", "ls {} &> x", "'{}'.split('/')", "open('{}')", '{"HOME": "{}", "a": 1}',
+                        '{"HOME": "{}"}', "the folder `{}`. Then", "cd to '{}' was blocked"):
+            for home in self.HOMES:
+                with self.subTest(command, home=home):
+                    self.assertEqual(self.ran(command, home), (command.replace("{}", "~"), []))
 
 
 # What a stand-in agent prints: Claude Code's stream-json, with as many helpers started as the test asks for.
@@ -413,6 +432,43 @@ class OneArmTests(Recording):
                 self.assertIn("old runs are gone", output)
                 self.assertNotIn("they stand", output)
 
+    def test_a_stopped_recording_of_an_arm_is_not_made_again_while_nothing_changed(self):
+        for how, edited in (("--rerecord", False), ("--arm", True)):
+            with self.subTest(how):
+                self.before_agent = lambda: None
+                self.full()
+                if edited:
+                    self.edit("docs/playbooks/fix-a-bug.md")
+                started = self.lose(how, "guided", at=self.started() + 2)
+                output = self.refused(how, "guided")
+                self.assertIn(f"{how} guided --resume", output)
+                self.assertNotIn("without --resume", output)
+                self.call(self.CASE, how, "guided", "--resume", "--batch", "B")
+                self.assertEqual((self.started(), self.findings()), (started + 1, []))
+
+    def test_a_stopped_recording_that_kept_no_run_may_start_again(self):
+        self.full()
+        self.agent["model"] = None
+        self.call(self.CASE, "--rerecord", "guided", "--batch", "B")
+        self.agent["model"], started = MODEL, self.started()
+        self.call(self.CASE, "--rerecord", "guided", "--batch", "B")
+        self.assertEqual((self.started(), len(self.record()["arms"]["guided"]["runs"])), (started + 5, 10))
+
+    def test_a_stopped_recording_starts_again_once_the_arms_files_changed_again(self):
+        for how in ("--rerecord", "--arm"):
+            with self.subTest(how):
+                self.before_agent = lambda: None
+                self.full()
+                if how == "--arm":
+                    self.edit("docs/playbooks/fix-a-bug.md")
+                self.lose(how, "guided", at=self.started() + 2)
+                self.edit("docs/playbooks/fix-a-bug.md")
+                started = self.started()
+                self.assertIn("--arm guided without --resume", self.refused("--arm", "two-line"))
+                self.call(self.CASE, "--arm", "guided", "--batch", "B")
+                self.assertEqual((self.started(), len(self.record()["arms"]["guided"]["runs"])), (started + 5, 5))
+                self.assertEqual(self.findings(), [])
+
     def test_a_pending_file_that_cannot_be_read_does_not_stop_a_recording_of_every_arm(self):
         self.full()
         (self.root / "evals/runs/nightly-job/pending.json").write_text('{"arms": {"gui', encoding="utf-8")
@@ -421,45 +477,40 @@ class OneArmTests(Recording):
 
 
 class FinishTests(Recording):
-    """--finish writes the record from the runs on disk, when the missing ones cannot be repeated: no batch, no agent."""
+    """--finish writes a baseline's or a one-time arm's record from the runs on disk, when the missing ones cannot be
+    repeated: no batch, no agent. A record the gate judges needs every run."""
 
-    def test_a_full_recording_is_finished_without_its_missing_run(self):
-        started = self.lose("--runs", 5, at=3)
+    def test_a_record_the_gate_judges_is_never_finished_short(self):
+        def edit():
+            with (self.root / "docs/playbooks/fix-a-bug.md").open("a", encoding="utf-8") as page:
+                page.write("\nOne more line.\n")
+        folder = self.root / "evals/runs/nightly-job"
+        for args, change in ((("--runs", 5), None), (("--rerecord", "guided"), None), (("--arm", "guided"), edit)):
+            with self.subTest(args):
+                self.before_agent = lambda: None
+                if args[0] != "--runs":
+                    self.full()
+                if change:
+                    change()
+                started = self.lose(*args, at=self.started() + 2)
+                before = {p.name: p.read_bytes() for p in folder.iterdir()}
+                code, output = self.call(self.CASE, *args, "--finish")
+                self.assertEqual((code, self.started()), (2, started), output)
+                self.assertIn("--resume", output)
+                self.assertEqual({p.name: p.read_bytes() for p in folder.iterdir()}, before)
+                self.call(self.CASE, *args, "--resume", "--batch", "B")
+                self.assertEqual((self.started(), self.findings()), (started + 1, []))
+
+    def test_a_baseline_is_finished_without_its_missing_run(self):
+        started = self.lose("--baseline", "--runs", 5, at=3)
         runs = self.batch()
-        self.call(self.CASE, "--runs", 5, "--finish")
+        self.call(self.CASE, "--baseline", "--runs", 5, "--finish")
         self.assertEqual((self.started(), self.batch()), (started, runs))
-        record = self.record()
-        self.assertEqual({arm: len(given["runs"]) for arm, given in record["arms"].items()}, {"guided": 4, "two-line": 5, "bare": 5})
+        record = self.record("baseline", "M4")
+        self.assertEqual(sorted(len(given["runs"]) for given in record["arms"].values()), [4, 5])
         self.assertEqual({(run["model"], run["agent"]) for given in record["arms"].values() for run in given["runs"]},
                          {(MODEL, "Claude Code 2.0.0")})
-        self.assertEqual(list((self.root / "evals/runs/nightly-job").glob("pending*")), [])
-
-    def test_one_arm_is_finished_beside_the_runs_that_stand(self):
-        self.full()
-        before = self.record()
-        with (self.root / "docs/playbooks/fix-a-bug.md").open("a", encoding="utf-8") as page:
-            page.write("\nOne more line.\n")
-        self.agent["version"] = "2.0.1"
-        started = self.lose("--arm", "guided", at=17)
-        self.call(self.CASE, "--arm", "guided", "--finish")
-        self.assertEqual(self.started(), started)
-        record = self.record()
-        self.assertEqual([run["transcript"] for run in record["arms"]["guided"]["runs"]],
-                         ["guided-1.json", "guided-2.json", "guided-4.json", "guided-5.json"])
-        self.assertEqual({run["agent"] for run in record["arms"]["guided"]["runs"]}, {"Claude Code 2.0.1"})
-        self.assertEqual({arm: record["arms"][arm] for arm in ("two-line", "bare")},
-                         {arm: before["arms"][arm] for arm in ("two-line", "bare")})
-
-    def test_an_arm_finished_short_asks_for_every_arm(self):
-        self.lose("--runs", 5, at=3)
-        self.call(self.CASE, "--runs", 5, "--finish")
-        started = self.started()
-        for how in ("--arm", "--rerecord"):
-            with self.subTest(how):
-                code, output = self.call(self.CASE, how, "guided", "--batch", "B")
-                self.assertEqual((code, self.started()), (2, started), output)
-                self.assertIn("the guided arm holds 4 runs of 5", output)
-                self.assertIn("record every arm", output)
+        self.assertEqual(list((self.root / "evals/runs/nightly-job/baseline/M4").glob("pending*")), [])
 
     def test_a_probe_has_nothing_to_finish(self):
         with self.assertRaises(SystemExit), contextlib.redirect_stderr(io.StringIO()) as said:

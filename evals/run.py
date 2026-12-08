@@ -62,8 +62,9 @@ config, so a global ignore file cannot hide a change from the graders.
 Each finished run is written at once, as evals/runs/<case>/<arm>-<n>.json. A
 run in which the agent never started (an outage, a usage limit) is not a trial:
 nothing is written, and --resume runs only the missing ones, refusing if
-anything the hash covers changed in between. --finish writes the record from
-the runs on disk when the missing ones cannot be repeated; the record shows each arm's count. When every run is on disk, the
+anything the hash covers changed in between. --finish writes a baseline's or a one-time arm's record from
+the runs on disk when the missing ones cannot be repeated; the record shows each arm's count. A record the gate
+judges needs every run, so --finish is refused there. When every run is on disk, the
 record is written: evals/runs/<case>/record.json. It holds each run's grades, model and agent
 tool version; a hash over what the arms share; each arm's milestone and a hash over what
 that arm is given; and the grader hash. The eval_record check compares them on every commit.
@@ -152,6 +153,13 @@ APOSTROPHE = re.compile(r"(?<=[^\W\d_])" + NOT_A_PREFIX + r"'(?=[^\W\d_])")
 # after a space, a bracket, a separator or a string prefix such as r.
 JOINED = re.compile(r"(?<=.)(?<![\s\"'`(\[{,;:=<>|&])" + NOT_A_PREFIX + r"[\"'`]+(?=[\w/$~-]|\.\.?[\"'`]*/|[^\x00-\x7f])")
 UP = re.compile(r"/(?!\.\.(?:/|$))[^/\r\n]+/\.\.(?=$|[/\s\"'`,;:()\[\]{}<>|&])", re.M)     # a folder, then .. out of it
+# What shows that the operator's home folder is named and the name ends there: a separator, a colon, a shell operator, or
+# the end of the line; or the quote that closes it, with nothing joined on. Anything else may be another account's name
+# going on, as in /Users/ann@corp or "/Users/ann Smith", and is refused: the list says what ends a name, never what goes
+# on with one (M4 slice H0b, Q154).
+NAME_ENDS = re.compile(r"[/:]|[ \t]*(?:[;|<>]|&[&>])|[ \t]+\d>|\.?[ \t]*(?:[\r\n]|\Z)")
+QUOTE_ENDS = re.compile(r"[\"'`](?:[ \t\r\n/:;|<>&,)\]}]|\.(?:[ \t\r\n]|\w+\(|\Z)|\Z)")
+ANOTHER_ACCOUNT = "/home/another-account"       # home_folders refuses it, whatever follows
 REQUIRED_ARMS = ("guided", "two-line", "bare")
 EVERY_ARM = "record every arm (run.py with neither --arm nor --rerecord)"
 PENDING = "pending.json"
@@ -383,21 +391,29 @@ def temporary_folders():
     return sorted((path for path in found if len(path) > 2), key=len, reverse=True)
 
 
+def own_home(text, home):
+    """The text with the operator's home folder as ~ where its name clearly ends, and as ANOTHER_ACCOUNT, which leaks
+    refuses, anywhere else."""
+    def read(match):
+        start, end = match.span()
+        ends = (NAME_ENDS.match(text, end) or ("\\" in home and text[end:end + 1] == "\\")
+                or (QUOTE_ENDS.match(text, end) and _closes_a_quote(text, start, end)))
+        return "~" if ends else ANOTHER_ACCOUNT
+    return re.sub(re.escape(home), read, text)
+
+
 def to_transcript(log, folder):
     """Convert a Claude Code stream-json log into transcript actions. Returns (actions, model, version, error).
 
     A command's whole output is kept, as the agent saw it: a failing test followed by more output still counts."""
     prefixes = sorted({str(folder), str(folder.resolve())}, key=len, reverse=True)
     temps = [re.compile(re.escape(path) + r"(?![\w.-])") for path in temporary_folders()]
-    # Where its name ends: /Users/ann-work is another account's, and so is '/Users/ann'-work to a shell. A dot after a
-    # closing quote is a method call, as in '/Users/ann'.split, which home_folders lets pass too.
-    home = re.compile(re.escape(str(pathlib.Path.home())) + r"(?![\w-]|\.\w|[\"'`]+[\w-])")
 
     def local(text):
         """Remove what would identify the machine: the run's folder, the home folder, the temporary folder and the user name."""
         for prefix in prefixes:
             text = text.replace(prefix + "/", "").replace(prefix, ".")
-        text = home.sub("~", text)
+        text = own_home(text, str(pathlib.Path.home()))
         for temp in temps:
             text = temp.sub("$TMPDIR", text)
         text = re.sub(r"(?:/private)?/tmp/claude-\d+", "$TMPDIR", text)
@@ -731,7 +747,7 @@ def build_record(covered, out, per, date, arms, made, extra=None):
         graded = []
         for number in range(1, held["numbers"] + 1):
             name = f"{arm}-{number}.json"
-            if not (out / name).is_file():   # only with --finish: a run that was never a trial
+            if not (out / name).is_file():   # only with --finish, so never in a record the gate judges
                 continue
             results = dict(grading.grade(case, json.loads((out / name).read_text(encoding="utf-8")), covered.root))
             by = made.get(name, {})
@@ -906,15 +922,10 @@ def _may_start(out, record, name, stands):
         arm, how = " and ".join(left["arms"]), "--arm" if left["first"] == 1 else "--rerecord"
         if arm != name:
             raise ValueError(f"a recording of the {arm} arm was started and not finished; go on with it first ({how} {arm} "
-                             f"--resume, or without --resume to make its runs again)")
+                             f"--resume or, when what the arm is given changed again, --arm {arm} without --resume)")
         if stands and how == "--arm":
             raise ValueError(f"a recording of the {name} arm in place of its old runs was started and not finished, so the "
                              f"old runs are gone; {EVERY_ARM}")
-    held = len(record["arms"].get(name, {}).get("runs", []))
-    whole = record["runs_per_arm"] * (2 if name in record.get("rerecorded", []) else 1)
-    if stands and held < whole and not record.get("kind"):
-        raise ValueError(f"the {name} arm holds {held} runs of {whole}, and a record with a short arm never passes, however "
-                         f"many are added; {EVERY_ARM}")
 
 
 def arm_cover(covered, arm, files, plugins, stripped):
@@ -949,7 +960,8 @@ def parse(argv):
     parser.add_argument("--timeout", type=int, default=900, help="seconds allowed per run")
     parser.add_argument("--resume", action="store_true", help="keep the runs already on disk and run only the missing ones")
     parser.add_argument("--finish", action="store_true",
-                        help="write the record from the runs on disk, when the runs that never started cannot be repeated")
+                        help="with --baseline or a one-time arm: write the record from the runs on disk, when the runs that never "
+                             "started cannot be repeated")
     parser.add_argument("--workers", type=int, default=5)
     parser.add_argument("--arm", choices=REQUIRED_ARMS,
                         help="record one arm again, in place of its runs, when only what it is given changed")
@@ -1020,16 +1032,27 @@ def record_runs(args):
         raise ValueError(f"a grading file of case {args.case} is missing: {covered.missing[0]}")
     now = milestone(args.milestone, ROOT)
     plan = plan_runs(args, covered, model, now, ROOT)
+    if args.finish and not plan.extra.get("kind"):
+        raise ValueError("the gate judges this record and passes no arm that is short of a run, so --finish is refused; "
+                         "--resume makes the missing runs")
     case, out, pending = covered.case, plan.folder, plan.pending
     basis = {"shared_sha256": covered.shared_hash, "grader_sha256": covered.grader_hash, "first": plan.first,
              "runs": plan.per, "model": model,
              "milestone": now, "arms": {arm: list(arm_cover(covered, arm, *given)) for arm, given in plan.arms.items()}}
     started = None
+    # A recording of every arm reads no pending file it does not go on with: one that cannot be read must not stop it.
+    reads = args.resume or args.finish or plan.kept
+    left = json.loads(pending.read_text(encoding="utf-8")) if reads and pending.is_file() else {}
+    same = {key: left.get(key) for key in basis} == basis
     if args.resume or args.finish:
-        started = json.loads(pending.read_text(encoding="utf-8")) if pending.is_file() else {}
-        if {key: started.get(key) for key in basis} != basis:
+        started = left
+        if not same:
             raise ValueError("what these runs depend on changed since they started: a hashed file, the number of runs, the "
                              "model or the milestone; or no recording was started. Start again without --resume")
+    elif plan.kept and same and left["made"]:       # a miss is pooled, never replaced, and its runs' results were printed
+        raise ValueError(f"this recording was started and not finished, and nothing it depends on changed, so its "
+                         f"{len(left['made'])} runs are kept; go on with {'--arm' if plan.first == 1 else '--rerecord'} "
+                         f"{' and '.join(plan.arms)} --resume")
 
     def keep_pending():
         """Write the pending file whole, so that a call killed here leaves the old one or the new one."""
