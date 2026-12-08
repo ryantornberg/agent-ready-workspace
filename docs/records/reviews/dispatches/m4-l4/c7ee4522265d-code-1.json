@@ -1,0 +1,79 @@
+{
+ "version": 1,
+ "template": "review-dimension",
+ "label": "code",
+ "branch": "m4/l4",
+ "tip": "c7ee4522265d4f516084c7bdb5fd9b94e35d7318",
+ "base": "3ba004bc2f3974cf05f00ea37ed6c469893c8949",
+ "repository": ".",
+ "worktree": "dispatch-c7ee4522265d-code-36123-1968",
+ "round": "delta-c7ee4522265d",
+ "tier": "driver",
+ "model": "opus",
+ "effort": "high",
+ "tool": "claude-code",
+ "attempt": 1,
+ "counts": true,
+ "whole_branch": false,
+ "inputs": {
+  "dimension": "code",
+  "guide": "none",
+  "base commit": "c035272df1004cab0924ed0869229fce2a167124",
+  "tip commit": "c7ee4522265d4f516084c7bdb5fd9b94e35d7318",
+  "request text": "### L4: The finding lifecycle\n\nThe rules go on [the review orchestrator's page](../playbooks/review-orchestrator.md), each tagged with what enforces it.\n\n- **Verify before fixing.** The author checks a finding against the code before acting on it.\n- **\"Fixed\" names the check that fails without the fix.** A row marked fixed with no check named stops the mark.\n- **A decline names where the defect now lives,** and a decline rests on a search of the whole code, not a part of it. A deferred row names an open row of the [defect register](../records/defects.md).\n- **A direction rule replaces a round count.** Rounds go on while each round's findings are fewer or narrower than the last. A round that widens the change stops for the person.\n- **At most five nits are reported to the person,** and the rest are given as a count. Each reviewer's reply and the findings record keep every row, so L2's count and L3's row check hold. The template draws a written line between a finding that blocks and one that does not.\n- **The cross-check.** `python3 ws.py defects check` fails a deferred finding whose register row is closed or missing. Until M8 it reads the register's file only.\n\n41. The mark writer refuses a row marked fixed that names no check, and a declined row that names no home. `ws.py defects check` fails a deferred finding whose register row is closed or missing. (V1)\n42. A recorded review with more than five nits reports five and a count to the person, while its findings record keeps every row. (V1)\n\nChanged by the maintainer on 2026-12-07 (Q133): In L4, a tracker key is no longer a home for a declined finding, except for the security and architecture declines \"L3\" allows.\n\nAllowed by the maintainer on 2026-12-07 (Q147), as one exception to the frozen scope: L4 also fixes `_judge_recheck` in `wslib/collect.py`, which looked for \"confirmed\" and \"reopened\" anywhere in a row's line. It reads the verdict right after the row number, and still refuses a line that gives both as its verdict. Changed on 2026-12-08 by the coordinator, after that reading failed in two rounds: the template asks for one line per row in a fixed form, `row 23 | confirmed | evidence`. The collector reads the number and the verdict's field exactly, and never reads the evidence for a verdict. A partial fix written as `confirmed` in its field is the reviewer's error against the template.",
+  "plan": "docs/plans/m4-fail-closed-guards-review-loop-and-evals.md",
+  "path": "other",
+  "reuse line": "Reuse: searched wslib/ and parts/ for a markdown table reader, a person check and a findings-row reader; reused collect.cells, collect.read_findings, collect.grades, review.not_a_person and mark.TRACKER_KEY; wslib/defects.py is new, since nothing read the defect register. This fix round: searched wslib/ and parts/ for a manifest parts reader, a reader of the paths a commit holds, a disposition reader, the \", reopened\" suffix and a walk over carried records; reused parts.used_names, mark.Source.files, defects.plain, collect.grades and collect.reopened_as; moved the mark's walk into collect.carried and the suffix into collect.dimension_of; mark.held is new and adds the folders above each file Source.files lists. The collector fix (Q147): searched wslib/ and parts/ for a reader of a reply line's verdict; none but _judge_recheck, which now reads one fixed line per row with collect.cells, collect._plain and collect.recheck_rows; collect.VERDICTS is new.\nFix round 3: searched wslib/ for a tree lister that tells pins apart and a pinned file lookup; Source.files gives names alone and collect.gitlink one path, so mark.Held reads ls-tree itself; reused collect._printable, collect.cells and collect.read_findings."
+ },
+ "prompt": "Tier: driver\n\nReview one dimension of a change: code.\nUse none where one is named; otherwise judge the change for code alone.\nYour working folder holds the code at the tip. The change, git diff c035272df1004cab0924ed0869229fce2a167124..c7ee4522265d4f516084c7bdb5fd9b94e35d7318, is in the file .dispatch/change.diff there.\nThe request it answers, word for word: ### L4: The finding lifecycle\n\nThe rules go on [the review orchestrator's page](../playbooks/review-orchestrator.md), each tagged with what enforces it.\n\n- **Verify before fixing.** The author checks a finding against the code before acting on it.\n- **\"Fixed\" names the check that fails without the fix.** A row marked fixed with no check named stops the mark.\n- **A decline names where the defect now lives,** and a decline rests on a search of the whole code, not a part of it. A deferred row names an open row of the [defect register](../records/defects.md).\n- **A direction rule replaces a round count.** Rounds go on while each round's findings are fewer or narrower than the last. A round that widens the change stops for the person.\n- **At most five nits are reported to the person,** and the rest are given as a count. Each reviewer's reply and the findings record keep every row, so L2's count and L3's row check hold. The template draws a written line between a finding that blocks and one that does not.\n- **The cross-check.** `python3 ws.py defects check` fails a deferred finding whose register row is closed or missing. Until M8 it reads the register's file only.\n\n41. The mark writer refuses a row marked fixed that names no check, and a declined row that names no home. `ws.py defects check` fails a deferred finding whose register row is closed or missing. (V1)\n42. A recorded review with more than five nits reports five and a count to the person, while its findings record keeps every row. (V1)\n\nChanged by the maintainer on 2026-12-07 (Q133): In L4, a tracker key is no longer a home for a declined finding, except for the security and architecture declines \"L3\" allows.\n\nAllowed by the maintainer on 2026-12-07 (Q147), as one exception to the frozen scope: L4 also fixes `_judge_recheck` in `wslib/collect.py`, which looked for \"confirmed\" and \"reopened\" anywhere in a row's line. It reads the verdict right after the row number, and still refuses a line that gives both as its verdict. Changed on 2026-12-08 by the coordinator, after that reading failed in two rounds: the template asks for one line per row in a fixed form, `row 23 | confirmed | evidence`. The collector reads the number and the verdict's field exactly, and never reads the evidence for a verdict. A partial fix written as `confirmed` in its field is the reviewer's error against the template.\nThe plan: docs/plans/m4-fail-closed-guards-review-loop-and-evals.md\nThe path: other\nThe author's reuse line: Reuse: searched wslib/ and parts/ for a markdown table reader, a person check and a findings-row reader; reused collect.cells, collect.read_findings, collect.grades, review.not_a_person and mark.TRACKER_KEY; wslib/defects.py is new, since nothing read the defect register. This fix round: searched wslib/ and parts/ for a manifest parts reader, a reader of the paths a commit holds, a disposition reader, the \", reopened\" suffix and a walk over carried records; reused parts.used_names, mark.Source.files, defects.plain, collect.grades and collect.reopened_as; moved the mark's walk into collect.carried and the suffix into collect.dimension_of; mark.held is new and adds the folders above each file Source.files lists. The collector fix (Q147): searched wslib/ and parts/ for a reader of a reply line's verdict; none but _judge_recheck, which now reads one fixed line per row with collect.cells, collect._plain and collect.recheck_rows; collect.VERDICTS is new.\nFix round 3: searched wslib/ for a tree lister that tells pins apart and a pinned file lookup; Source.files gives names alone and collect.gitlink one path, so mark.Held reads ls-tree itself; reused collect._printable, collect.cells and collect.read_findings.\nCheck each finding against the code at the tip before you report it, and mark its evidence verified or inferred.\nLabel each finding obvious-fix or decision, and blocker, should-fix or nit.\nA finding blocks when the change must not merge with it: wrong behavior, a broken test, guard or rule, a security hole, or a page the change made false. Label it blocker. A fault that can merge and be fixed later is should-fix, and polish or taste is nit; neither blocks.\nList every finding, nits too. The person is shown five nits and a count of the rest, so put your most useful nits first.\nEdit nothing.\nReply with a table | # | Severity | Kind | Where | Finding | Evidence |, one numbered row per finding. Put any other note before the closing lines.\nEnd the reply with these closing lines, each on a line of its own, where N is the number of rows in your table; for the architecture dimension only, put your guide's two lines, Invariants checked: and Big picture:, between these two. Write nothing after the last line.\nFindings: N\nDimension complete: code",
+ "prompt_sha256": "10e898b956853fffd2cd9ace149b35ca4018fcadbadfe277885418ea9b442197",
+ "session": "ea52cb71-314b-4caa-8cd8-7203fd1c71e7",
+ "started": "2026-12-08T15:04:35Z",
+ "limit_seconds": 1800,
+ "ended": "2026-12-08T15:06:28Z",
+ "duration_seconds": 112.3,
+ "outcome": "closed",
+ "reply": "I found no blockers. The fixed-field re-check reading, the lookup of paths at HEAD and inside pins, the blank-disposition fix and the grade label all hold when traced by reading. I had no shell, so I ran no tests. I left out anything already open in the defect register.\n\n| # | Severity | Kind | Where | Finding | Evidence |\n|---|---|---|---|---|---|\n| 1 | should-fix | obvious-fix | `wslib/defects.py:97-109` `newest_record`, `:140-146` `check` | The fix for row 97 covers only a branch whose records are all off HEAD's history. If an amend or a partial rebase replaces only the newest reviewed commit, an older record is still reachable. `newest_record` skips the newer one without a word and returns the older one. `check` then says every deferred finding names an open row and exits 0, though the newer round's deferrals were never read. Example: round 1 at A, round 2 at B, then B is amended. Fix: raise the same `DefectsError` when the folder holds an off-history record that the chosen record's chain does not carry or set aside. `collects.carried` already walks that chain. Add a two-round test. | Verified, read: the loop skips a record whose commit is not an ancestor of HEAD, and the new error needs `record is None`. `test_a_record_only_off_the_branch_s_history_is_not_a_pass` has one record only. Inferred: the exit code in the two-round case; not run. |\n| 2 | nit | obvious-fix | `wslib/mark.py:862-863` and `:874-877` `refusals`, `:914` `write` | `review mark` still prints disposition text uncleaned. This change made `defects check` filter its output because a disposition may quote a reviewer's words. The mark puts the same `deferred_problem` message into its `MarkError`, and the blocking-row message includes the whole disposition. Both reach standard error without `_printable`. Fix: clean each reason in `write` before joining them, which keeps the line breaks between reasons. | Verified, read: `_printable` is called only in `collect.report` and `defects.check`. `command_review` wraps the error in a `PartError`, and `main` prints it as it is. Inferred: that a disposition holds such a character; not run. |\n| 3 | nit | obvious-fix | `wslib/mark.py:673-676` `Held._pinned`, `:763-769` `declined_without_home` | The refusal gives no useful hint when a pinned repository is checked out but lacks the commit HEAD pins, as after pulling a pin bump without updating the submodule. `cat-file -e` fails, so a correct path in the pin is refused. The pin's hint appears only when `.git` is missing, so the author is told to name a committed file, which they did. Fix: also test whether the pinned commit exists there, and say to update the submodule when it does not. | Verified, read: `_pinned` returns False for any `cat-file` failure, and `absent` keeps only pins with no `.git`. The pin test covers a missing checkout, not a stale one. Inferred: the stale checkout's result; not run. |\n| 4 | nit | decision | `wslib/collect.py:176-177` `_judge_recheck` | A re-check written as an ordered list is refused whole. `1. row 23 \\| confirmed \\| test_x` has the first field `1. row 23`, which does not match, so the row counts as missing and the paid session is lost. Bullets, quotes, bold and backticks are all accepted, and the docstring says markdown around a field is ignored. Either strip a leading list number when the word `row` follows it, or state the limit. | Verified, read: `lstrip` removes only spaces, tabs and the characters `>*_#-` and the backtick, then `fullmatch` needs the number alone, with or without `row`. No case in `test_markdown_around_a_re_check_s_fields_is_harmless` has an ordered list. Inferred: that a reviewer would write one; not run. |\n\nFindings: 4\nDimension complete: code",
+ "usage": {
+  "input_tokens": 14,
+  "cache_creation_input_tokens": 180634,
+  "cache_read_input_tokens": 608125,
+  "output_tokens": 12154,
+  "output_tokens_details": {
+   "thinking_tokens": 7045
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 180634,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 1410,
+    "cache_read_input_tokens": 177270,
+    "cache_creation_input_tokens": 6587,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 6587
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null,
+  "total_cost_usd": 1.8098330000000002
+ },
+ "transcript_sha256": "7f1f268d6091a47dbf6a8c02c8f9a81eaa2cfe635988098ebec6ac0028f47914",
+ "writes": [],
+ "reported_model": "claude-opus-5-5",
+ "owner": {
+  "pid": 36123,
+  "host": "457220f46293"
+ }
+}

@@ -1,0 +1,79 @@
+{
+ "version": 1,
+ "template": "review-dimension",
+ "label": "test adequacy",
+ "branch": "m4/l4",
+ "tip": "f88665e070998bef7fa0bccf41a69847ce3eb025",
+ "base": "cec530871ce7f739e9cff0b148bdf9e279ec7c21",
+ "repository": ".",
+ "worktree": "dispatch-f88665e07099-test-adequacy-25255-7952",
+ "round": "full-f88665e07099",
+ "tier": "driver",
+ "model": "opus",
+ "effort": "high",
+ "tool": "claude-code",
+ "attempt": 1,
+ "counts": true,
+ "whole_branch": false,
+ "inputs": {
+  "dimension": "test adequacy",
+  "guide": "the sections \"A bug fix: the red-green proof\" and \"Writing a good test\" of docs/playbooks/test-first.md, read as what to check, not steps to run",
+  "base commit": "cec530871ce7f739e9cff0b148bdf9e279ec7c21",
+  "tip commit": "f88665e070998bef7fa0bccf41a69847ce3eb025",
+  "request text": "### L4: The finding lifecycle\n\nThe rules go on [the review orchestrator's page](../playbooks/review-orchestrator.md), each tagged with what enforces it.\n\n- **Verify before fixing.** The author checks a finding against the code before acting on it.\n- **\"Fixed\" names the check that fails without the fix.** A row marked fixed with no check named stops the mark.\n- **A decline names where the defect now lives,** and a decline rests on a search of the whole code, not a part of it. A deferred row names an open row of the [defect register](../records/defects.md).\n- **A direction rule replaces a round count.** Rounds go on while each round's findings are fewer or narrower than the last. A round that widens the change stops for the person.\n- **At most five nits are reported to the person,** and the rest are given as a count. Each reviewer's reply and the findings record keep every row, so L2's count and L3's row check hold. The template draws a written line between a finding that blocks and one that does not.\n- **The cross-check.** `python3 ws.py defects check` fails a deferred finding whose register row is closed or missing. Until M8 it reads the register's file only.\n\n41. The mark writer refuses a row marked fixed that names no check, and a declined row that names no home. `ws.py defects check` fails a deferred finding whose register row is closed or missing. (V1)\n42. A recorded review with more than five nits reports five and a count to the person, while its findings record keeps every row. (V1)",
+  "plan": "docs/plans/m4-fail-closed-guards-review-loop-and-evals.md",
+  "path": "other",
+  "reuse line": "Reuse: searched wslib/ and parts/ for a markdown table reader, a person check and a findings-row reader; reused collect.cells, collect.read_findings, collect.grades, review.not_a_person and mark.TRACKER_KEY; wslib/defects.py is new, since nothing read the defect register."
+ },
+ "prompt": "Tier: driver\n\nReview one dimension of a change: test adequacy.\nUse the sections \"A bug fix: the red-green proof\" and \"Writing a good test\" of docs/playbooks/test-first.md, read as what to check, not steps to run where one is named; otherwise judge the change for test adequacy alone.\nYour working folder holds the code at the tip. The change, git diff cec530871ce7f739e9cff0b148bdf9e279ec7c21..f88665e070998bef7fa0bccf41a69847ce3eb025, is in the file .dispatch/change.diff there.\nThe request it answers, word for word: ### L4: The finding lifecycle\n\nThe rules go on [the review orchestrator's page](../playbooks/review-orchestrator.md), each tagged with what enforces it.\n\n- **Verify before fixing.** The author checks a finding against the code before acting on it.\n- **\"Fixed\" names the check that fails without the fix.** A row marked fixed with no check named stops the mark.\n- **A decline names where the defect now lives,** and a decline rests on a search of the whole code, not a part of it. A deferred row names an open row of the [defect register](../records/defects.md).\n- **A direction rule replaces a round count.** Rounds go on while each round's findings are fewer or narrower than the last. A round that widens the change stops for the person.\n- **At most five nits are reported to the person,** and the rest are given as a count. Each reviewer's reply and the findings record keep every row, so L2's count and L3's row check hold. The template draws a written line between a finding that blocks and one that does not.\n- **The cross-check.** `python3 ws.py defects check` fails a deferred finding whose register row is closed or missing. Until M8 it reads the register's file only.\n\n41. The mark writer refuses a row marked fixed that names no check, and a declined row that names no home. `ws.py defects check` fails a deferred finding whose register row is closed or missing. (V1)\n42. A recorded review with more than five nits reports five and a count to the person, while its findings record keeps every row. (V1)\nThe plan: docs/plans/m4-fail-closed-guards-review-loop-and-evals.md\nThe path: other\nThe author's reuse line: Reuse: searched wslib/ and parts/ for a markdown table reader, a person check and a findings-row reader; reused collect.cells, collect.read_findings, collect.grades, review.not_a_person and mark.TRACKER_KEY; wslib/defects.py is new, since nothing read the defect register.\nCheck each finding against the code at the tip before you report it, and mark its evidence verified or inferred.\nLabel each finding obvious-fix or decision, and blocker, should-fix or nit.\nA finding blocks when the change must not merge with it: wrong behavior, a broken test, guard or rule, a security hole, or a page the change made false. Label it blocker. A fault that can merge and be fixed later is should-fix, and polish or taste is nit; neither blocks.\nList every finding, nits too. The person is shown five nits and a count of the rest, so put your most useful nits first.\nEdit nothing.\nReply with a table | # | Severity | Kind | Where | Finding | Evidence |, one numbered row per finding. Put any other note before the closing lines.\nEnd the reply with these closing lines, each on a line of its own, where N is the number of rows in your table; for the architecture dimension only, put your guide's two lines, Invariants checked: and Big picture:, between these two. Write nothing after the last line.\nFindings: N\nDimension complete: test adequacy",
+ "prompt_sha256": "e40cd8a109563bb316bf81e96ab85379f6a31e1baf893263ff9b6d2018e72daa",
+ "session": "b2a4d888-2096-4c63-b9b3-0758b30c42db",
+ "started": "2026-12-05T22:49:46Z",
+ "limit_seconds": 1800,
+ "ended": "2026-12-05T22:52:09Z",
+ "duration_seconds": 138.9,
+ "outcome": "closed",
+ "reply": "No blockers on test adequacy. Each part of criteria 41 and 42 has a test that fails without the new code (inferred): the fixed, declined and deferred mark refusals, `defects check` at both the function and the command line, the five-nit cap with dimensions taken in turn, and the template lines. The re-checked fixed row with no check is tested apart from the re-check rule. The gaps are a recorded fix with no regression test, one wiring path with no test, and some boundary inputs.\n\n| # | Severity | Kind | Where | Finding | Evidence |\n|---|---|---|---|---|---|\n| 1 | should-fix | obvious-fix | `wslib/defects.py`, `QUOTED` and `deferred_problem`; `tests/test_finding_lifecycle.py`, `DeferredRowTests.test_a_deferral_is_judged_against_the_register` | A fix has no red-green proof. The defect-register instruction review's re-check found the refusal cut a quoted Where cell at its inner quote. The author's disposition says \"fixed\": `QUOTED` was made greedy. No test covers it. `QUOTED` only builds the \"Where cell of no row\" message. The only missing-row case, `\"calc.py, mul\"`, has no inner quotes. Add a case like `deferred: defect register row \"docs/a.md, \"The mul\"\"` and check that the message quotes the whole cell. | Verified, read: `QUOTED` (diff line 1285) is used only in the message (lines 1336, 1346); the cases (lines 982–990); the record's disposition (line 262). Inferred: putting back the non-greedy pattern passes every test. |\n| 2 | should-fix | obvious-fix | `wslib/review.py`, `command`, `collects.report(completion, root=root)` | Criterion 42 is about what the person sees, and the person sees it through `ws.py review collect`. `NitCapTests` only calls `c.report(..., root=self.root)` directly. The only tests that run `review collect` as a command (`tests/test_review_gate_run.py`, `review()` and the resumed-reviewer step) don't check the findings lines. Dropping `root=root` from `review.py` would print no findings, and every test would still pass. | Verified, read: diff line 1552; the grep of `tests/` for `report(` and `\"review\", \"collect\"`; `test_review_gate_run.py:122` ignores the output, and `:211` checks only \"person's turns\". Inferred: removing the argument passes the suite. |\n| 3 | should-fix | obvious-fix | `wslib/collect.py`, `shown`; `NitCapTests` | Some of `shown`'s own rules have no test. It takes only this round's rows, so rows carried from earlier rounds don't count toward the five. It adds rows the re-check reopened (`rechecked[].new_row`). It puts should-fix after blocker. Every fixture is one round with a blocker and nits only, so a delta round, the usual case, is never tested. If `shown` counted carried rows, or dropped a reopened one, nothing would fail. | Verified, read: `shown` (diff lines 1219–1232); the `NITS` and `TWO_NITS` fixtures and the three nit-cap tests (lines 1066–1098). Inferred: such a regression passes. |\n| 4 | should-fix | obvious-fix | `wslib/mark.py`, `Checks.named`; `FixedRowTests.test_a_fix_claim_names_a_check_that_exists` | Some inputs on the fixed-row check's boundaries have no negative case. `_paths` is shared with the decline check. The only thing that stops \"fixed: calc.py\" from passing is the `tests/…py` or instruction-review filter (lines 1470–1472), and no case names an existing non-test file such as `calc.py`. Also untested: a class under `tests/` whose name doesn't end in Test or Tests, a backticked command from another program (`` `ls x` ``), and a part case whose `.cases.json` is missing. | Verified, read: the cases list (lines 873–887); `calc.py` exists in the workspace, since `DeclinedRowTests` passes `declined: calc.py …` (line 945). Inferred: removing the filter passes the current cases. |\n| 5 | nit | obvious-fix | `wslib/collect.py`, `report`; `NitCapTests` | The edges of the cap are untested: exactly five nits (all shown, no count line) and six nits (one left). The singular message, \"1 more nit, not shown: row N\", is never printed by a test. | Verified, read: the singular branches (diff lines 1254–1255); the tests use 8 nits and 2 nits. |\n| 6 | nit | obvious-fix | `wslib/defects.py`, `check`; `wslib/runner.py`, `command_defects` | Three paths of `defects check` are untested: `--record` naming a missing file (`DefectsError` raised as `PartError`), a relative `--record` path (the form the new `review_gate` case uses), and `--branch`. The tests pass only absolute paths or the default branch. | Verified, read: `check` (lines 1378–1398); `test_defects_check_reads_the_branch_s_newest_findings_record` passes `self.findings_file`, an absolute path. |\n| 7 | nit | obvious-fix | `DeferredRowTests.test_defects_check_reads_the_branch_s_newest_findings_record` | One `lines` list collects output across three `check` calls. The third call (the `--record` path, with a deferral to no row) checks only the exit code, not that it printed the \"names no row of the defect register\" message. A wrong reason would still pass. | Verified, read: lines 1026–1034. |\n\nNotes:\n- This session had no shell, so nothing was run. \"Verified\" means read in the diff or at the tip. Whether the tests pass, and what a reverted line would do, is inferred.\n- Checked with no finding: `FIX_CLAIM` is the exact complement of `collect.SETTLED`, so the fix-claim check and the re-check agree on which rows claim a fix (verified, read). The fixture's `## Open` and `## Closed` headings match the real `docs/records/defects.md` (verified, read). The new `review_gate` allow case fails without the `OWN_COMMANDS` addition (inferred).\n\nFindings: 7\nDimension complete: test adequacy",
+ "usage": {
+  "input_tokens": 16,
+  "cache_creation_input_tokens": 66805,
+  "cache_read_input_tokens": 332853,
+  "output_tokens": 14515,
+  "output_tokens_details": {
+   "thinking_tokens": 10149
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 66805,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 5346,
+    "cache_read_input_tokens": 68737,
+    "cache_creation_input_tokens": 3157,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 3157
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null,
+  "total_cost_usd": 0.8913745999999998
+ },
+ "transcript_sha256": "be041609b3489ea675aacd643613c9894874b8c08ece66fe223707a7e6883951",
+ "writes": [],
+ "reported_model": "claude-opus-5-5",
+ "owner": {
+  "pid": 25255,
+  "host": "457220f46293"
+ }
+}

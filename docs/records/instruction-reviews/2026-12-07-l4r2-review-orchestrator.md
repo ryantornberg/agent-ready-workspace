@@ -1,0 +1,35 @@
+---
+kind: record
+last-reviewed: 2026-12-07
+covers: docs/playbooks/review-orchestrator.md
+reviewed-at: 084037e, with the uncommitted change of the M4 slice L4 author
+---
+
+# Instruction review: docs/playbooks/review-orchestrator.md
+
+This records the instruction review of M4 slice L4's latest change to the review orchestrator, for its author and whoever settles its findings.
+
+**In short:** 3 findings, none blocking: 1 contradiction, 2 enforcement.
+
+## Scope
+
+In scope: the uncommitted diff against 084037e to this page, in `.dispatch/change.diff`. It changes the defect register row of "What exists today and what is planned", four conditions under "The mark" (a fixed row's check, a declined row's place, a deferred row's register row, and a declined security or architecture finding), and the fix, decline and deferral rows of "The finding lifecycle". The rest of the page was read for lines that disagree with the changed ones. Finding 3 is on such a line, which this diff does not touch.
+
+Read in the working folder, which holds 084037e: `wslib/mark.py` (`declined_without_basis`, `_ticket_shown`, `held`, `_paths`, `Checks`, `fixed_without_check`, `declined_without_home`, `refusals`), `wslib/defects.py`, `wslib/collect.py` (`SETTLED`, `dimension_of`, `read_findings`), `wslib/parts.py` (`used_names`), `wslib/runner.py` (`command_defects` and its parser), `tests/test_finding_lifecycle.py`, and the test names and decline cases of `tests/test_review_mark.py`. Pages read beside it: `AGENTS.md`, `INDEX.md`, `README.md`, `docs/code-review.md`, `docs/templates/defect-register.md`, `docs/records/defects.md`, `docs/procedure-endings.md`, and the steps that settle findings in `docs/playbooks/reuse-checklist.md`, `docs/playbooks/architecture-review.md` and `docs/playbooks/feedback-walkthrough.md`.
+
+The session had no shell, so nothing was run. Evidence marked verified was read in the files named; what a command would do, or how a reader would act, is marked inferred.
+
+## Findings
+
+| # | Class | Where | Finding | Disposition |
+|---|---|---|---|---|
+| 1 | enforcement | "The finding lifecycle", the row "A fix names its check"; the matching condition under "The mark" | Not blocking. The row now says when each kind of check counts, and two kinds are not stated as the code judges them. First, "a part's case counts when the working copy holds it, a part when `workspace.json` also uses it" puts the manifest condition on the part alone. `Checks._part` returns false for any part the manifest does not use before it looks at the case, so a case of an unused part is refused too, though the working copy holds it. Second, the row and "The mark" say the named check must exist, but nothing is said of a command. `Checks.named` accepts any text in backticks that starts with `python3`, `git`, `grep` or `rg`, and neither runs it nor checks what it names. The decline row says plainly what the mark does not check; this row does not, so a reader may take a marked row's command as checked. Say that a part or its case counts when `workspace.json` uses the part, and that a command is read by its form only. Verified, read: the row, the condition, `Checks._part`, `Checks.named` and `COMMAND`. Inferred: how a reader takes it. | fixed: a part or its case counts when `workspace.json` uses the part, and a command is read by its form only |
+| 2 | contradiction | "The finding lifecycle", the row "A decline names where the defect now lives", against step 6 of the reviewer's steps in `docs/playbooks/reuse-checklist.md` | Not blocking. The row now says a tracker key is no such place except for a security or architecture finding. The reuse checklist's step 6 says that when the person declines a debt finding, you "name where the debt now lives, such as an open issue". Reuse is one of this page's dimensions, so an author who settles a reuse row of a round by that step names only an issue, and `review mark` refuses the row. `declined_without_home` takes a ticket only for the dimensions in `BASIS_DIMENSIONS`, and `DeclinedRowTests` holds a reuse row declined with a ticket and a quote as refused. The dimensions table sends the reuse reviewer to steps 2 to 4 only, and this page owns a round's dispositions, so the two pages can be read apart, but neither says so. Say on the reuse checklist that a row of a round is settled as the finding lifecycle says, or label its step 6 as for a reuse review asked for alone. Verified, read: both pages, `declined_without_home` and the test's cases. Inferred: that an author follows step 6 for a round's row. | fixed: the reuse checklist's step 6 sends a row of a review round to the finding lifecycle; its own record is 2026-12-07-l4r2-reuse-checklist.md |
+| 3 | enforcement | "Rules", the `python3 ws.py review mark` row | Not blocking. The row says the mark needs "every row settled as the finding lifecycle says", then "Its tests, `tests/test_review_mark.py`, hold each refusal." That file has no test of the refusal of a fixed row that names no check, or of a deferral to a closed or missing register row. Those are in `tests/test_finding_lifecycle.py`, as are the tests that a decline's path and the register count only once committed, which this change describes. The README's row on the mark names both files. Name `tests/test_finding_lifecycle.py` here too. The line is older than this diff. Verified, read: the row, the README's row, the test names of both files, and a search of `tests/` for the two refusals' functions and messages, which matches only `tests/test_finding_lifecycle.py`. | fixed: the row names both test files |
+
+## Checked with no finding
+
+- step: every command the changed text names exists: `python3 ws.py defects check`, with `--record`, and `python3 ws.py review mark`. "Which a detached checkout needs" matches `check` in `wslib/defects.py`, which raises an error naming `--record` when no branch is checked out. "Add the row and commit it first" can be done between the collect and the mark: `docs/records/` is a record path, so the commit leaves the reviewed commit markable. A blocking code row declined with a ticket and a quote alone is refused, since the ticket is no place for it. The page's "passes only when" states a needed condition, its list says all conditions must hold, and the place condition says which dimensions a ticket serves, so the text holds. Verified, read.
+- trigger: the purpose line and the **In short** line are unchanged and still cover settling a finding. The **In short** line's "a decline names where the defect now lives" stays true under the narrower rule. Verified, read.
+- placement: the forms a disposition takes sit in "The finding lifecycle", and "The mark" points there for the checks. The decline's place is stated in both, as the mark's condition and the author's rule, and the two agree. No rule of `docs/procedure-endings.md` is restated, and the page is not in the always-loaded layer. Verified, read.
+- eval-case: the page is marked unproven with `prove-by: M6`. Verified, read.

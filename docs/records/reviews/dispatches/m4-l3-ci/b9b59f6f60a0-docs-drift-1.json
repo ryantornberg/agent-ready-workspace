@@ -1,0 +1,79 @@
+{
+ "version": 1,
+ "template": "advisory-dimension",
+ "label": "docs drift",
+ "branch": "m4/l3-ci",
+ "tip": "b9b59f6f60a0c3092df0cff247fbb97c2524e3ec",
+ "base": "ca815a72ee222905bd6d8298095e000b207b0941",
+ "repository": ".",
+ "worktree": "dispatch-b9b59f6f60a0-docs-drift-91739-8048",
+ "round": "full-b9b59f6f60a0",
+ "tier": "worker",
+ "model": "opus",
+ "effort": "medium",
+ "tool": "claude-code",
+ "attempt": 1,
+ "counts": true,
+ "whole_branch": false,
+ "inputs": {
+  "dimension": "docs drift",
+  "guide": "steps 1 and 5 of docs/playbooks/impact-analysis.md, step 1 on the change named here and step 5 for the pages likely stale; skip its step 7 offer and its step 8 return, and put any offer in your reply",
+  "base commit": "ca815a72ee222905bd6d8298095e000b207b0941",
+  "tip commit": "b9b59f6f60a0c3092df0cff247fbb97c2524e3ec",
+  "request text": "Review the workflow half of M4 slice L3: plan docs/plans/m4-fail-closed-guards-review-loop-and-evals.md, section \"L3\", criterion 40, and Q117.",
+  "plan": "docs/plans/m4-fail-closed-guards-review-loop-and-evals.md",
+  "path": "other",
+  "reuse line": "none"
+ },
+ "prompt": "Tier: worker\n\nReview one advisory dimension of a change: docs drift.\nUse steps 1 and 5 of docs/playbooks/impact-analysis.md, step 1 on the change named here and step 5 for the pages likely stale; skip its step 7 offer and its step 8 return, and put any offer in your reply.\nYour working folder holds the code at the tip. The change, git diff ca815a72ee222905bd6d8298095e000b207b0941..b9b59f6f60a0c3092df0cff247fbb97c2524e3ec, is in the file .dispatch/change.diff there.\nThe request it answers, word for word: Review the workflow half of M4 slice L3: plan docs/plans/m4-fail-closed-guards-review-loop-and-evals.md, section \"L3\", criterion 40, and Q117.\nThe plan: docs/plans/m4-fail-closed-guards-review-loop-and-evals.md\nThe path: other\nThe author's reuse line: none\nCheck each finding against the code at the tip before you report it, and mark its evidence verified or inferred.\nYour findings are advisory: label each obvious-fix or decision, and should-fix or nit, never blocker.\nEdit nothing.\nReply with a table | # | Severity | Kind | Where | Finding | Evidence |, one numbered row per finding, then the line Findings: followed by the number of rows, then any closing lines your guide asks for, then the line: Dimension complete: docs drift",
+ "prompt_sha256": "d75bff023738d996ce07b215c80664244ab8a83b58805a2250871080a45a0e29",
+ "session": "620d861c-9760-4c1b-8ac7-585c0bea8a71",
+ "started": "2026-12-01T03:19:37Z",
+ "limit_seconds": 1800,
+ "ended": "2026-12-01T03:21:15Z",
+ "duration_seconds": 97.3,
+ "outcome": "no-closed-report",
+ "reply": "The change only touches `.github/workflows/ci.yml`. It turns on CI for every pushed branch and adds two steps that run only on pull requests: the review gate, run with the base commit's engine, and a re-grade with the base commit's `grade.py` (Q117). Several pages still describe that workflow change as something still to come, and one says it was never made.\n\n| # | Severity | Kind | Where | Finding | Evidence |\n|---|---|---|---|---|---|\n| 1 | should-fix | obvious-fix | `README.md:301` | This Limits item (an entry in the README's Limits section) still says the base copy only runs when the head's `grade.py` calls it, so \"a pull request that changed that call could skip it\". It ends: \"A CI step that runs the base's `grade.py` itself is a change to `.github/workflows/`, which waits for the maintainer.\" This change adds that step (`ci.yml:77-89`), so the reason the item gives and its last sentence are now wrong. The other gaps it lists (hand-edited transcripts, records with no grader hash, the pull request's own parts and engine) still hold. Whether `eval_record`'s rule on `grade.py` should now relax is a separate decision; nothing here forces it. | **verified**: read `README.md:301` and `ci.yml:77-89` at the tip |\n| 2 | should-fix | obvious-fix | `evals/README.md:202` | \"CI runs the head's `grade.py`, which is what calls the base's copy, so a pull request that changed that call could skip it; that is why `eval_record` holds the rule…\" CI now also runs the base's copy directly as `evals/grade_at_base.py --recorded --base \"$BASE\"`, on pull requests only. The paragraph should name that step and say it runs on pull requests only. On a push, only the head's call still runs the base copy (`grade.py:227-247`, `303-337`). | **verified**: read `evals/README.md:202`, `ci.yml:79-89`, `grade.py:227-337` |\n| 3 | should-fix | obvious-fix | `docs/playbooks/review-orchestrator.md:198` | \"CI runs the same gate on each pull request once the workflow change a person merges after M4 slice L3 lands; until then CI runs no mark step.\" This change is that workflow change. Once it merges, the \"until then\" sentence is wrong and the \"once … lands\" wording is out of date. | **verified**: read line 198 and `ci.yml:63-76` |\n| 4 | should-fix | obvious-fix | `README.md:256`, `:257`, `:258`, `:260` | Four Limits items treat CI's mark step as future: \"its mark step, once it lands\" (256), \"CI's mark step, which lands with the workflow change a person merges after M4 slice L3\" (257), \"fails CI's mark step, once it lands\" (258), \"CI's mark step, once it lands, judges the head either way\" (260). All become wrong when this change merges. | **verified**: read lines 255-260 |\n| 5 | should-fix | obvious-fix | `docs/changing-the-machinery.md:48` | Step 5 says \"CI runs on three systems on the pull request; a run at each push of any branch comes with the workflow change a person merges after M4 slice L3.\" This change sets `push: branches: [\"**\"]`, so the second half is now present tense. | **verified**: read line 48 and `ci.yml:2-7` |\n| 6 | nit | obvious-fix | `README.md:88`, `README.md:89`, `docs/playbooks/instruction-review.md:119` | These still say CI checks commit messages \"on every commit of a pull request and of a push to main\". The `--commits` step now runs on a push to any branch, and the change rewrote `ci.yml`'s own comment from \"a push to main\" to \"a push\". `instruction-review.md:119` also doesn't say that a branch's first push is judged from its merge base with main. | **verified** for the wording: read the three lines and `ci.yml:48-53`. **inferred** that the merge-base behaviour on a first push works as the comment says; I didn't run it |\n| 7 | nit | decision | Rows 3-5 together | Choose when these pages change: in this workflow pull request, so they become true at merge, or in a page-only commit after a person merges it. The pages say a person merges this change and their wording assumes it isn't merged yet. So the drift may be on purpose until merge, but nothing makes sure they get updated afterwards. | **inferred**: from the plan, lines 711 and 818, and the pages' \"once it lands\" wording |\n\nFindings: 7\n\n- **Pages left out:** step 5 skips `docs/records/`, `docs/plans/`, `docs/milestones/` and the question log. Hits for \"on every push\" in `EVIDENCE.md:39` and `docs/parts.md:66` are still accurate, since `ci.yml` now runs on every push (**verified**). None of the stale names is in INDEX.md's search aliases or AGENTS.md, so the `aliases` check is not involved (**verified**: grep).\n- **Offer:** no row in INDEX.md's cross-cutting chains lists `.github/workflows/ci.yml` (**verified**: grep). If you want one, a new row \"Change CI's triggers or steps\" could list `.github/workflows/ci.yml`, `README.md`, `docs/changing-the-machinery.md`, `docs/playbooks/review-orchestrator.md`, `docs/playbooks/instruction-review.md` and `evals/README.md`. It waits for an eval run, since INDEX.md is covered by the eval. Nothing was written.\n- **CI is red on main:** the session-start notice reports the last `ci.yml` run on main failed in `check (macos-latest, 3.9)` at `tests/hook_cases.py`. This pull request's base starts from a failing state, so don't treat it as green.\n\nDimension complete: docs drift",
+ "usage": {
+  "input_tokens": 26,
+  "cache_creation_input_tokens": 61896,
+  "cache_read_input_tokens": 479943,
+  "output_tokens": 10442,
+  "output_tokens_details": {
+   "thinking_tokens": 3942
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 61896,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 1983,
+    "cache_read_input_tokens": 64633,
+    "cache_creation_input_tokens": 486,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 486
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null,
+  "total_cost_usd": 0.8001006
+ },
+ "transcript_sha256": "3193321af3253726bce4cad6bd03646abde761c519295e0caade521128e0c92d",
+ "writes": [],
+ "reported_model": "claude-opus-5-5",
+ "owner": {
+  "pid": 91739,
+  "host": "457220f46293"
+ }
+}

@@ -1,0 +1,79 @@
+{
+ "version": 1,
+ "template": "review-dimension",
+ "label": "test adequacy",
+ "branch": "m4/l3-ci",
+ "tip": "aac3bb266b00f163c10b5766e7fe9642e5914f82",
+ "base": "cec530871ce7f739e9cff0b148bdf9e279ec7c21",
+ "repository": ".",
+ "worktree": "dispatch-aac3bb266b00-test-adequacy-7384-3376",
+ "round": "delta-aac3bb266b00",
+ "tier": "driver",
+ "model": "opus",
+ "effort": "high",
+ "tool": "claude-code",
+ "attempt": 1,
+ "counts": true,
+ "whole_branch": false,
+ "inputs": {
+  "dimension": "test adequacy",
+  "guide": "the sections \"A bug fix: the red-green proof\" and \"Writing a good test\" of docs/playbooks/test-first.md, read as what to check, not steps to run",
+  "base commit": "b9b59f6f60a0c3092df0cff247fbb97c2524e3ec",
+  "tip commit": "aac3bb266b00f163c10b5766e7fe9642e5914f82",
+  "request text": "Review the workflow half of M4 slice L3: plan docs/plans/m4-fail-closed-guards-review-loop-and-evals.md, section \"L3\", criterion 40, and Q117.",
+  "plan": "docs/plans/m4-fail-closed-guards-review-loop-and-evals.md",
+  "path": "other",
+  "reuse line": "none"
+ },
+ "prompt": "Tier: driver\n\nReview one dimension of a change: test adequacy.\nUse the sections \"A bug fix: the red-green proof\" and \"Writing a good test\" of docs/playbooks/test-first.md, read as what to check, not steps to run where one is named; otherwise judge the change for test adequacy alone.\nYour working folder holds the code at the tip. The change, git diff b9b59f6f60a0c3092df0cff247fbb97c2524e3ec..aac3bb266b00f163c10b5766e7fe9642e5914f82, is in the file .dispatch/change.diff there.\nThe request it answers, word for word: Review the workflow half of M4 slice L3: plan docs/plans/m4-fail-closed-guards-review-loop-and-evals.md, section \"L3\", criterion 40, and Q117.\nThe plan: docs/plans/m4-fail-closed-guards-review-loop-and-evals.md\nThe path: other\nThe author's reuse line: none\nCheck each finding against the code at the tip before you report it, and mark its evidence verified or inferred.\nLabel each finding obvious-fix or decision, and blocker, should-fix or nit.\nEdit nothing.\nReply with a table | # | Severity | Kind | Where | Finding | Evidence |, one numbered row per finding. Put any other note before the closing lines.\nEnd the reply with these closing lines, each on a line of its own, where N is the number of rows in your table; for the architecture dimension only, put your guide's two lines, Invariants checked: and Big picture:, between these two. Write nothing after the last line.\nFindings: N\nDimension complete: test adequacy",
+ "prompt_sha256": "f526b1e8d7c2542e167b40f93834ea94496175921dcd479e390e1344d875a26a",
+ "session": "f8f3720b-1527-4584-990b-f2957407ad07",
+ "started": "2026-12-01T12:54:16Z",
+ "limit_seconds": 1800,
+ "ended": "2026-12-01T12:56:39Z",
+ "duration_seconds": 141.9,
+ "outcome": "closed",
+ "reply": "Five findings, none blocking. I read the diff and the code at the tip but ran no tests, so any claim that a test would pass or fail is marked inferred.\n\nThe fixes to the core logic come with good tests. `tests/test_base_grade.py` also runs the step as b9b59f6 ran it and shows that version failing (verified by reading). Lines 4–5 are the class of the old `first_push_base` test; the new test only adds a force-push case. That new test, `FirstPushTests.test_a_force_push_s_old_tip_becomes_the_merge_base`, would fail on the old code, which returned any base that was not forty zeros (verified by reading the removed lines). The closing-line tests check both sides of the 12-line limit. The session-start tests check that a notice shows up without `WS_DISPATCH` before checking it is gone with it set.\n\nThe gaps are in what holds the workflow steps in place and in a few guard branches no test reaches:\n\n| # | Severity | Kind | Where | Finding | Evidence |\n|---|---|---|---|---|---|\n| 1 | should-fix | obvious-fix | `.github/workflows/ci.yml:46-88` | **No test checks the fixes for review findings 8 and 9 in the workflow file.** Two things that matter are not checked. First, that the gate step and the base `grade.py` step come before the first step that runs the pull request's code (`:89`). Second, that both start through `\"$engine/wslib/launch.sh\"`, the base commit's copy of the launcher. If an edit moved either step back below `unittest`, or went back to the tree's launcher, every test would still pass. Other lines of `ci.yml` already have tests that check them, so the same kind of text test would work here. `test_base_grade.judge()` copies the CI command by hand and never reads `ci.yml`. | **Verified:** a grep of `tests/` for `base-engine`, `base_grade` and `ci.yml` finds the `ci.yml` checks in `tests/test_core.py:1561,2191` and `tests/test_launcher.py:121-123`. None of them mentions the new steps or their order. |\n| 2 | nit | obvious-fix | `wslib/base_grade.py:23-25`; `tests/test_base_grade.py` (`test_no_module_of_the_pull_request_s_evals_folder_stands_in_for_the_standard_library`) | **Nothing tests the line that drops `base_grade.py`'s own folder from the import path.** The test puts fake `json.py`, `re.py` and similar files in the tree's `evals/`. But `start.py` puts only the script's own folder on the path, here `base-engine/wslib`. So `evals/` is never on the path under the new launch, and the test passes whether or not that line exists. The test does prove the change of launcher. To prove the filter, the test should put a module in the copied engine's `wslib/` and assert it is not loaded. `wslib/secrets.py` is the real case the docstring names. | **Verified:** `wslib/start.py:53` (`first_path(os.path.dirname(script))`), and the test writes only to `self.root / \"evals\"`. **Inferred** (no mutation run): a test run with the filter removed would still pass. |\n| 3 | nit | decision | `wslib/runner.py:325-345`, called at `:354` and `:1257` | **The force-push fix now covers any base that is not on the head's line, and the test covers only push events.** `first_push_base` also handles a pull request's `--commits BASE..HEAD` and every `check --changed-from`. A pull request's `base.sha` can be off the head's line, for example when the base branch moved after the fork or the pull request is stacked on another branch. For a pull request into main the result should be the same commits as before (inferred). For a stacked pull request whose base branch moved, it now judges from the merge base with main, which is a wider range. The tests cover a missing commit and an old tip off the branch's line, but not a pull request's base. Someone needs to decide whether the wider range for stacked pull requests is intended, then pin that with a test. | **Verified:** the callers at `:354` and `:1257`, and that the tests at `tests/test_review_mark.py:1026-1047` call it only with push-shaped bases. **Inferred:** the effect on a stacked pull request. |\n| 4 | nit | obvious-fix | `wslib/runner.py:336-337`; `wslib/base_grade.py:186-188, 200-202` | **Three guard branches have no test.** (a) `first_push_base` returns a base that starts with `-` unchanged, which keeps it from being read as a git option. (b) `base_grade.main` refuses an argument that starts with `-` and exits 2. (c) `judge` fails closed when `regrade_records` returns something other than a list of strings. Without these tests, removing any of the three guards would go unnoticed. | **Verified:** every `first_push_base` call in `tests/` passes zeros, a SHA or a branch name, and `test_base_grade.py` tests the exit-2 path only with `\"no-such-ref\"`. |\n| 5 | nit | decision | `.github/workflows/ci.yml:18-19, 84-86` | **Some workflow logic has never been run, here or in CI.** This covers the `concurrency` group expression and the branch that fails when the base engine has no `wslib/base_grade.py`. The only earlier local run of the gate step's shell was at `5132101`, before this change rewrote and reordered those steps. Their first proof will be this pull request's own CI run. Either run the new steps' shell against this tip and record the result, as was done at `5132101`, or accept the CI run as the test and say so in the plan's L3 entry. | **Verified:** the plan's L3 entry marks criterion 40's CI half \"Not yet verified\" and names the run at `5132101`; no test reads these lines. **Inferred:** that nothing else ran them. |\n\nFindings: 5\nDimension complete: test adequacy",
+ "usage": {
+  "input_tokens": 24,
+  "cache_creation_input_tokens": 95648,
+  "cache_read_input_tokens": 722190,
+  "output_tokens": 14587,
+  "output_tokens_details": {
+   "thinking_tokens": 8797
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 95648,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 2012,
+    "cache_read_input_tokens": 97394,
+    "cache_creation_input_tokens": 3342,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 3342
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null,
+  "total_cost_usd": 1.2014580000000001
+ },
+ "transcript_sha256": "1ce9244276b1d445bd7b5a864f82f2c51845b7e7963ae87682cbe7b6b065c054",
+ "writes": [],
+ "reported_model": "claude-opus-5-5",
+ "owner": {
+  "pid": 7384,
+  "host": "457220f46293"
+ }
+}

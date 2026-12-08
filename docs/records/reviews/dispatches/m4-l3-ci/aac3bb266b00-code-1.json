@@ -1,0 +1,79 @@
+{
+ "version": 1,
+ "template": "review-dimension",
+ "label": "code",
+ "branch": "m4/l3-ci",
+ "tip": "aac3bb266b00f163c10b5766e7fe9642e5914f82",
+ "base": "cec530871ce7f739e9cff0b148bdf9e279ec7c21",
+ "repository": ".",
+ "worktree": "dispatch-aac3bb266b00-code-7384-4272",
+ "round": "delta-aac3bb266b00",
+ "tier": "driver",
+ "model": "opus",
+ "effort": "high",
+ "tool": "claude-code",
+ "attempt": 1,
+ "counts": true,
+ "whole_branch": false,
+ "inputs": {
+  "dimension": "code",
+  "guide": "none",
+  "base commit": "b9b59f6f60a0c3092df0cff247fbb97c2524e3ec",
+  "tip commit": "aac3bb266b00f163c10b5766e7fe9642e5914f82",
+  "request text": "Review the workflow half of M4 slice L3: plan docs/plans/m4-fail-closed-guards-review-loop-and-evals.md, section \"L3\", criterion 40, and Q117.",
+  "plan": "docs/plans/m4-fail-closed-guards-review-loop-and-evals.md",
+  "path": "other",
+  "reuse line": "none"
+ },
+ "prompt": "Tier: driver\n\nReview one dimension of a change: code.\nUse none where one is named; otherwise judge the change for code alone.\nYour working folder holds the code at the tip. The change, git diff b9b59f6f60a0c3092df0cff247fbb97c2524e3ec..aac3bb266b00f163c10b5766e7fe9642e5914f82, is in the file .dispatch/change.diff there.\nThe request it answers, word for word: Review the workflow half of M4 slice L3: plan docs/plans/m4-fail-closed-guards-review-loop-and-evals.md, section \"L3\", criterion 40, and Q117.\nThe plan: docs/plans/m4-fail-closed-guards-review-loop-and-evals.md\nThe path: other\nThe author's reuse line: none\nCheck each finding against the code at the tip before you report it, and mark its evidence verified or inferred.\nLabel each finding obvious-fix or decision, and blocker, should-fix or nit.\nEdit nothing.\nReply with a table | # | Severity | Kind | Where | Finding | Evidence |, one numbered row per finding. Put any other note before the closing lines.\nEnd the reply with these closing lines, each on a line of its own, where N is the number of rows in your table; for the architecture dimension only, put your guide's two lines, Invariants checked: and Big picture:, between these two. Write nothing after the last line.\nFindings: N\nDimension complete: code",
+ "prompt_sha256": "debce83a1fe51bb1ec233e118eca308a82a01b468772b3284afd516425008f1b",
+ "session": "c76b9c8a-a195-4890-a2d7-dd789b33e0f1",
+ "started": "2026-12-01T12:54:16Z",
+ "limit_seconds": 1800,
+ "ended": "2026-12-01T13:00:10Z",
+ "duration_seconds": 353.8,
+ "outcome": "closed",
+ "reply": "I found 4 problems in the workflow half; none is a blocker. One is should-fix: when a person merges a pull request in GitHub's own interface, GitHub may count the branch's passing push run in place of the pull request's failing review gate. I had no shell in this session, so I ran nothing, including the tests. Each \"verified\" below means I read the code at the tip; behaviour I did not watch is marked inferred.\n\nThe fixes the earlier review asked for are in place:\n- The gate and the base-commit grading step now run before any of the pull request's code.\n- The base's `grade.py` now judges only the runs the base already holds.\n- A force-push now falls back to the merge base with main.\n- Superseded push runs are now cancelled.\n\nThe diff also carries main's review-loop fix (#76) through the merge. I read it only where it touches CI.\n\n| # | Severity | Kind | Where | Finding | Evidence |\n|---|---|---|---|---|---|\n| 1 | should-fix | decision | `.github/workflows/ci.yml:5-8`, `:46-68` | **On the same commit, the push run and the pull request run report jobs with the same names, and the gate now fails first.** Every pushed branch gets a push run with the same `check (os, python)` jobs as its pull request run. The gate now runs first, so an unmarked pull request run fails within seconds. The push run for the same commit finishes 20 to 35 minutes later and passes. `ws.py merge` reads only the pull request's run, so an agent's merge is safe. But `ws.py merge` refuses any range that changes `.github/workflows/`, so a person merges those pull requests through GitHub. There only the branch rule's required checks stand in the way, and a newer passing check of the same name may satisfy them while the gate's run is red. Options: give the pull request run's jobs names of their own that the branch rule requires, skip the push run when the branch has an open pull request, or name this in the README's Limits for whoever merges workflow changes. | **Verified, by reading:** the triggers and step order in `ci.yml`; `wslib/merge.py:16-17` and `:260-265` filter on the `pull_request` event; `wslib/mark.py:851-853` refuses a workflow range when publishing. **Inferred, not run:** that GitHub counts the newest check run of a given name on a commit for required checks. |\n| 2 | nit | obvious-fix | `wslib/runner.py:340-345`; `README.md`, the paragraph after the checks table | **A force-push that resets a branch onto main's line still keeps the old tip as its base, and the push run fails.** This is `git push -f origin main:feature`, or a reset to an older main commit. `first_push_base` keeps the given base whenever the head is on main's line, and the clone lacks the old tip. So `check --commits` cannot list `OLD..HEAD` and exits 2, and `--changed-from` treats every file as changed. A branch's first push from main's tip also keeps the forty zeros. The README sentence this diff adds says only a push that creates main, or a clone with no main, leaves nothing to compare. Fix either way: keep the base only when the pushed ref is main, or say so in that sentence. | **Verified, by reading:** `runner.py:338-345`, `:354-361`; `tests/test_review_mark.py:1030` and `:1047` hold that the base is kept for a head on main's line. **Inferred:** that the runner's clone lacks the old tip. |\n| 3 | nit | obvious-fix | `.github/workflows/ci.yml:72-73`; README Limits, the `grade.py` bullet | **The CI comment names only hooks as a way to steer the base's judge, but the whole tree's root is on the import path.** The base copy's `load_hook` puts the pull request's root first on `sys.path` (`evals/grade.py:124-125`). After that, the tree's `wslib.shell` loads (the README names that one; the CI comment does not). So does any module at the root named like a standard-library module that loads only now, such as a root `shlex.py`, which `wslib/shell.py:139` imports. Code in the hook can also raise `SystemExit(0)`, which escapes `judge`'s `except Exception` and ends the step with exit 0. The step runs only when `evals/grade.py` changes, and that is machinery, so the mark still covers all of these. Only the wording is narrow: say \"the tree's hooks, parser and modules at its root\". | **Verified, by reading:** `grade.py:119-131`, `wslib/base_grade.py:103-106` and `:211`, `wslib/shell.py:137-139`, `parts/no_stage_all.py:31-33`. **Inferred:** that `shlex` is not already loaded when the hook is imported. |\n| 4 | nit | obvious-fix | `tests/test_hook_cases.py:45-51`, `tests/hook_cases.py:371` | **The new `summary` test does not capture the timing table, so each run prints it to the console.** `run(cases, out=sys.stdout, ...)` takes `sys.stdout` when the module is imported. `main` calls `run` without `out`, so `contextlib.redirect_stdout` does not reach the table, and `-b` does not either. The test runs it three times. The test's checks still hold, since the lines they read come from `main`'s own `print`s. Fix: default `out` to `None` and resolve it at call time. | **Verified, by reading:** `hook_cases.py:371`, `:400-405`, `:430`. **Inferred, not run:** the console output. |\n\nFindings: 4\nDimension complete: code",
+ "usage": {
+  "input_tokens": 58,
+  "cache_creation_input_tokens": 137369,
+  "cache_read_input_tokens": 2681240,
+  "output_tokens": 36117,
+  "output_tokens_details": {
+   "thinking_tokens": 27302
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 137369,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 5803,
+    "cache_read_input_tokens": 140012,
+    "cache_creation_input_tokens": 580,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 580
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null,
+  "total_cost_usd": 2.357772000000001
+ },
+ "transcript_sha256": "5f133df60de4febbfb8520f47e4de038e2f1e3d30a4c28f75ba85f4fc7751bdf",
+ "writes": [],
+ "reported_model": "claude-opus-5-5",
+ "owner": {
+  "pid": 7384,
+  "host": "457220f46293"
+ }
+}

@@ -244,6 +244,10 @@
       "why": "A reporting page that opens with background makes its reader read all of it for the verdict."
     },
     {
+      "use": "lifecycle_map",
+      "why": "The lifecycle map is how a reader judges what the workspace covers; a procedure missing from it, or a row that sends a reader to a retired page, makes that judgment wrong."
+    },
+    {
       "use": "decisions",
       "why": "A decision record is read long after it was written, to learn what was decided, when, by whom and what it gave up; a record changed in place, with no date, no longer says what was decided then."
     },

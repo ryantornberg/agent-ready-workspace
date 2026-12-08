@@ -48,6 +48,8 @@ environment, and refuses a shell, env, printenv or a program that runs another a
 `ws.py review round` runs a review's pre-pass and dispatches the dimensions its range calls for, `ws.py review
 collect` judges each session from its own transcript and writes the tip's completion and findings records
 (wslib/collect.py), and `ws.py review status` prints the branch's review sessions against its cap (wslib/review.py).
+`ws.py defects check` fails each deferred finding of the branch's newest findings record whose defect register row is
+closed or missing (wslib/defects.py).
 A session start with WS_DISPATCH set, which a dispatch sets, runs no session-start hook, so no notice about the
 author's state reaches a critic: no handoff note, no red CI on main, no stale page or pin, and no fast-forward of
 the main working copy.
@@ -322,20 +324,30 @@ def push_tutorials(root, local, remote):
 ZERO = "0" * 40
 
 
-def first_push_base(root, base, head="HEAD"):
-    """The base a branch's first push is judged from: a push event names no earlier commit, only forty zeros, so its
-    commits are those after the merge base with origin/main, or main (M4 slice L3). Any other base is kept, and so is
-    the zeros when there is no main to start from, or when the head is on main's line, as when main itself is
-    created: then nothing shows what the push brings, and each check fails closed as before."""
-    if base != ZERO:
+def first_push_base(root, base, head="HEAD", ref=None):
+    """The base a push is judged from. A branch's first push names no earlier commit, only forty zeros, and a
+    force-push names the old tip, which the rewritten branch does not hold and the clone may not have: either way its
+    commits are those after the merge base with origin/main, or main (M4 slice L3). A base on the head's line is kept.
+    A head already on main's line brings nothing main lacks, so when ref, the ref pushed (GitHub's GITHUB_REF), names
+    a branch other than main, the base is the head itself. Any other base is kept when there is no main to start
+    from, or when the head is on main's line and ref names main or nothing, as when main itself is created: then
+    nothing shows what the push brings, and each check fails closed as before."""
+    head = head or "HEAD"
+
+    def git(*args):
+        return subprocess.run(["git", "-C", str(root), *args], capture_output=True, text=True,
+                              env=gitcall.environment(), stdin=subprocess.DEVNULL)
+    if not base or base.startswith("-"):
+        return base
+    if base != ZERO and git("merge-base", "--is-ancestor", base, head).returncode == 0:
         return base
     for target in ("refs/remotes/origin/main", "refs/heads/main"):
-        found, tip = (subprocess.run(["git", "-C", str(root), *args], capture_output=True, text=True,
-                                     env=gitcall.environment(), stdin=subprocess.DEVNULL).stdout.strip()
-                      for args in (("merge-base", target, head or "HEAD"), ("rev-parse", "--verify", "-q",
-                                                                            f"{head or 'HEAD'}^{{commit}}")))
+        found = git("merge-base", target, head).stdout.strip()
+        tip = git("rev-parse", "--verify", "-q", f"{head}^{{commit}}").stdout.strip()
+        if found and found != tip:
+            return found
         if found:
-            return base if found == tip else found
+            return tip if ref and ref.startswith("refs/heads/") and ref != "refs/heads/main" else base
     return base
 
 
@@ -345,7 +357,7 @@ def command_commits(root, args):
     checks that set COMMIT_DIFF, `deny_list` among them, also run on the lines each commit adds (M3 slice Z, Q8),
     so a branch committed with --no-verify is scanned before it is pushed."""
     base, _, head = args.commits.partition("..")
-    base = first_push_base(root, base, head)
+    base = first_push_base(root, base, head, os.environ.get("GITHUB_REF"))
     if not base or set(base) == {"0"} or not head:
         print(f"warning: the range {args.commits!r} has no base commit, so no commit message was checked")
         return 0
@@ -1102,6 +1114,15 @@ def command_review(root, args):
         raise partlib.PartError(f"review: {error}")
 
 
+def command_defects(root, args):
+    """The defect register's cross-check: every deferred finding names an open register row (wslib/defects.py)."""
+    from . import defects
+    try:
+        return defects.check(root, record=args.record)
+    except defects.DefectsError as error:
+        raise partlib.PartError(f"defects: {error}")
+
+
 def command_with_secrets(root, args):
     """Run one program with named values from the secrets file in its environment only (wslib/secrets.py)."""
     from . import secrets
@@ -1230,6 +1251,12 @@ def main(argv=None):
     raise_cap = reviews.add_parser("cap", help="raise the cap of review sessions for one branch; a person runs it")
     raise_cap.add_argument("count", type=int)
     raise_cap.add_argument("--branch", help="another branch than the one checked out")
+    defects = commands.add_parser("defects", help="the defect register's cross-check")
+    defect_commands = defects.add_subparsers(dest="defects_command", required=True)
+    defects_check = defect_commands.add_parser("check", help="fail each deferred finding whose register row is closed "
+                                                             "or missing")
+    defects_check.add_argument("--record", metavar="PATH", help="the findings record to read (default: the newest of "
+                                                                "the branch checked out)")
     secrets = commands.add_parser("with-secrets", help="run one program with named values from the secrets file "
                                                        "in its environment only: NAME [NAME ...] -- PROGRAM ...")
     secrets.add_argument("rest", nargs=argparse.REMAINDER, metavar="NAME ... -- PROGRAM ...")
@@ -1248,14 +1275,14 @@ def main(argv=None):
 
     root = pathlib.Path(args.root).resolve()
     if args.command == "check" and args.changed_from:
-        args.changed_from = first_push_base(root, args.changed_from)
+        args.changed_from = first_push_base(root, args.changed_from, ref=os.environ.get("GITHUB_REF"))
     if args.command == "hook" and args.event in partlib.QUIET_EVENTS:
         return command_hook(root, args)         # never fails, so not under the error handling below
     try:
         return {"list": command_list, "selftest": command_selftest, "check": command_check, "baseline": command_baseline,
                 "hook": command_hook, "ledger": command_ledger, "rules": command_rules, "pins": command_pins,
                 "merge": command_merge, "ready": command_ready, "handoff": command_handoff, "dispatch": command_dispatch,
-                "review": command_review,
+                "review": command_review, "defects": command_defects,
                 "with-secrets": command_with_secrets, "kit": command_kit, "adopt": command_kit,
                 "upgrade": command_kit, "drift": command_kit}[args.command](root, args)
     except (partlib.PartError, NotADirectoryError, RuntimeError) as error:

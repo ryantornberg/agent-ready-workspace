@@ -13,8 +13,9 @@ through its agent tool's adapter (wslib/dispatch.py) and accepts it only when al
 A dimension is complete only on the reply in that transcript, never on the record's copy: it holds every closing line
 its template owes (both of architecture's), each once among its last 12 lines that hold text, in any order and with
 notes between them allowed; a table of numbered findings, each with a severity and a kind; and, among those closing
-lines, "Findings: N" equal to the table's rows. A re-check's reply holds one line per row it was given, confirmed or
-reopened. A dimension with no accepted session is not complete; it may have had its one retry.
+lines, "Findings: N" equal to the table's rows. A re-check's reply holds one line per row it was given, in the
+template's form, `row 23 | confirmed | evidence`. A dimension with no accepted session is not
+complete; it may have had its one retry.
 
 It writes two files, which the edit ledger holds so the author can stage them by name:
 
@@ -41,6 +42,7 @@ import os
 import pathlib
 import re
 import subprocess
+import unicodedata
 
 from . import dispatch as dispatches
 from . import ledger as ledgers
@@ -56,7 +58,7 @@ KINDS = ("obvious-fix", "decision")
 HEADER = "| # | Dimension | Severity | Kind | Where | Finding | Evidence | Disposition |"
 SLACK = 5             # seconds: a record's start and end are written to the second
 COUNT = re.compile(r"^[\s*_`]*Findings:[\s*_`]*(\d+)\b", re.M)
-VERDICT = re.compile(r"\b(confirmed|reopened)\b", re.I)
+VERDICTS = ("confirmed", "reopened")
 CONFIRMED = "; confirmed by the re-check at "
 REOPENED = "; reopened by the re-check at "
 
@@ -83,6 +85,11 @@ def cells(line):
 
 def _plain(cell):
     return cell.strip().strip("`*_").strip().lower()
+
+
+def dimension_of(row):
+    """A findings row's dimension, without the ", reopened" each re-check that reopened it added."""
+    return re.sub(r"(?:,\s*reopened)+$", "", _plain(row[1]))
 
 
 def _separator(found):
@@ -155,14 +162,29 @@ def recheck_rows(values):
 
 
 def _judge_recheck(values, reply):
+    """(complete, why not, [(number, verdict, line)]) of a re-check's reply, which gives each row it was sent one line
+    in the template's form, `row 23 | confirmed | evidence`.
+
+    A line is a row's when its first field is the row's number alone, with or without the word row. Its second field
+    is the verdict: one of the two words and nothing else. Markdown around a field is ignored. The evidence must be
+    there, and is never read for a verdict (Q147), so words in it cannot change one. A partial fix written as
+    `confirmed`, with "but reopened for the page" in its evidence, is therefore confirmed: that is the reviewer's
+    error, since the template says a fault fixed only in part is reopened. A missing, second or malformed line for a
+    row refuses the reply."""
+    found = {}
+    for line in reply.splitlines():
+        fields = cells(line.lstrip(" \t>*_`#-"))
+        number = re.fullmatch(r"(?:row\s+)?(\d+)", _plain(fields[0]))
+        if number and len(fields) > 1:
+            found.setdefault(number.group(1), []).append((fields, line.strip()))
     verdicts = []
     for number in recheck_rows(values):
-        lines = [line for line in reply.splitlines()
-                 if re.match(rf"^[\s*_`|#-]*(?:row\s+)?{number}\b", line, re.I) and VERDICT.search(line)]
-        words = {VERDICT.search(line).group(1).lower() for line in lines}
-        if len(lines) != 1 or len(set(VERDICT.findall(lines[0].lower()))) != 1:
-            return False, f"its reply does not give row {number} one line, confirmed or reopened", []
-        verdicts.append((number, words.pop(), lines[0].strip()))
+        lines = found.get(number, [])
+        fields, line = lines[0] if len(lines) == 1 else ([], "")
+        if len(fields) < 3 or _plain(fields[1]) not in VERDICTS or not _plain(fields[2]):
+            return False, (f"its reply does not give row {number} one line in the form "
+                           f"row {number} | confirmed or reopened | evidence"), []
+        verdicts.append((number, _plain(fields[1]), line))
     if not verdicts:
         return False, "its prompt names no row", []
     return True, None, verdicts
@@ -558,6 +580,19 @@ def reopened_as(root, chain):
     return found
 
 
+def carried(root, path):
+    """The findings record at path, then each earlier record it carries, newest first, as `reopened_as` reads them."""
+    chain, seen, place = [], set(), pathlib.Path(path)
+    while place not in seen and place.is_file():
+        seen.add(place)
+        info = read_findings(place)
+        chain.append(dict(info, path=place))
+        if not info.get("carries"):
+            break
+        place = pathlib.Path(root) / info["carries"]
+    return [info for info in chain if info.get("tip")]
+
+
 def digest(row):
     """A row's fingerprint: its first seven cells, all but the disposition, which the author writes."""
     text = "\x1f".join(" ".join(str(cell).split()) for cell in row[:7])
@@ -802,7 +837,47 @@ def _write(root, path, text):
     ledgers.record(root, str(path.resolve()))
 
 
-def report(completion, out=print):
+NITS_SHOWN = 5         # the most nits a round reports to the person; the findings record keeps every row (M4 slice L4)
+
+
+def shown(rows, completion, reopens=()):
+    """(the round's rows to report, the nits left out): this round's own rows, blocking first, then should-fix, then
+    at most NITS_SHOWN nits, each dimension's first nit before any dimension's second, as each reviewer ordered them.
+    rows: the findings record's rows. A row the re-check reopened counts as this round's. reopens: the (old row, new
+    row) pairs of every round, so each row is graded as `review mark` grades it; a row that counts at a stricter grade
+    than its own says so in its severity cell."""
+    every = {row[0]: row for row in rows}
+    order = [str(n) for entry in completion.get("dimensions") or [] for n in entry.get("rows") or []]
+    again = [(item["row"], item["new_row"]) for item in completion.get("rechecked") or [] if item.get("new_row")]
+    order += [str(new) for _, new in again]
+    mine = [every[n] for n in order if n in every]
+    rank = grades(rows, list(reopens) + again)
+    by_severity = {grade: [row if _plain(row[2]) == grade else [*row[:2], f"{row[2]}, counted as {grade}", *row[3:]]
+                           for row in mine if rank[row[0]] == RANK[grade]] for grade in SEVERITIES}
+    queues = {}
+    for row in by_severity["nit"]:
+        queues.setdefault(dimension_of(row), []).append(row)
+    nits, depth = [], 0
+    while any(len(queue) > depth for queue in queues.values()):
+        nits += [queue[depth] for queue in queues.values() if len(queue) > depth]
+        depth += 1
+    return by_severity["blocker"] + by_severity["should-fix"] + nits[:NITS_SHOWN], nits[NITS_SHOWN:]
+
+
+def _printable(text):
+    """The text with each control or format character but a tab as "?": an escape sequence, a bidirectional control
+    or a zero-width character could change what the person reads."""
+    return "".join("?" if c != "\t" and unicodedata.category(c) in ("Cc", "Cf") else c for c in text)
+
+
+def report(completion, out=print, root=None):
+    """Print the round to the person. With root, the round's findings too, at most NITS_SHOWN nits of them and a count
+    of the rest, read from the findings record the collector wrote. Every line goes through `_printable`, since a
+    reviewer's words can be in any of them."""
+    say = out
+
+    def out(line):
+        say(_printable(line))
     first, last = completion["range"].split("..")
     out(f"Review of {last[:12]} on {completion['branch']}, range {first[:12]}..{last[:12]}:")
     for entry in completion["dimensions"]:
@@ -817,5 +892,17 @@ def report(completion, out=print):
     sessions = completion["sessions"]
     out(f"Sessions: {sessions['started']} started, {sessions['retried']} retried, {sessions['not_complete']} not "
         f"complete; {sessions['branch_used']} of {sessions['cap']} on the branch.")
+    if root is not None:
+        place = pathlib.Path(root) / completion["findings_record"]
+        chain = carried(root, place)
+        listed, left = shown(chain[0]["rows"], completion, reopened_as(root, chain)) if chain else ([], [])
+        if listed:
+            out("Findings this round, blocking first:")
+        for row in listed:
+            out(f"  row {row[0]}, {row[1]}, {row[2]}, {row[3]}, {row[4]}: {row[5]}")
+        if left:
+            numbers = [row[0] for row in left]
+            out(f"  {len(left)} more nit{'' if len(left) == 1 else 's'}, not shown: row"
+                f"{'' if len(left) == 1 else 's'} {', '.join(numbers)}, in the findings record.")
     out("Complete." if completion["complete"] else f"Not complete: {', '.join(completion['not_complete'])}.")
     out(f"Wrote {completion['findings_record']} and its completion record.")

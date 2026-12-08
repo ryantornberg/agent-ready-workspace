@@ -1,0 +1,79 @@
+{
+ "version": 1,
+ "template": "review-dimension",
+ "label": "architecture",
+ "branch": "m4/l3-ci",
+ "tip": "aac3bb266b00f163c10b5766e7fe9642e5914f82",
+ "base": "cec530871ce7f739e9cff0b148bdf9e279ec7c21",
+ "repository": ".",
+ "worktree": "dispatch-aac3bb266b00-architecture-7384-7008",
+ "round": "delta-aac3bb266b00",
+ "tier": "driver",
+ "model": "opus",
+ "effort": "high",
+ "tool": "claude-code",
+ "attempt": 1,
+ "counts": true,
+ "whole_branch": false,
+ "inputs": {
+  "dimension": "architecture",
+  "guide": "step 4 of docs/playbooks/architecture-review.md",
+  "base commit": "b9b59f6f60a0c3092df0cff247fbb97c2524e3ec",
+  "tip commit": "aac3bb266b00f163c10b5766e7fe9642e5914f82",
+  "request text": "Review the workflow half of M4 slice L3: plan docs/plans/m4-fail-closed-guards-review-loop-and-evals.md, section \"L3\", criterion 40, and Q117.",
+  "plan": "docs/plans/m4-fail-closed-guards-review-loop-and-evals.md",
+  "path": "other",
+  "reuse line": "none"
+ },
+ "prompt": "Tier: driver\n\nReview one dimension of a change: architecture.\nUse step 4 of docs/playbooks/architecture-review.md where one is named; otherwise judge the change for architecture alone.\nYour working folder holds the code at the tip. The change, git diff b9b59f6f60a0c3092df0cff247fbb97c2524e3ec..aac3bb266b00f163c10b5766e7fe9642e5914f82, is in the file .dispatch/change.diff there.\nThe request it answers, word for word: Review the workflow half of M4 slice L3: plan docs/plans/m4-fail-closed-guards-review-loop-and-evals.md, section \"L3\", criterion 40, and Q117.\nThe plan: docs/plans/m4-fail-closed-guards-review-loop-and-evals.md\nThe path: other\nThe author's reuse line: none\nCheck each finding against the code at the tip before you report it, and mark its evidence verified or inferred.\nLabel each finding obvious-fix or decision, and blocker, should-fix or nit.\nEdit nothing.\nReply with a table | # | Severity | Kind | Where | Finding | Evidence |, one numbered row per finding. Put any other note before the closing lines.\nEnd the reply with these closing lines, each on a line of its own, where N is the number of rows in your table; for the architecture dimension only, put your guide's two lines, Invariants checked: and Big picture:, between these two. Write nothing after the last line.\nFindings: N\nDimension complete: architecture",
+ "prompt_sha256": "678b55b5da0c9ddff66766c2d1ab919a75aa5e248cd9b45f2a08803dde986ce8",
+ "session": "5d19fdd6-2223-4877-873d-1e50b14b2949",
+ "started": "2026-12-01T12:54:16Z",
+ "limit_seconds": 1800,
+ "ended": "2026-12-01T12:57:46Z",
+ "duration_seconds": 209.4,
+ "outcome": "closed",
+ "reply": "I reviewed the architecture of the delta from `b9b59f6` to `aac3bb2`. It still includes the merge from main, so I counted only this branch's own changes. Those are the CI workflow, `wslib/base_grade.py` with its tests, `first_push_base` and the page wording that goes with them. The other code in the diff came in with the merge from main (#76, the loop fix), which was reviewed on its own pull request.\n\n| # | Severity | Kind | Where | Finding | Evidence |\n|---|---|---|---|---|---|\n| 1 | nit | decision | `.github/workflows/ci.yml:7` | Traces to decision 0021, criterion 40's row: \"the check is run from the base.\" The `pull_request:` trigger lists no event types, so GitHub's defaults apply: opened, synchronize and reopened. A change of base is an `edited` event, so it starts no run. That happens when `ws.py merge` moves a stacked pull request onto main. The pull request then keeps a green run whose review gate and base `grade.py` used the old base's engine and range. `ws.py ready` and `ws.py merge` run the gate again from the new base, so the agent path holds. A person who merges in the GitHub page sees only the old check. The git-host operations rule says not to publish a retargeted pull request until the person says whether its review stands, but that rule is prose only. There are two fixes. One is to add `edited` to the types, which also re-runs CI when a title or description changes. The other is to accept the gap and add a line about it to the README's Limits. | **Verified** by reading: `ci.yml:7` lists no types. `docs/changing-the-machinery.md` step 6 says the merge retargets stacked pull requests. `docs/playbooks/git-host-operations.md:109` holds the rule above. **Inferred**: that GitHub's default types leave out `edited` and that a base change sends only `edited`; this comes from GitHub's documented behaviour and was not run here. |\n\nOther notes:\n- **Last round's fixes hold at the tip:**\n  - **Gate before the pull request's code (finding 8):** the gate runs before any step that runs the pull request's own code. It is started from the unpacked base engine: `launch.sh` resolves `ws.py` against its own folder, `wslib/start.py:45-50`. The machinery list comes from the base's `workspace.json`, `wslib/mark.py:838`. **Verified** by reading.\n  - **`git diff` attributes:** a `-diff` line in the checkout's `.gitattributes` cannot hide a code change from the fingerprint, which counts a binary file by its blob hash, `wslib/mark.py:176-183`. **Verified** by reading.\n  - **Base `grade.py` judges only what the base holds (findings 1 and 4):** `base_grade.py`'s filter fixes both. **Verified** by reading `wslib/base_grade.py:55-140`.\n- **Finding 5's disposition overstates the fix:** it says the base's copy now runs once. In CI, on a pull request that changes `grade.py`, the base's copy still runs a second time:\n  - The step at `ci.yml:94` runs the head's `evals/grade.py --recorded`.\n  - That finds the pull request's base through `_event_base` and runs the base's copy again whenever the texts differ, `evals/grade.py:243-262`, `:308-330`, `:417`.\n  - So the rule for \"what the base holds\" now lives twice: `held`/`judged` in `base_grade.py` and `new_since`/`judged_by_base` in `grade.py`. The two already differ slightly: `base_grade.py` also leaves out records the base lacks.\n  - **Verified** by reading. This is not a defect, since the trusted step runs first and both must pass. The alternative below covers it.\n- **Earlier dispositions not reopened:** finding 2's hold, kept by RT, and finding 8's choice of order over a separate job.\n- **Invariant 1:** the diff touches nothing under `src/`. **Verified** by searching the diff.\n\nFindings: 1\nInvariants checked: 1 not touched; decision records read: 0003 (holds: `base_grade.py` is synced engine code, not a file of this workspace's own), 0004 (the dispatch session-start amendment came from main's merge; holds), 0006 (holds: the `grade.py` stamping hold stays and the base copy judges only base-held runs), 0021 (holds, except finding 1 after a retarget)\nBig picture: CI must judge each pull request with judges the pull request cannot change: the base's review gate, before any of the pull request's code runs, and, when `grade.py` changes, the base's `grade.py` over the runs the base already holds. Every branch push runs the checks without asking for a mark. Alternative: with the next batched `grade.py` change, drop the base pass from `evals/grade.py --recorded` and keep it under `--stamp` only. Then `wslib/base_grade.py` is the one owner of the \"what the base holds\" rule in CI, which removes the duplicate filter and the second run of the base's copy. It costs the re-record of the gated cases that any `grade.py` change already needs under the kept hold. The user sees a shorter CI run on `grade.py` changes and nothing else.\nDimension complete: architecture",
+ "usage": {
+  "input_tokens": 52,
+  "cache_creation_input_tokens": 123252,
+  "cache_read_input_tokens": 2116261,
+  "output_tokens": 21572,
+  "output_tokens_details": {
+   "thinking_tokens": 13759
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 123252,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 3282,
+    "cache_read_input_tokens": 121771,
+    "cache_creation_input_tokens": 4704,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 4704
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null,
+  "total_cost_usd": 1.8409162000000001
+ },
+ "transcript_sha256": "6ae94c8c940890477bdbd233fe1bb4859aef4082c08ba59e0fbe02258c794aff",
+ "writes": [],
+ "reported_model": "claude-opus-5-5",
+ "owner": {
+  "pid": 7384,
+  "host": "457220f46293"
+ }
+}

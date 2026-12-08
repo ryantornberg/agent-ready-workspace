@@ -7,7 +7,7 @@ last-reviewed: 2026-11-15
 
 What a finished milestone leaves behind: the numbers that using the workspace produced, and what the outside checks found. It is for the person signing the milestone off, and for anyone later asking whether the workspace helped.
 
-**In short:** one page per milestone in `docs/milestones/`. It is written as the slices finish, and closed when the person signs off. Numbers come from records and commands, never from memory.
+**In short:** one page per milestone in `docs/milestones/`. It is written as the slices finish, and closed when the person signs off: the commit that fills in the sign-off also sets `status: signed off` and takes the milestone out of `building`, as [maintain the workspace](../maintain-the-workspace.md) says. Numbers come from records and commands, never from memory.
 
 ## What it records, and why
 
@@ -45,7 +45,7 @@ status: open
 |---|---|---|
 | Attack scripts against a scratch copy | <n> of <n> handled | <where the output is kept> |
 | CI on Linux, macOS and Windows | green or red | <run link> |
-| Fresh-session red team | <n> findings, all triaged | <the plan's triage table, or each record that holds the dispositions> |
+| Fresh-session red team | <n> findings, all triaged | <the red team's record, which holds the triage, as [a milestone's outside check](../playbooks/red-team-review.md#a-milestones-outside-check) says> |
 
 ## Always-loaded size
 

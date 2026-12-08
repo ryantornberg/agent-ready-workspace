@@ -1,0 +1,80 @@
+{
+ "version": 1,
+ "template": "instruction-review",
+ "label": "instruction-review",
+ "branch": "m4/l4",
+ "tip": "604a59305a16fe71d4932cdd12238b119522980b",
+ "base": null,
+ "repository": ".",
+ "worktree": "dispatch-604a59305a16-instruction-review-60108-3744",
+ "round": null,
+ "tier": "driver",
+ "model": "opus",
+ "effort": "high",
+ "tool": "claude-code",
+ "attempt": 1,
+ "counts": false,
+ "whole_branch": false,
+ "inputs": {
+  "pages": "README.md, docs/orchestration.md, docs/parts.md, docs/playbooks/escape-analysis.md",
+  "record paths": "docs/records/instruction-reviews/2026-12-05-l4r1-readme.md, docs/records/instruction-reviews/2026-12-05-l4r1-orchestration.md, docs/records/instruction-reviews/2026-12-05-l4r1-parts.md, docs/records/instruction-reviews/2026-12-05-l4r1-escape-analysis.md",
+  "base commit": "cec530871ce7f739e9cff0b148bdf9e279ec7c21",
+  "date": "2026-12-05"
+ },
+ "prompt": "Tier: driver\n\nRun an instruction review, as docs/playbooks/instruction-review.md says from its step 3 to the end of its section \"The record\", on these guidance pages: README.md, docs/orchestration.md, docs/parts.md, docs/playbooks/escape-analysis.md\nYour working folder holds them as the author left them. The change, git diff cec530871ce7f739e9cff0b148bdf9e279ec7c21 with those pages, is in the file .dispatch/change.diff there. Read each page beside the files loaded with it: AGENTS.md, INDEX.md and the pages they link to.\nWrite one record per page, at these paths in the same order: docs/records/instruction-reviews/2026-12-05-l4r1-readme.md, docs/records/instruction-reviews/2026-12-05-l4r1-orchestration.md, docs/records/instruction-reviews/2026-12-05-l4r1-parts.md, docs/records/instruction-reviews/2026-12-05-l4r1-escape-analysis.md. Use 2026-12-05 as each record's date.\nEdit nothing else.\nReply with each record's path and its count of findings per class.\nEnd the reply with this line, and write nothing after it:\nInstruction review complete",
+ "prompt_sha256": "8e7cee061eb1999af342230e05a63d1e0cda8141c64377eb2c51a27648a57a91",
+ "session": "7e0c0486-5958-4914-883c-2d790ad8f1e3",
+ "started": "2026-12-05T22:58:19Z",
+ "limit_seconds": 1800,
+ "ended": "2026-12-05T23:02:31Z",
+ "duration_seconds": 251.1,
+ "outcome": "closed",
+ "reply": "`python3 ws.py check` still fails, and I'm leaving it that way on purpose. It reports four `review_index` errors, one for each new record, because none of them has a row in `docs/records/instruction-reviews/README.md` yet. The brief said to edit nothing beyond the four records. Indexing is step 5 of the instruction review, which falls to the author, outside the steps 3 to \"The record\" I was given. The errors clear once the author adds the four rows. The `eval_record` warning about `fix-a-bug.md` has nothing to do with this change: a plain check has no base commit to compare with.\n\nThe records and their counts are unchanged:\n\n- `docs/records/instruction-reviews/2026-12-05-l4r1-readme.md`: enforcement 1; contradiction 0, step 0, trigger 0, placement 0, eval-case 0\n- `docs/records/instruction-reviews/2026-12-05-l4r1-orchestration.md`: contradiction 1; step 0, trigger 0, enforcement 0, placement 0, eval-case 0\n- `docs/records/instruction-reviews/2026-12-05-l4r1-parts.md`: no findings; contradiction 0, step 0, trigger 0, enforcement 0, placement 0, eval-case 0\n- `docs/records/instruction-reviews/2026-12-05-l4r1-escape-analysis.md`: contradiction 1; step 0, trigger 0, enforcement 0, placement 0, eval-case 0\n\nInstruction review complete",
+ "usage": {
+  "input_tokens": 56,
+  "cache_creation_input_tokens": 155649,
+  "cache_read_input_tokens": 2955121,
+  "output_tokens": 26676,
+  "output_tokens_details": {
+   "thinking_tokens": 13541
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 155649,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 570,
+    "cache_read_input_tokens": 158372,
+    "cache_creation_input_tokens": 2950,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 2950
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null,
+  "total_cost_usd": 2.3699601999999995
+ },
+ "transcript_sha256": "2722fbc6c298cf372b6eade5d67ab12642810856573de2d9a7aaa24b91652a2f",
+ "writes": [
+  "docs/records/instruction-reviews/2026-12-05-l4r1-readme.md",
+  "docs/records/instruction-reviews/2026-12-05-l4r1-orchestration.md",
+  "docs/records/instruction-reviews/2026-12-05-l4r1-parts.md",
+  "docs/records/instruction-reviews/2026-12-05-l4r1-escape-analysis.md"
+ ],
+ "reported_model": "claude-opus-5-5",
+ "owner": {
+  "pid": 60108,
+  "host": "457220f46293"
+ }
+}

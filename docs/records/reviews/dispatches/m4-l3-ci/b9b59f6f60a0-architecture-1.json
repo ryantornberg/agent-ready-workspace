@@ -1,0 +1,79 @@
+{
+ "version": 1,
+ "template": "review-dimension",
+ "label": "architecture",
+ "branch": "m4/l3-ci",
+ "tip": "b9b59f6f60a0c3092df0cff247fbb97c2524e3ec",
+ "base": "ca815a72ee222905bd6d8298095e000b207b0941",
+ "repository": ".",
+ "worktree": "dispatch-b9b59f6f60a0-architecture-91739-8944",
+ "round": "full-b9b59f6f60a0",
+ "tier": "driver",
+ "model": "opus",
+ "effort": "high",
+ "tool": "claude-code",
+ "attempt": 1,
+ "counts": true,
+ "whole_branch": false,
+ "inputs": {
+  "dimension": "architecture",
+  "guide": "step 4 of docs/playbooks/architecture-review.md",
+  "base commit": "ca815a72ee222905bd6d8298095e000b207b0941",
+  "tip commit": "b9b59f6f60a0c3092df0cff247fbb97c2524e3ec",
+  "request text": "Review the workflow half of M4 slice L3: plan docs/plans/m4-fail-closed-guards-review-loop-and-evals.md, section \"L3\", criterion 40, and Q117.",
+  "plan": "docs/plans/m4-fail-closed-guards-review-loop-and-evals.md",
+  "path": "other",
+  "reuse line": "none"
+ },
+ "prompt": "Tier: driver\n\nReview one dimension of a change: architecture.\nUse step 4 of docs/playbooks/architecture-review.md where one is named; otherwise judge the change for architecture alone.\nYour working folder holds the code at the tip. The change, git diff ca815a72ee222905bd6d8298095e000b207b0941..b9b59f6f60a0c3092df0cff247fbb97c2524e3ec, is in the file .dispatch/change.diff there.\nThe request it answers, word for word: Review the workflow half of M4 slice L3: plan docs/plans/m4-fail-closed-guards-review-loop-and-evals.md, section \"L3\", criterion 40, and Q117.\nThe plan: docs/plans/m4-fail-closed-guards-review-loop-and-evals.md\nThe path: other\nThe author's reuse line: none\nCheck each finding against the code at the tip before you report it, and mark its evidence verified or inferred.\nLabel each finding obvious-fix or decision, and blocker, should-fix or nit.\nEdit nothing.\nReply with a table | # | Severity | Kind | Where | Finding | Evidence |, one numbered row per finding, then the line Findings: followed by the number of rows, then any closing lines your guide asks for, then the line: Dimension complete: architecture",
+ "prompt_sha256": "8838c4ebef4a7f71ad803b7b2587dda22c98cf6120d8d8cf61ee91457d3311f1",
+ "session": "5f8aa478-69a5-43bf-a5d4-b5e0c8d342c7",
+ "started": "2026-12-01T03:19:37Z",
+ "limit_seconds": 1800,
+ "ended": "2026-12-01T03:22:33Z",
+ "duration_seconds": 175.4,
+ "outcome": "closed",
+ "reply": "I found two architecture issues in the CI change, and neither is a blocker. The main one is that the new Q117 step lets the base's `grade.py` grade every stored run, including runs recorded since the base. The documented design leaves those runs to the head's copy alone.\n\n| # | Severity | Kind | Where | Finding | Evidence |\n|---|---|---|---|---|---|\n| 1 | should-fix | decision | `.github/workflows/ci.yml:88-89` | Traces to decision 0006. The new step makes the base's `grade.py` the main grader, not just a second judge. Its first pass, `regrade_records(root)`, has no filter, so it grades every stored run, including runs recorded since the base. The design says the opposite: the base's copy judges only the runs the base already holds, and a run recorded since the base is \"judged by this `grade.py` alone, since the base's copy never graded it\". Decision 0006 says a `grade.py` change must record its cases again. Those new runs are graded by the new code, and the old code then re-grades them. So any `grade.py` change that changes a grade on its new runs fails CI, as does one that adds a grader type the base's copy does not know. That is the very kind of change Q117's step was meant to let through. It is a decision because there are two fixes: make the step filter out runs recorded since the base, using the base's own `new_since` and `judged_by_base` (its second pass already does this), or amend 0006 and the README to say the base's copy judges every run. | **Verified** by reading: `evals/grade.py:308` calls `regrade_records(root)` with no filter, and only the base-copy pass at `:326-330` filters through `judged_by_base`. The design is stated at `evals/grade.py:42-45` and `evals/README.md:202`; the re-record rule is in decision 0006, \"Amended 2026-11-28, M4 slice H0a\". `ROOT` is set at `grade.py:70`, so the copy at `evals/grade_at_base.py` grades the head's tree. **Inferred**, not run: that such a pull request would fail CI. |\n| 2 | nit | decision | `evals/grade.py:55-59`; decision 0006, H0a amendment | Traces to decision 0006. The amendment says the hold on stamping a `grade.py` change \"holds until a CI step runs the base commit's `grade.py`\". This diff adds that step, but nothing records whether the hold now lifts. `stamp()` still refuses the change, and the plan's deferred line about a `grade.py` change landing with the base's re-grade (plan line 1199) has no owner. Two texts are now out of date: the `grade.py` docstring (\"CI runs this grade.py, not the base's\") and `evals/README.md:202` (\"CI runs the head's `grade.py` … could skip it\"). Someone needs to decide whether the hold lifts, then update 0006 or the plan to say so. | **Verified** by reading: `evals/grade.py:58`, `evals/grade.py:368-372`, `evals/README.md:202`, decision 0006 line 51, and the plan at line 1199. |\n\nFindings: 2\n\nInvariants checked: 1 not touched; decision records read: 0006 (fails, findings 1 and 2), 0021 (holds: the gate step runs `ws.py` and `wslib/` from the base, at `ci.yml:72-76`, and the record paths come from the base's code). I also checked how a branch's first push gets its base, and it works: `first_push_base` handles the all-zero `before`, as `wslib/runner.py:324-338` shows (verified by reading).\n\nBig picture: the problem is to run CI on every branch push, and, on pull requests, to judge both the head's review mark and any change to `grade.py` with code from the base, so a change cannot weaken or certify the checks that judge it. Alternative: add a `concurrency` group to `ci.yml`, keyed by event and ref with `cancel-in-progress`. Each push to a pull request's branch now starts two full five-job runs (one for the push, one for the pull request). The group would cancel runs that a newer push to the same ref has replaced, which cuts the queue of 20–35-minute Windows jobs. It costs one more workflow change for a person to merge. Users would see fewer stale runs. `ws.py merge` would still read the pull request's own run, because the group is keyed by event.\n\nDimension complete: architecture",
+ "usage": {
+  "input_tokens": 48,
+  "cache_creation_input_tokens": 69019,
+  "cache_read_input_tokens": 1094293,
+  "output_tokens": 17661,
+  "output_tokens_details": {
+   "thinking_tokens": 9586
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 69019,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 4279,
+    "cache_read_input_tokens": 70550,
+    "cache_creation_input_tokens": 1692,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 1692
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null,
+  "total_cost_usd": 1.1244226
+ },
+ "transcript_sha256": "eda7131a8bc5ef55c114db26d00ec9c2d388465d3df57ffbfd4366e7dcd7601d",
+ "writes": [],
+ "reported_model": "claude-opus-5-5",
+ "owner": {
+  "pid": 91739,
+  "host": "457220f46293"
+ }
+}

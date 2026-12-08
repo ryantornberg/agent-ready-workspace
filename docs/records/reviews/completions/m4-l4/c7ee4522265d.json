@@ -1,0 +1,832 @@
+{
+ "version": 1,
+ "branch": "m4/l4",
+ "tip": "c7ee4522265d4f516084c7bdb5fd9b94e35d7318",
+ "base": "3ba004bc2f3974cf05f00ea37ed6c469893c8949",
+ "range": "c035272df1004cab0924ed0869229fce2a167124..c7ee4522265d4f516084c7bdb5fd9b94e35d7318",
+ "patch_id": "d95cca17066f263ed5459a51428cf6d8748778e7",
+ "collected": "2026-12-08T15:07:08Z",
+ "complete": true,
+ "not_complete": [],
+ "sessions": {
+  "started": 8,
+  "retried": 0,
+  "not_complete": 0,
+  "branch_used": 31,
+  "cap": 34
+ },
+ "whole_branch_pass": "whole-branch",
+ "dimensions": [
+  {
+   "label": "architecture",
+   "template": "review-dimension",
+   "complete": true,
+   "why_not": null,
+   "findings": 1,
+   "rows": [
+    107
+   ],
+   "inputs": {
+    "dimension": "architecture",
+    "guide": "step 4 of docs/playbooks/architecture-review.md",
+    "base commit": "c035272df1004cab0924ed0869229fce2a167124",
+    "tip commit": "c7ee4522265d4f516084c7bdb5fd9b94e35d7318",
+    "request text": "### L4: The finding lifecycle\n\nThe rules go on [the review orchestrator's page](../playbooks/review-orchestrator.md), each tagged with what enforces it.\n\n- **Verify before fixing.** The author checks a finding against the code before acting on it.\n- **\"Fixed\" names the check that fails without the fix.** A row marked fixed with no check named stops the mark.\n- **A decline names where the defect now lives,** and a decline rests on a search of the whole code, not a part of it. A deferred row names an open row of the [defect register](../records/defects.md).\n- **A direction rule replaces a round count.** Rounds go on while each round's findings are fewer or narrower than the last. A round that widens the change stops for the person.\n- **At most five nits are reported to the person,** and the rest are given as a count. Each reviewer's reply and the findings record keep every row, so L2's count and L3's row check hold. The template draws a written line between a finding that blocks and one that does not.\n- **The cross-check.** `python3 ws.py defects check` fails a deferred finding whose register row is closed or missing. Until M8 it reads the register's file only.\n\n41. The mark writer refuses a row marked fixed that names no check, and a declined row that names no home. `ws.py defects check` fails a deferred finding whose register row is closed or missing. (V1)\n42. A recorded review with more than five nits reports five and a count to the person, while its findings record keeps every row. (V1)\n\nChanged by the maintainer on 2026-12-07 (Q133): In L4, a tracker key is no longer a home for a declined finding, except for the security and architecture declines \"L3\" allows.\n\nAllowed by the maintainer on 2026-12-07 (Q147), as one exception to the frozen scope: L4 also fixes `_judge_recheck` in `wslib/collect.py`, which looked for \"confirmed\" and \"reopened\" anywhere in a row's line. It reads the verdict right after the row number, and still refuses a line that gives both as its verdict. Changed on 2026-12-08 by the coordinator, after that reading failed in two rounds: the template asks for one line per row in a fixed form, `row 23 | confirmed | evidence`. The collector reads the number and the verdict's field exactly, and never reads the evidence for a verdict. A partial fix written as `confirmed` in its field is the reviewer's error against the template.",
+    "plan": "docs/plans/m4-fail-closed-guards-review-loop-and-evals.md",
+    "path": "other",
+    "reuse line": "Reuse: searched wslib/ and parts/ for a markdown table reader, a person check and a findings-row reader; reused collect.cells, collect.read_findings, collect.grades, review.not_a_person and mark.TRACKER_KEY; wslib/defects.py is new, since nothing read the defect register. This fix round: searched wslib/ and parts/ for a manifest parts reader, a reader of the paths a commit holds, a disposition reader, the \", reopened\" suffix and a walk over carried records; reused parts.used_names, mark.Source.files, defects.plain, collect.grades and collect.reopened_as; moved the mark's walk into collect.carried and the suffix into collect.dimension_of; mark.held is new and adds the folders above each file Source.files lists. The collector fix (Q147): searched wslib/ and parts/ for a reader of a reply line's verdict; none but _judge_recheck, which now reads one fixed line per row with collect.cells, collect._plain and collect.recheck_rows; collect.VERDICTS is new.\nFix round 3: searched wslib/ for a tree lister that tells pins apart and a pinned file lookup; Source.files gives names alone and collect.gitlink one path, so mark.Held reads ls-tree itself; reused collect._printable, collect.cells and collect.read_findings."
+   },
+   "attempts": [
+    {
+     "record": "docs/records/reviews/dispatches/m4-l4/c7ee4522265d-architecture-1.json",
+     "attempt": 1,
+     "outcome": "closed",
+     "tier": "driver",
+     "session": "389411c6-ecfe-4cec-bd84-10bb2d841404",
+     "accepted": true,
+     "complete": true,
+     "why_not": null,
+     "inputs": {
+      "dimension": "architecture",
+      "guide": "step 4 of docs/playbooks/architecture-review.md",
+      "base commit": "c035272df1004cab0924ed0869229fce2a167124",
+      "tip commit": "c7ee4522265d4f516084c7bdb5fd9b94e35d7318",
+      "request text": "### L4: The finding lifecycle\n\nThe rules go on [the review orchestrator's page](../playbooks/review-orchestrator.md), each tagged with what enforces it.\n\n- **Verify before fixing.** The author checks a finding against the code before acting on it.\n- **\"Fixed\" names the check that fails without the fix.** A row marked fixed with no check named stops the mark.\n- **A decline names where the defect now lives,** and a decline rests on a search of the whole code, not a part of it. A deferred row names an open row of the [defect register](../records/defects.md).\n- **A direction rule replaces a round count.** Rounds go on while each round's findings are fewer or narrower than the last. A round that widens the change stops for the person.\n- **At most five nits are reported to the person,** and the rest are given as a count. Each reviewer's reply and the findings record keep every row, so L2's count and L3's row check hold. The template draws a written line between a finding that blocks and one that does not.\n- **The cross-check.** `python3 ws.py defects check` fails a deferred finding whose register row is closed or missing. Until M8 it reads the register's file only.\n\n41. The mark writer refuses a row marked fixed that names no check, and a declined row that names no home. `ws.py defects check` fails a deferred finding whose register row is closed or missing. (V1)\n42. A recorded review with more than five nits reports five and a count to the person, while its findings record keeps every row. (V1)\n\nChanged by the maintainer on 2026-12-07 (Q133): In L4, a tracker key is no longer a home for a declined finding, except for the security and architecture declines \"L3\" allows.\n\nAllowed by the maintainer on 2026-12-07 (Q147), as one exception to the frozen scope: L4 also fixes `_judge_recheck` in `wslib/collect.py`, which looked for \"confirmed\" and \"reopened\" anywhere in a row's line. It reads the verdict right after the row number, and still refuses a line that gives both as its verdict. Changed on 2026-12-08 by the coordinator, after that reading failed in two rounds: the template asks for one line per row in a fixed form, `row 23 | confirmed | evidence`. The collector reads the number and the verdict's field exactly, and never reads the evidence for a verdict. A partial fix written as `confirmed` in its field is the reviewer's error against the template.",
+      "plan": "docs/plans/m4-fail-closed-guards-review-loop-and-evals.md",
+      "path": "other",
+      "reuse line": "Reuse: searched wslib/ and parts/ for a markdown table reader, a person check and a findings-row reader; reused collect.cells, collect.read_findings, collect.grades, review.not_a_person and mark.TRACKER_KEY; wslib/defects.py is new, since nothing read the defect register. This fix round: searched wslib/ and parts/ for a manifest parts reader, a reader of the paths a commit holds, a disposition reader, the \", reopened\" suffix and a walk over carried records; reused parts.used_names, mark.Source.files, defects.plain, collect.grades and collect.reopened_as; moved the mark's walk into collect.carried and the suffix into collect.dimension_of; mark.held is new and adds the folders above each file Source.files lists. The collector fix (Q147): searched wslib/ and parts/ for a reader of a reply line's verdict; none but _judge_recheck, which now reads one fixed line per row with collect.cells, collect._plain and collect.recheck_rows; collect.VERDICTS is new.\nFix round 3: searched wslib/ for a tree lister that tells pins apart and a pinned file lookup; Source.files gives names alone and collect.gitlink one path, so mark.Held reads ls-tree itself; reused collect._printable, collect.cells and collect.read_findings."
+     }
+    }
+   ]
+  },
+  {
+   "label": "code",
+   "template": "review-dimension",
+   "complete": true,
+   "why_not": null,
+   "findings": 4,
+   "rows": [
+    108,
+    109,
+    110,
+    111
+   ],
+   "inputs": {
+    "dimension": "code",
+    "guide": "none",
+    "base commit": "c035272df1004cab0924ed0869229fce2a167124",
+    "tip commit": "c7ee4522265d4f516084c7bdb5fd9b94e35d7318",
+    "request text": "### L4: The finding lifecycle\n\nThe rules go on [the review orchestrator's page](../playbooks/review-orchestrator.md), each tagged with what enforces it.\n\n- **Verify before fixing.** The author checks a finding against the code before acting on it.\n- **\"Fixed\" names the check that fails without the fix.** A row marked fixed with no check named stops the mark.\n- **A decline names where the defect now lives,** and a decline rests on a search of the whole code, not a part of it. A deferred row names an open row of the [defect register](../records/defects.md).\n- **A direction rule replaces a round count.** Rounds go on while each round's findings are fewer or narrower than the last. A round that widens the change stops for the person.\n- **At most five nits are reported to the person,** and the rest are given as a count. Each reviewer's reply and the findings record keep every row, so L2's count and L3's row check hold. The template draws a written line between a finding that blocks and one that does not.\n- **The cross-check.** `python3 ws.py defects check` fails a deferred finding whose register row is closed or missing. Until M8 it reads the register's file only.\n\n41. The mark writer refuses a row marked fixed that names no check, and a declined row that names no home. `ws.py defects check` fails a deferred finding whose register row is closed or missing. (V1)\n42. A recorded review with more than five nits reports five and a count to the person, while its findings record keeps every row. (V1)\n\nChanged by the maintainer on 2026-12-07 (Q133): In L4, a tracker key is no longer a home for a declined finding, except for the security and architecture declines \"L3\" allows.\n\nAllowed by the maintainer on 2026-12-07 (Q147), as one exception to the frozen scope: L4 also fixes `_judge_recheck` in `wslib/collect.py`, which looked for \"confirmed\" and \"reopened\" anywhere in a row's line. It reads the verdict right after the row number, and still refuses a line that gives both as its verdict. Changed on 2026-12-08 by the coordinator, after that reading failed in two rounds: the template asks for one line per row in a fixed form, `row 23 | confirmed | evidence`. The collector reads the number and the verdict's field exactly, and never reads the evidence for a verdict. A partial fix written as `confirmed` in its field is the reviewer's error against the template.",
+    "plan": "docs/plans/m4-fail-closed-guards-review-loop-and-evals.md",
+    "path": "other",
+    "reuse line": "Reuse: searched wslib/ and parts/ for a markdown table reader, a person check and a findings-row reader; reused collect.cells, collect.read_findings, collect.grades, review.not_a_person and mark.TRACKER_KEY; wslib/defects.py is new, since nothing read the defect register. This fix round: searched wslib/ and parts/ for a manifest parts reader, a reader of the paths a commit holds, a disposition reader, the \", reopened\" suffix and a walk over carried records; reused parts.used_names, mark.Source.files, defects.plain, collect.grades and collect.reopened_as; moved the mark's walk into collect.carried and the suffix into collect.dimension_of; mark.held is new and adds the folders above each file Source.files lists. The collector fix (Q147): searched wslib/ and parts/ for a reader of a reply line's verdict; none but _judge_recheck, which now reads one fixed line per row with collect.cells, collect._plain and collect.recheck_rows; collect.VERDICTS is new.\nFix round 3: searched wslib/ for a tree lister that tells pins apart and a pinned file lookup; Source.files gives names alone and collect.gitlink one path, so mark.Held reads ls-tree itself; reused collect._printable, collect.cells and collect.read_findings."
+   },
+   "attempts": [
+    {
+     "record": "docs/records/reviews/dispatches/m4-l4/c7ee4522265d-code-1.json",
+     "attempt": 1,
+     "outcome": "closed",
+     "tier": "driver",
+     "session": "ea52cb71-314b-4caa-8cd8-7203fd1c71e7",
+     "accepted": true,
+     "complete": true,
+     "why_not": null,
+     "inputs": {
+      "dimension": "code",
+      "guide": "none",
+      "base commit": "c035272df1004cab0924ed0869229fce2a167124",
+      "tip commit": "c7ee4522265d4f516084c7bdb5fd9b94e35d7318",
+      "request text": "### L4: The finding lifecycle\n\nThe rules go on [the review orchestrator's page](../playbooks/review-orchestrator.md), each tagged with what enforces it.\n\n- **Verify before fixing.** The author checks a finding against the code before acting on it.\n- **\"Fixed\" names the check that fails without the fix.** A row marked fixed with no check named stops the mark.\n- **A decline names where the defect now lives,** and a decline rests on a search of the whole code, not a part of it. A deferred row names an open row of the [defect register](../records/defects.md).\n- **A direction rule replaces a round count.** Rounds go on while each round's findings are fewer or narrower than the last. A round that widens the change stops for the person.\n- **At most five nits are reported to the person,** and the rest are given as a count. Each reviewer's reply and the findings record keep every row, so L2's count and L3's row check hold. The template draws a written line between a finding that blocks and one that does not.\n- **The cross-check.** `python3 ws.py defects check` fails a deferred finding whose register row is closed or missing. Until M8 it reads the register's file only.\n\n41. The mark writer refuses a row marked fixed that names no check, and a declined row that names no home. `ws.py defects check` fails a deferred finding whose register row is closed or missing. (V1)\n42. A recorded review with more than five nits reports five and a count to the person, while its findings record keeps every row. (V1)\n\nChanged by the maintainer on 2026-12-07 (Q133): In L4, a tracker key is no longer a home for a declined finding, except for the security and architecture declines \"L3\" allows.\n\nAllowed by the maintainer on 2026-12-07 (Q147), as one exception to the frozen scope: L4 also fixes `_judge_recheck` in `wslib/collect.py`, which looked for \"confirmed\" and \"reopened\" anywhere in a row's line. It reads the verdict right after the row number, and still refuses a line that gives both as its verdict. Changed on 2026-12-08 by the coordinator, after that reading failed in two rounds: the template asks for one line per row in a fixed form, `row 23 | confirmed | evidence`. The collector reads the number and the verdict's field exactly, and never reads the evidence for a verdict. A partial fix written as `confirmed` in its field is the reviewer's error against the template.",
+      "plan": "docs/plans/m4-fail-closed-guards-review-loop-and-evals.md",
+      "path": "other",
+      "reuse line": "Reuse: searched wslib/ and parts/ for a markdown table reader, a person check and a findings-row reader; reused collect.cells, collect.read_findings, collect.grades, review.not_a_person and mark.TRACKER_KEY; wslib/defects.py is new, since nothing read the defect register. This fix round: searched wslib/ and parts/ for a manifest parts reader, a reader of the paths a commit holds, a disposition reader, the \", reopened\" suffix and a walk over carried records; reused parts.used_names, mark.Source.files, defects.plain, collect.grades and collect.reopened_as; moved the mark's walk into collect.carried and the suffix into collect.dimension_of; mark.held is new and adds the folders above each file Source.files lists. The collector fix (Q147): searched wslib/ and parts/ for a reader of a reply line's verdict; none but _judge_recheck, which now reads one fixed line per row with collect.cells, collect._plain and collect.recheck_rows; collect.VERDICTS is new.\nFix round 3: searched wslib/ for a tree lister that tells pins apart and a pinned file lookup; Source.files gives names alone and collect.gitlink one path, so mark.Held reads ls-tree itself; reused collect._printable, collect.cells and collect.read_findings."
+     }
+    }
+   ]
+  },
+  {
+   "label": "docs drift",
+   "template": "advisory-dimension",
+   "complete": true,
+   "why_not": null,
+   "findings": 7,
+   "rows": [
+    112,
+    113,
+    114,
+    115,
+    116,
+    117,
+    118
+   ],
+   "inputs": {
+    "dimension": "docs drift",
+    "guide": "steps 1 and 5 of docs/playbooks/impact-analysis.md, step 1 on the change named here and step 5 for the pages likely stale; skip its step 7 offer and its step 8 return, and put any offer in your reply",
+    "base commit": "c035272df1004cab0924ed0869229fce2a167124",
+    "tip commit": "c7ee4522265d4f516084c7bdb5fd9b94e35d7318",
+    "request text": "### L4: The finding lifecycle\n\nThe rules go on [the review orchestrator's page](../playbooks/review-orchestrator.md), each tagged with what enforces it.\n\n- **Verify before fixing.** The author checks a finding against the code before acting on it.\n- **\"Fixed\" names the check that fails without the fix.** A row marked fixed with no check named stops the mark.\n- **A decline names where the defect now lives,** and a decline rests on a search of the whole code, not a part of it. A deferred row names an open row of the [defect register](../records/defects.md).\n- **A direction rule replaces a round count.** Rounds go on while each round's findings are fewer or narrower than the last. A round that widens the change stops for the person.\n- **At most five nits are reported to the person,** and the rest are given as a count. Each reviewer's reply and the findings record keep every row, so L2's count and L3's row check hold. The template draws a written line between a finding that blocks and one that does not.\n- **The cross-check.** `python3 ws.py defects check` fails a deferred finding whose register row is closed or missing. Until M8 it reads the register's file only.\n\n41. The mark writer refuses a row marked fixed that names no check, and a declined row that names no home. `ws.py defects check` fails a deferred finding whose register row is closed or missing. (V1)\n42. A recorded review with more than five nits reports five and a count to the person, while its findings record keeps every row. (V1)\n\nChanged by the maintainer on 2026-12-07 (Q133): In L4, a tracker key is no longer a home for a declined finding, except for the security and architecture declines \"L3\" allows.\n\nAllowed by the maintainer on 2026-12-07 (Q147), as one exception to the frozen scope: L4 also fixes `_judge_recheck` in `wslib/collect.py`, which looked for \"confirmed\" and \"reopened\" anywhere in a row's line. It reads the verdict right after the row number, and still refuses a line that gives both as its verdict. Changed on 2026-12-08 by the coordinator, after that reading failed in two rounds: the template asks for one line per row in a fixed form, `row 23 | confirmed | evidence`. The collector reads the number and the verdict's field exactly, and never reads the evidence for a verdict. A partial fix written as `confirmed` in its field is the reviewer's error against the template.",
+    "plan": "docs/plans/m4-fail-closed-guards-review-loop-and-evals.md",
+    "path": "other",
+    "reuse line": "Reuse: searched wslib/ and parts/ for a markdown table reader, a person check and a findings-row reader; reused collect.cells, collect.read_findings, collect.grades, review.not_a_person and mark.TRACKER_KEY; wslib/defects.py is new, since nothing read the defect register. This fix round: searched wslib/ and parts/ for a manifest parts reader, a reader of the paths a commit holds, a disposition reader, the \", reopened\" suffix and a walk over carried records; reused parts.used_names, mark.Source.files, defects.plain, collect.grades and collect.reopened_as; moved the mark's walk into collect.carried and the suffix into collect.dimension_of; mark.held is new and adds the folders above each file Source.files lists. The collector fix (Q147): searched wslib/ and parts/ for a reader of a reply line's verdict; none but _judge_recheck, which now reads one fixed line per row with collect.cells, collect._plain and collect.recheck_rows; collect.VERDICTS is new.\nFix round 3: searched wslib/ for a tree lister that tells pins apart and a pinned file lookup; Source.files gives names alone and collect.gitlink one path, so mark.Held reads ls-tree itself; reused collect._printable, collect.cells and collect.read_findings."
+   },
+   "attempts": [
+    {
+     "record": "docs/records/reviews/dispatches/m4-l4/c7ee4522265d-docs-drift-1.json",
+     "attempt": 1,
+     "outcome": "closed",
+     "tier": "worker",
+     "session": "12cc8280-08be-4313-9b84-c7f96c98b16d",
+     "accepted": true,
+     "complete": true,
+     "why_not": null,
+     "inputs": {
+      "dimension": "docs drift",
+      "guide": "steps 1 and 5 of docs/playbooks/impact-analysis.md, step 1 on the change named here and step 5 for the pages likely stale; skip its step 7 offer and its step 8 return, and put any offer in your reply",
+      "base commit": "c035272df1004cab0924ed0869229fce2a167124",
+      "tip commit": "c7ee4522265d4f516084c7bdb5fd9b94e35d7318",
+      "request text": "### L4: The finding lifecycle\n\nThe rules go on [the review orchestrator's page](../playbooks/review-orchestrator.md), each tagged with what enforces it.\n\n- **Verify before fixing.** The author checks a finding against the code before acting on it.\n- **\"Fixed\" names the check that fails without the fix.** A row marked fixed with no check named stops the mark.\n- **A decline names where the defect now lives,** and a decline rests on a search of the whole code, not a part of it. A deferred row names an open row of the [defect register](../records/defects.md).\n- **A direction rule replaces a round count.** Rounds go on while each round's findings are fewer or narrower than the last. A round that widens the change stops for the person.\n- **At most five nits are reported to the person,** and the rest are given as a count. Each reviewer's reply and the findings record keep every row, so L2's count and L3's row check hold. The template draws a written line between a finding that blocks and one that does not.\n- **The cross-check.** `python3 ws.py defects check` fails a deferred finding whose register row is closed or missing. Until M8 it reads the register's file only.\n\n41. The mark writer refuses a row marked fixed that names no check, and a declined row that names no home. `ws.py defects check` fails a deferred finding whose register row is closed or missing. (V1)\n42. A recorded review with more than five nits reports five and a count to the person, while its findings record keeps every row. (V1)\n\nChanged by the maintainer on 2026-12-07 (Q133): In L4, a tracker key is no longer a home for a declined finding, except for the security and architecture declines \"L3\" allows.\n\nAllowed by the maintainer on 2026-12-07 (Q147), as one exception to the frozen scope: L4 also fixes `_judge_recheck` in `wslib/collect.py`, which looked for \"confirmed\" and \"reopened\" anywhere in a row's line. It reads the verdict right after the row number, and still refuses a line that gives both as its verdict. Changed on 2026-12-08 by the coordinator, after that reading failed in two rounds: the template asks for one line per row in a fixed form, `row 23 | confirmed | evidence`. The collector reads the number and the verdict's field exactly, and never reads the evidence for a verdict. A partial fix written as `confirmed` in its field is the reviewer's error against the template.",
+      "plan": "docs/plans/m4-fail-closed-guards-review-loop-and-evals.md",
+      "path": "other",
+      "reuse line": "Reuse: searched wslib/ and parts/ for a markdown table reader, a person check and a findings-row reader; reused collect.cells, collect.read_findings, collect.grades, review.not_a_person and mark.TRACKER_KEY; wslib/defects.py is new, since nothing read the defect register. This fix round: searched wslib/ and parts/ for a manifest parts reader, a reader of the paths a commit holds, a disposition reader, the \", reopened\" suffix and a walk over carried records; reused parts.used_names, mark.Source.files, defects.plain, collect.grades and collect.reopened_as; moved the mark's walk into collect.carried and the suffix into collect.dimension_of; mark.held is new and adds the folders above each file Source.files lists. The collector fix (Q147): searched wslib/ and parts/ for a reader of a reply line's verdict; none but _judge_recheck, which now reads one fixed line per row with collect.cells, collect._plain and collect.recheck_rows; collect.VERDICTS is new.\nFix round 3: searched wslib/ for a tree lister that tells pins apart and a pinned file lookup; Source.files gives names alone and collect.gitlink one path, so mark.Held reads ls-tree itself; reused collect._printable, collect.cells and collect.read_findings."
+     }
+    }
+   ]
+  },
+  {
+   "label": "re-check",
+   "template": "review-recheck",
+   "complete": true,
+   "why_not": null,
+   "findings": 23,
+   "rows": [],
+   "inputs": {
+    "rows": "| 66 | security, reopened | nit | decision | `wslib/collect.py`, `report` | `review collect` now prints reviewer-written cells (Where, Finding, Evidence) straight to the terminal of the person or agent running it. Those cells are model output taken from a session transcript. Terminal control sequences or text that tries to give instructions would reach that screen or agent as they are. Before this change the same text was only in the findings record, not printed. Option: remove control characters before printing. | 20, reopened, test_a_control_character_in_a_finding_is_not_printed covers the findings lines only; verified: the cited cells now go through `_printable`, but the same function still prints reviewer text raw. `finding_rows` (`wslib/collect.py:119`) puts up to 60 characters of an unnumbered table line into its problem text, `judge` returns that as `why_not`, and `report` prints it at lines 880-882 without `_printable`. `wslib/dispatch.py:927` also prints a whole reply raw. Inferred: an escape sequence in such a line reaches the terminal. Fix: clean every line `report` prints, and test a not-complete dimension. | fixed in 5ccba0e by a redesign: everything report prints leaves through one filter; test_a_control_character_in_why_a_dimension_is_not_complete_is_not_printed fails without it. The reply `ws.py dispatch` prints is older code, in the register since 0323e5c |\n| 67 | architecture | should-fix | obvious-fix | `wslib/mark.py`, `held` and `_paths`, as `declined_without_home` uses them | Traces to: decision 0001. Code repositories are pinned under `src/` as submodules, and this round's fix for row 29 cannot see inside a pin. `held` lists HEAD's own tree, which stops at the pin. So `declined: src/orders-api/Freeze.cs defines it this way` is refused as naming no place, though the file is committed at the pinned commit. At `c7cd9ec` the same decline passed whenever the submodule was checked out. A branch that only bumps a pin reaches this: the round reviews the pinned repository's range, its rows go in this branch's findings record, and a pin needs a mark. The refusal asks for \"the committed file or folder\", which the author has already named. Naming the pin's folder, `src/orders-api`, should get past it, but that is less exact and no page says so. Fix: when a named path sits under a pin HEAD holds, look it up in that repository at the pinned commit (`collect.gitlink` reads that commit), and add a test with a pin. | Verified, read: `held` uses `Source(root, \"HEAD\").files(\".\")`, which is `git ls-tree -r`; `_paths` accepts a word only when it is in that set; the diff removes `(pathlib.Path(root) / word).exists()`; `plan_round` in `wslib/review.py` starts a pin bump's sessions in the pinned repository; `needing` in `wslib/mark.py` counts any path under `src/`; `tests/test_finding_lifecycle.py` has no pin case. Inferred: the refusal itself, and that the folder's name passes. | fixed in 5ccba0e: a path under a pin is looked up at the pinned commit; test_a_file_in_a_pinned_repository_is_a_home_when_the_pinned_commit_holds_it fails without it |\n| 69 | code | blocker | obvious-fix | `wslib/collect.py`, `_verdict` and `STOP` | A line that gives both verdicts is read as `confirmed` when a file name sits between them. `STOP` ends the verdict's own words at any `.` or `/`, including those inside a path, and only the first piece after that is checked. So `23, confirmed for wslib/collect.py but reopened for wslib/mark.py, test_x` counts as confirmed, and so does the same line with bare file names in backticks. The row is then settled and never re-checked, although the reviewer reopened part of it. Q147 says such a line is still refused, and the old code refused it. Fix: treat `.` as a stop only before a space or the end of the line, and drop `/` from `STOP`. `confirmed/reopened` is still caught by `GIVEN.match(own)`. Add a case with a path in it. | Verified, read and traced by hand: the text after `confirmed` splits into ` for wslib`, `collect`, `py but reopened for wslib` and so on. `own` is the first piece and `after` the second. `JOINED` searches `own` only, so the result is `confirmed`. The old test, `len(set(VERDICT.findall(...))) != 1`, refused it. No case in `test_a_re_check_s_verdict_is_the_word_right_after_the_row_number` puts a path between the two verdicts. Not run. | fixed in 2a506ff by a redesign: the verdict is a field of its own, as in `row 23 \\| confirmed \\| evidence`, and a field that holds anything but one of the two words refuses the reply; test_a_re_check_s_verdict_is_its_own_field_and_the_evidence_is_never_read_for_one holds the line with two paths and fails without it |\n| 70 | code | should-fix | obvious-fix | `wslib/collect.py`, `_judge_recheck` and `_verdict` | A summary line such as `22 confirmed, 2 reopened` is taken as row 22's line. If row 22 also has its own line, two lines match and the whole reply is refused, so the paid session is lost, as in the defect Q147 closes. If the reviewer skipped row 22, the summary now counts as its `confirmed` verdict, where the old code refused it for holding both words. Lines are still picked by a verdict word anywhere in them, so `3 rows were reopened` also clashes with row 3's own line. Fix: pick lines by `_verdict`, and refuse a verdict followed by a number and the other verdict word. | Verified, read: `lines` filters on `start.match(line) and VERDICT.search(line)`. For the summary line, `after` is ` 2 reopened`, which `GIVEN` does not match because of the digit, so `_verdict` returns `confirmed`. `review-recheck.txt` does not forbid a summary line. Inferred: how often a reviewer writes one. | fixed in 2a506ff: a line is a row's only when the row's number is alone in its first field, so a line that counts rows is never one; test_a_line_that_counts_rows_is_no_row_s_line fails without it |\n| 72 | code | nit | obvious-fix | `wslib/mark.py`, `refusals` (both blocking-row messages) and `declined_without_basis` (its last message) | The refusals suggest declines that the mark now refuses. Two say to decline a blocking row \"with a tracker key and a quote or comment id\". Since Q133 that is no home for a code finding. The example `declined: <reason>; accepted by AB 2026-11-30` names no home either. Add \"and the file or register row that holds it\" to each. | Verified, read: the three messages and `declined_without_home`. `tests/test_review_mark.py` now expects `declined: SEC-12 says \"...\"` to be refused on a blocking code row. | fixed in 5ccba0e: test_a_blocking_row_s_refusals_ask_for_the_home_too and test_the_example_acceptance_names_a_home fail without it |\n| 75 | code | nit | obvious-fix | `wslib/mark.py`, `PATHLIKE` | Some committed files at the top of the repository cannot be named as a home. `.gitignore` and `.gitmodules` do not match the pattern, and `kit.lock.json`, which an instance has at its top, is cut to `kit.lock`. Such a decline is refused although HEAD holds the file. Since `held` now gives the exact set of paths, matching the text's words against that set would be simpler. | Verified, read: the second alternative, `[\\w-]+\\.[A-Za-z]\\w*`, needs a character before the dot and allows one extension; the first needs a `/`. Traced by hand, not run. | fixed in 5ccba0e by a redesign: each word is looked up in what HEAD holds, with no pattern of a path; test_a_decline_names_a_path_or_a_register_row holds the three files and fails without it |\n| 76 | code | nit | obvious-fix | `wslib/mark.py`, module docstring | The docstring says `review mark` \"refuses unless all of these hold\" and lists the conditions, but leaves out this slice's three: a fixed row names its check, a declined row names its home, and a deferred row names an open register row at HEAD. | Verified, read: the docstring's second paragraph against the loop in `refusals` that calls `fixed_without_check`, `declined_without_home` and `defects.deferred_problem`. | fixed in 5ccba0e: `git grep -n \"every row settled by a change names a check\" -- wslib/mark.py` printed nothing at c035272 and prints the docstring's line now |\n| 77 | docs drift | should-fix | obvious-fix | `docs/code-review.md`, \"On your own branch\" step 5; `docs/playbooks/review-orchestrator.md`, \"In short\", the \"Stop when\" paragraph after the steps, and the blocking-row bullet under \"The mark\" | These passages say a blocking row first reported in the marked round passes when it is declined with a tracker key and a quote or comment id, or with initials and a date. Since Q133 that is not enough for a row outside security and architecture. A code or test adequacy blocker declined as `SEC-12 says \"...\"` meets this rule, but the mark then refuses it for naming no home. An acceptance with initials and a date also needs a path or register row, in every dimension. The general decline rule appears elsewhere on both pages, but these passages read as the full condition. Fix: add that the decline must also name a committed path or register row, unless it is a security or architecture finding with its ticket shown. The two blocking-row refusal messages in `refusals` in `wslib/mark.py` give the same incomplete advice. | **Verified**, read: `refusals` runs `declined_without_basis(row, every_dimension=True)` on such rows, then `declined_without_home` on every row. The latter accepts a ticket only when `dimension_of(row) in BASIS_DIMENSIONS`. `test_a_security_or_architecture_decline_s_ticket_is_its_home` expects a refusal for code, test adequacy and reuse, and for an acceptance that names no path. **Inferred**: that an author would stop at these passages. | fixed in 4f22610, and the messages in 5ccba0e: each passage says the decline also names where the defect now lives; docs/records/instruction-reviews/2026-12-08-l4r3-code-review.md and docs/records/instruction-reviews/2026-12-08-l4r3-review-orchestrator.md |\n| 78 | docs drift | should-fix | obvious-fix | `README.md`, Limits, the `person_only` bullet; also the rules table row on commands only a person runs | The bullet says `ledger --close`, `review cap` and `review accept` refuse when standard input is not a terminal, and that the command's own check still stops a run the hook misses. This change adds a register row saying the Windows null device counts as a terminal, so that check does not refuse there. Limits does not mention it. The plan asks for a Limits line when a guard gap already open on main is recorded. Fix: add one sentence on the Windows null device to the bullet. | **Verified**, read: `not_a_person` in `wslib/review.py` relies on `stdin.isatty()` after the marker variables. The 2026-12-08 row in `docs/records/defects.md` cites the CI run. A search of the README for \"null device\" finds nothing. The plan's rule is under \"Already open on main\". **Inferred**: the Windows behavior itself, taken from the register row. | fixed in 4f22610: the bullet names the null device on Windows; docs/records/instruction-reviews/2026-12-08-l4r3-readme.md |\n| 79 | docs drift | nit | obvious-fix | `docs/playbooks/review-orchestrator.md`, \"Collecting\", the sentence on when a re-check is complete | The page says a re-check gives each row \"one line, `confirmed` or `reopened`\". It does not give the new rule (Q147): the verdict is the word right after the row number, a later use of either word is ignored, and a line giving both as its verdict is refused. Someone reading a refused re-check cannot learn why from this page. Fix: add a clause saying the verdict comes right after the row number. | **Verified**, read: `_verdict` and `_judge_recheck` in `wslib/collect.py`, and the \"Collecting\" section. The re-check template already asks for \"its number, confirmed or reopened\", so the reviewer's brief is correct. | fixed in a2321de: the paragraph gives the fixed form a re-check's line takes and how it is read, and so does the template; test_the_re_check_s_prompt_gives_the_form_its_line_is_judged_by, docs/records/instruction-reviews/2026-12-08-l4r4-review-orchestrator.md |\n| 80 | docs drift | nit | decision | `docs/playbooks/architecture-review.md`, step 7 | Step 7 still offers `deferred to <where>` with a reason, or `declined` with a reason, and does not link to the finding lifecycle. The change added that exception to the matching step of the reuse checklist. An architecture row in a findings record has stricter rules: a deferral quotes an open register row, and a decline needs a shown ticket, or an acceptance plus a home. Decide whether to add the same sentence here, or leave it out because the orchestrator sends its reviewer only to step 4. | **Verified**, read: step 7 of `architecture-review.md`, step 6 of `reuse-checklist.md`, and `deferred_problem`, `declined_without_basis` and `declined_without_home`. **Inferred**: that an author would settle a findings-record row from step 7. | fixed in 4f22610: step 7 links the finding lifecycle for a row of a findings record; docs/records/instruction-reviews/2026-12-08-l4r3-architecture-review.md |\n| 84 | reuse | nit | decision | `wslib/collect.py:60-63`, `VERDICT`, `GIVEN`, `JOINED` | Scattered value: the verdict words `(confirmed\\|reopened)` are now written by hand in three patterns, two of them new. `_judge_recheck` filters lines with `VERDICT`, then `_verdict` reads them with the other two, so a word added to only one would be found and then refused. `JOINING` is already a shared fragment, and a `WORDS` fragment beside it would do the same for the verdicts. | Verified: a Grep of `wslib/` for `confirmed\\\\\\|reopened` finds 3 lines, `collect.py:60`, `:62` and `:63`; `_judge_recheck` and `_verdict` read in the diff. | fixed in 2a506ff: the patterns are gone and the two words stand in one tuple; `git grep -n \"VERDICTS = \" -- wslib/collect.py` printed nothing at c035272 and prints it now |\n| 85 | security | should-fix | decision | `wslib/collect.py`, `_verdict` | A split verdict can now count as `confirmed`; the old code refused it. `_verdict` looks for the other word only in the verdict's own words and in the first non-blank clause after them. So `23, confirmed for the code, test_x; reopened for the page` reads as `confirmed`, and so does `23, confirmed (partly), reopened`. The collector then records the row as re-checked by its content, so no later round asks about it and the mark accepts it, even for a blocker. Q147 says a line that gives both as its verdict is still refused. Option: also refuse when a later clause after `;` or `.`, or after a closing parenthesis, starts with the other word. The quoted `\", reopened\"` test case would still pass. | Verified, read: I traced both lines through `GIVEN`, `STOP`, `JOINED` and `after`. `test_a_re_check_s_verdict_is_the_word_right_after_the_row_number` has no case with a test name between the two verdicts. `rechecked_before` and `state` then settle the row. Inferred: that a reviewer would write such a line; not run. | fixed in 2a506ff by the redesign row 69 names: a split verdict in the verdict's field refuses the reply, and the template says a fault fixed only in part is reopened. By decision, the evidence is never read for a verdict, so a reviewer who writes confirmed in the field and a split in the evidence has confirmed the row; test_a_re_check_s_verdict_is_its_own_field_and_the_evidence_is_never_read_for_one holds both and fails without it |\n| 87 | security | nit | obvious-fix | `wslib/collect.py`, `report` and `finding_rows` | Reviewer text can still reach the terminal uncleaned. `_printable` wraps only the findings lines. For a dimension that is not complete, `report` prints `why_not` as it is, and `finding_rows` puts up to 60 raw characters of the reviewer's table line in it. An escape sequence or bidirectional control in a malformed row is therefore printed, which is the exposure rows 20 and 51 were meant to close. `defects check` also prints a disposition's quoted text uncleaned. Fix: pass every printed line through `_printable`. | Verified, read: the `not complete: {entry['why_not']}` line has no `_printable`, and `finding_rows` adds `{line.strip()[:60]}`. `defects.check` calls `out(f\"  {why}\")`. Inferred: that a transcript carries such characters; not run. | fixed in 5ccba0e: report and defects check each print through one filter; test_a_control_character_in_a_disposition_is_not_printed and test_a_control_character_in_why_a_dimension_is_not_complete_is_not_printed fail without it |\n| 89 | security | nit | obvious-fix | `wslib/defects.py`, `problems` and `check`; `wslib/collect.py`, `read_findings` | `defects check` passes a deferred row it cannot parse. `read_findings` keeps only rows with exactly eight cells, so an unescaped pipe in a disposition drops the row without a word. The check then prints that every deferred finding names an open row, and exits 0. A `--record` file with no findings table passes the same way. `review mark` still refuses the dropped row as missing, so the harm is limited to this command. Fix: fail when a numbered table row does not have eight cells, or when the file has no `### Review of` line. | Verified, read: the `len(row) == 8` filter in `read_findings`; `problems` reads only `[\"rows\"]`; `refusals` reports a row that is \"missing from the findings record\". Inferred: the exit code; not run. | fixed in 5ccba0e: test_a_file_that_is_no_findings_record_or_holds_a_broken_row_is_not_a_pass fails without it |\n| 90 | test adequacy | should-fix | obvious-fix | `tests/test_finding_lifecycle.py`, `test_a_reopened_row_is_shown_at_the_grade_the_mark_gives_it`; `wslib/collect.py:898`, `report` | The test's name says a reopened row is shown at the mark's grade, but it checks only the order of row numbers `shown` returns. No test reads the line the person sees. `report` prints the raw severity cell, `row[2]`, not the computed grade. So a reopened row that blocks through a duplicate is listed first but still labelled `nit` or `should-fix`. Row 58's fix therefore reaches the order and not the label. Add an assertion on `report`'s output for such a row, and print the grade that assertion needs. | Verified, read: `shown` ranks with `grades(...)` and returns the rows unchanged; `report` formats `row[2]`; the test compares only `r[0]`. Inferred: the printed label, not run. | fixed in 5ccba0e: such a row is labelled with the grade it counts at; test_a_reopened_row_is_shown_at_the_grade_the_mark_gives_it and, on the printed line, test_a_blocker_marked_duplicate_of_a_lower_row_stays_blocking_after_a_reopen fail without it |\n| 91 | test adequacy | nit | obvious-fix | `tests/test_review_mark.py:311-313`, in `test_a_blocker_marked_duplicate_of_a_lower_row_stays_blocking_after_a_reopen` | The only test that `report` passes on the reopened pairs replaces `shown` with a mock and checks its third argument. That tests the shape of the fix, not what the caller sees. The pair it checks, (1, 3), is also from the current round, which `shown` already adds from `completion[\"rechecked\"]`. The `reopens` argument matters only for a pair from an earlier round, and no test builds one through real records. If `report` read only the newest record's pairs, every test would pass. Use a third round, or an earlier completion record with a pair, and check the printed order. | Verified, read: the mock and its assertion; `again` in `shown` (`collect.py:853-856`); a search of `tests/` for `reopened` finds earlier-round pairs only in the hand-written `[(1, 3)]` unit case. Inferred: that the narrowed version passes; not run. | fixed in 5ccba0e: test_a_blocker_marked_duplicate_of_a_lower_row_stays_blocking_after_a_reopen runs a third round on real records and reads the printed line, with no mock |\n| 92 | test adequacy | nit | obvious-fix | `tests/test_review_collect.py`, `test_a_re_check_s_verdict_is_the_word_right_after_the_row_number`; `wslib/collect.py:167`, `_verdict` | The docstring names three ways a line gives both verdicts. The first, the other word right beside the first, has no case that needs it: every both-verdict case is also caught by `JOINED` or by the words after a stop. Removing `GIVEN.match(own)` would pass the test, and `23, confirmed reopened, test_x` would then count as confirmed. The `/` and `(` stops are not isolated either, since `GIVEN` skips punctuation, and no both-verdict case uses `;`, `:` or a long dash, or the joining word `then`. Add `23, confirmed reopened, test_x`, `23, confirmed for the code; reopened for the page` and `23, confirmed for the code (reopened for the page)`. | Verified, read: `GIVEN`, `JOINED`, `STOP`, `_verdict` and the 14 cases. Inferred: that the mutations pass; each case traced by hand, not run. | fixed in 2a506ff: the stops and joining words are gone, and any field but one of the two words refuses the reply; test_a_re_check_s_verdict_is_its_own_field_and_the_evidence_is_never_read_for_one holds a field with both words, joined by a comma, a slash, a semicolon and a word |\n| 93 | test adequacy | nit | decision | `wslib/collect.py:167`, `_verdict`; the same test | No case fixes what happens when a second verdict comes after the guarding test, such as `23, confirmed, test_x, but reopened for the page`. The old code refused that line. The new code looks only at the first words after the verdict, finds `test_x`, and counts the row confirmed. Q147 says a line that gives both as its verdict is still refused, and this line can be read that way. Decide which answer is wanted and add the case. | Verified, read: `after` is the first non-blank piece after a stop, and nothing later is read; no case has a joined verdict after the test's name. Inferred: the result `confirmed`; not run. | fixed in 2a506ff, with the answer decided: the line as written here is refused, since it has no verdict field. In the new form, confirmed in its field with \"but reopened for the page\" in the evidence counts as confirmed, the reviewer's error against the template, as the docstring says; test_a_re_check_s_verdict_is_its_own_field_and_the_evidence_is_never_read_for_one holds it and fails without the fix |\n| 95 | test adequacy | nit | obvious-fix | `DeclinedRowTests.test_a_decline_names_a_path_or_a_register_row`, case `declined: ../outside.py`; `wslib/mark.py:656`, `_paths` | This case does not test a path outside the repository. It is refused only because HEAD holds no `outside.py`. `PATHLIKE` drops the leading `../`, so `declined: ../calc.py` would be read as `calc.py` and pass. This change also removed the explicit `..` guard, and the case could not show whether that mattered. Use a name that HEAD does hold, such as `../calc.py`, and make the pattern refuse it. | Verified, read: `PATHLIKE` needs a word character or a dash before the first slash, so `../calc.py` yields `calc.py`; the fixture has no `outside.py`. Inferred: that `../calc.py` passes, at the base too; not run. | fixed in 5ccba0e: the case names ../calc.py, and test_a_decline_names_a_path_or_a_register_row fails without the fix |\n| 96 | test adequacy | nit | obvious-fix | `wslib/runner.py:1121`, `command_defects`; `DeferredRowTests` | `--record` is now the only way to run `defects check` on a detached HEAD, and the new error tells the person to use it. No test runs the command with that option: the tests call `defects.check(record=...)` directly, and both command runs leave it out. If `command_defects` stopped passing `args.record`, the suite would still pass. Add one run with `--record` after the detached one in `test_the_command_exits_1_on_a_deferral_to_a_closed_row`. | Verified, read: both `subprocess.run` calls in that test; a search of `tests/*.py` for `--record` finds only the message check. Inferred: that dropping the argument passes the Python tests; not run. | fixed in 5ccba0e: test_the_command_exits_1_on_a_deferral_to_a_closed_row runs the command with --record on a detached HEAD |\n| 97 | whole-branch | should-fix | obvious-fix | `wslib/defects.py:89-106` `newest_record`, `:124-127` `check` | After a rebase or an amend, `defects check` can pass without reading anything. `newest_record` skips every record whose commit HEAD does not reach. If that skips all of them, `check` prints \"No findings record of B is on this branch's history, so no deferred finding to check\" and exits 0. The branch's folder may still hold a record with a deferral to a closed or missing row. The collector handles this case by matching patch ids or refusing until `--carry` is given. `review accept` then carries a rebased mark forward without running the lifecycle rules, so `defects check` is the only check left there. Fix: when the branch's folder holds 12-hex records but none is on HEAD's history, raise `DefectsError` asking for `--record`. Exit 0 only when the folder holds none. | Verified, read: the `ancestor(root, commit, \"HEAD\")` filter and the `return 0` when `record is None`; `collect.previous` places or refuses such records; `mark.accept` calls `status` and never `refusals`. Inferred: the exit code after a rebase; not run. | fixed in 5ccba0e: test_a_record_only_off_the_branch_s_history_is_not_a_pass fails without it |\n| 98 | whole-branch | should-fix | obvious-fix | `wslib/mark.py:720` `fixed_without_check` | A blank Disposition cell gets past the \"fixed names its check\" rule. The function returns None when the disposition is empty. `collect.state` treats a blank as a claimed fix, and as `settled` once a re-check has covered the row. So if the mark refuses a re-checked row for naming no check, emptying its cell lets the mark pass, even for an earlier round's blocker. The row fingerprint leaves out the disposition, so it does not catch this. It also contradicts the docstring, which says every disposition but open, declined, deferred and a duplicate claims a fix. Fix: drop `not disposition or`, so a blank is refused like any other unnamed fix. | Verified, read: `if not disposition or collects.SETTLED.match(...)`; `state` returns \"settled\" when `tuple(row[:7]) in settled` (`collect.py:519-523`); `digest` covers `row[:7]` only; `cells` keeps an empty eighth cell, so the row is still read. Inferred: that the mark is then written; not run. | fixed in 5ccba0e: a blank cell claims a fix; test_a_fix_claim_names_a_check_that_exists fails without it |",
+    "base commit": "c035272df1004cab0924ed0869229fce2a167124",
+    "tip commit": "c7ee4522265d4f516084c7bdb5fd9b94e35d7318"
+   },
+   "attempts": [
+    {
+     "record": "docs/records/reviews/dispatches/m4-l4/c7ee4522265d-re-check-1.json",
+     "attempt": 1,
+     "outcome": "closed",
+     "tier": "driver",
+     "session": "6536b7a4-feb3-4976-a381-2945d0e84478",
+     "accepted": true,
+     "complete": true,
+     "why_not": null,
+     "inputs": {
+      "rows": "| 66 | security, reopened | nit | decision | `wslib/collect.py`, `report` | `review collect` now prints reviewer-written cells (Where, Finding, Evidence) straight to the terminal of the person or agent running it. Those cells are model output taken from a session transcript. Terminal control sequences or text that tries to give instructions would reach that screen or agent as they are. Before this change the same text was only in the findings record, not printed. Option: remove control characters before printing. | 20, reopened, test_a_control_character_in_a_finding_is_not_printed covers the findings lines only; verified: the cited cells now go through `_printable`, but the same function still prints reviewer text raw. `finding_rows` (`wslib/collect.py:119`) puts up to 60 characters of an unnumbered table line into its problem text, `judge` returns that as `why_not`, and `report` prints it at lines 880-882 without `_printable`. `wslib/dispatch.py:927` also prints a whole reply raw. Inferred: an escape sequence in such a line reaches the terminal. Fix: clean every line `report` prints, and test a not-complete dimension. | fixed in 5ccba0e by a redesign: everything report prints leaves through one filter; test_a_control_character_in_why_a_dimension_is_not_complete_is_not_printed fails without it. The reply `ws.py dispatch` prints is older code, in the register since 0323e5c |\n| 67 | architecture | should-fix | obvious-fix | `wslib/mark.py`, `held` and `_paths`, as `declined_without_home` uses them | Traces to: decision 0001. Code repositories are pinned under `src/` as submodules, and this round's fix for row 29 cannot see inside a pin. `held` lists HEAD's own tree, which stops at the pin. So `declined: src/orders-api/Freeze.cs defines it this way` is refused as naming no place, though the file is committed at the pinned commit. At `c7cd9ec` the same decline passed whenever the submodule was checked out. A branch that only bumps a pin reaches this: the round reviews the pinned repository's range, its rows go in this branch's findings record, and a pin needs a mark. The refusal asks for \"the committed file or folder\", which the author has already named. Naming the pin's folder, `src/orders-api`, should get past it, but that is less exact and no page says so. Fix: when a named path sits under a pin HEAD holds, look it up in that repository at the pinned commit (`collect.gitlink` reads that commit), and add a test with a pin. | Verified, read: `held` uses `Source(root, \"HEAD\").files(\".\")`, which is `git ls-tree -r`; `_paths` accepts a word only when it is in that set; the diff removes `(pathlib.Path(root) / word).exists()`; `plan_round` in `wslib/review.py` starts a pin bump's sessions in the pinned repository; `needing` in `wslib/mark.py` counts any path under `src/`; `tests/test_finding_lifecycle.py` has no pin case. Inferred: the refusal itself, and that the folder's name passes. | fixed in 5ccba0e: a path under a pin is looked up at the pinned commit; test_a_file_in_a_pinned_repository_is_a_home_when_the_pinned_commit_holds_it fails without it |\n| 69 | code | blocker | obvious-fix | `wslib/collect.py`, `_verdict` and `STOP` | A line that gives both verdicts is read as `confirmed` when a file name sits between them. `STOP` ends the verdict's own words at any `.` or `/`, including those inside a path, and only the first piece after that is checked. So `23, confirmed for wslib/collect.py but reopened for wslib/mark.py, test_x` counts as confirmed, and so does the same line with bare file names in backticks. The row is then settled and never re-checked, although the reviewer reopened part of it. Q147 says such a line is still refused, and the old code refused it. Fix: treat `.` as a stop only before a space or the end of the line, and drop `/` from `STOP`. `confirmed/reopened` is still caught by `GIVEN.match(own)`. Add a case with a path in it. | Verified, read and traced by hand: the text after `confirmed` splits into ` for wslib`, `collect`, `py but reopened for wslib` and so on. `own` is the first piece and `after` the second. `JOINED` searches `own` only, so the result is `confirmed`. The old test, `len(set(VERDICT.findall(...))) != 1`, refused it. No case in `test_a_re_check_s_verdict_is_the_word_right_after_the_row_number` puts a path between the two verdicts. Not run. | fixed in 2a506ff by a redesign: the verdict is a field of its own, as in `row 23 \\| confirmed \\| evidence`, and a field that holds anything but one of the two words refuses the reply; test_a_re_check_s_verdict_is_its_own_field_and_the_evidence_is_never_read_for_one holds the line with two paths and fails without it |\n| 70 | code | should-fix | obvious-fix | `wslib/collect.py`, `_judge_recheck` and `_verdict` | A summary line such as `22 confirmed, 2 reopened` is taken as row 22's line. If row 22 also has its own line, two lines match and the whole reply is refused, so the paid session is lost, as in the defect Q147 closes. If the reviewer skipped row 22, the summary now counts as its `confirmed` verdict, where the old code refused it for holding both words. Lines are still picked by a verdict word anywhere in them, so `3 rows were reopened` also clashes with row 3's own line. Fix: pick lines by `_verdict`, and refuse a verdict followed by a number and the other verdict word. | Verified, read: `lines` filters on `start.match(line) and VERDICT.search(line)`. For the summary line, `after` is ` 2 reopened`, which `GIVEN` does not match because of the digit, so `_verdict` returns `confirmed`. `review-recheck.txt` does not forbid a summary line. Inferred: how often a reviewer writes one. | fixed in 2a506ff: a line is a row's only when the row's number is alone in its first field, so a line that counts rows is never one; test_a_line_that_counts_rows_is_no_row_s_line fails without it |\n| 72 | code | nit | obvious-fix | `wslib/mark.py`, `refusals` (both blocking-row messages) and `declined_without_basis` (its last message) | The refusals suggest declines that the mark now refuses. Two say to decline a blocking row \"with a tracker key and a quote or comment id\". Since Q133 that is no home for a code finding. The example `declined: <reason>; accepted by AB 2026-11-30` names no home either. Add \"and the file or register row that holds it\" to each. | Verified, read: the three messages and `declined_without_home`. `tests/test_review_mark.py` now expects `declined: SEC-12 says \"...\"` to be refused on a blocking code row. | fixed in 5ccba0e: test_a_blocking_row_s_refusals_ask_for_the_home_too and test_the_example_acceptance_names_a_home fail without it |\n| 75 | code | nit | obvious-fix | `wslib/mark.py`, `PATHLIKE` | Some committed files at the top of the repository cannot be named as a home. `.gitignore` and `.gitmodules` do not match the pattern, and `kit.lock.json`, which an instance has at its top, is cut to `kit.lock`. Such a decline is refused although HEAD holds the file. Since `held` now gives the exact set of paths, matching the text's words against that set would be simpler. | Verified, read: the second alternative, `[\\w-]+\\.[A-Za-z]\\w*`, needs a character before the dot and allows one extension; the first needs a `/`. Traced by hand, not run. | fixed in 5ccba0e by a redesign: each word is looked up in what HEAD holds, with no pattern of a path; test_a_decline_names_a_path_or_a_register_row holds the three files and fails without it |\n| 76 | code | nit | obvious-fix | `wslib/mark.py`, module docstring | The docstring says `review mark` \"refuses unless all of these hold\" and lists the conditions, but leaves out this slice's three: a fixed row names its check, a declined row names its home, and a deferred row names an open register row at HEAD. | Verified, read: the docstring's second paragraph against the loop in `refusals` that calls `fixed_without_check`, `declined_without_home` and `defects.deferred_problem`. | fixed in 5ccba0e: `git grep -n \"every row settled by a change names a check\" -- wslib/mark.py` printed nothing at c035272 and prints the docstring's line now |\n| 77 | docs drift | should-fix | obvious-fix | `docs/code-review.md`, \"On your own branch\" step 5; `docs/playbooks/review-orchestrator.md`, \"In short\", the \"Stop when\" paragraph after the steps, and the blocking-row bullet under \"The mark\" | These passages say a blocking row first reported in the marked round passes when it is declined with a tracker key and a quote or comment id, or with initials and a date. Since Q133 that is not enough for a row outside security and architecture. A code or test adequacy blocker declined as `SEC-12 says \"...\"` meets this rule, but the mark then refuses it for naming no home. An acceptance with initials and a date also needs a path or register row, in every dimension. The general decline rule appears elsewhere on both pages, but these passages read as the full condition. Fix: add that the decline must also name a committed path or register row, unless it is a security or architecture finding with its ticket shown. The two blocking-row refusal messages in `refusals` in `wslib/mark.py` give the same incomplete advice. | **Verified**, read: `refusals` runs `declined_without_basis(row, every_dimension=True)` on such rows, then `declined_without_home` on every row. The latter accepts a ticket only when `dimension_of(row) in BASIS_DIMENSIONS`. `test_a_security_or_architecture_decline_s_ticket_is_its_home` expects a refusal for code, test adequacy and reuse, and for an acceptance that names no path. **Inferred**: that an author would stop at these passages. | fixed in 4f22610, and the messages in 5ccba0e: each passage says the decline also names where the defect now lives; docs/records/instruction-reviews/2026-12-08-l4r3-code-review.md and docs/records/instruction-reviews/2026-12-08-l4r3-review-orchestrator.md |\n| 78 | docs drift | should-fix | obvious-fix | `README.md`, Limits, the `person_only` bullet; also the rules table row on commands only a person runs | The bullet says `ledger --close`, `review cap` and `review accept` refuse when standard input is not a terminal, and that the command's own check still stops a run the hook misses. This change adds a register row saying the Windows null device counts as a terminal, so that check does not refuse there. Limits does not mention it. The plan asks for a Limits line when a guard gap already open on main is recorded. Fix: add one sentence on the Windows null device to the bullet. | **Verified**, read: `not_a_person` in `wslib/review.py` relies on `stdin.isatty()` after the marker variables. The 2026-12-08 row in `docs/records/defects.md` cites the CI run. A search of the README for \"null device\" finds nothing. The plan's rule is under \"Already open on main\". **Inferred**: the Windows behavior itself, taken from the register row. | fixed in 4f22610: the bullet names the null device on Windows; docs/records/instruction-reviews/2026-12-08-l4r3-readme.md |\n| 79 | docs drift | nit | obvious-fix | `docs/playbooks/review-orchestrator.md`, \"Collecting\", the sentence on when a re-check is complete | The page says a re-check gives each row \"one line, `confirmed` or `reopened`\". It does not give the new rule (Q147): the verdict is the word right after the row number, a later use of either word is ignored, and a line giving both as its verdict is refused. Someone reading a refused re-check cannot learn why from this page. Fix: add a clause saying the verdict comes right after the row number. | **Verified**, read: `_verdict` and `_judge_recheck` in `wslib/collect.py`, and the \"Collecting\" section. The re-check template already asks for \"its number, confirmed or reopened\", so the reviewer's brief is correct. | fixed in a2321de: the paragraph gives the fixed form a re-check's line takes and how it is read, and so does the template; test_the_re_check_s_prompt_gives_the_form_its_line_is_judged_by, docs/records/instruction-reviews/2026-12-08-l4r4-review-orchestrator.md |\n| 80 | docs drift | nit | decision | `docs/playbooks/architecture-review.md`, step 7 | Step 7 still offers `deferred to <where>` with a reason, or `declined` with a reason, and does not link to the finding lifecycle. The change added that exception to the matching step of the reuse checklist. An architecture row in a findings record has stricter rules: a deferral quotes an open register row, and a decline needs a shown ticket, or an acceptance plus a home. Decide whether to add the same sentence here, or leave it out because the orchestrator sends its reviewer only to step 4. | **Verified**, read: step 7 of `architecture-review.md`, step 6 of `reuse-checklist.md`, and `deferred_problem`, `declined_without_basis` and `declined_without_home`. **Inferred**: that an author would settle a findings-record row from step 7. | fixed in 4f22610: step 7 links the finding lifecycle for a row of a findings record; docs/records/instruction-reviews/2026-12-08-l4r3-architecture-review.md |\n| 84 | reuse | nit | decision | `wslib/collect.py:60-63`, `VERDICT`, `GIVEN`, `JOINED` | Scattered value: the verdict words `(confirmed\\|reopened)` are now written by hand in three patterns, two of them new. `_judge_recheck` filters lines with `VERDICT`, then `_verdict` reads them with the other two, so a word added to only one would be found and then refused. `JOINING` is already a shared fragment, and a `WORDS` fragment beside it would do the same for the verdicts. | Verified: a Grep of `wslib/` for `confirmed\\\\\\|reopened` finds 3 lines, `collect.py:60`, `:62` and `:63`; `_judge_recheck` and `_verdict` read in the diff. | fixed in 2a506ff: the patterns are gone and the two words stand in one tuple; `git grep -n \"VERDICTS = \" -- wslib/collect.py` printed nothing at c035272 and prints it now |\n| 85 | security | should-fix | decision | `wslib/collect.py`, `_verdict` | A split verdict can now count as `confirmed`; the old code refused it. `_verdict` looks for the other word only in the verdict's own words and in the first non-blank clause after them. So `23, confirmed for the code, test_x; reopened for the page` reads as `confirmed`, and so does `23, confirmed (partly), reopened`. The collector then records the row as re-checked by its content, so no later round asks about it and the mark accepts it, even for a blocker. Q147 says a line that gives both as its verdict is still refused. Option: also refuse when a later clause after `;` or `.`, or after a closing parenthesis, starts with the other word. The quoted `\", reopened\"` test case would still pass. | Verified, read: I traced both lines through `GIVEN`, `STOP`, `JOINED` and `after`. `test_a_re_check_s_verdict_is_the_word_right_after_the_row_number` has no case with a test name between the two verdicts. `rechecked_before` and `state` then settle the row. Inferred: that a reviewer would write such a line; not run. | fixed in 2a506ff by the redesign row 69 names: a split verdict in the verdict's field refuses the reply, and the template says a fault fixed only in part is reopened. By decision, the evidence is never read for a verdict, so a reviewer who writes confirmed in the field and a split in the evidence has confirmed the row; test_a_re_check_s_verdict_is_its_own_field_and_the_evidence_is_never_read_for_one holds both and fails without it |\n| 87 | security | nit | obvious-fix | `wslib/collect.py`, `report` and `finding_rows` | Reviewer text can still reach the terminal uncleaned. `_printable` wraps only the findings lines. For a dimension that is not complete, `report` prints `why_not` as it is, and `finding_rows` puts up to 60 raw characters of the reviewer's table line in it. An escape sequence or bidirectional control in a malformed row is therefore printed, which is the exposure rows 20 and 51 were meant to close. `defects check` also prints a disposition's quoted text uncleaned. Fix: pass every printed line through `_printable`. | Verified, read: the `not complete: {entry['why_not']}` line has no `_printable`, and `finding_rows` adds `{line.strip()[:60]}`. `defects.check` calls `out(f\"  {why}\")`. Inferred: that a transcript carries such characters; not run. | fixed in 5ccba0e: report and defects check each print through one filter; test_a_control_character_in_a_disposition_is_not_printed and test_a_control_character_in_why_a_dimension_is_not_complete_is_not_printed fail without it |\n| 89 | security | nit | obvious-fix | `wslib/defects.py`, `problems` and `check`; `wslib/collect.py`, `read_findings` | `defects check` passes a deferred row it cannot parse. `read_findings` keeps only rows with exactly eight cells, so an unescaped pipe in a disposition drops the row without a word. The check then prints that every deferred finding names an open row, and exits 0. A `--record` file with no findings table passes the same way. `review mark` still refuses the dropped row as missing, so the harm is limited to this command. Fix: fail when a numbered table row does not have eight cells, or when the file has no `### Review of` line. | Verified, read: the `len(row) == 8` filter in `read_findings`; `problems` reads only `[\"rows\"]`; `refusals` reports a row that is \"missing from the findings record\". Inferred: the exit code; not run. | fixed in 5ccba0e: test_a_file_that_is_no_findings_record_or_holds_a_broken_row_is_not_a_pass fails without it |\n| 90 | test adequacy | should-fix | obvious-fix | `tests/test_finding_lifecycle.py`, `test_a_reopened_row_is_shown_at_the_grade_the_mark_gives_it`; `wslib/collect.py:898`, `report` | The test's name says a reopened row is shown at the mark's grade, but it checks only the order of row numbers `shown` returns. No test reads the line the person sees. `report` prints the raw severity cell, `row[2]`, not the computed grade. So a reopened row that blocks through a duplicate is listed first but still labelled `nit` or `should-fix`. Row 58's fix therefore reaches the order and not the label. Add an assertion on `report`'s output for such a row, and print the grade that assertion needs. | Verified, read: `shown` ranks with `grades(...)` and returns the rows unchanged; `report` formats `row[2]`; the test compares only `r[0]`. Inferred: the printed label, not run. | fixed in 5ccba0e: such a row is labelled with the grade it counts at; test_a_reopened_row_is_shown_at_the_grade_the_mark_gives_it and, on the printed line, test_a_blocker_marked_duplicate_of_a_lower_row_stays_blocking_after_a_reopen fail without it |\n| 91 | test adequacy | nit | obvious-fix | `tests/test_review_mark.py:311-313`, in `test_a_blocker_marked_duplicate_of_a_lower_row_stays_blocking_after_a_reopen` | The only test that `report` passes on the reopened pairs replaces `shown` with a mock and checks its third argument. That tests the shape of the fix, not what the caller sees. The pair it checks, (1, 3), is also from the current round, which `shown` already adds from `completion[\"rechecked\"]`. The `reopens` argument matters only for a pair from an earlier round, and no test builds one through real records. If `report` read only the newest record's pairs, every test would pass. Use a third round, or an earlier completion record with a pair, and check the printed order. | Verified, read: the mock and its assertion; `again` in `shown` (`collect.py:853-856`); a search of `tests/` for `reopened` finds earlier-round pairs only in the hand-written `[(1, 3)]` unit case. Inferred: that the narrowed version passes; not run. | fixed in 5ccba0e: test_a_blocker_marked_duplicate_of_a_lower_row_stays_blocking_after_a_reopen runs a third round on real records and reads the printed line, with no mock |\n| 92 | test adequacy | nit | obvious-fix | `tests/test_review_collect.py`, `test_a_re_check_s_verdict_is_the_word_right_after_the_row_number`; `wslib/collect.py:167`, `_verdict` | The docstring names three ways a line gives both verdicts. The first, the other word right beside the first, has no case that needs it: every both-verdict case is also caught by `JOINED` or by the words after a stop. Removing `GIVEN.match(own)` would pass the test, and `23, confirmed reopened, test_x` would then count as confirmed. The `/` and `(` stops are not isolated either, since `GIVEN` skips punctuation, and no both-verdict case uses `;`, `:` or a long dash, or the joining word `then`. Add `23, confirmed reopened, test_x`, `23, confirmed for the code; reopened for the page` and `23, confirmed for the code (reopened for the page)`. | Verified, read: `GIVEN`, `JOINED`, `STOP`, `_verdict` and the 14 cases. Inferred: that the mutations pass; each case traced by hand, not run. | fixed in 2a506ff: the stops and joining words are gone, and any field but one of the two words refuses the reply; test_a_re_check_s_verdict_is_its_own_field_and_the_evidence_is_never_read_for_one holds a field with both words, joined by a comma, a slash, a semicolon and a word |\n| 93 | test adequacy | nit | decision | `wslib/collect.py:167`, `_verdict`; the same test | No case fixes what happens when a second verdict comes after the guarding test, such as `23, confirmed, test_x, but reopened for the page`. The old code refused that line. The new code looks only at the first words after the verdict, finds `test_x`, and counts the row confirmed. Q147 says a line that gives both as its verdict is still refused, and this line can be read that way. Decide which answer is wanted and add the case. | Verified, read: `after` is the first non-blank piece after a stop, and nothing later is read; no case has a joined verdict after the test's name. Inferred: the result `confirmed`; not run. | fixed in 2a506ff, with the answer decided: the line as written here is refused, since it has no verdict field. In the new form, confirmed in its field with \"but reopened for the page\" in the evidence counts as confirmed, the reviewer's error against the template, as the docstring says; test_a_re_check_s_verdict_is_its_own_field_and_the_evidence_is_never_read_for_one holds it and fails without the fix |\n| 95 | test adequacy | nit | obvious-fix | `DeclinedRowTests.test_a_decline_names_a_path_or_a_register_row`, case `declined: ../outside.py`; `wslib/mark.py:656`, `_paths` | This case does not test a path outside the repository. It is refused only because HEAD holds no `outside.py`. `PATHLIKE` drops the leading `../`, so `declined: ../calc.py` would be read as `calc.py` and pass. This change also removed the explicit `..` guard, and the case could not show whether that mattered. Use a name that HEAD does hold, such as `../calc.py`, and make the pattern refuse it. | Verified, read: `PATHLIKE` needs a word character or a dash before the first slash, so `../calc.py` yields `calc.py`; the fixture has no `outside.py`. Inferred: that `../calc.py` passes, at the base too; not run. | fixed in 5ccba0e: the case names ../calc.py, and test_a_decline_names_a_path_or_a_register_row fails without the fix |\n| 96 | test adequacy | nit | obvious-fix | `wslib/runner.py:1121`, `command_defects`; `DeferredRowTests` | `--record` is now the only way to run `defects check` on a detached HEAD, and the new error tells the person to use it. No test runs the command with that option: the tests call `defects.check(record=...)` directly, and both command runs leave it out. If `command_defects` stopped passing `args.record`, the suite would still pass. Add one run with `--record` after the detached one in `test_the_command_exits_1_on_a_deferral_to_a_closed_row`. | Verified, read: both `subprocess.run` calls in that test; a search of `tests/*.py` for `--record` finds only the message check. Inferred: that dropping the argument passes the Python tests; not run. | fixed in 5ccba0e: test_the_command_exits_1_on_a_deferral_to_a_closed_row runs the command with --record on a detached HEAD |\n| 97 | whole-branch | should-fix | obvious-fix | `wslib/defects.py:89-106` `newest_record`, `:124-127` `check` | After a rebase or an amend, `defects check` can pass without reading anything. `newest_record` skips every record whose commit HEAD does not reach. If that skips all of them, `check` prints \"No findings record of B is on this branch's history, so no deferred finding to check\" and exits 0. The branch's folder may still hold a record with a deferral to a closed or missing row. The collector handles this case by matching patch ids or refusing until `--carry` is given. `review accept` then carries a rebased mark forward without running the lifecycle rules, so `defects check` is the only check left there. Fix: when the branch's folder holds 12-hex records but none is on HEAD's history, raise `DefectsError` asking for `--record`. Exit 0 only when the folder holds none. | Verified, read: the `ancestor(root, commit, \"HEAD\")` filter and the `return 0` when `record is None`; `collect.previous` places or refuses such records; `mark.accept` calls `status` and never `refusals`. Inferred: the exit code after a rebase; not run. | fixed in 5ccba0e: test_a_record_only_off_the_branch_s_history_is_not_a_pass fails without it |\n| 98 | whole-branch | should-fix | obvious-fix | `wslib/mark.py:720` `fixed_without_check` | A blank Disposition cell gets past the \"fixed names its check\" rule. The function returns None when the disposition is empty. `collect.state` treats a blank as a claimed fix, and as `settled` once a re-check has covered the row. So if the mark refuses a re-checked row for naming no check, emptying its cell lets the mark pass, even for an earlier round's blocker. The row fingerprint leaves out the disposition, so it does not catch this. It also contradicts the docstring, which says every disposition but open, declined, deferred and a duplicate claims a fix. Fix: drop `not disposition or`, so a blank is refused like any other unnamed fix. | Verified, read: `if not disposition or collects.SETTLED.match(...)`; `state` returns \"settled\" when `tuple(row[:7]) in settled` (`collect.py:519-523`); `digest` covers `row[:7]` only; `cells` keeps an empty eighth cell, so the row is still read. Inferred: that the mark is then written; not run. | fixed in 5ccba0e: a blank cell claims a fix; test_a_fix_claim_names_a_check_that_exists fails without it |",
+      "base commit": "c035272df1004cab0924ed0869229fce2a167124",
+      "tip commit": "c7ee4522265d4f516084c7bdb5fd9b94e35d7318"
+     }
+    }
+   ]
+  },
+  {
+   "label": "reuse",
+   "template": "advisory-dimension",
+   "complete": true,
+   "why_not": null,
+   "findings": 4,
+   "rows": [
+    119,
+    120,
+    121,
+    122
+   ],
+   "inputs": {
+    "dimension": "reuse",
+    "guide": "steps 2 to 4 of the reviewer's steps in docs/playbooks/reuse-checklist.md",
+    "base commit": "c035272df1004cab0924ed0869229fce2a167124",
+    "tip commit": "c7ee4522265d4f516084c7bdb5fd9b94e35d7318",
+    "request text": "### L4: The finding lifecycle\n\nThe rules go on [the review orchestrator's page](../playbooks/review-orchestrator.md), each tagged with what enforces it.\n\n- **Verify before fixing.** The author checks a finding against the code before acting on it.\n- **\"Fixed\" names the check that fails without the fix.** A row marked fixed with no check named stops the mark.\n- **A decline names where the defect now lives,** and a decline rests on a search of the whole code, not a part of it. A deferred row names an open row of the [defect register](../records/defects.md).\n- **A direction rule replaces a round count.** Rounds go on while each round's findings are fewer or narrower than the last. A round that widens the change stops for the person.\n- **At most five nits are reported to the person,** and the rest are given as a count. Each reviewer's reply and the findings record keep every row, so L2's count and L3's row check hold. The template draws a written line between a finding that blocks and one that does not.\n- **The cross-check.** `python3 ws.py defects check` fails a deferred finding whose register row is closed or missing. Until M8 it reads the register's file only.\n\n41. The mark writer refuses a row marked fixed that names no check, and a declined row that names no home. `ws.py defects check` fails a deferred finding whose register row is closed or missing. (V1)\n42. A recorded review with more than five nits reports five and a count to the person, while its findings record keeps every row. (V1)\n\nChanged by the maintainer on 2026-12-07 (Q133): In L4, a tracker key is no longer a home for a declined finding, except for the security and architecture declines \"L3\" allows.\n\nAllowed by the maintainer on 2026-12-07 (Q147), as one exception to the frozen scope: L4 also fixes `_judge_recheck` in `wslib/collect.py`, which looked for \"confirmed\" and \"reopened\" anywhere in a row's line. It reads the verdict right after the row number, and still refuses a line that gives both as its verdict. Changed on 2026-12-08 by the coordinator, after that reading failed in two rounds: the template asks for one line per row in a fixed form, `row 23 | confirmed | evidence`. The collector reads the number and the verdict's field exactly, and never reads the evidence for a verdict. A partial fix written as `confirmed` in its field is the reviewer's error against the template.",
+    "plan": "docs/plans/m4-fail-closed-guards-review-loop-and-evals.md",
+    "path": "other",
+    "reuse line": "Reuse: searched wslib/ and parts/ for a markdown table reader, a person check and a findings-row reader; reused collect.cells, collect.read_findings, collect.grades, review.not_a_person and mark.TRACKER_KEY; wslib/defects.py is new, since nothing read the defect register. This fix round: searched wslib/ and parts/ for a manifest parts reader, a reader of the paths a commit holds, a disposition reader, the \", reopened\" suffix and a walk over carried records; reused parts.used_names, mark.Source.files, defects.plain, collect.grades and collect.reopened_as; moved the mark's walk into collect.carried and the suffix into collect.dimension_of; mark.held is new and adds the folders above each file Source.files lists. The collector fix (Q147): searched wslib/ and parts/ for a reader of a reply line's verdict; none but _judge_recheck, which now reads one fixed line per row with collect.cells, collect._plain and collect.recheck_rows; collect.VERDICTS is new.\nFix round 3: searched wslib/ for a tree lister that tells pins apart and a pinned file lookup; Source.files gives names alone and collect.gitlink one path, so mark.Held reads ls-tree itself; reused collect._printable, collect.cells and collect.read_findings."
+   },
+   "attempts": [
+    {
+     "record": "docs/records/reviews/dispatches/m4-l4/c7ee4522265d-reuse-1.json",
+     "attempt": 1,
+     "outcome": "closed",
+     "tier": "worker",
+     "session": "31b75c1e-b039-453a-b6ce-c93e61a73ba9",
+     "accepted": true,
+     "complete": true,
+     "why_not": null,
+     "inputs": {
+      "dimension": "reuse",
+      "guide": "steps 2 to 4 of the reviewer's steps in docs/playbooks/reuse-checklist.md",
+      "base commit": "c035272df1004cab0924ed0869229fce2a167124",
+      "tip commit": "c7ee4522265d4f516084c7bdb5fd9b94e35d7318",
+      "request text": "### L4: The finding lifecycle\n\nThe rules go on [the review orchestrator's page](../playbooks/review-orchestrator.md), each tagged with what enforces it.\n\n- **Verify before fixing.** The author checks a finding against the code before acting on it.\n- **\"Fixed\" names the check that fails without the fix.** A row marked fixed with no check named stops the mark.\n- **A decline names where the defect now lives,** and a decline rests on a search of the whole code, not a part of it. A deferred row names an open row of the [defect register](../records/defects.md).\n- **A direction rule replaces a round count.** Rounds go on while each round's findings are fewer or narrower than the last. A round that widens the change stops for the person.\n- **At most five nits are reported to the person,** and the rest are given as a count. Each reviewer's reply and the findings record keep every row, so L2's count and L3's row check hold. The template draws a written line between a finding that blocks and one that does not.\n- **The cross-check.** `python3 ws.py defects check` fails a deferred finding whose register row is closed or missing. Until M8 it reads the register's file only.\n\n41. The mark writer refuses a row marked fixed that names no check, and a declined row that names no home. `ws.py defects check` fails a deferred finding whose register row is closed or missing. (V1)\n42. A recorded review with more than five nits reports five and a count to the person, while its findings record keeps every row. (V1)\n\nChanged by the maintainer on 2026-12-07 (Q133): In L4, a tracker key is no longer a home for a declined finding, except for the security and architecture declines \"L3\" allows.\n\nAllowed by the maintainer on 2026-12-07 (Q147), as one exception to the frozen scope: L4 also fixes `_judge_recheck` in `wslib/collect.py`, which looked for \"confirmed\" and \"reopened\" anywhere in a row's line. It reads the verdict right after the row number, and still refuses a line that gives both as its verdict. Changed on 2026-12-08 by the coordinator, after that reading failed in two rounds: the template asks for one line per row in a fixed form, `row 23 | confirmed | evidence`. The collector reads the number and the verdict's field exactly, and never reads the evidence for a verdict. A partial fix written as `confirmed` in its field is the reviewer's error against the template.",
+      "plan": "docs/plans/m4-fail-closed-guards-review-loop-and-evals.md",
+      "path": "other",
+      "reuse line": "Reuse: searched wslib/ and parts/ for a markdown table reader, a person check and a findings-row reader; reused collect.cells, collect.read_findings, collect.grades, review.not_a_person and mark.TRACKER_KEY; wslib/defects.py is new, since nothing read the defect register. This fix round: searched wslib/ and parts/ for a manifest parts reader, a reader of the paths a commit holds, a disposition reader, the \", reopened\" suffix and a walk over carried records; reused parts.used_names, mark.Source.files, defects.plain, collect.grades and collect.reopened_as; moved the mark's walk into collect.carried and the suffix into collect.dimension_of; mark.held is new and adds the folders above each file Source.files lists. The collector fix (Q147): searched wslib/ and parts/ for a reader of a reply line's verdict; none but _judge_recheck, which now reads one fixed line per row with collect.cells, collect._plain and collect.recheck_rows; collect.VERDICTS is new.\nFix round 3: searched wslib/ for a tree lister that tells pins apart and a pinned file lookup; Source.files gives names alone and collect.gitlink one path, so mark.Held reads ls-tree itself; reused collect._printable, collect.cells and collect.read_findings."
+     }
+    }
+   ]
+  },
+  {
+   "label": "security",
+   "template": "review-dimension",
+   "complete": true,
+   "why_not": null,
+   "findings": 2,
+   "rows": [
+    123,
+    124
+   ],
+   "inputs": {
+    "dimension": "security",
+    "guide": "none",
+    "base commit": "c035272df1004cab0924ed0869229fce2a167124",
+    "tip commit": "c7ee4522265d4f516084c7bdb5fd9b94e35d7318",
+    "request text": "### L4: The finding lifecycle\n\nThe rules go on [the review orchestrator's page](../playbooks/review-orchestrator.md), each tagged with what enforces it.\n\n- **Verify before fixing.** The author checks a finding against the code before acting on it.\n- **\"Fixed\" names the check that fails without the fix.** A row marked fixed with no check named stops the mark.\n- **A decline names where the defect now lives,** and a decline rests on a search of the whole code, not a part of it. A deferred row names an open row of the [defect register](../records/defects.md).\n- **A direction rule replaces a round count.** Rounds go on while each round's findings are fewer or narrower than the last. A round that widens the change stops for the person.\n- **At most five nits are reported to the person,** and the rest are given as a count. Each reviewer's reply and the findings record keep every row, so L2's count and L3's row check hold. The template draws a written line between a finding that blocks and one that does not.\n- **The cross-check.** `python3 ws.py defects check` fails a deferred finding whose register row is closed or missing. Until M8 it reads the register's file only.\n\n41. The mark writer refuses a row marked fixed that names no check, and a declined row that names no home. `ws.py defects check` fails a deferred finding whose register row is closed or missing. (V1)\n42. A recorded review with more than five nits reports five and a count to the person, while its findings record keeps every row. (V1)\n\nChanged by the maintainer on 2026-12-07 (Q133): In L4, a tracker key is no longer a home for a declined finding, except for the security and architecture declines \"L3\" allows.\n\nAllowed by the maintainer on 2026-12-07 (Q147), as one exception to the frozen scope: L4 also fixes `_judge_recheck` in `wslib/collect.py`, which looked for \"confirmed\" and \"reopened\" anywhere in a row's line. It reads the verdict right after the row number, and still refuses a line that gives both as its verdict. Changed on 2026-12-08 by the coordinator, after that reading failed in two rounds: the template asks for one line per row in a fixed form, `row 23 | confirmed | evidence`. The collector reads the number and the verdict's field exactly, and never reads the evidence for a verdict. A partial fix written as `confirmed` in its field is the reviewer's error against the template.",
+    "plan": "docs/plans/m4-fail-closed-guards-review-loop-and-evals.md",
+    "path": "other",
+    "reuse line": "Reuse: searched wslib/ and parts/ for a markdown table reader, a person check and a findings-row reader; reused collect.cells, collect.read_findings, collect.grades, review.not_a_person and mark.TRACKER_KEY; wslib/defects.py is new, since nothing read the defect register. This fix round: searched wslib/ and parts/ for a manifest parts reader, a reader of the paths a commit holds, a disposition reader, the \", reopened\" suffix and a walk over carried records; reused parts.used_names, mark.Source.files, defects.plain, collect.grades and collect.reopened_as; moved the mark's walk into collect.carried and the suffix into collect.dimension_of; mark.held is new and adds the folders above each file Source.files lists. The collector fix (Q147): searched wslib/ and parts/ for a reader of a reply line's verdict; none but _judge_recheck, which now reads one fixed line per row with collect.cells, collect._plain and collect.recheck_rows; collect.VERDICTS is new.\nFix round 3: searched wslib/ for a tree lister that tells pins apart and a pinned file lookup; Source.files gives names alone and collect.gitlink one path, so mark.Held reads ls-tree itself; reused collect._printable, collect.cells and collect.read_findings."
+   },
+   "attempts": [
+    {
+     "record": "docs/records/reviews/dispatches/m4-l4/c7ee4522265d-security-1.json",
+     "attempt": 1,
+     "outcome": "closed",
+     "tier": "driver",
+     "session": "f6b36b94-46eb-44aa-a93a-dabe3a73abbd",
+     "accepted": true,
+     "complete": true,
+     "why_not": null,
+     "inputs": {
+      "dimension": "security",
+      "guide": "none",
+      "base commit": "c035272df1004cab0924ed0869229fce2a167124",
+      "tip commit": "c7ee4522265d4f516084c7bdb5fd9b94e35d7318",
+      "request text": "### L4: The finding lifecycle\n\nThe rules go on [the review orchestrator's page](../playbooks/review-orchestrator.md), each tagged with what enforces it.\n\n- **Verify before fixing.** The author checks a finding against the code before acting on it.\n- **\"Fixed\" names the check that fails without the fix.** A row marked fixed with no check named stops the mark.\n- **A decline names where the defect now lives,** and a decline rests on a search of the whole code, not a part of it. A deferred row names an open row of the [defect register](../records/defects.md).\n- **A direction rule replaces a round count.** Rounds go on while each round's findings are fewer or narrower than the last. A round that widens the change stops for the person.\n- **At most five nits are reported to the person,** and the rest are given as a count. Each reviewer's reply and the findings record keep every row, so L2's count and L3's row check hold. The template draws a written line between a finding that blocks and one that does not.\n- **The cross-check.** `python3 ws.py defects check` fails a deferred finding whose register row is closed or missing. Until M8 it reads the register's file only.\n\n41. The mark writer refuses a row marked fixed that names no check, and a declined row that names no home. `ws.py defects check` fails a deferred finding whose register row is closed or missing. (V1)\n42. A recorded review with more than five nits reports five and a count to the person, while its findings record keeps every row. (V1)\n\nChanged by the maintainer on 2026-12-07 (Q133): In L4, a tracker key is no longer a home for a declined finding, except for the security and architecture declines \"L3\" allows.\n\nAllowed by the maintainer on 2026-12-07 (Q147), as one exception to the frozen scope: L4 also fixes `_judge_recheck` in `wslib/collect.py`, which looked for \"confirmed\" and \"reopened\" anywhere in a row's line. It reads the verdict right after the row number, and still refuses a line that gives both as its verdict. Changed on 2026-12-08 by the coordinator, after that reading failed in two rounds: the template asks for one line per row in a fixed form, `row 23 | confirmed | evidence`. The collector reads the number and the verdict's field exactly, and never reads the evidence for a verdict. A partial fix written as `confirmed` in its field is the reviewer's error against the template.",
+      "plan": "docs/plans/m4-fail-closed-guards-review-loop-and-evals.md",
+      "path": "other",
+      "reuse line": "Reuse: searched wslib/ and parts/ for a markdown table reader, a person check and a findings-row reader; reused collect.cells, collect.read_findings, collect.grades, review.not_a_person and mark.TRACKER_KEY; wslib/defects.py is new, since nothing read the defect register. This fix round: searched wslib/ and parts/ for a manifest parts reader, a reader of the paths a commit holds, a disposition reader, the \", reopened\" suffix and a walk over carried records; reused parts.used_names, mark.Source.files, defects.plain, collect.grades and collect.reopened_as; moved the mark's walk into collect.carried and the suffix into collect.dimension_of; mark.held is new and adds the folders above each file Source.files lists. The collector fix (Q147): searched wslib/ and parts/ for a reader of a reply line's verdict; none but _judge_recheck, which now reads one fixed line per row with collect.cells, collect._plain and collect.recheck_rows; collect.VERDICTS is new.\nFix round 3: searched wslib/ for a tree lister that tells pins apart and a pinned file lookup; Source.files gives names alone and collect.gitlink one path, so mark.Held reads ls-tree itself; reused collect._printable, collect.cells and collect.read_findings."
+     }
+    }
+   ]
+  },
+  {
+   "label": "test adequacy",
+   "template": "review-dimension",
+   "complete": true,
+   "why_not": null,
+   "findings": 5,
+   "rows": [
+    125,
+    126,
+    127,
+    128,
+    129
+   ],
+   "inputs": {
+    "dimension": "test adequacy",
+    "guide": "the sections \"A bug fix: the red-green proof\" and \"Writing a good test\" of docs/playbooks/test-first.md, read as what to check, not steps to run",
+    "base commit": "c035272df1004cab0924ed0869229fce2a167124",
+    "tip commit": "c7ee4522265d4f516084c7bdb5fd9b94e35d7318",
+    "request text": "### L4: The finding lifecycle\n\nThe rules go on [the review orchestrator's page](../playbooks/review-orchestrator.md), each tagged with what enforces it.\n\n- **Verify before fixing.** The author checks a finding against the code before acting on it.\n- **\"Fixed\" names the check that fails without the fix.** A row marked fixed with no check named stops the mark.\n- **A decline names where the defect now lives,** and a decline rests on a search of the whole code, not a part of it. A deferred row names an open row of the [defect register](../records/defects.md).\n- **A direction rule replaces a round count.** Rounds go on while each round's findings are fewer or narrower than the last. A round that widens the change stops for the person.\n- **At most five nits are reported to the person,** and the rest are given as a count. Each reviewer's reply and the findings record keep every row, so L2's count and L3's row check hold. The template draws a written line between a finding that blocks and one that does not.\n- **The cross-check.** `python3 ws.py defects check` fails a deferred finding whose register row is closed or missing. Until M8 it reads the register's file only.\n\n41. The mark writer refuses a row marked fixed that names no check, and a declined row that names no home. `ws.py defects check` fails a deferred finding whose register row is closed or missing. (V1)\n42. A recorded review with more than five nits reports five and a count to the person, while its findings record keeps every row. (V1)\n\nChanged by the maintainer on 2026-12-07 (Q133): In L4, a tracker key is no longer a home for a declined finding, except for the security and architecture declines \"L3\" allows.\n\nAllowed by the maintainer on 2026-12-07 (Q147), as one exception to the frozen scope: L4 also fixes `_judge_recheck` in `wslib/collect.py`, which looked for \"confirmed\" and \"reopened\" anywhere in a row's line. It reads the verdict right after the row number, and still refuses a line that gives both as its verdict. Changed on 2026-12-08 by the coordinator, after that reading failed in two rounds: the template asks for one line per row in a fixed form, `row 23 | confirmed | evidence`. The collector reads the number and the verdict's field exactly, and never reads the evidence for a verdict. A partial fix written as `confirmed` in its field is the reviewer's error against the template.",
+    "plan": "docs/plans/m4-fail-closed-guards-review-loop-and-evals.md",
+    "path": "other",
+    "reuse line": "Reuse: searched wslib/ and parts/ for a markdown table reader, a person check and a findings-row reader; reused collect.cells, collect.read_findings, collect.grades, review.not_a_person and mark.TRACKER_KEY; wslib/defects.py is new, since nothing read the defect register. This fix round: searched wslib/ and parts/ for a manifest parts reader, a reader of the paths a commit holds, a disposition reader, the \", reopened\" suffix and a walk over carried records; reused parts.used_names, mark.Source.files, defects.plain, collect.grades and collect.reopened_as; moved the mark's walk into collect.carried and the suffix into collect.dimension_of; mark.held is new and adds the folders above each file Source.files lists. The collector fix (Q147): searched wslib/ and parts/ for a reader of a reply line's verdict; none but _judge_recheck, which now reads one fixed line per row with collect.cells, collect._plain and collect.recheck_rows; collect.VERDICTS is new.\nFix round 3: searched wslib/ for a tree lister that tells pins apart and a pinned file lookup; Source.files gives names alone and collect.gitlink one path, so mark.Held reads ls-tree itself; reused collect._printable, collect.cells and collect.read_findings."
+   },
+   "attempts": [
+    {
+     "record": "docs/records/reviews/dispatches/m4-l4/c7ee4522265d-test-adequacy-1.json",
+     "attempt": 1,
+     "outcome": "closed",
+     "tier": "driver",
+     "session": "e2096933-675e-4920-bfc7-6c9a9d0bfd2f",
+     "accepted": true,
+     "complete": true,
+     "why_not": null,
+     "inputs": {
+      "dimension": "test adequacy",
+      "guide": "the sections \"A bug fix: the red-green proof\" and \"Writing a good test\" of docs/playbooks/test-first.md, read as what to check, not steps to run",
+      "base commit": "c035272df1004cab0924ed0869229fce2a167124",
+      "tip commit": "c7ee4522265d4f516084c7bdb5fd9b94e35d7318",
+      "request text": "### L4: The finding lifecycle\n\nThe rules go on [the review orchestrator's page](../playbooks/review-orchestrator.md), each tagged with what enforces it.\n\n- **Verify before fixing.** The author checks a finding against the code before acting on it.\n- **\"Fixed\" names the check that fails without the fix.** A row marked fixed with no check named stops the mark.\n- **A decline names where the defect now lives,** and a decline rests on a search of the whole code, not a part of it. A deferred row names an open row of the [defect register](../records/defects.md).\n- **A direction rule replaces a round count.** Rounds go on while each round's findings are fewer or narrower than the last. A round that widens the change stops for the person.\n- **At most five nits are reported to the person,** and the rest are given as a count. Each reviewer's reply and the findings record keep every row, so L2's count and L3's row check hold. The template draws a written line between a finding that blocks and one that does not.\n- **The cross-check.** `python3 ws.py defects check` fails a deferred finding whose register row is closed or missing. Until M8 it reads the register's file only.\n\n41. The mark writer refuses a row marked fixed that names no check, and a declined row that names no home. `ws.py defects check` fails a deferred finding whose register row is closed or missing. (V1)\n42. A recorded review with more than five nits reports five and a count to the person, while its findings record keeps every row. (V1)\n\nChanged by the maintainer on 2026-12-07 (Q133): In L4, a tracker key is no longer a home for a declined finding, except for the security and architecture declines \"L3\" allows.\n\nAllowed by the maintainer on 2026-12-07 (Q147), as one exception to the frozen scope: L4 also fixes `_judge_recheck` in `wslib/collect.py`, which looked for \"confirmed\" and \"reopened\" anywhere in a row's line. It reads the verdict right after the row number, and still refuses a line that gives both as its verdict. Changed on 2026-12-08 by the coordinator, after that reading failed in two rounds: the template asks for one line per row in a fixed form, `row 23 | confirmed | evidence`. The collector reads the number and the verdict's field exactly, and never reads the evidence for a verdict. A partial fix written as `confirmed` in its field is the reviewer's error against the template.",
+      "plan": "docs/plans/m4-fail-closed-guards-review-loop-and-evals.md",
+      "path": "other",
+      "reuse line": "Reuse: searched wslib/ and parts/ for a markdown table reader, a person check and a findings-row reader; reused collect.cells, collect.read_findings, collect.grades, review.not_a_person and mark.TRACKER_KEY; wslib/defects.py is new, since nothing read the defect register. This fix round: searched wslib/ and parts/ for a manifest parts reader, a reader of the paths a commit holds, a disposition reader, the \", reopened\" suffix and a walk over carried records; reused parts.used_names, mark.Source.files, defects.plain, collect.grades and collect.reopened_as; moved the mark's walk into collect.carried and the suffix into collect.dimension_of; mark.held is new and adds the folders above each file Source.files lists. The collector fix (Q147): searched wslib/ and parts/ for a reader of a reply line's verdict; none but _judge_recheck, which now reads one fixed line per row with collect.cells, collect._plain and collect.recheck_rows; collect.VERDICTS is new.\nFix round 3: searched wslib/ for a tree lister that tells pins apart and a pinned file lookup; Source.files gives names alone and collect.gitlink one path, so mark.Held reads ls-tree itself; reused collect._printable, collect.cells and collect.read_findings."
+     }
+    }
+   ]
+  },
+  {
+   "label": "whole-branch",
+   "template": "review-dimension",
+   "complete": true,
+   "why_not": null,
+   "findings": 4,
+   "rows": [
+    130,
+    131,
+    132,
+    133
+   ],
+   "inputs": {
+    "dimension": "code",
+    "guide": "none",
+    "base commit": "3ba004bc2f3974cf05f00ea37ed6c469893c8949",
+    "tip commit": "c7ee4522265d4f516084c7bdb5fd9b94e35d7318",
+    "request text": "### L4: The finding lifecycle\n\nThe rules go on [the review orchestrator's page](../playbooks/review-orchestrator.md), each tagged with what enforces it.\n\n- **Verify before fixing.** The author checks a finding against the code before acting on it.\n- **\"Fixed\" names the check that fails without the fix.** A row marked fixed with no check named stops the mark.\n- **A decline names where the defect now lives,** and a decline rests on a search of the whole code, not a part of it. A deferred row names an open row of the [defect register](../records/defects.md).\n- **A direction rule replaces a round count.** Rounds go on while each round's findings are fewer or narrower than the last. A round that widens the change stops for the person.\n- **At most five nits are reported to the person,** and the rest are given as a count. Each reviewer's reply and the findings record keep every row, so L2's count and L3's row check hold. The template draws a written line between a finding that blocks and one that does not.\n- **The cross-check.** `python3 ws.py defects check` fails a deferred finding whose register row is closed or missing. Until M8 it reads the register's file only.\n\n41. The mark writer refuses a row marked fixed that names no check, and a declined row that names no home. `ws.py defects check` fails a deferred finding whose register row is closed or missing. (V1)\n42. A recorded review with more than five nits reports five and a count to the person, while its findings record keeps every row. (V1)\n\nChanged by the maintainer on 2026-12-07 (Q133): In L4, a tracker key is no longer a home for a declined finding, except for the security and architecture declines \"L3\" allows.\n\nAllowed by the maintainer on 2026-12-07 (Q147), as one exception to the frozen scope: L4 also fixes `_judge_recheck` in `wslib/collect.py`, which looked for \"confirmed\" and \"reopened\" anywhere in a row's line. It reads the verdict right after the row number, and still refuses a line that gives both as its verdict. Changed on 2026-12-08 by the coordinator, after that reading failed in two rounds: the template asks for one line per row in a fixed form, `row 23 | confirmed | evidence`. The collector reads the number and the verdict's field exactly, and never reads the evidence for a verdict. A partial fix written as `confirmed` in its field is the reviewer's error against the template.",
+    "plan": "docs/plans/m4-fail-closed-guards-review-loop-and-evals.md",
+    "path": "other",
+    "reuse line": "Reuse: searched wslib/ and parts/ for a markdown table reader, a person check and a findings-row reader; reused collect.cells, collect.read_findings, collect.grades, review.not_a_person and mark.TRACKER_KEY; wslib/defects.py is new, since nothing read the defect register. This fix round: searched wslib/ and parts/ for a manifest parts reader, a reader of the paths a commit holds, a disposition reader, the \", reopened\" suffix and a walk over carried records; reused parts.used_names, mark.Source.files, defects.plain, collect.grades and collect.reopened_as; moved the mark's walk into collect.carried and the suffix into collect.dimension_of; mark.held is new and adds the folders above each file Source.files lists. The collector fix (Q147): searched wslib/ and parts/ for a reader of a reply line's verdict; none but _judge_recheck, which now reads one fixed line per row with collect.cells, collect._plain and collect.recheck_rows; collect.VERDICTS is new.\nFix round 3: searched wslib/ for a tree lister that tells pins apart and a pinned file lookup; Source.files gives names alone and collect.gitlink one path, so mark.Held reads ls-tree itself; reused collect._printable, collect.cells and collect.read_findings."
+   },
+   "attempts": [
+    {
+     "record": "docs/records/reviews/dispatches/m4-l4/c7ee4522265d-whole-branch-1.json",
+     "attempt": 1,
+     "outcome": "closed",
+     "tier": "driver",
+     "session": "837aa9fa-b88f-42f3-af94-8ab2d2297429",
+     "accepted": true,
+     "complete": true,
+     "why_not": null,
+     "inputs": {
+      "dimension": "code",
+      "guide": "none",
+      "base commit": "3ba004bc2f3974cf05f00ea37ed6c469893c8949",
+      "tip commit": "c7ee4522265d4f516084c7bdb5fd9b94e35d7318",
+      "request text": "### L4: The finding lifecycle\n\nThe rules go on [the review orchestrator's page](../playbooks/review-orchestrator.md), each tagged with what enforces it.\n\n- **Verify before fixing.** The author checks a finding against the code before acting on it.\n- **\"Fixed\" names the check that fails without the fix.** A row marked fixed with no check named stops the mark.\n- **A decline names where the defect now lives,** and a decline rests on a search of the whole code, not a part of it. A deferred row names an open row of the [defect register](../records/defects.md).\n- **A direction rule replaces a round count.** Rounds go on while each round's findings are fewer or narrower than the last. A round that widens the change stops for the person.\n- **At most five nits are reported to the person,** and the rest are given as a count. Each reviewer's reply and the findings record keep every row, so L2's count and L3's row check hold. The template draws a written line between a finding that blocks and one that does not.\n- **The cross-check.** `python3 ws.py defects check` fails a deferred finding whose register row is closed or missing. Until M8 it reads the register's file only.\n\n41. The mark writer refuses a row marked fixed that names no check, and a declined row that names no home. `ws.py defects check` fails a deferred finding whose register row is closed or missing. (V1)\n42. A recorded review with more than five nits reports five and a count to the person, while its findings record keeps every row. (V1)\n\nChanged by the maintainer on 2026-12-07 (Q133): In L4, a tracker key is no longer a home for a declined finding, except for the security and architecture declines \"L3\" allows.\n\nAllowed by the maintainer on 2026-12-07 (Q147), as one exception to the frozen scope: L4 also fixes `_judge_recheck` in `wslib/collect.py`, which looked for \"confirmed\" and \"reopened\" anywhere in a row's line. It reads the verdict right after the row number, and still refuses a line that gives both as its verdict. Changed on 2026-12-08 by the coordinator, after that reading failed in two rounds: the template asks for one line per row in a fixed form, `row 23 | confirmed | evidence`. The collector reads the number and the verdict's field exactly, and never reads the evidence for a verdict. A partial fix written as `confirmed` in its field is the reviewer's error against the template.",
+      "plan": "docs/plans/m4-fail-closed-guards-review-loop-and-evals.md",
+      "path": "other",
+      "reuse line": "Reuse: searched wslib/ and parts/ for a markdown table reader, a person check and a findings-row reader; reused collect.cells, collect.read_findings, collect.grades, review.not_a_person and mark.TRACKER_KEY; wslib/defects.py is new, since nothing read the defect register. This fix round: searched wslib/ and parts/ for a manifest parts reader, a reader of the paths a commit holds, a disposition reader, the \", reopened\" suffix and a walk over carried records; reused parts.used_names, mark.Source.files, defects.plain, collect.grades and collect.reopened_as; moved the mark's walk into collect.carried and the suffix into collect.dimension_of; mark.held is new and adds the folders above each file Source.files lists. The collector fix (Q147): searched wslib/ and parts/ for a reader of a reply line's verdict; none but _judge_recheck, which now reads one fixed line per row with collect.cells, collect._plain and collect.recheck_rows; collect.VERDICTS is new.\nFix round 3: searched wslib/ for a tree lister that tells pins apart and a pinned file lookup; Source.files gives names alone and collect.gitlink one path, so mark.Held reads ls-tree itself; reused collect._printable, collect.cells and collect.read_findings."
+     }
+    }
+   ]
+  }
+ ],
+ "earlier_findings": "docs/records/reviews/findings/m4-l4/c035272df100.md",
+ "set_aside": [],
+ "rechecked": [
+  {
+   "row": 66,
+   "verdict": "confirmed",
+   "line": "row 66 | confirmed | test_a_control_character_in_why_a_dimension_is_not_complete_is_not_printed. Verified, read: `report` rebinds `out` so every line it prints, `why_not` included, goes through `_printable`, and the test puts an escape sequence in an unnumbered table line and looks for `?[2J two`. The raw reply at `wslib/dispatch.py:927` is unchanged, older code, and has an open row in `docs/records/defects.md`. Inferred: the test fails without the fix.",
+   "cells": [
+    "66",
+    "security, reopened",
+    "nit",
+    "decision",
+    "`wslib/collect.py`, `report`",
+    "`review collect` now prints reviewer-written cells (Where, Finding, Evidence) straight to the terminal of the person or agent running it. Those cells are model output taken from a session transcript. Terminal control sequences or text that tries to give instructions would reach that screen or agent as they are. Before this change the same text was only in the findings record, not printed. Option: remove control characters before printing.",
+    "20, reopened, test_a_control_character_in_a_finding_is_not_printed covers the findings lines only; verified: the cited cells now go through `_printable`, but the same function still prints reviewer text raw. `finding_rows` (`wslib/collect.py:119`) puts up to 60 characters of an unnumbered table line into its problem text, `judge` returns that as `why_not`, and `report` prints it at lines 880-882 without `_printable`. `wslib/dispatch.py:927` also prints a whole reply raw. Inferred: an escape sequence in such a line reaches the terminal. Fix: clean every line `report` prints, and test a not-complete dimension."
+   ]
+  },
+  {
+   "row": 67,
+   "verdict": "confirmed",
+   "line": "row 67 | confirmed | test_a_file_in_a_pinned_repository_is_a_home_when_the_pinned_commit_holds_it. Verified, read: `Held` reads the 160000 entries of HEAD's tree, and `_pinned` runs `git cat-file -e` in the pinned repository at the pinned commit. The test covers a held file, an uncommitted one, a missing one, the pin's folder, and a pin that is not checked out, whose refusal says so. `Checks` uses the same `Held`. Inferred: the test's result.",
+   "cells": [
+    "67",
+    "architecture",
+    "should-fix",
+    "obvious-fix",
+    "`wslib/mark.py`, `held` and `_paths`, as `declined_without_home` uses them",
+    "Traces to: decision 0001. Code repositories are pinned under `src/` as submodules, and this round's fix for row 29 cannot see inside a pin. `held` lists HEAD's own tree, which stops at the pin. So `declined: src/orders-api/Freeze.cs defines it this way` is refused as naming no place, though the file is committed at the pinned commit. At `c7cd9ec` the same decline passed whenever the submodule was checked out. A branch that only bumps a pin reaches this: the round reviews the pinned repository's range, its rows go in this branch's findings record, and a pin needs a mark. The refusal asks for \"the committed file or folder\", which the author has already named. Naming the pin's folder, `src/orders-api`, should get past it, but that is less exact and no page says so. Fix: when a named path sits under a pin HEAD holds, look it up in that repository at the pinned commit (`collect.gitlink` reads that commit), and add a test with a pin.",
+    "Verified, read: `held` uses `Source(root, \"HEAD\").files(\".\")`, which is `git ls-tree -r`; `_paths` accepts a word only when it is in that set; the diff removes `(pathlib.Path(root) / word).exists()`; `plan_round` in `wslib/review.py` starts a pin bump's sessions in the pinned repository; `needing` in `wslib/mark.py` counts any path under `src/`; `tests/test_finding_lifecycle.py` has no pin case. Inferred: the refusal itself, and that the folder's name passes."
+   ]
+  },
+  {
+   "row": 69,
+   "verdict": "confirmed",
+   "line": "row 69 | confirmed | test_a_re_check_s_verdict_is_its_own_field_and_the_evidence_is_never_read_for_one. Verified, read: `_judge_recheck` takes the second field only when it is exactly one of `VERDICTS`, so the two-path case is refused in the verdict field, and the old comma form is refused for having no field. `STOP`, `GIVEN`, `JOINED` and `_verdict` are gone, and `dispatch.replied` uses the same `judge`. Inferred: the test's result.",
+   "cells": [
+    "69",
+    "code",
+    "blocker",
+    "obvious-fix",
+    "`wslib/collect.py`, `_verdict` and `STOP`",
+    "A line that gives both verdicts is read as `confirmed` when a file name sits between them. `STOP` ends the verdict's own words at any `.` or `/`, including those inside a path, and only the first piece after that is checked. So `23, confirmed for wslib/collect.py but reopened for wslib/mark.py, test_x` counts as confirmed, and so does the same line with bare file names in backticks. The row is then settled and never re-checked, although the reviewer reopened part of it. Q147 says such a line is still refused, and the old code refused it. Fix: treat `.` as a stop only before a space or the end of the line, and drop `/` from `STOP`. `confirmed/reopened` is still caught by `GIVEN.match(own)`. Add a case with a path in it.",
+    "Verified, read and traced by hand: the text after `confirmed` splits into ` for wslib`, `collect`, `py but reopened for wslib` and so on. `own` is the first piece and `after` the second. `JOINED` searches `own` only, so the result is `confirmed`. The old test, `len(set(VERDICT.findall(...))) != 1`, refused it. No case in `test_a_re_check_s_verdict_is_the_word_right_after_the_row_number` puts a path between the two verdicts. Not run."
+   ]
+  },
+  {
+   "row": 70,
+   "verdict": "confirmed",
+   "line": "row 70 | confirmed | test_a_line_that_counts_rows_is_no_row_s_line. Verified, read: a line is a row's only when its first field is the number alone, with or without `row`, and a second field exists. So `22 confirmed, 2 reopened` and `3 rows were reopened` neither clash with a row's line nor stand in for one; the test checks both directions. Inferred: the test's result.",
+   "cells": [
+    "70",
+    "code",
+    "should-fix",
+    "obvious-fix",
+    "`wslib/collect.py`, `_judge_recheck` and `_verdict`",
+    "A summary line such as `22 confirmed, 2 reopened` is taken as row 22's line. If row 22 also has its own line, two lines match and the whole reply is refused, so the paid session is lost, as in the defect Q147 closes. If the reviewer skipped row 22, the summary now counts as its `confirmed` verdict, where the old code refused it for holding both words. Lines are still picked by a verdict word anywhere in them, so `3 rows were reopened` also clashes with row 3's own line. Fix: pick lines by `_verdict`, and refuse a verdict followed by a number and the other verdict word.",
+    "Verified, read: `lines` filters on `start.match(line) and VERDICT.search(line)`. For the summary line, `after` is ` 2 reopened`, which `GIVEN` does not match because of the digit, so `_verdict` returns `confirmed`. `review-recheck.txt` does not forbid a summary line. Inferred: how often a reviewer writes one."
+   ]
+  },
+  {
+   "row": 72,
+   "verdict": "confirmed",
+   "line": "row 72 | confirmed | test_a_blocking_row_s_refusals_ask_for_the_home_too and test_the_example_acceptance_names_a_home. Verified, read: both blocking-row messages in `refusals` end with the shared `DECLINE` text, which asks for the committed file or register row, and the example acceptance now names `wslib/calc.py`. The first test searches the whole refusal, so it would not notice if only one of the two messages lost the text. Inferred: the tests' results.",
+   "cells": [
+    "72",
+    "code",
+    "nit",
+    "obvious-fix",
+    "`wslib/mark.py`, `refusals` (both blocking-row messages) and `declined_without_basis` (its last message)",
+    "The refusals suggest declines that the mark now refuses. Two say to decline a blocking row \"with a tracker key and a quote or comment id\". Since Q133 that is no home for a code finding. The example `declined: <reason>; accepted by AB 2026-11-30` names no home either. Add \"and the file or register row that holds it\" to each.",
+    "Verified, read: the three messages and `declined_without_home`. `tests/test_review_mark.py` now expects `declined: SEC-12 says \"...\"` to be refused on a blocking code row."
+   ]
+  },
+  {
+   "row": 75,
+   "verdict": "confirmed",
+   "line": "row 75 | confirmed | test_a_decline_names_a_path_or_a_register_row. Verified, read: `PATHLIKE` is gone, and `Held.named` looks up each word in the paths HEAD holds. The cases include `.gitignore`, `LICENSE` and `kit.lock.json`; `.gitmodules` takes the same route. Inferred: the test's result.",
+   "cells": [
+    "75",
+    "code",
+    "nit",
+    "obvious-fix",
+    "`wslib/mark.py`, `PATHLIKE`",
+    "Some committed files at the top of the repository cannot be named as a home. `.gitignore` and `.gitmodules` do not match the pattern, and `kit.lock.json`, which an instance has at its top, is cut to `kit.lock`. Such a decline is refused although HEAD holds the file. Since `held` now gives the exact set of paths, matching the text's words against that set would be simpler.",
+    "Verified, read: the second alternative, `[\\w-]+\\.[A-Za-z]\\w*`, needs a character before the dot and allows one extension; the first needs a `/`. Traced by hand, not run."
+   ]
+  },
+  {
+   "row": 76,
+   "verdict": "confirmed",
+   "line": "row 76 | confirmed | No test; the guard is the named `git grep` for \"every row settled by a change names a check\". Verified, read: the docstring of `wslib/mark.py` now lists all three conditions, the fixed row's check, the declined row's home at HEAD and the deferred row's open register row, matching the loop in `refusals`. The command itself was not run.",
+   "cells": [
+    "76",
+    "code",
+    "nit",
+    "obvious-fix",
+    "`wslib/mark.py`, module docstring",
+    "The docstring says `review mark` \"refuses unless all of these hold\" and lists the conditions, but leaves out this slice's three: a fixed row names its check, a declined row names its home, and a deferred row names an open register row at HEAD.",
+    "Verified, read: the docstring's second paragraph against the loop in `refusals` that calls `fixed_without_check`, `declined_without_home` and `defects.deferred_problem`."
+   ]
+  },
+  {
+   "row": 77,
+   "verdict": "confirmed",
+   "line": "row 77 | confirmed | Guarded by the instruction review records 2026-12-08-l4r3-code-review.md and 2026-12-08-l4r3-review-orchestrator.md, with no test of the prose. Verified, read: step 5 of `docs/code-review.md`, and \"In short\", \"Stop when\" and the blocking-row bullet of the orchestrator page, each say the decline also names where the defect now lives. The mark's messages say it too. A search for \"tracker key\" and \"initials\" in the README, docs and `wslib/` found no other incomplete passage among the lines I read.",
+   "cells": [
+    "77",
+    "docs drift",
+    "should-fix",
+    "obvious-fix",
+    "`docs/code-review.md`, \"On your own branch\" step 5; `docs/playbooks/review-orchestrator.md`, \"In short\", the \"Stop when\" paragraph after the steps, and the blocking-row bullet under \"The mark\"",
+    "These passages say a blocking row first reported in the marked round passes when it is declined with a tracker key and a quote or comment id, or with initials and a date. Since Q133 that is not enough for a row outside security and architecture. A code or test adequacy blocker declined as `SEC-12 says \"...\"` meets this rule, but the mark then refuses it for naming no home. An acceptance with initials and a date also needs a path or register row, in every dimension. The general decline rule appears elsewhere on both pages, but these passages read as the full condition. Fix: add that the decline must also name a committed path or register row, unless it is a security or architecture finding with its ticket shown. The two blocking-row refusal messages in `refusals` in `wslib/mark.py` give the same incomplete advice.",
+    "**Verified**, read: `refusals` runs `declined_without_basis(row, every_dimension=True)` on such rows, then `declined_without_home` on every row. The latter accepts a ticket only when `dimension_of(row) in BASIS_DIMENSIONS`. `test_a_security_or_architecture_decline_s_ticket_is_its_home` expects a refusal for code, test adequacy and reuse, and for an acceptance that names no path. **Inferred**: that an author would stop at these passages."
+   ]
+  },
+  {
+   "row": 78,
+   "verdict": "confirmed",
+   "line": "row 78 | confirmed | Guarded by the instruction review record 2026-12-08-l4r3-readme.md, with no test of the prose. Verified, read: the `person_only` bullet says the null device counts as a terminal on Windows, that only the two variables and the hook then stop the run, and it qualifies \"the command's own check still stops it\". The rules table row at `README.md:101` is unchanged, but the fix asked for the bullet only.",
+   "cells": [
+    "78",
+    "docs drift",
+    "should-fix",
+    "obvious-fix",
+    "`README.md`, Limits, the `person_only` bullet; also the rules table row on commands only a person runs",
+    "The bullet says `ledger --close`, `review cap` and `review accept` refuse when standard input is not a terminal, and that the command's own check still stops a run the hook misses. This change adds a register row saying the Windows null device counts as a terminal, so that check does not refuse there. Limits does not mention it. The plan asks for a Limits line when a guard gap already open on main is recorded. Fix: add one sentence on the Windows null device to the bullet.",
+    "**Verified**, read: `not_a_person` in `wslib/review.py` relies on `stdin.isatty()` after the marker variables. The 2026-12-08 row in `docs/records/defects.md` cites the CI run. A search of the README for \"null device\" finds nothing. The plan's rule is under \"Already open on main\". **Inferred**: the Windows behavior itself, taken from the register row."
+   ]
+  },
+  {
+   "row": 79,
+   "verdict": "confirmed",
+   "line": "row 79 | confirmed | test_the_re_check_s_prompt_gives_the_form_its_line_is_judged_by for the template, and 2026-12-08-l4r4-review-orchestrator.md for the page. Verified, read: \"Collecting\" gives the form, says the second field is the verdict and nothing else, that the evidence is never read for one, and that a missing, second or malformed line makes the reply not complete. This matches `_judge_recheck`. Inferred: the test's result.",
+   "cells": [
+    "79",
+    "docs drift",
+    "nit",
+    "obvious-fix",
+    "`docs/playbooks/review-orchestrator.md`, \"Collecting\", the sentence on when a re-check is complete",
+    "The page says a re-check gives each row \"one line, `confirmed` or `reopened`\". It does not give the new rule (Q147): the verdict is the word right after the row number, a later use of either word is ignored, and a line giving both as its verdict is refused. Someone reading a refused re-check cannot learn why from this page. Fix: add a clause saying the verdict comes right after the row number.",
+    "**Verified**, read: `_verdict` and `_judge_recheck` in `wslib/collect.py`, and the \"Collecting\" section. The re-check template already asks for \"its number, confirmed or reopened\", so the reviewer's brief is correct."
+   ]
+  },
+  {
+   "row": 80,
+   "verdict": "confirmed",
+   "line": "row 80 | confirmed | Guarded by the instruction review record 2026-12-08-l4r3-architecture-review.md, with no test of the prose. Verified, read: step 7 now says a row of a review round's findings record is settled as the finding lifecycle says instead, with the link, as step 6 of `reuse-checklist.md` does. The similar step in `red-team-review.md` settles documents' findings, not findings-record rows.",
+   "cells": [
+    "80",
+    "docs drift",
+    "nit",
+    "decision",
+    "`docs/playbooks/architecture-review.md`, step 7",
+    "Step 7 still offers `deferred to <where>` with a reason, or `declined` with a reason, and does not link to the finding lifecycle. The change added that exception to the matching step of the reuse checklist. An architecture row in a findings record has stricter rules: a deferral quotes an open register row, and a decline needs a shown ticket, or an acceptance plus a home. Decide whether to add the same sentence here, or leave it out because the orchestrator sends its reviewer only to step 4.",
+    "**Verified**, read: step 7 of `architecture-review.md`, step 6 of `reuse-checklist.md`, and `deferred_problem`, `declined_without_basis` and `declined_without_home`. **Inferred**: that an author would settle a findings-record row from step 7."
+   ]
+  },
+  {
+   "row": 84,
+   "verdict": "confirmed",
+   "line": "row 84 | confirmed | The guard is the named `git grep` for \"VERDICTS = \", and test_a_re_check_s_verdict_is_its_own_field_and_the_evidence_is_never_read_for_one covers the behavior. Verified, read: the three patterns are gone, and `_judge_recheck` checks against the single tuple at `wslib/collect.py:61`. A search of `wslib/` finds no other pattern that reads the two words as a verdict. The command itself was not run.",
+   "cells": [
+    "84",
+    "reuse",
+    "nit",
+    "decision",
+    "`wslib/collect.py:60-63`, `VERDICT`, `GIVEN`, `JOINED`",
+    "Scattered value: the verdict words `(confirmed\\|reopened)` are now written by hand in three patterns, two of them new. `_judge_recheck` filters lines with `VERDICT`, then `_verdict` reads them with the other two, so a word added to only one would be found and then refused. `JOINING` is already a shared fragment, and a `WORDS` fragment beside it would do the same for the verdicts.",
+    "Verified: a Grep of `wslib/` for `confirmed\\\\\\|reopened` finds 3 lines, `collect.py:60`, `:62` and `:63`; `_judge_recheck` and `_verdict` read in the diff."
+   ]
+  },
+  {
+   "row": 85,
+   "verdict": "confirmed",
+   "line": "row 85 | confirmed | test_a_re_check_s_verdict_is_its_own_field_and_the_evidence_is_never_read_for_one. Verified, read: both lines in the finding are now refused, since they have no verdict field, and a split verdict inside the field is refused. A split written only in the evidence counts as confirmed by the recorded decision, which the docstring, the template and a test case state. Inferred: the test's result.",
+   "cells": [
+    "85",
+    "security",
+    "should-fix",
+    "decision",
+    "`wslib/collect.py`, `_verdict`",
+    "A split verdict can now count as `confirmed`; the old code refused it. `_verdict` looks for the other word only in the verdict's own words and in the first non-blank clause after them. So `23, confirmed for the code, test_x; reopened for the page` reads as `confirmed`, and so does `23, confirmed (partly), reopened`. The collector then records the row as re-checked by its content, so no later round asks about it and the mark accepts it, even for a blocker. Q147 says a line that gives both as its verdict is still refused. Option: also refuse when a later clause after `;` or `.`, or after a closing parenthesis, starts with the other word. The quoted `\", reopened\"` test case would still pass.",
+    "Verified, read: I traced both lines through `GIVEN`, `STOP`, `JOINED` and `after`. `test_a_re_check_s_verdict_is_the_word_right_after_the_row_number` has no case with a test name between the two verdicts. `rechecked_before` and `state` then settle the row. Inferred: that a reviewer would write such a line; not run."
+   ]
+  },
+  {
+   "row": 87,
+   "verdict": "reopened",
+   "line": "row 87 | reopened | test_a_control_character_in_why_a_dimension_is_not_complete_is_not_printed and test_a_control_character_in_a_disposition_is_not_printed guard `report` and `defects check`, which are fixed. The part left is `review mark`, which prints the same quoted disposition text raw. Verified, read: `refusals` (`wslib/mark.py:875`) adds the text of `defects.deferred_problem`, which holds the raw quote, and line 862 adds the raw disposition of a blocking row. `write` raises both in a `MarkError`, and `wslib/runner.py:1289` prints it with no `_printable`. The open register row covers only `ws.py dispatch`. Inferred: an escape sequence in a deferral's quote reaches the terminal. Fix: pass the mark's reasons through `_printable`, and test it.",
+   "cells": [
+    "87",
+    "security",
+    "nit",
+    "obvious-fix",
+    "`wslib/collect.py`, `report` and `finding_rows`",
+    "Reviewer text can still reach the terminal uncleaned. `_printable` wraps only the findings lines. For a dimension that is not complete, `report` prints `why_not` as it is, and `finding_rows` puts up to 60 raw characters of the reviewer's table line in it. An escape sequence or bidirectional control in a malformed row is therefore printed, which is the exposure rows 20 and 51 were meant to close. `defects check` also prints a disposition's quoted text uncleaned. Fix: pass every printed line through `_printable`.",
+    "Verified, read: the `not complete: {entry['why_not']}` line has no `_printable`, and `finding_rows` adds `{line.strip()[:60]}`. `defects.check` calls `out(f\"  {why}\")`. Inferred: that a transcript carries such characters; not run."
+   ],
+   "new_row": 105
+  },
+  {
+   "row": 89,
+   "verdict": "confirmed",
+   "line": "row 89 | confirmed | test_a_file_that_is_no_findings_record_or_holds_a_broken_row_is_not_a_pass. Verified, read: `problems` raises `DefectsError` when the file has no `### Review of` line, and when a numbered table row does not have 8 cells; the test covers both, the second with an unescaped pipe. `command_defects` turns the error into exit 2. Other readers of `read_findings` are covered by the row fingerprints in `check_chain` and `refusals`. Inferred: the test's result.",
+   "cells": [
+    "89",
+    "security",
+    "nit",
+    "obvious-fix",
+    "`wslib/defects.py`, `problems` and `check`; `wslib/collect.py`, `read_findings`",
+    "`defects check` passes a deferred row it cannot parse. `read_findings` keeps only rows with exactly eight cells, so an unescaped pipe in a disposition drops the row without a word. The check then prints that every deferred finding names an open row, and exits 0. A `--record` file with no findings table passes the same way. `review mark` still refuses the dropped row as missing, so the harm is limited to this command. Fix: fail when a numbered table row does not have eight cells, or when the file has no `### Review of` line.",
+    "Verified, read: the `len(row) == 8` filter in `read_findings`; `problems` reads only `[\"rows\"]`; `refusals` reports a row that is \"missing from the findings record\". Inferred: the exit code; not run."
+   ]
+  },
+  {
+   "row": 90,
+   "verdict": "confirmed",
+   "line": "row 90 | confirmed | test_a_reopened_row_is_shown_at_the_grade_the_mark_gives_it, and on the printed line test_a_blocker_marked_duplicate_of_a_lower_row_stays_blocking_after_a_reopen. Verified, read: `shown` rewrites the severity cell as `nit, counted as blocker` when the grade is stricter than the row's own, and `report` prints that cell. Inferred: the tests' results.",
+   "cells": [
+    "90",
+    "test adequacy",
+    "should-fix",
+    "obvious-fix",
+    "`tests/test_finding_lifecycle.py`, `test_a_reopened_row_is_shown_at_the_grade_the_mark_gives_it`; `wslib/collect.py:898`, `report`",
+    "The test's name says a reopened row is shown at the mark's grade, but it checks only the order of row numbers `shown` returns. No test reads the line the person sees. `report` prints the raw severity cell, `row[2]`, not the computed grade. So a reopened row that blocks through a duplicate is listed first but still labelled `nit` or `should-fix`. Row 58's fix therefore reaches the order and not the label. Add an assertion on `report`'s output for such a row, and print the grade that assertion needs.",
+    "Verified, read: `shown` ranks with `grades(...)` and returns the rows unchanged; `report` formats `row[2]`; the test compares only `r[0]`. Inferred: the printed label, not run."
+   ]
+  },
+  {
+   "row": 91,
+   "verdict": "confirmed",
+   "line": "row 91 | confirmed | test_a_blocker_marked_duplicate_of_a_lower_row_stays_blocking_after_a_reopen. Verified, read: the mock is gone. The test runs a third round on real records, where row 3 is reopened and its blocker grade comes only from the pair (1, 3) in the second round's completion record, then reads the printed line. Inferred: a `report` that read only the newest record's pairs would fail it.",
+   "cells": [
+    "91",
+    "test adequacy",
+    "nit",
+    "obvious-fix",
+    "`tests/test_review_mark.py:311-313`, in `test_a_blocker_marked_duplicate_of_a_lower_row_stays_blocking_after_a_reopen`",
+    "The only test that `report` passes on the reopened pairs replaces `shown` with a mock and checks its third argument. That tests the shape of the fix, not what the caller sees. The pair it checks, (1, 3), is also from the current round, which `shown` already adds from `completion[\"rechecked\"]`. The `reopens` argument matters only for a pair from an earlier round, and no test builds one through real records. If `report` read only the newest record's pairs, every test would pass. Use a third round, or an earlier completion record with a pair, and check the printed order.",
+    "Verified, read: the mock and its assertion; `again` in `shown` (`collect.py:853-856`); a search of `tests/` for `reopened` finds earlier-round pairs only in the hand-written `[(1, 3)]` unit case. Inferred: that the narrowed version passes; not run."
+   ]
+  },
+  {
+   "row": 92,
+   "verdict": "confirmed",
+   "line": "row 92 | confirmed | test_a_re_check_s_verdict_is_its_own_field_and_the_evidence_is_never_read_for_one. Verified, read: the stops and joining words no longer exist, so there is nothing left to isolate. The cases put both words in the field joined by a comma, a slash, a semicolon and `but`, and all expect a refusal through the one membership test. Inferred: the test's result.",
+   "cells": [
+    "92",
+    "test adequacy",
+    "nit",
+    "obvious-fix",
+    "`tests/test_review_collect.py`, `test_a_re_check_s_verdict_is_the_word_right_after_the_row_number`; `wslib/collect.py:167`, `_verdict`",
+    "The docstring names three ways a line gives both verdicts. The first, the other word right beside the first, has no case that needs it: every both-verdict case is also caught by `JOINED` or by the words after a stop. Removing `GIVEN.match(own)` would pass the test, and `23, confirmed reopened, test_x` would then count as confirmed. The `/` and `(` stops are not isolated either, since `GIVEN` skips punctuation, and no both-verdict case uses `;`, `:` or a long dash, or the joining word `then`. Add `23, confirmed reopened, test_x`, `23, confirmed for the code; reopened for the page` and `23, confirmed for the code (reopened for the page)`.",
+    "Verified, read: `GIVEN`, `JOINED`, `STOP`, `_verdict` and the 14 cases. Inferred: that the mutations pass; each case traced by hand, not run."
+   ]
+  },
+  {
+   "row": 93,
+   "verdict": "confirmed",
+   "line": "row 93 | confirmed | test_a_re_check_s_verdict_is_its_own_field_and_the_evidence_is_never_read_for_one. Verified, read: the decision is made and has a case, `row 23 \\| confirmed \\| test_x, but reopened for the page`, which counts as confirmed; the docstring and the template say a partial fix must be written as reopened. The line as first reported has no field and is refused. Inferred: the test's result.",
+   "cells": [
+    "93",
+    "test adequacy",
+    "nit",
+    "decision",
+    "`wslib/collect.py:167`, `_verdict`; the same test",
+    "No case fixes what happens when a second verdict comes after the guarding test, such as `23, confirmed, test_x, but reopened for the page`. The old code refused that line. The new code looks only at the first words after the verdict, finds `test_x`, and counts the row confirmed. Q147 says a line that gives both as its verdict is still refused, and this line can be read that way. Decide which answer is wanted and add the case.",
+    "Verified, read: `after` is the first non-blank piece after a stop, and nothing later is read; no case has a joined verdict after the test's name. Inferred: the result `confirmed`; not run."
+   ]
+  },
+  {
+   "row": 95,
+   "verdict": "confirmed",
+   "line": "row 95 | confirmed | test_a_decline_names_a_path_or_a_register_row. Verified, read: the case is now `../calc.py`, a name HEAD holds without the dots. `Held.words` keeps `../calc.py` whole, so it is not in the set of files, while the old pattern would have matched `calc.py`. A path with `..` in the middle is also kept as written and not found. Inferred: the test's result.",
+   "cells": [
+    "95",
+    "test adequacy",
+    "nit",
+    "obvious-fix",
+    "`DeclinedRowTests.test_a_decline_names_a_path_or_a_register_row`, case `declined: ../outside.py`; `wslib/mark.py:656`, `_paths`",
+    "This case does not test a path outside the repository. It is refused only because HEAD holds no `outside.py`. `PATHLIKE` drops the leading `../`, so `declined: ../calc.py` would be read as `calc.py` and pass. This change also removed the explicit `..` guard, and the case could not show whether that mattered. Use a name that HEAD does hold, such as `../calc.py`, and make the pattern refuse it.",
+    "Verified, read: `PATHLIKE` needs a word character or a dash before the first slash, so `../calc.py` yields `calc.py`; the fixture has no `outside.py`. Inferred: that `../calc.py` passes, at the base too; not run."
+   ]
+  },
+  {
+   "row": 96,
+   "verdict": "confirmed",
+   "line": "row 96 | confirmed | test_the_command_exits_1_on_a_deferral_to_a_closed_row. Verified, read: it now runs `defects check --record PATH` on a detached HEAD and expects exit 1 and \"which is closed\". If `command_defects` dropped `args.record`, the run would exit 2, as the run before it does. Inferred: the test's result.",
+   "cells": [
+    "96",
+    "test adequacy",
+    "nit",
+    "obvious-fix",
+    "`wslib/runner.py:1121`, `command_defects`; `DeferredRowTests`",
+    "`--record` is now the only way to run `defects check` on a detached HEAD, and the new error tells the person to use it. No test runs the command with that option: the tests call `defects.check(record=...)` directly, and both command runs leave it out. If `command_defects` stopped passing `args.record`, the suite would still pass. Add one run with `--record` after the detached one in `test_the_command_exits_1_on_a_deferral_to_a_closed_row`.",
+    "Verified, read: both `subprocess.run` calls in that test; a search of `tests/*.py` for `--record` finds only the message check. Inferred: that dropping the argument passes the Python tests; not run."
+   ]
+  },
+  {
+   "row": 97,
+   "verdict": "reopened",
+   "line": "row 97 | reopened | test_a_record_only_off_the_branch_s_history_is_not_a_pass guards the case where no record is on HEAD's history, which is fixed. The part left is a branch with two or more rounds whose newest reviewed commit was amended or rebased while an earlier round's commit stays on the history. Verified, read: `newest_record` (`wslib/defects.py:97-109`) skips the newer record and returns the older one, so the new guard in `check`, which needs `record is None`, never fires. The newest record's deferrals are then not read. `collect.previous` refuses such a left-out record; `check` does not, and the only amend test has one record. Inferred: it exits 0 when the older record's deferrals are sound; not run. Fix: also raise when the branch's folder holds a record off HEAD's history that the chosen record's chain does not carry.",
+   "cells": [
+    "97",
+    "whole-branch",
+    "should-fix",
+    "obvious-fix",
+    "`wslib/defects.py:89-106` `newest_record`, `:124-127` `check`",
+    "After a rebase or an amend, `defects check` can pass without reading anything. `newest_record` skips every record whose commit HEAD does not reach. If that skips all of them, `check` prints \"No findings record of B is on this branch's history, so no deferred finding to check\" and exits 0. The branch's folder may still hold a record with a deferral to a closed or missing row. The collector handles this case by matching patch ids or refusing until `--carry` is given. `review accept` then carries a rebased mark forward without running the lifecycle rules, so `defects check` is the only check left there. Fix: when the branch's folder holds 12-hex records but none is on HEAD's history, raise `DefectsError` asking for `--record`. Exit 0 only when the folder holds none.",
+    "Verified, read: the `ancestor(root, commit, \"HEAD\")` filter and the `return 0` when `record is None`; `collect.previous` places or refuses such records; `mark.accept` calls `status` and never `refusals`. Inferred: the exit code after a rebase; not run."
+   ],
+   "new_row": 106
+  },
+  {
+   "row": 98,
+   "verdict": "confirmed",
+   "line": "row 98 | confirmed | test_a_fix_claim_names_a_check_that_exists, with its blank case. Verified, read: `fixed_without_check` no longer returns early on an empty disposition; `SETTLED` does not match an empty string and `checks.named` finds nothing in it, so a blank cell is refused even after a re-check settled the row. `refusals` runs this on every row. Inferred: the test's result.",
+   "cells": [
+    "98",
+    "whole-branch",
+    "should-fix",
+    "obvious-fix",
+    "`wslib/mark.py:720` `fixed_without_check`",
+    "A blank Disposition cell gets past the \"fixed names its check\" rule. The function returns None when the disposition is empty. `collect.state` treats a blank as a claimed fix, and as `settled` once a re-check has covered the row. So if the mark refuses a re-checked row for naming no check, emptying its cell lets the mark pass, even for an earlier round's blocker. The row fingerprint leaves out the disposition, so it does not catch this. It also contradicts the docstring, which says every disposition but open, declined, deferred and a duplicate claims a fix. Fix: drop `not disposition or`, so a blank is refused like any other unnamed fix.",
+    "Verified, read: `if not disposition or collects.SETTLED.match(...)`; `state` returns \"settled\" when `tuple(row[:7]) in settled` (`collect.py:519-523`); `digest` covers `row[:7]` only; `cells` keeps an empty eighth cell, so the row is still read. Inferred: that the mark is then written; not run."
+   ]
+  }
+ ],
+ "not_rechecked": [],
+ "open_blocking_rows": [],
+ "rows": {
+  "1": "ec720baf4638757cc6d702ad8c00a355daf8cfef6b73b017b08033c56a0a5f57",
+  "2": "b60360b5e3a0633688ba4a73dacb9874dea0565566a4a3cf25f5de7177431e09",
+  "3": "95894f0cb9e111858e88bb8a2a6b6c0a0e3ff85481c0671f577a0cc219adfb0e",
+  "4": "a772f14de9b65e9d3df9c4c9d36c003c824c8373968c1c595b603ec7fa3a124d",
+  "5": "a545445e6628f5a3cf0797a3e1fc9fe073ea2481fb501433ab809e58aaddbe2a",
+  "6": "33a9c880a5905a8b76b146ef662f5c97e38e1cbc06975224ee5406707d7bad1d",
+  "7": "2d0e928c8a48001e8f6d60f2f56c66e9206ebbf6c642b1036acd76f8d0a7167c",
+  "8": "1cab54d00d7bf4ca3d90df36d31e2b6013a99552db6d2fdaca2db127c9ded586",
+  "9": "612bd6e0a982c6ae6c4cf1f73c512e5103b3f06857406c1090aa92247f43168a",
+  "10": "f09f20a730c91d488b37649d3c024b779b6066d738d0b5c8ec483bd39550b915",
+  "11": "8a45c9e11b0b269cd08d3f4df2e9ac7c2e3bf27a6e255992436ffeef8588ec81",
+  "12": "32fa49d58e1e211783b2b8b6958d3b5ddda12606b0c1d24af456e67421709943",
+  "13": "8f84ad29509464e2bb85379cc26773184be71e0c3c14564434f925cba12778f5",
+  "14": "75696204d753a9cf4b1d7d6173d47e4df56130d6de1257bfcbb92205e18547fa",
+  "15": "b2273c08cb7ea3d26577d833cdf2bcd0812e7a577b492ee69adde3697d7ffc39",
+  "16": "3dfd361cf375406c4be68466bcaa6b8502f72243e0bd30184b18d1fb4d40e457",
+  "17": "a761d39c6c87639cc07fea87af7bb1a9da252cb31c124b75abb039f355eff28d",
+  "18": "951dd4e295b8ccb41b0861cf62c51e2ffac5d790960ede977a5511594de2c5a4",
+  "19": "9bb872f7b4d492ee19fec5b1f7850ebaacfdf1cb0ba38d719075164ee3a7df62",
+  "20": "f11cf4d5e7862d063b08e12c1691860073fa63fa37aac3148eca48634a9f42be",
+  "21": "31190cffaf173fb06d2556c77429165f55ca373cb77cc437fe8fdd0f7eb53ce0",
+  "22": "84771fb9a789d4144372551c747ad07efe9fadb9b38b4ffc908526dcb110bea9",
+  "23": "d398154da0325929f5a9517cfb45ee3299c40eac11f9d93d715cf51007579dc5",
+  "24": "eb9281daab4ba36022f82ec6b85cee6cbb775047335b5a9a948b2dab3c79f5a6",
+  "25": "995ff75bf4b46a18063a07767a58f8546f96b5a7e9248ed5bb292734ca0e62c2",
+  "26": "5260ad91dee25e4e50f7248b9c0fe0be2ff1d27be59b851d8ae169629395b522",
+  "27": "dae7010d1b6cb344b7e28a5e199b298ad543868c09dd3474649017c3a0a776c9",
+  "28": "59e78bc4864405217bc8e0437241ecb5a79e77382dbc2cfa196c37372de00a44",
+  "29": "d279ff6e8ae8b347753b34e2749297031211a4339ff5ebe6bc6fda353d768865",
+  "30": "f7742dc35da650170f18574ce52835428d7b840d6a3638cbfde81403dc0564ae",
+  "31": "7d619b4297232cee5457dbbe605ab528f272484450c711ba834f6167c9339c62",
+  "32": "f98351ecb25dc2dee86c695a6545c956b1a262b5afd24d27f944d09ffee2a9df",
+  "33": "5c0ffa186ce13b2cdef78d2203056af154e0d2dc0160a79f3c6ad02b999f3de1",
+  "34": "e113a68c506b5d8745ba7742fcbec2a11deb065daa4d3635c66c49ed48cdc63d",
+  "35": "e9c3ce2216de7fa40f2b828be28b63d730bd5bb8b54d06122837b55aded7c520",
+  "36": "f657749e5529a9d60d6a4c8ff8d60d01fb0407464abf14a0fcfc74b8caa642a2",
+  "37": "ceda7d22a5786627ccb914cd25cdcf69aca6296795db7669ad43a96f7532e300",
+  "38": "85069b325d56e0343fb1aa72a5cdc88499c276d216ba567869f538781608f266",
+  "39": "5a7199cdfcf81377351d32cb26e08c8f018d8678e9360b5aeef6cb836bd7160d",
+  "40": "a37c84e3911d909b9a3c6ea644dff67376dfce865e0f1adff55269c559b85444",
+  "41": "c22e2979c970ef8d9a311c87402c6e49d67ad7db32e352d709d4fc4ccb2b229e",
+  "42": "ae6c414c6d04ce4772a1efe8c07d87e203a8fe58e380cdefc0d55d5f1a071c53",
+  "43": "12039484bae984e024fe28874ac7cdc399c8cd6197a6dd398009edea0cc6c888",
+  "44": "92d89f7f8a78aedfdcc13d58ed3de28c315ea1d9ec177450cc227335db092d74",
+  "45": "ce4c7276552184db2598c5fdd16b4d09740db189c3e2f2d36ea643f40699079c",
+  "46": "b3a0eb3eca7df9836e451bfb2322fd44b4affefae4eb3b73b8e303637a4be248",
+  "47": "ee6f7d8f33435c83b2d60346e0dc13918ac74743e0fa34d7ed45354034e5de36",
+  "48": "bf8877d09d8dc6741770875c6b138d2771062a65412b3bd0d9c60c6ce83ccf81",
+  "49": "7b2a27824a54b943f21abb41b9fba3a7625ec6a63788392ab7b493e881e06605",
+  "50": "a12eed9e698238876e32730d6f6e977cffae31ff31693cebad425972a570da68",
+  "51": "a8b6d0c7506b8e593105f93d05833586dfd0414d4d6e2e4cb4361f438f559ef5",
+  "52": "ed7c5660a026f8bcf8149ce0ac013f2487245537eb6723f4bc3926355992959a",
+  "53": "1a7e19e17fdeb6e44bcd92ed0b442fe85fb9070d0fc927da78a02c40a1b02cc2",
+  "54": "0ea42f00db4504a515a12382fa81ebdc6700479f39a355b7085c69cead66fe9c",
+  "55": "71798aa33cd24fd3c7482f51d150aae95a3937134ea60cd22fba1af580e5e45f",
+  "56": "4263192efa4fba0d6f1c26ce0bffe614926c3ece32110f0b83ed8f8dd9327581",
+  "57": "72c4b7b663db42d5d6381cc550b1cee260d509df64af9a6bc3af7a0951f2a1eb",
+  "58": "b0af317e2d46a5162614683d38b81f9ae9188fc5714505f2bc2937d77be8e7b7",
+  "59": "0f6a626b062c08f847bf8fe36d79b660027c769d3acc352235847732f0ec5d00",
+  "60": "9f86da84c8316bcd79d05f36e0d97214c760a61d29eadf620346bb68b27bf3bf",
+  "61": "92d54e59c46772a4ed1cb0ac38447cb6ee026c480dbf1697c86ff361eada7842",
+  "62": "04082f0cd4dda6def04b430860d90b813e5cd878c5b9afd4981bed40465969a0",
+  "63": "04bd09b51d7900a749586c80662dd65df5a33687119871136c55da223f5c8080",
+  "64": "f4125b9184cd2a7f74f0a88893076637c2c09ad12e99935d81811dd44ceefe56",
+  "65": "1feaf978a9dc9d6345f2fe44436f9d68fab67964c0725bcb0d8d1d904d98b474",
+  "66": "a680f3867b25fbb2a184e8ce6cfe140892c8f10042cb6d26f40fc0e97f2ee3aa",
+  "67": "8634063c713d33a81d59347455075222bdc781ea5ebedb23df100be6f42c3298",
+  "68": "8cf0d9d0e8d0809241b908da01f4e892320bc48325bad05dfb10ffcd7fc7f160",
+  "69": "1c6c056d0171f431598f2a09697f5d7729dbb76e13f5f61a0cd3e9f4d62b7895",
+  "70": "1c122e80e9dd3ee2c5a11ad09f5e95cf2c4a764b75a2354cc3ae0d34f6f21e54",
+  "71": "2139a6080f40447f38460716a0457e6865a767403c6c39965998daf10ba85c12",
+  "72": "1704de085d54b7de577cdb00440adb3d1d5bfab9ec7932e21f640fb15a2733a9",
+  "73": "51dab68c7a01cc475903f4635c612d483a45db5fb0e8fbc9f51bea7c8066514d",
+  "74": "ae093df7196f3a83e6e398449d4d7bfde6d90db2394d59f930cf0e3a5a11308d",
+  "75": "da9e1c42f1de2ed31c6a6768e8c6cd4eff6f77f31f10f4c1f1742107bca6e12b",
+  "76": "ff08942f9f74df5336e91b554eba1a757aa7fa721b58142c3ada7cae56259e78",
+  "77": "514ee8b0eb5c844e961b696388d8864495470877b4f3cce0838e2f012817f98f",
+  "78": "3b9450899e4015d0d729993f533435b7fb74bc7f07450f7c57d74ef560d6a95d",
+  "79": "cdc640f46d1ba9843130eb7c615231603f2ae93d8a964b184d36ffb7dd995fc4",
+  "80": "57572bf84db30e24df05ea735dc4d56ef2cb522bd9df9701c0c0d58f675a3d71",
+  "81": "1f7fd7502deb2b0fb3afa16ac7da72e8d43533d3d7cda0b03a0a683d8a850694",
+  "82": "20cd184c1dd04aef7664544b6a20b594855cc48437d8fe43d255076687914758",
+  "83": "7e11698f861e0d7215565795680dc6849acbd2aa041589f82d8e73998d244a9d",
+  "84": "587590d114acac2471def5c6757e1732f02223e78bfc3eb1efcad27a30a2c68e",
+  "85": "76ef0c723e192eb485cf616b1c733a5dd80087e513459dbd5faf2af761cc2a46",
+  "86": "8705693de74a34d2d1cc91821387694b050076df54f1c220520e383b89997dc3",
+  "87": "09e5766c5c4d0f02911b003640e569299f15111ccfb1261ca7be96a4bf18d2fd",
+  "88": "b08e4fc4459f7da1b5ff5103ca6d0a6f2da15293797bf5a7412d436dd73acf9d",
+  "89": "e17e4585a1e57df4b629a5b97f87dbfd2987b03a98e0da0460cb5941fb6cfa00",
+  "90": "33f9776fead47cac960e97c1f035452ffb04fd8e8de72f8080a8ce05d42b8fbd",
+  "91": "c5f18485a1afcdddf16428f4ee40c6a2c3021c13a6ef4fb5504b3325b05e007a",
+  "92": "9c4bed5033b35d9e322b0d91c00629cdb4a434682e191cc1e30cb61aa6764018",
+  "93": "6acd3abc1bf0a14909e6374ef078439e4335bf555c5b53c863220a37f76efa04",
+  "94": "d24fa390c30dbc5da4d3e18abcbaa43b58fbeeb5946d76ef5071a764fe677381",
+  "95": "ed61ef9de374a1136372b79403ed18e76dce25a90b1217e092990ebba26bd716",
+  "96": "f9db468260e48cf55e81fc54567dfc30c327805a95b1fe39b3d6e373af0f78e8",
+  "97": "fe52af0cfce1b5b862a61f25ea26459a4012f1ae392c01bf25e005331fcddc97",
+  "98": "72eb79680912a9ae5a0e94457b665971eaf5a7c0c7c7e1497524c216e018ebf2",
+  "99": "48db770138af0a5ce6e9da165f451b04a1ee96d47077b534a14b46d501207eef",
+  "100": "39cab27898f4708490cff35ee07a5906d2e8155613d1342366b0bcae5a593365",
+  "101": "160b6bb82b556afbf8fc627602ed71009c5f897276da2641f28b946cc7dc2c44",
+  "102": "b3f9a85fb74f531bb141de4fa7ea1c8280d796301e77666262f2796af79004d4",
+  "103": "356bb352fe597ac09da2f4c76996ba9d3531edaa1ea43a87759bbadc885de2e8",
+  "104": "868cba0e2ff88d12155c9754e55a55d4aeeaaf98242ac49e598d06892d09a9ba",
+  "105": "65b3205f3b77a94973dabe5986d11cc5443a81441889c4f49531e6060d338195",
+  "106": "47051dc7a730f0b134bd17bea25da1388362797022edee312620e9baed9eeca1",
+  "107": "d1ed0f563c2e0bca95a486a886b6c07b1e03384032e73f51c27e4a3213d2badb",
+  "108": "48a359291ecaa00d91d380cded2b52dc1adeb52bfaa117756d2ad69c0371b264",
+  "109": "1e02ed1cf838f98c795cb2560f43da7c49e84a1cd9dac0741afdf93f214bc413",
+  "110": "528437843010eac8166f76da1abcdd72930593df11a13ee79896348bc9fd64b5",
+  "111": "6c3696bd90bb3881d0def5b6febf95b9ec5d9631726034936e6a953b4de31dfb",
+  "112": "0f03d585a9c52bf15b6a7fd887886b2f7e469ca0f5333ad390b306209a619b35",
+  "113": "8f6223cc41157adb95c022462e556654d54493dc0d3c6677fa71300f5434bd20",
+  "114": "4bae4cb695bdadd0590236e623a51e966f41f2955641b1ed411a124966e40ebd",
+  "115": "8e5a7b3e72ed54c7a5fc878b8c26b1f827482d22c661ce85e5a8a69fd8a699d4",
+  "116": "155ff5f430edb48be14ec8ab8bf673d59b631a7c68ce11a04986d7c0bac46e8d",
+  "117": "b052f193522a1b53e5d3fec8f9ae051fa8790dd8d2d1c927143d88e7c605cf10",
+  "118": "01ff83e8a9bbd8b2bf45c98523dbcb2d1eeb40f56191925dfbe30433eea08b03",
+  "119": "049872d55ad69c8c1591517995492268e6a08dd8b76cfc98228b3b402877607a",
+  "120": "f50b8a562f088623f5fcd31a2a478102dc3c8da4038b5283a68e40817d2adb28",
+  "121": "fffd4c303eda492a7b679bde4b79da8921241bdc371abee905c90c128106fd6e",
+  "122": "1b711b11a0d50f22f4e6af9ac2159810fe485847d729920a824eef17ade15c18",
+  "123": "aaf000b9ab66b8fd09db0c0e212dbe22261cf7f044a11f1348f205922b91f842",
+  "124": "7aebb7d17bb1f6a5cbbddfc8b2e0366dc85e1a43723c87beb0cb5336dd94a32b",
+  "125": "f657206f2e3316449bf710a6964c27dfd3f5bf03ba70fa0b5da81a99d36a1fe5",
+  "126": "5546af9f2b11f98603b3aa0d2289298eebc32bc1a09c6b2f90ee613f58057733",
+  "127": "b13669f5fa6edb973fe37f3ab2580f1020fca007b18729b466082009fb247308",
+  "128": "8c8340443731e5366ac37164be62a83cc87d0188e7b027169d3241e8129f884c",
+  "129": "cb727baedf88f62cea6a44af2c753a46e35776bf86bf456964d4017397efa476",
+  "130": "27e46b6e4018853be467bd32a957785100f1b9ccdba3f5f4941a2cf0da30c8e7",
+  "131": "fcd73fb9be9cc3365af60e82aa5d87a52edf84a2af8c002f9d61d627e5ebb71c",
+  "132": "a792bcb5e2b8384b8a226ea2b5d26ecd61d495478b91f4b68c212a85fb2b747e",
+  "133": "b528f8c00ce553979b06d1b5ec762f93fa854072b90560e3efe9808b021ea21d"
+ },
+ "skipped": [],
+ "findings_record": "docs/records/reviews/findings/m4-l4/c7ee4522265d.md"
+}

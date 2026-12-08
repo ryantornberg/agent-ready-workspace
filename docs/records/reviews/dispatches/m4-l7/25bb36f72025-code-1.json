@@ -1,0 +1,79 @@
+{
+ "version": 1,
+ "template": "review-dimension",
+ "label": "code",
+ "branch": "m4/l7",
+ "tip": "25bb36f7202504b321ff11ff408ac2fe04a53a7e",
+ "base": "cec530871ce7f739e9cff0b148bdf9e279ec7c21",
+ "repository": ".",
+ "worktree": "dispatch-25bb36f72025-code-96343-5264",
+ "round": "delta-25bb36f72025",
+ "tier": "driver",
+ "model": "opus",
+ "effort": "high",
+ "tool": "claude-code",
+ "attempt": 1,
+ "counts": true,
+ "whole_branch": false,
+ "inputs": {
+  "dimension": "code",
+  "guide": "none",
+  "base commit": "6fc80707490a0076d616a8b798d7ae2cd219b0c4",
+  "tip commit": "25bb36f7202504b321ff11ff408ac2fe04a53a7e",
+  "request text": "### L7: Small pieces\n\n- **`lifecycle_map`,** a check with cases. It fails a playbook or how-to with no row on the [lifecycle map](../lifecycle-map.md), and a row that links an archived page.\n- **Red team review's second form** (the red team's finding 10): what a red team is sent for a milestone's outside check, that it may re-run the commands the record cites, and that it writes its record and commits nothing. The page stays thin, and gains no method.\n- **Handoff's keep mode** (Q35): where a tracked copy of a note lives, and the rule that a path on the author's machine is flagged.\n- **One rule for a review's record** (Q41): a record about a branch is committed on that branch and reaches main with its pull request. [Procedure endings](../procedure-endings.md) states it once, and the three known defects M3's review records list are fixed against it.\n\nSuccess criteria:\n\n46. `lifecycle_map` fails a playbook or how-to with no row on the map, and a row that links an archived page. (V2)\n47. Red team review states its form for a milestone's outside check. Handoff states keep mode. Procedure endings states where a review's record is committed. Each edit names its instruction review. (V2)",
+  "plan": "docs/plans/m4-fail-closed-guards-review-loop-and-evals.md",
+  "path": "other",
+  "reuse line": "Searched parts/ and wslib/ for a front-matter kind reader, a table-row finder and a link resolver before writing lifecycle_map. Reused wslib/markdown's split_front_matter, prose_lines, links and resolve, and wslib/parts' finding; kind_of is a four-line local reader, as page_kinds, plan_budgets and wrappers each keep one, since parts do not import parts. The shell refusal reuses the dispatch template's header parser and DispatchError rather than a new check. The outside check's template copies red-team.txt's header shape."
+ },
+ "prompt": "Tier: driver\n\nReview one dimension of a change: code.\nUse none where one is named; otherwise judge the change for code alone.\nYour working folder holds the code at the tip. The change, git diff 6fc80707490a0076d616a8b798d7ae2cd219b0c4..25bb36f7202504b321ff11ff408ac2fe04a53a7e, is in the file .dispatch/change.diff there.\nThe request it answers, word for word: ### L7: Small pieces\n\n- **`lifecycle_map`,** a check with cases. It fails a playbook or how-to with no row on the [lifecycle map](../lifecycle-map.md), and a row that links an archived page.\n- **Red team review's second form** (the red team's finding 10): what a red team is sent for a milestone's outside check, that it may re-run the commands the record cites, and that it writes its record and commits nothing. The page stays thin, and gains no method.\n- **Handoff's keep mode** (Q35): where a tracked copy of a note lives, and the rule that a path on the author's machine is flagged.\n- **One rule for a review's record** (Q41): a record about a branch is committed on that branch and reaches main with its pull request. [Procedure endings](../procedure-endings.md) states it once, and the three known defects M3's review records list are fixed against it.\n\nSuccess criteria:\n\n46. `lifecycle_map` fails a playbook or how-to with no row on the map, and a row that links an archived page. (V2)\n47. Red team review states its form for a milestone's outside check. Handoff states keep mode. Procedure endings states where a review's record is committed. Each edit names its instruction review. (V2)\nThe plan: docs/plans/m4-fail-closed-guards-review-loop-and-evals.md\nThe path: other\nThe author's reuse line: Searched parts/ and wslib/ for a front-matter kind reader, a table-row finder and a link resolver before writing lifecycle_map. Reused wslib/markdown's split_front_matter, prose_lines, links and resolve, and wslib/parts' finding; kind_of is a four-line local reader, as page_kinds, plan_budgets and wrappers each keep one, since parts do not import parts. The shell refusal reuses the dispatch template's header parser and DispatchError rather than a new check. The outside check's template copies red-team.txt's header shape.\nCheck each finding against the code at the tip before you report it, and mark its evidence verified or inferred.\nLabel each finding obvious-fix or decision, and blocker, should-fix or nit.\nEdit nothing.\nReply with a table | # | Severity | Kind | Where | Finding | Evidence |, one numbered row per finding. Put any other note before the closing lines.\nEnd the reply with these closing lines, each on a line of its own, where N is the number of rows in your table; for the architecture dimension only, put your guide's two lines, Invariants checked: and Big picture:, between these two. Write nothing after the last line.\nFindings: N\nDimension complete: code",
+ "prompt_sha256": "d35c335e89b3e164d4435b86131aab650f52cb8755e669c10ca1a536b5bcf1c7",
+ "session": "0014bd61-cc21-4930-ab9d-0365fd87af4e",
+ "started": "2026-12-06T02:45:51Z",
+ "limit_seconds": 1800,
+ "ended": "2026-12-06T03:03:26Z",
+ "duration_seconds": 64.5,
+ "outcome": "closed",
+ "reply": "I found one code issue in this change, a nit about formatting. The code behind the request's code-facing parts is sound: the `lifecycle_map` check and dispatch refusing a template that needs a shell.\n\nI checked these at the tip and found nothing wrong with them:\n- **Refusing a shell template (verified, read):** `wslib/dispatch.py:707-709` refuses a `shell: yes` template right after loading it. Before that it only reads the manifest, so no session or worktree starts. The tier checks come after the refusal. The header pattern now accepts `shell`, and `Template` rejects any value but `yes` or `no` (`wslib/dispatch_template.py:14`, `:78-79`). The template's `page:` line holds the anchor the test expects.\n- **Other ways to start a session (verified, Grep):** `review.py:378` is the only other place that starts a session. It goes through `dispatch()`, so the refusal covers it. `collect.py` only loads templates to check replies.\n- **Archived pages in `lifecycle_map` (verified, read):** dropping `skip=(\"archive\",)` changes nothing. `snapshot.pages()` lists paths from the repository root, `archive/` sits at the root, and `run` keeps only paths under `docs/`.\n- **Plural and counts (verified, read):** the message reads \"1 playbook or how-to has\" for one page and \"playbooks and how-tos have\" otherwise. The fixture for the new count case holds 2 playbooks and 2 how-tos, so it should expect 4, and it does.\n- **Reference-style links (verified, read):** `markdown.links` gives a definition's target on the definition's own line (`wslib/markdown.py:108-111`). So the new case's `[Debugging][dbg]` row counts as no link and is reported, as the docstring now says.\n- **The new test (verified, read):** its stand-in adapter fails if the agent tool is ever reached. It also checks that no other template carries `shell: yes`.\n- **`<folder>` input (inferred):** its type is `path`, which `dispatch` would require to exist under the root. Since the template is always refused, nothing ever checks that value. This is harmless, so it is not a finding.\n\n| # | Severity | Kind | Where | Finding | Evidence |\n|---|---|---|---|---|---|\n| 1 | nit | obvious-fix | `wslib/dispatch_template.py:5-7` | The new docstring clause pushes line 6 to about 210 characters, while the rest of the docstring wraps at 120. It also packs the shell rule into a list of what the header names (\"whether its session needs a shell, which `ws.py dispatch` never gives, so it refuses such a template, and each placeholder's type\"), which reads awkwardly. Re-wrap at 120, and give the refusal its own sentence. No check enforces line length here, so nothing fails. | **Verified:** read lines 3-7 at the tip. **Verified:** a Grep of `parts/` and the config files finds no line-length check; the only length limit is for commit subjects (`parts/commit_subject.py:45`). |\n\nFindings: 1\nDimension complete: code",
+ "usage": {
+  "input_tokens": 28,
+  "cache_creation_input_tokens": 61293,
+  "cache_read_input_tokens": 630277,
+  "output_tokens": 6091,
+  "output_tokens_details": {
+   "thinking_tokens": 2537
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 61293,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 1418,
+    "cache_read_input_tokens": 65068,
+    "cache_creation_input_tokens": 1314,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 1314
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null,
+  "total_cost_usd": 0.7445113999999999
+ },
+ "transcript_sha256": "1e47a4740bc60255eca09674dc1fb8792a20053e4e7d7ac7575d78be5b9196e3",
+ "writes": [],
+ "reported_model": "claude-opus-5-5",
+ "owner": {
+  "pid": 96343,
+  "host": "457220f46293"
+ }
+}
