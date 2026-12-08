@@ -13,8 +13,9 @@ through its agent tool's adapter (wslib/dispatch.py) and accepts it only when al
 A dimension is complete only on the reply in that transcript, never on the record's copy: it holds every closing line
 its template owes (both of architecture's), each once among its last 12 lines that hold text, in any order and with
 notes between them allowed; a table of numbered findings, each with a severity and a kind; and, among those closing
-lines, "Findings: N" equal to the table's rows. A re-check's reply holds one line per row it was given, confirmed or
-reopened. A dimension with no accepted session is not complete; it may have had its one retry.
+lines, "Findings: N" equal to the table's rows. A re-check's reply holds one line per row it was given, in the
+template's form, `row 23 | confirmed | evidence`. A dimension with no accepted session is not
+complete; it may have had its one retry.
 
 It writes two files, which the edit ledger holds so the author can stage them by name:
 
@@ -57,13 +58,7 @@ KINDS = ("obvious-fix", "decision")
 HEADER = "| # | Dimension | Severity | Kind | Where | Finding | Evidence | Disposition |"
 SLACK = 5             # seconds: a record's start and end are written to the second
 COUNT = re.compile(r"^[\s*_`]*Findings:[\s*_`]*(\d+)\b", re.M)
-WORD = r"(confirmed|reopened)\b"
-VERDICT = re.compile(rf"\b{WORD}", re.I)
-GIVEN = re.compile(rf"[\W_]*{WORD}", re.I)                        # a verdict in its own place, right after the row number
-BESIDE = re.compile(rf"(?:[\W_]|\b(?:and|or|but|then)\b)*{WORD}", re.I)
-COUNTED = re.compile(rf"\s+(?:(?:rows?|findings?|fix(?:es)?|nits?|others?|of)\b|{WORD}\W+(?:and\s+)?\d+\s+{WORD})", re.I)
-QUOTING = re.compile(r"`[^`]*`|\"[^\"]*\"|\u201c[^\u201d]*\u201d")
-DESCRIBED = re.compile(r"\b(?:the|a|an|each|every|any|no)\s+reopened\s+(?:rows?|findings?|nits?|ones?|pairs?)\b", re.I)
+VERDICTS = ("confirmed", "reopened")
 CONFIRMED = "; confirmed by the re-check at "
 REOPENED = "; reopened by the re-check at "
 
@@ -166,37 +161,30 @@ def recheck_rows(values):
     return found
 
 
-def _verdict(text):
-    """The verdict a re-check's line gives, from its text after the row number: the word right after the number, or
-    None. The two words are not judged alike, since only a wrong `confirmed` loses a fault (Q147):
-
-    - After `confirmed`, any later `reopened` is a second verdict, and the line gives none, unless the word is inside
-      a longer quote or describes a row, as "the reopened row 3" does.
-    - After `reopened`, the row stays open whatever follows, so only a `confirmed` right beside it is refused."""
-    given = GIVEN.match(text)
-    if not given:
-        return None
-    word, rest = given.group(1).lower(), text[given.end():]
-    if word == "reopened":
-        beside = BESIDE.match(rest)
-        return None if beside and beside.group(1).lower() != word else word
-    rest = re.sub(r"^[`\"\u201d*_]+", "", rest).replace("*", "")         # the marks that close around the verdict itself
-    if rest.count("`") % 2 == 0 and rest.count('"') % 2 == 0:
-        rest = QUOTING.sub(lambda m: m.group()[1:-1] if VERDICT.fullmatch(m.group()[1:-1].strip()) else " ", rest)
-    return None if "reopened" in VERDICT.findall(DESCRIBED.sub(" ", rest).lower()) else word
-
-
 def _judge_recheck(values, reply):
+    """(complete, why not, [(number, verdict, line)]) of a re-check's reply, which gives each row it was sent one line
+    in the template's form, `row 23 | confirmed | evidence`.
+
+    A line is a row's when its first field is the row's number alone, with or without the word row. Its second field
+    is the verdict: one of the two words and nothing else. Markdown around a field is ignored. The evidence must be
+    there, and is never read for a verdict (Q147), so words in it cannot change one. A partial fix written as
+    `confirmed`, with "but reopened for the page" in its evidence, is therefore confirmed: that is the reviewer's
+    error, since the template says a fault fixed only in part is reopened. A missing, second or malformed line for a
+    row refuses the reply."""
+    found = {}
+    for line in reply.splitlines():
+        fields = cells(line.lstrip(" \t>*_`#-"))
+        number = re.fullmatch(r"(?:row\s+)?(\d+)", _plain(fields[0]))
+        if number and len(fields) > 1:
+            found.setdefault(number.group(1), []).append((fields, line.strip()))
     verdicts = []
     for number in recheck_rows(values):
-        start = re.compile(rf"^[\s*_`|#-]*(?:row\s+)?{number}\b", re.I)
-        lines = [(line, line[start.match(line).end():]) for line in reply.splitlines()
-                 if start.match(line) and VERDICT.search(line)]
-        lines = [(line, after) for line, after in lines if not COUNTED.match(after)]       # "22 confirmed, 2 reopened"
-        word = _verdict(lines[0][1]) if len(lines) == 1 else None
-        if not word:
-            return False, f"its reply does not give row {number} one line, confirmed or reopened", []
-        verdicts.append((number, word, lines[0][0].strip()))
+        lines = found.get(number, [])
+        fields, line = lines[0] if len(lines) == 1 else ([], "")
+        if len(fields) < 3 or _plain(fields[1]) not in VERDICTS or not _plain(fields[2]):
+            return False, (f"its reply does not give row {number} one line in the form "
+                           f"row {number} | confirmed or reopened | evidence"), []
+        verdicts.append((number, _plain(fields[1]), line))
     if not verdicts:
         return False, "its prompt names no row", []
     return True, None, verdicts

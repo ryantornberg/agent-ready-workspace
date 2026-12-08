@@ -286,7 +286,7 @@ class DispatchTests(Workspace):
         with self.assertRaises(d.DispatchError) as caught:
             self.dispatch("review-recheck", "mechanical", raw)
         self.assertIn("never runs below the worker tier", str(caught.exception))
-        record, agent = self.dispatch("review-recheck", "driver", raw, self.agent(reply="1 confirmed\nRe-check complete"))
+        record, agent = self.dispatch("review-recheck", "driver", raw, self.agent(reply="row 1 | confirmed | read\nRe-check complete"))
         self.assertTrue(agent.seen()["prompt"].startswith("Tier: driver\n"))
         self.assertEqual(record["outcome"], "closed")
 

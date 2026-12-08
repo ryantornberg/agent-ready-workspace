@@ -297,7 +297,7 @@ class StricterDuplicateTests(Marked):
         self.session(values=self.values(base=first))
         self.session("whole-branch", values=self.values(), whole_branch=True)
         rows = d._rows(self.root, f"{earlier.relative_to(self.root).as_posix()}#review-of-{first}:1", "rows")
-        self.session("re-check", "review-recheck", reply="1, reopened, no test guards it, verified\nRe-check complete",
+        self.session("re-check", "review-recheck", reply="row 1 | reopened | no test guards it, verified\nRe-check complete",
                      values={"rows": rows, "base commit": first, "tip commit": self.tip, "tier": "driver"})
         completion = self.collect()
         self.assertEqual(completion["rechecked"][0]["new_row"], 3)
@@ -318,7 +318,7 @@ class StricterDuplicateTests(Marked):
         self.session("code 3", values=self.values(base=second))
         self.session("whole-branch 3", values=self.values(), whole_branch=True)
         rows = d._rows(self.root, f"{self.findings_file.relative_to(self.root).as_posix()}#review-of-{second}:3", "rows")
-        self.session("re-check 3", "review-recheck", reply="3, reopened, no test guards it, verified\nRe-check complete",
+        self.session("re-check 3", "review-recheck", reply="row 3 | reopened | no test guards it, verified\nRe-check complete",
                      values={"rows": rows, "base commit": second, "tip commit": self.tip, "tier": "driver"})
         completion, lines = self.collect(), []
         new = completion["rechecked"][0]["new_row"]
