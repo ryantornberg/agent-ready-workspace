@@ -415,3 +415,7 @@ A class is counted from a record's findings, leaving out a finding the author de
 | [2026-12-07-h0b-hand-off-plan.md](2026-12-07-h0b-hand-off-plan.md) | `docs/templates/hand-off-plan.md` | step |
 | [2026-12-07-h0b-milestone-record.md](2026-12-07-h0b-milestone-record.md) | `docs/templates/milestone-record.md` | step |
 | [2026-12-07-h0b-0014-three-tiers-bound-in-one-place.md](2026-12-07-h0b-0014-three-tiers-bound-in-one-place.md) | `docs/decisions/0014-three-tiers-bound-in-one-place.md` | step |
+| [2026-12-08-h0b-evals-readme.md](2026-12-08-h0b-evals-readme.md) | `evals/README.md` | enforcement |
+| [2026-12-08-h0b-0004-the-hook-contract.md](2026-12-08-h0b-0004-the-hook-contract.md) | `docs/decisions/0004-the-hook-contract.md` | contradiction |
+| [2026-12-08-h0b-glossary.md](2026-12-08-h0b-glossary.md) | `docs/glossary.md` | contradiction |
+| [2026-12-08-h0b-kit-seed-evals-readme.md](2026-12-08-h0b-kit-seed-evals-readme.md) | `kit/seed/evals-README.md` | none |

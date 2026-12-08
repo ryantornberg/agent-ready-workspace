@@ -20,7 +20,7 @@ Only pages marked proven are gated, as [decision 0006](../docs/decisions/0006-wh
 
 A synced page the kit marks proven is the exception. Its records stay in the kit, so the check reads its state from `kit.lock.json` and does not gate it here. Treat it as proven in the kit, not yet in this workspace: once your contract and index replace the samples, the kit's runs no longer test what your agents read.
 
-So the kit left one rule out of this workspace's contract: that a change the eval covers, such as one to the contract or the index, reaches main only with its eval run on record, and a change to grading files alone, other than `evals/grade.py`, only with a re-grade that changes no grade. With no case of your own, no run could be made. When this workspace proves a page of its own, add that rule back to the contract's rules table, tagged `eval_record#an edited playbook fails until its case is run again`, so a change to what its cases cover fails until they run again.
+So the kit left one rule out of this workspace's contract: that a change the eval covers, such as one to the contract or the index, reaches main only with its eval run on record, and a change to grading files alone, other than `evals/grade.py`, only with a re-grade that changes no grade. With no case of your own, no run could be made. When this workspace proves a page of its own, add that rule back to the contract's rules table. Tag it `eval_record#an edited playbook fails until its case is run again` for its first half, so a change to what its cases cover fails until they run again. Tag it `eval_record#an edit to a module the graded hook imports, two imports away, fails until the stamp` for its second.
 
 ## The wrappers' selection cases
 
