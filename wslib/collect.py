@@ -57,11 +57,13 @@ KINDS = ("obvious-fix", "decision")
 HEADER = "| # | Dimension | Severity | Kind | Where | Finding | Evidence | Disposition |"
 SLACK = 5             # seconds: a record's start and end are written to the second
 COUNT = re.compile(r"^[\s*_`]*Findings:[\s*_`]*(\d+)\b", re.M)
-VERDICT = re.compile(r"\b(confirmed|reopened)\b", re.I)
-JOINING = r"(?:and|or|but|then)\b[\W_]*"
-GIVEN = re.compile(rf"[\W_]*(?:{JOINING})?(confirmed|reopened)\b", re.I)          # a verdict that starts its text
-JOINED = re.compile(rf"\b{JOINING}(confirmed|reopened)\b", re.I)
-STOP = re.compile(r"[,;:|./(\u2013\u2014]|\s-+\s")                                # ends the verdict's own words
+WORD = r"(confirmed|reopened)\b"
+VERDICT = re.compile(rf"\b{WORD}", re.I)
+GIVEN = re.compile(rf"[\W_]*{WORD}", re.I)                        # a verdict in its own place, right after the row number
+BESIDE = re.compile(rf"(?:[\W_]|\b(?:and|or|but|then)\b)*{WORD}", re.I)
+COUNTED = re.compile(rf"\s+(?:(?:rows?|findings?|fix(?:es)?|nits?|others?|of)\b|{WORD}\W+(?:and\s+)?\d+\s+{WORD})", re.I)
+QUOTING = re.compile(r"`[^`]*`|\"[^\"]*\"|\u201c[^\u201d]*\u201d")
+DESCRIBED = re.compile(r"\b(?:the|a|an|each|every|any|no)\s+reopened\s+(?:rows?|findings?|nits?|ones?|pairs?)\b", re.I)
 CONFIRMED = "; confirmed by the re-check at "
 REOPENED = "; reopened by the re-check at "
 
@@ -165,29 +167,36 @@ def recheck_rows(values):
 
 
 def _verdict(text):
-    """The verdict a re-check's line gives, from its text after the row number: the word right after the number. None
-    when neither word is there, or when the line gives both as its verdict: the other one right beside the first,
-    joined to it, or starting the words after it. Either word later in the line, such as a reopened row the evidence
-    names, is not a verdict (Q147)."""
+    """The verdict a re-check's line gives, from its text after the row number: the word right after the number, or
+    None. The two words are not judged alike, since only a wrong `confirmed` loses a fault (Q147):
+
+    - After `confirmed`, any later `reopened` is a second verdict, and the line gives none, unless the word is inside
+      a longer quote or describes a row, as "the reopened row 3" does.
+    - After `reopened`, the row stays open whatever follows, so only a `confirmed` right beside it is refused."""
     given = GIVEN.match(text)
     if not given:
         return None
-    own, *rest = STOP.split(text[given.end():])
-    after = next((words for words in rest if words.strip()), "")
-    found = (given, GIVEN.match(own), JOINED.search(own), GIVEN.match(after))
-    words = {match.group(1).lower() for match in found if match}
-    return words.pop() if len(words) == 1 else None
+    word, rest = given.group(1).lower(), text[given.end():]
+    if word == "reopened":
+        beside = BESIDE.match(rest)
+        return None if beside and beside.group(1).lower() != word else word
+    rest = re.sub(r"^[`\"\u201d*_]+", "", rest).replace("*", "")         # the marks that close around the verdict itself
+    if rest.count("`") % 2 == 0 and rest.count('"') % 2 == 0:
+        rest = QUOTING.sub(lambda m: m.group()[1:-1] if VERDICT.fullmatch(m.group()[1:-1].strip()) else " ", rest)
+    return None if "reopened" in VERDICT.findall(DESCRIBED.sub(" ", rest).lower()) else word
 
 
 def _judge_recheck(values, reply):
     verdicts = []
     for number in recheck_rows(values):
         start = re.compile(rf"^[\s*_`|#-]*(?:row\s+)?{number}\b", re.I)
-        lines = [line for line in reply.splitlines() if start.match(line) and VERDICT.search(line)]
-        word = _verdict(lines[0][start.match(lines[0]).end():]) if len(lines) == 1 else None
+        lines = [(line, line[start.match(line).end():]) for line in reply.splitlines()
+                 if start.match(line) and VERDICT.search(line)]
+        lines = [(line, after) for line, after in lines if not COUNTED.match(after)]       # "22 confirmed, 2 reopened"
+        word = _verdict(lines[0][1]) if len(lines) == 1 else None
         if not word:
             return False, f"its reply does not give row {number} one line, confirmed or reopened", []
-        verdicts.append((number, word, lines[0].strip()))
+        verdicts.append((number, word, lines[0][0].strip()))
     if not verdicts:
         return False, "its prompt names no row", []
     return True, None, verdicts
@@ -847,14 +856,16 @@ def shown(rows, completion, reopens=()):
     """(the round's rows to report, the nits left out): this round's own rows, blocking first, then should-fix, then
     at most NITS_SHOWN nits, each dimension's first nit before any dimension's second, as each reviewer ordered them.
     rows: the findings record's rows. A row the re-check reopened counts as this round's. reopens: the (old row, new
-    row) pairs of every round, so each row is graded as `review mark` grades it."""
+    row) pairs of every round, so each row is graded as `review mark` grades it; a row that counts at a stricter grade
+    than its own says so in its severity cell."""
     every = {row[0]: row for row in rows}
     order = [str(n) for entry in completion.get("dimensions") or [] for n in entry.get("rows") or []]
     again = [(item["row"], item["new_row"]) for item in completion.get("rechecked") or [] if item.get("new_row")]
     order += [str(new) for _, new in again]
     mine = [every[n] for n in order if n in every]
     rank = grades(rows, list(reopens) + again)
-    by_severity = {grade: [row for row in mine if rank[row[0]] == RANK[grade]] for grade in SEVERITIES}
+    by_severity = {grade: [row if _plain(row[2]) == grade else [*row[:2], f"{row[2]}, counted as {grade}", *row[3:]]
+                           for row in mine if rank[row[0]] == RANK[grade]] for grade in SEVERITIES}
     queues = {}
     for row in by_severity["nit"]:
         queues.setdefault(dimension_of(row), []).append(row)
@@ -873,7 +884,12 @@ def _printable(text):
 
 def report(completion, out=print, root=None):
     """Print the round to the person. With root, the round's findings too, at most NITS_SHOWN nits of them and a count
-    of the rest, read from the findings record the collector wrote."""
+    of the rest, read from the findings record the collector wrote. Every line goes through `_printable`, since a
+    reviewer's words can be in any of them."""
+    say = out
+
+    def out(line):
+        say(_printable(line))
     first, last = completion["range"].split("..")
     out(f"Review of {last[:12]} on {completion['branch']}, range {first[:12]}..{last[:12]}:")
     for entry in completion["dimensions"]:
@@ -894,8 +910,8 @@ def report(completion, out=print, root=None):
         listed, left = shown(chain[0]["rows"], completion, reopened_as(root, chain)) if chain else ([], [])
         if listed:
             out("Findings this round, blocking first:")
-        for row in listed:      # a reviewer's cells, with no control character, so none reaches the terminal (round 1, row 20)
-            out(_printable(f"  row {row[0]}, {row[1]}, {row[2]}, {row[3]}, {row[4]}: {row[5]}"))
+        for row in listed:
+            out(f"  row {row[0]}, {row[1]}, {row[2]}, {row[3]}, {row[4]}: {row[5]}")
         if left:
             numbers = [row[0] for row in left]
             out(f"  {len(left)} more nit{'' if len(left) == 1 else 's'}, not shown: row"

@@ -308,9 +308,22 @@ class StricterDuplicateTests(Marked):
         chain = c.carried(self.root, self.findings_file)
         self.assertEqual([info["path"] for info in chain], [self.findings_file, earlier])
         self.assertEqual(c.reopened_as(self.root, chain), [(1, 3)])
-        with unittest.mock.patch.object(c, "shown", return_value=([], [])) as shown:      # the report grades by the same pairs
-            c.report(completion, out=quiet, root=self.root)
-        self.assertEqual(shown.call_args[0][2], [(1, 3)])
+        lines = []
+        c.report(completion, out=lines.append, root=self.root)
+        self.assertTrue(any(line.startswith("  row 3, ") and "counted as blocker" in line for line in lines), lines)
+        second = self.tip                                 # a third round reopens row 3, by a pair only this round's record holds
+        self.settle(3, "fixed: tests.test_calc")
+        self.commit("wslib/extra.py", "X = 5\n")
+        self.tip = self.head()
+        self.session("code 3", values=self.values(base=second))
+        self.session("whole-branch 3", values=self.values(), whole_branch=True)
+        rows = d._rows(self.root, f"{self.findings_file.relative_to(self.root).as_posix()}#review-of-{second}:3", "rows")
+        self.session("re-check 3", "review-recheck", reply="3, reopened, no test guards it, verified\nRe-check complete",
+                     values={"rows": rows, "base commit": second, "tip commit": self.tip, "tier": "driver"})
+        completion, lines = self.collect(), []
+        new = completion["rechecked"][0]["new_row"]
+        c.report(completion, out=lines.append, root=self.root)
+        self.assertTrue(any(line.startswith(f"  row {new}, ") and "counted as blocker" in line for line in lines), lines)
 
     def test_grades_follow_a_duplicate_chain_and_a_reopen(self):
         rows = [["1", "code", "nit", "k", "a", "b", "c", "fixed"],

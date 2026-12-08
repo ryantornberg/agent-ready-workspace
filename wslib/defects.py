@@ -86,15 +86,18 @@ def deferred_problem(row, found):
             f"then quote its Where cell, such as {EXAMPLE}")
 
 
+def branch_records(root, branch):
+    """The findings records in the branch's folder. A record is named for its commit's first 12 hex characters; any
+    other name is not read (fix round 1, row 19)."""
+    folder = pathlib.Path(root) / collects.FINDINGS / dispatches.slug(branch)
+    return [path for path in (sorted(folder.glob("*.md")) if folder.is_dir() else ())
+            if re.fullmatch(r"[0-9a-f]{12}", path.stem)]
+
+
 def newest_record(root, branch):
-    """The findings record in the branch's folder whose commit HEAD holds and is nearest HEAD, or None. A record is
-    named for its commit's first 12 hex characters; any other name is not read (fix round 1, row 19)."""
-    root = pathlib.Path(root)
-    folder = root / collects.FINDINGS / dispatches.slug(branch)
+    """The branch's findings record whose commit HEAD holds and is nearest HEAD, or None."""
     best, depth = None, -1
-    for path in sorted(folder.glob("*.md")) if folder.is_dir() else ():
-        if not re.fullmatch(r"[0-9a-f]{12}", path.stem):
-            continue
+    for path in branch_records(root, branch):
         done = collects._git(root, "rev-parse", "--verify", "-q", "--end-of-options", f"{path.stem}^{{commit}}",
                              check=False)
         commit = done.stdout.strip() if done.returncode == 0 else ""
@@ -107,13 +110,26 @@ def newest_record(root, branch):
 
 
 def problems(root, record):
-    """Every deferred row of one findings record whose register row is closed or missing."""
-    found = register(root)
-    return [why for why in (deferred_problem(row, found) for row in collects.read_findings(record)["rows"]) if why]
+    """Every deferred row of one findings record whose register row is closed or missing. A file that is no findings
+    record, or that holds a row `read_findings` would drop, is an error: a check that read nothing is no pass."""
+    info, found = collects.read_findings(record), register(root)
+    if not info["tip"]:
+        raise DefectsError(f"{record} is not a findings record: it has no line `### Review of COMMIT`")
+    for line in record.read_text(encoding="utf-8").splitlines():
+        row = collects.cells(line)
+        if line.strip().startswith("|") and re.fullmatch(r"\d+", row[0]) and len(row) != 8:
+            raise DefectsError(f"row {row[0]} of {record} has {len(row)} cells, not 8, so it cannot be read: escape a "
+                               f"pipe in its disposition as \\|")
+    return [why for why in (deferred_problem(row, found) for row in info["rows"]) if why]
 
 
 def check(root, record=None, out=print):
-    """Exit code 0 when every deferred finding of the record names an open register row, else 1."""
+    """Exit code 0 when every deferred finding of the record names an open register row, else 1. Each line is printed
+    through `collect._printable`, since a disposition may quote a reviewer's words."""
+    say = out
+
+    def out(line):
+        say(collects._printable(line))
     root = pathlib.Path(root).resolve()
     if record is None:
         try:
@@ -122,6 +138,9 @@ def check(root, record=None, out=print):
             raise DefectsError("the working copy is on no branch, so it has no newest findings record: give --record "
                                "with the one to read")
         record = newest_record(root, branch)
+        if record is None and branch_records(root, branch):
+            raise DefectsError(f"{branch} has findings records, and none is at a commit HEAD holds, as after a rebase or "
+                               f"an amend: give --record with the one to read")
         if record is None:
             out(f"No findings record of {branch} is on this branch's history, so no deferred finding to check.")
             return 0

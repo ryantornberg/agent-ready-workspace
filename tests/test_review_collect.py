@@ -734,21 +734,36 @@ class SettledRowsTests(RoundsTests):
         self.assertIn("row 1 one line", self.dimension(self.collect(), "re-check")["why_not"])
 
     def test_a_re_check_s_verdict_is_the_word_right_after_the_row_number(self):
-        """Q147: the other verdict's word in the evidence is not a verdict, and a line that gives both as its verdict,
-        or gives none in its place, is refused."""
+        """Q147: the other word in the evidence is not a verdict when it is quoted or describes a row. Any other
+        `reopened` in a confirmed line is taken as a second verdict, so a split verdict never settles a row."""
         values = {"rows": "| 23 | code | nit | obvious-fix | a.py | a fault | read | fixed: x |"}
         cases = {"23, confirmed, test_x. Verified, read: the reopened row 3 is added": "confirmed",
                  '23, confirmed, test_x, which strips ", reopened" from a label, verified': "confirmed",
+                 "23, `confirmed`, test_x, which strips `, reopened` from a label, verified": "confirmed",
                  "23 confirmed test_x guards a reopened row, verified": "confirmed",
                  "| 23 | **reopened** | none | the fix confirmed at abc1234 is gone, verified |": "reopened",
                  "Row 23: Reopened, no test; the earlier round confirmed it": "reopened",
+                 "23, reopened in part, confirmed in part, test_x": "reopened",        # the row stays open, so nothing is lost
                  "23 confirmed, or reopened, verified": None,
+                 "23, confirmed reopened, test_x": None,
                  "23, confirmed and reopened, test_x": None,
                  "23, confirmed/reopened, test_x": None,
+                 "23, reopened/confirmed, test_x": None,
+                 "23, reopened and confirmed, test_x": None,
                  "23, confirmed in part, reopened in part, test_x": None,
+                 "23, confirmed (partly), reopened": None,
                  "23, confirmed for the code but reopened for the page, test_x": None,
+                 "23, confirmed for the code; reopened for the page, test_x": None,
+                 "23, confirmed for the code (reopened for the page), test_x": None,
                  "23, confirmed for the code - reopened for the page, test_x": None,
-                 "23, confirmed (reopened for the page), test_x": None,
+                 "23, confirmed for wslib/collect.py but reopened for wslib/mark.py, test_x": None,
+                 "23, confirmed for `collect.py` but reopened for `mark.py`, test_x": None,
+                 "23, confirmed for the code, test_x; reopened for the page": None,
+                 "23, confirmed, test_x, but reopened for the page": None,
+                 "23, confirmed, test_x. The page half is reopened": None,
+                 "23, confirmed, test_x, and `reopened` for the page": None,
+                 "23, `confirmed`, test_x; reopened for `mark.py`": None,
+                 "23, `confirmed for x`; reopened for `mark.py`": None,
                  "23, not confirmed, test_x": None,
                  "23, test_x, confirmed": None}
         for line, verdict in cases.items():
@@ -756,6 +771,16 @@ class SettledRowsTests(RoundsTests):
                 complete, why, rows = c._judge_recheck(values, f"{line}\nRe-check complete")
                 self.assertEqual((complete, [row[:2] for row in rows]),
                                  (True, [("23", verdict)]) if verdict else (False, []), why)
+
+    def test_a_line_that_counts_rows_is_no_row_s_line(self):
+        values = {"rows": "| 23 | code | nit | obvious-fix | a.py | a fault | read | fixed: x |"}
+        own = "23, confirmed, test_x, verified"
+        for count in ("23 confirmed, 2 reopened", "23 confirmed and 2 reopened.", "23 rows were reopened",
+                      "23 of 25 confirmed"):
+            with self.subTest(count):
+                self.assertTrue(c._judge_recheck(values, f"{own}\n{count}\nRe-check complete")[0])
+                self.assertFalse(c._judge_recheck(values, f"{count}\nRe-check complete")[0])
+        self.assertFalse(c._judge_recheck(values, f"{own}\n23: on a second look, reopened\nRe-check complete")[0])
 
 
 class DuplicateChainTests(unittest.TestCase):
