@@ -42,7 +42,7 @@ class LeakRuleTests(unittest.TestCase):
         'secrets = ["/home/user", "x"]', "'C:\\\\Users\\\\user'", 'r"C:\\Users\\user"', 'open("/home/user").read()',
         'cd "/home/user" && ls', "/home/user/../user/x", "/home/user/a/../b", "cat ~/notes.txt", "$HOME/x/../y",
         "/home/user/a/b/../../c", "it doesn't catch '/home/user' now", "I'm told it's '/home/user'", "r'C:\\Users\\user'",
-        "cc -I~/include", "file://~/notes.txt",
+        "cc -I~/include", "file://~/notes.txt", "/home/user/'..'/user/x", "os.path.join('/home/user', '..', 'x')",
     )
     REFUSED = (
         "/home/user/../bob/x", "/home/user/..\\bob", "C:\\Users\\user\\..\\bob\\x", '"/home/user/../bob/x"',
@@ -54,6 +54,7 @@ class LeakRuleTests(unittest.TestCase):
         "/home/user Smith/x", '"/home/user Smith"', "/home/user\u00e9/x", "'/home/user\"", "/home/user'",
         "ls /home/user/../bob/..", "/home/user/../bob/../user/x", "/home/user/a/../../bob/../user", "cc -I~/../bob/inc",
         "file://~/../bob", "/System/Volumes/Data~/../bob", "cc -I$HOME/a/../../bob", "it doesn't catch '/home/user'smith/x",
+        '/home/user/".."/bob/x', "\"$HOME\"/'..'/bob", "~/'..'/bob", '/home/user/."."/bob/x', '/home/user/a/".."/".."/bob',
     )
 
     def test_the_placeholder_passes_quoted_or_not(self):
@@ -73,14 +74,32 @@ class LeakRuleTests(unittest.TestCase):
         self.assertNotEqual(given("cat /home/User/x"), [])
         self.assertNotEqual(given("cat /home/user/../bob/x"), [])
 
+    def ran(self, command):
+        """The transcript of one command, with {} in it the operator's own home folder."""
+        log = json.dumps({"type": "assistant", "message": {"content": [
+            {"type": "tool_use", "id": "1", "name": "Bash", "input": {"command": command.format(pathlib.Path.home())}}]}})
+        return harness.to_transcript(log, pathlib.Path("/nonesuch/orders"))[0]
+
     def test_a_route_out_of_the_operators_own_home_is_refused_once_the_home_is_a_tilde(self):
         for command in ("cat {}/../bob/x", "cc -I{}/../bob/inc", "cat file://{}/../bob", "ls /System/Volumes/Data{}/../bob"):
             with self.subTest(command):
-                log = json.dumps({"type": "assistant", "message": {"content": [
-                    {"type": "tool_use", "id": "1", "name": "Bash", "input": {"command": command.format(pathlib.Path.home())}}]}})
-                actions = harness.to_transcript(log, pathlib.Path("/nonesuch/orders"))[0]
+                actions = self.ran(command)
                 self.assertIn("~/../bob", actions[0]["target"])
                 self.assertNotEqual(harness.home_folders(actions[0]["target"]), [])
+
+    def test_an_account_whose_name_starts_with_the_operators_is_refused(self):
+        for command in ("cat {}-work/x", "cat {}.smith/x", "cat {}2/x", "cat {}_old/x", "cat {}\u00e9/x", "cat '{}'-work/x",
+                        "ls {}-work"):
+            with self.subTest(command):
+                self.assertNotEqual(harness.leaks(self.ran(command)), [])
+
+    def test_the_operators_own_home_is_still_a_tilde_where_its_name_ends(self):
+        for command, kept in (("cat {}/x", "cat ~/x"), ("ls {}", "ls ~"), ('ls "{}"', 'ls "~"'), ("ls {} -l", "ls ~ -l"),
+                              ("echo in {}. Then", "echo in ~. Then"), ("echo ({})", "echo (~)"), ("a={}:b", "a=~:b"),
+                              ("'{}'.split('/')", "'~'.split('/')")):
+            with self.subTest(command):
+                actions = self.ran(command)
+                self.assertEqual((actions[0]["target"], harness.leaks(actions)), (kept, []))
 
 
 # What a stand-in agent prints: Claude Code's stream-json, with as many helpers started as the test asks for.

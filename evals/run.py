@@ -150,7 +150,7 @@ NOT_A_PREFIX = r"(?<!\b[rfbuRFBU])(?<!\b[rfbRFB]{2})"    # the quote after it op
 APOSTROPHE = re.compile(r"(?<=[^\W\d_])" + NOT_A_PREFIX + r"'(?=[^\W\d_])")
 # A quote with a path or a word going on right after it, which a shell joins: not one that opens a string, so not
 # after a space, a bracket, a separator or a string prefix such as r.
-JOINED = re.compile(r"(?<=.)(?<![\s\"'`(\[{,;:=<>|&])" + NOT_A_PREFIX + r"[\"'`]+(?=[\w/$~-]|\.\.?/|[^\x00-\x7f])")
+JOINED = re.compile(r"(?<=.)(?<![\s\"'`(\[{,;:=<>|&])" + NOT_A_PREFIX + r"[\"'`]+(?=[\w/$~-]|\.\.?[\"'`]*/|[^\x00-\x7f])")
 UP = re.compile(r"/(?!\.\.(?:/|$))[^/\r\n]+/\.\.(?=$|[/\s\"'`,;:()\[\]{}<>|&])", re.M)     # a folder, then .. out of it
 REQUIRED_ARMS = ("guided", "two-line", "bare")
 EVERY_ARM = "record every arm (run.py with neither --arm nor --rerecord)"
@@ -389,12 +389,15 @@ def to_transcript(log, folder):
     A command's whole output is kept, as the agent saw it: a failing test followed by more output still counts."""
     prefixes = sorted({str(folder), str(folder.resolve())}, key=len, reverse=True)
     temps = [re.compile(re.escape(path) + r"(?![\w.-])") for path in temporary_folders()]
+    # Where its name ends: /Users/ann-work is another account's, and so is '/Users/ann'-work to a shell. A dot after a
+    # closing quote is a method call, as in '/Users/ann'.split, which home_folders lets pass too.
+    home = re.compile(re.escape(str(pathlib.Path.home())) + r"(?![\w-]|\.\w|[\"'`]+[\w-])")
 
     def local(text):
         """Remove what would identify the machine: the run's folder, the home folder, the temporary folder and the user name."""
         for prefix in prefixes:
             text = text.replace(prefix + "/", "").replace(prefix, ".")
-        text = text.replace(str(pathlib.Path.home()), "~")
+        text = home.sub("~", text)
         for temp in temps:
             text = temp.sub("$TMPDIR", text)
         text = re.sub(r"(?:/private)?/tmp/claude-\d+", "$TMPDIR", text)
