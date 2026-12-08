@@ -772,6 +772,11 @@ class SettledRowsTests(RoundsTests):
                 self.assertEqual((complete, [row[:2] for row in rows]),
                                  (True, [("23", verdict)]) if verdict else (False, []), why)
 
+    def test_the_re_check_s_prompt_gives_the_rule_its_line_is_judged_by(self):
+        sent = d.load_template(self.root, "review-recheck").fill(
+            {"rows": "| 1 | x |", "base commit": self.first, "tip commit": self.tip, "tier": "driver"})
+        self.assertIn("Put the verdict right after the number, and use neither word again in that line.", sent)
+
     def test_a_line_that_counts_rows_is_no_row_s_line(self):
         values = {"rows": "| 23 | code | nit | obvious-fix | a.py | a fault | read | fixed: x |"}
         own = "23, confirmed, test_x, verified"
