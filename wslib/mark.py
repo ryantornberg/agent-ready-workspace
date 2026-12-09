@@ -961,10 +961,21 @@ def accept(root, branch=None, now=None, out=print, stdin=None, environ=None):
 
 # ---------------------------------------------------------------- the gate for a pull request
 
-def gate(repo, base, head, publishing=False):
+def teach_back(repo, head):
+    """(answer, why) of the teach-back mark at head: `passed` lets `ws.py ready` publish in a `person` repository.
+    Slice L5 writes the mark, beside the review mark, with `ws.py teach-back`, and reads it here; until then no mark is
+    read, so the answer is always `none` (M4 slice L6)."""
+    return "none", (f"no teach-back mark is read at {head[:12]}: `ws.py teach-back` and its mark come with M4 slice "
+                    f"L5, so until then a person publishes it")
+
+
+def gate(repo, base, head, publishing=False, ready=False, teach_back=None):
     """(0 or 1, lines): whether the pull request from base to head may pass. Every record is read from head's tree,
     and the machinery list from base's manifest. publishing: an agent's publish or merge, which a range that changes
-    .github/workflows/ never passes, since CI runs the pull request's own workflow."""
+    .github/workflows/ never passes, since CI runs the pull request's own workflow. ready: the publish of a draft, as
+    `ws.py ready` asks it, which in a repository whose merge policy in base's manifest is `person` also needs a
+    passed teach-back mark at head, whatever the range changes (M4 slice L6, wslib/policy.py). teach_back: the
+    reader of that mark; a test's stand-in."""
     repo = pathlib.Path(repo)
     base_sha, head_sha = _rev(repo, base), _rev(repo, head)
     if base_sha is None or head_sha is None:
@@ -985,8 +996,11 @@ def gate(repo, base, head, publishing=False):
     if publishing and workflows:
         return 1, [f"the range changes {workflows[0]}, and CI runs the pull request's own workflow, so no agent "
                    f"publishes or merges it: a person does, after its own review"]
+    held = _teach_back(repo, base_sha, head_sha, manifest, teach_back) if ready else None
     need = needing(paths, machinery_of(manifest))
     if not need:
+        if held:
+            return 1, [held]
         return 0, ["the range changes no machinery path and no code under src/, so it needs no mark: the instruction "
                    "review's trailers hold its pages"]
     found = status(repo, head_sha, Source(repo, head_sha), base_sha)
@@ -997,16 +1011,34 @@ def gate(repo, base, head, publishing=False):
                      + f", and its head {head_sha[:12]} reads {found['answer']}: {found['why']}. Review it through "
                        f"the review orchestrator (docs/playbooks/review-orchestrator.md), then mark it with "
                        f"`python3 ws.py review mark`")
-        return 1, lines
+        return 1, lines + ([held] if held else [])
     mine = fingerprint(repo, mb, head_sha)
     if mine != found["mark"]["fingerprint"]:
         lines.append(f"the head {head_sha[:12]} reads reviewed from {found['path']}, but the branch's patch at the "
                      f"head does not match the mark's fingerprint: something beyond the record paths changed, or "
                      f"the branch was stacked on another that has since merged, so its patch is now taken from a newer "
                      f"base. Merge main into the branch, then run a full review round on its tip")
-        return 1, lines
+        return 1, lines + ([held] if held else [])
     lines.append(f"the head {head_sha[:12]} reads reviewed: {found['why']} ({found['path']})")
+    if held:
+        return 1, lines + [held]
     return 0, lines
+
+
+def _teach_back(repo, base, head, manifest, reader=None):
+    """Why a publish waits for a teach-back, or None: in a `person` repository, by the merge policy of the base's
+    manifest, which the gate has read, and its outward-write list, the head needs a passed teach-back mark (M4 slice
+    L6)."""
+    from . import merge as merges
+    from . import policy
+    who, why = merges.merge_policy(repo, base, manifest=manifest)
+    if who != policy.PERSON:
+        return None
+    answer, said = (reader or teach_back)(repo, head)
+    if answer == "passed":
+        return None
+    return (f"this repository's merge policy is person ({why}), so a pull request is published only with a passed "
+            f"teach-back mark at its head commit {head[:12]}, and it reads {answer}: {said}")
 
 
 def _safe_members(archive, folder):

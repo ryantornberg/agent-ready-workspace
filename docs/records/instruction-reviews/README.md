@@ -415,6 +415,32 @@ A class is counted from a record's findings, leaving out a finding the author de
 | [2026-12-01-loopfix2-readme.md](2026-12-01-loopfix2-readme.md) | `README.md` | contradiction |
 | [2026-12-01-loopfix2-architecture-review.md](2026-12-01-loopfix2-architecture-review.md) | `docs/playbooks/architecture-review.md` | enforcement |
 | [2026-12-01-loopfix2-reuse-checklist.md](2026-12-01-loopfix2-reuse-checklist.md) | `docs/playbooks/reuse-checklist.md` | contradiction |
+| [2026-12-05-l6-readme.md](2026-12-05-l6-readme.md) | `README.md` | contradiction |
+| [2026-12-05-l6-adopt-the-workspace.md](2026-12-05-l6-adopt-the-workspace.md) | `docs/adopt-the-workspace.md` | contradiction |
+| [2026-12-05-l6-changing-the-machinery.md](2026-12-05-l6-changing-the-machinery.md) | `docs/changing-the-machinery.md` | contradiction |
+| [2026-12-05-l6-0004-the-hook-contract.md](2026-12-05-l6-0004-the-hook-contract.md) | `docs/decisions/0004-the-hook-contract.md` | contradiction, enforcement, placement |
+| [2026-12-05-l6-0023-the-merge-policy.md](2026-12-05-l6-0023-the-merge-policy.md) | `docs/decisions/0023-the-merge-policy.md` | contradiction, trigger |
+| [2026-12-05-l6-parts.md](2026-12-05-l6-parts.md) | `docs/parts.md` | none |
+| [2026-12-05-l6-git-host-operations.md](2026-12-05-l6-git-host-operations.md) | `docs/playbooks/git-host-operations.md` | contradiction |
+| [2026-12-05-l6-review-orchestrator.md](2026-12-05-l6-review-orchestrator.md) | `docs/playbooks/review-orchestrator.md` | contradiction |
+| [2026-12-05-l6-procedure-endings.md](2026-12-05-l6-procedure-endings.md) | `docs/procedure-endings.md` | step |
+| [2026-12-05-l6r1-0004-the-hook-contract.md](2026-12-05-l6r1-0004-the-hook-contract.md) | `docs/decisions/0004-the-hook-contract.md` | contradiction |
+| [2026-12-05-l6r1-0023-the-merge-policy.md](2026-12-05-l6r1-0023-the-merge-policy.md) | `docs/decisions/0023-the-merge-policy.md` | none |
+| [2026-12-05-l6r1-parts.md](2026-12-05-l6r1-parts.md) | `docs/parts.md` | contradiction |
+| [2026-12-07-l6r2-readme.md](2026-12-07-l6r2-readme.md) | `README.md` | contradiction, enforcement |
+| [2026-12-07-l6r2-changing-the-machinery.md](2026-12-07-l6r2-changing-the-machinery.md) | `docs/changing-the-machinery.md` | none |
+| [2026-12-07-l6r2-0004-the-hook-contract.md](2026-12-07-l6r2-0004-the-hook-contract.md) | `docs/decisions/0004-the-hook-contract.md` | none |
+| [2026-12-07-l6r2-0023-the-merge-policy.md](2026-12-07-l6r2-0023-the-merge-policy.md) | `docs/decisions/0023-the-merge-policy.md` | contradiction |
+| [2026-12-07-l6r2-parts.md](2026-12-07-l6r2-parts.md) | `docs/parts.md` | contradiction |
+| [2026-12-07-l6-merge-readme.md](2026-12-07-l6-merge-readme.md) | `README.md` | contradiction |
+| [2026-12-07-l6-merge-adopt-the-workspace.md](2026-12-07-l6-merge-adopt-the-workspace.md) | `docs/adopt-the-workspace.md` | contradiction, step |
+| [2026-12-07-l6-merge-parts.md](2026-12-07-l6-merge-parts.md) | `docs/parts.md` | step |
+| [2026-12-07-l6-merge-review-orchestrator.md](2026-12-07-l6-merge-review-orchestrator.md) | `docs/playbooks/review-orchestrator.md` | contradiction |
+| [2026-12-07-l6-merge-procedure-endings.md](2026-12-07-l6-merge-procedure-endings.md) | `docs/procedure-endings.md` | contradiction |
+| [2026-12-08-l6-join-readme.md](2026-12-08-l6-join-readme.md) | `README.md` | contradiction, enforcement |
+| [2026-12-08-l6-join-changing-the-machinery.md](2026-12-08-l6-join-changing-the-machinery.md) | `docs/changing-the-machinery.md` | contradiction |
+| [2026-12-08-l6-join-parts.md](2026-12-08-l6-join-parts.md) | `docs/parts.md` | none |
+| [2026-12-08-l6-join-review-orchestrator.md](2026-12-08-l6-join-review-orchestrator.md) | `docs/playbooks/review-orchestrator.md` | contradiction |
 | [2026-12-05-l4-review-orchestrator.md](2026-12-05-l4-review-orchestrator.md) | `docs/playbooks/review-orchestrator.md` | contradiction, step, trigger, enforcement |
 | [2026-12-05-l4-escape-analysis.md](2026-12-05-l4-escape-analysis.md) | `docs/playbooks/escape-analysis.md` | step |
 | [2026-12-05-l4-feedback-walkthrough.md](2026-12-05-l4-feedback-walkthrough.md) | `docs/playbooks/feedback-walkthrough.md` | contradiction, step |

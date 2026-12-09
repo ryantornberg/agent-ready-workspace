@@ -455,10 +455,11 @@ def command(root, args):
         if args.from_base:
             code, output = marks.run_from_base(root, args.base, ["review", "gate", "--base", args.base,
                                                                  "--head", args.head]
-                                               + (["--publishing"] if args.publishing else []))
+                                               + (["--publishing"] if args.publishing else [])
+                                               + (["--ready"] if args.ready else []))
             print(output)
             return code
-        code, lines = marks.gate(root, args.base, args.head, publishing=args.publishing)
+        code, lines = marks.gate(root, args.base, args.head, publishing=args.publishing, ready=args.ready)
         for line in lines:
             print(line)
         print("The review gate passes." if code == 0 else "The review gate refuses.")

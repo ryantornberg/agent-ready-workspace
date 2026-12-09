@@ -727,6 +727,15 @@ class LazyEvent(dict):
         return dict.__contains__(self, key) or key in self._makers
 
 
+def _list_name(hooks):
+    """The outward-write list the `repositories` fact reads: the "list" of the hook that guards it, `outward_write`
+    before a shell command and `outward_list` before an edit, else the default. Another hook that needs the fact,
+    such as `review_gate`, reads that list, whatever its own entry sets and wherever it stands, as wslib/merge.py's
+    `merge_policy` does (M4 slice L6, review rounds 1 and 2)."""
+    return shellfacts.list_name(getattr(part, "config", {}) for part in hooks
+                                if getattr(part, "name", None) in ("outward_write", "outward_list"))
+
+
 def shell_event(root, event, hooks, tool, cwd):
     """The event with the facts the before-shell hooks declare in NEEDS (decision 0004, "Shell events";
     wslib/shellfacts.py). The session and the lease are read at once, from files; the facts that need git are
@@ -753,9 +762,7 @@ def shell_event(root, event, hooks, tool, cwd):
     if "destinations" in needs:
         makers["destinations"] = lambda: shellfacts.destinations(root, event["command"], cwd)
     if "repositories" in needs:
-        config = next((getattr(part, "config", {}) for part in hooks
-                       if "repositories" in getattr(part.module, "NEEDS", ())), {})
-        name = config.get("list", "outward-repos.json")
+        name = _list_name(hooks)
         makers["repositories"] = lambda: shellfacts.repositories(root, name)
     if "review" in needs:
         def review_fact():
@@ -765,6 +772,8 @@ def shell_event(root, event, hooks, tool, cwd):
         makers["review"] = review_fact
     if "worktrees" in needs:
         makers["worktrees"] = lambda: worktrees_fact(root, cwd)
+    if "origin" in needs:
+        makers["origin"] = lambda: origin_fact(root)
     lazy = LazyEvent(facts, makers)
     return lazy
 
@@ -800,6 +809,13 @@ def worktrees_fact(root, cwd):
     reads it (M4 slice L3, fix round 3), so a guard can tell this repository's ws.py from another's. "cwd" costs no
     git call, and "tops" is worked out only when read (perf round 1)."""
     return Worktrees(root, cwd)
+
+
+def origin_fact(root):
+    """HOST/OWNER/NAME of this repository's origin, read from its own config file as `ws.py merge` reads it, or None:
+    the repository whose merge policy `review_gate` reads (M4 slice L6). Worked out only when read."""
+    from . import merge as merges
+    return merges.origin(root)
 
 
 def index_fact(event, hooks):
@@ -924,8 +940,7 @@ def _command_hook(root, args):
         config = shellfacts.git_config(root)        # one git call for the whole tool call
         found = [dict(event, git_config=config) for event in found]
     if args.event == "before-edit" and any("repositories" in getattr(part.module, "NEEDS", ()) for part in hooks):
-        config = next(part.config for part in hooks if "repositories" in getattr(part.module, "NEEDS", ()))
-        listed = shellfacts.repositories(root, config.get("list", "outward-repos.json"))
+        listed = shellfacts.repositories(root, _list_name(hooks))
         found = [dict(event, repositories=listed) for event in found]
     if args.event == "before-edit" and any("exists" in getattr(part.module, "NEEDS", ()) for part in hooks):
         found = [dict(event, exists=os.path.lexists(event["absolute"])) if event.get("absolute") else event
@@ -1248,6 +1263,9 @@ def main(argv=None):
     gate.add_argument("--from-base", action="store_true", help="run the gate with the engine as --base holds it")
     gate.add_argument("--publishing", action="store_true",
                       help="an agent's publish or merge: a range that changes .github/workflows/ is refused")
+    gate.add_argument("--ready", action="store_true",
+                      help="the publish of a draft, as ws.py ready asks it: where the base's merge policy is person, "
+                           "the head also needs a passed teach-back mark")
     raise_cap = reviews.add_parser("cap", help="raise the cap of review sessions for one branch; a person runs it")
     raise_cap.add_argument("count", type=int)
     raise_cap.add_argument("--branch", help="another branch than the one checked out")

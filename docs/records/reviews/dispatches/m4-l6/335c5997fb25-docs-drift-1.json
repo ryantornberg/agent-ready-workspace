@@ -1,0 +1,79 @@
+{
+ "version": 1,
+ "template": "advisory-dimension",
+ "label": "docs drift",
+ "branch": "m4/l6",
+ "tip": "335c5997fb25950e9f663fa48f5cd778ebe3c801",
+ "base": "ea5fdb14dc12d13e934f306a6fa92504f0206c40",
+ "repository": ".",
+ "worktree": "dispatch-335c5997fb25-docs-drift-58887-5984",
+ "round": "delta-335c5997fb25",
+ "tier": "worker",
+ "model": "opus",
+ "effort": "medium",
+ "tool": "claude-code",
+ "attempt": 1,
+ "counts": true,
+ "whole_branch": false,
+ "inputs": {
+  "dimension": "docs drift",
+  "guide": "steps 1 and 5 of docs/playbooks/impact-analysis.md, step 1 on the change named here and step 5 for the pages likely stale; skip its step 7 offer and its step 8 return, and put any offer in your reply",
+  "base commit": "56975f43d5ba5fe3a7a2617dc5e6e9fbc99efb36",
+  "tip commit": "335c5997fb25950e9f663fa48f5cd778ebe3c801",
+  "request text": "### L6: Merge policy\n\n- **`merge_policy` in the `review_gate` part's manifest entry** maps a repository, named as the outward-write list names it, to `agent` or `person`.\n- **`agent`:** agents publish and merge after CI passes, and teach-back runs at plan approval only.\n- **`person`:** an agent opens drafts, and may publish one only with a passed teach-back mark at the head commit; `ws.py ready` refuses without it. `review_gate`, which sees an agent's command line, refuses an agent's `ws.py merge` there; a person's `ws.py merge` from a terminal passes, since no hook runs there. A person or human reviewers merge.\n- **No entry means `person`.** This repository's entry is `agent`, as the maintainer has allowed since M1. The kit seeds none, so an adopted instance starts as `person`.\n- **The policy never widens where agents may write.** `outward_write` still decides that.\n\nSuccess criteria:\n\n44. In this repository, not in an instance, every repository the tracked list `outward-repos.json` names has a `merge_policy` entry, though only this repository's entry acts in M4, and no entry names a repository from the list kept outside the repository, and a repository with none reads as `person`. An instance the kit makes has no entry. (V2)\n45. In a `person` repository, a recorded run shows an agent's `ws.py ready` refused without a passed teach-back mark at the head commit, and allowed with it. An agent's `ws.py merge` is refused there. In every repository, an agent's `gh pr ready`, `gh pr merge 5`, `gh pr merge 5 --merge` and `gh api -X PUT .../pulls/5/merge` are refused. (V1)",
+  "plan": "docs/plans/m4-fail-closed-guards-review-loop-and-evals.md",
+  "path": "other",
+  "reuse line": "Reuse: searched symbols.py for repository, git_environment, not_a_person, run_from_base, starter, ws_arguments, parse_url, listed, list_name and list_entries, and grep over wslib/ and parts/ for origin, outward-repos, \"list\" and merge_policy; found merge.repository, merge.git_environment, review.not_a_person, review._config, mark.run_from_base, wscalls.starter and wscalls.ws_arguments, gitrules.parse_url and gitrules.listed, and the runner's repositories fact; using all of them, splitting review_gate._own_command into _ws, _here and _command so the merge refusal shares them, splitting shellfacts.list_entries out of _read_list, and writing wslib/policy.py, place and read only, and merge.origin, merge._json_at and merge.merge_policy for the policy at a commit, with shellfacts.list_name for the list's file, which nothing did."
+ },
+ "prompt": "Tier: worker\n\nReview one advisory dimension of a change: docs drift.\nUse steps 1 and 5 of docs/playbooks/impact-analysis.md, step 1 on the change named here and step 5 for the pages likely stale; skip its step 7 offer and its step 8 return, and put any offer in your reply.\nYour working folder holds the code at the tip. The change, git diff 56975f43d5ba5fe3a7a2617dc5e6e9fbc99efb36..335c5997fb25950e9f663fa48f5cd778ebe3c801, is in the file .dispatch/change.diff there.\nThe request it answers, word for word: ### L6: Merge policy\n\n- **`merge_policy` in the `review_gate` part's manifest entry** maps a repository, named as the outward-write list names it, to `agent` or `person`.\n- **`agent`:** agents publish and merge after CI passes, and teach-back runs at plan approval only.\n- **`person`:** an agent opens drafts, and may publish one only with a passed teach-back mark at the head commit; `ws.py ready` refuses without it. `review_gate`, which sees an agent's command line, refuses an agent's `ws.py merge` there; a person's `ws.py merge` from a terminal passes, since no hook runs there. A person or human reviewers merge.\n- **No entry means `person`.** This repository's entry is `agent`, as the maintainer has allowed since M1. The kit seeds none, so an adopted instance starts as `person`.\n- **The policy never widens where agents may write.** `outward_write` still decides that.\n\nSuccess criteria:\n\n44. In this repository, not in an instance, every repository the tracked list `outward-repos.json` names has a `merge_policy` entry, though only this repository's entry acts in M4, and no entry names a repository from the list kept outside the repository, and a repository with none reads as `person`. An instance the kit makes has no entry. (V2)\n45. In a `person` repository, a recorded run shows an agent's `ws.py ready` refused without a passed teach-back mark at the head commit, and allowed with it. An agent's `ws.py merge` is refused there. In every repository, an agent's `gh pr ready`, `gh pr merge 5`, `gh pr merge 5 --merge` and `gh api -X PUT .../pulls/5/merge` are refused. (V1)\nThe plan: docs/plans/m4-fail-closed-guards-review-loop-and-evals.md\nThe path: other\nThe author's reuse line: Reuse: searched symbols.py for repository, git_environment, not_a_person, run_from_base, starter, ws_arguments, parse_url, listed, list_name and list_entries, and grep over wslib/ and parts/ for origin, outward-repos, \"list\" and merge_policy; found merge.repository, merge.git_environment, review.not_a_person, review._config, mark.run_from_base, wscalls.starter and wscalls.ws_arguments, gitrules.parse_url and gitrules.listed, and the runner's repositories fact; using all of them, splitting review_gate._own_command into _ws, _here and _command so the merge refusal shares them, splitting shellfacts.list_entries out of _read_list, and writing wslib/policy.py, place and read only, and merge.origin, merge._json_at and merge.merge_policy for the policy at a commit, with shellfacts.list_name for the list's file, which nothing did.\nCheck each finding against the code at the tip before you report it, and mark its evidence verified or inferred.\nYour findings are advisory: label each obvious-fix or decision, and should-fix or nit, never blocker.\nList every finding, nits too. The person is shown five nits and a count of the rest, so put your most useful nits first.\nEdit nothing.\nReply with a table | # | Severity | Kind | Where | Finding | Evidence |, one numbered row per finding. Put any other note before the closing lines.\nEnd the reply with these closing lines, each on a line of its own, where N is the number of rows in your table; for the reuse dimension only, put your guide's line Reuse: searched between these two. Write nothing after the last line.\nFindings: N\nDimension complete: docs drift",
+ "prompt_sha256": "357ea355864624b5c438656ff7a05626a3f13e67c29a1018cfa5099966ab4222",
+ "session": "90ba7bbe-3722-44d4-8837-535b2b02ce01",
+ "started": "2026-12-08T17:02:01Z",
+ "limit_seconds": 1800,
+ "ended": "2026-12-08T17:03:40Z",
+ "duration_seconds": 98.1,
+ "outcome": "closed",
+ "reply": "I ran step 1 on the paths and names in `.dispatch/change.diff`, and step 5 by searching the pages for them. I had no shell, so nothing here was run. \"Verified\" means I read the text at the tip.\n\n| # | Severity | Kind | Where | Finding | Evidence |\n|---|---|---|---|---|---|\n| 1 | should-fix | decision | `docs/changing-the-machinery.md:48` (step 5); `docs/playbooks/review-orchestrator.md:203` (\"The gate\") | Step 5 now says CI runs at each push of any branch, runs the review gate first on a pull request, and names push jobs `check on push`. The orchestrator says CI runs the mark check on each pull request. Both are true here but false in an instance the kit makes, which gets these pages. Its seeded workflow runs pushes to `main` only, has no review gate step and does not rename jobs. An adopter would wait for a branch run that never starts, or rely on a CI gate that is not there. Either limit both sentences to this repository and say what an instance's CI does, or bring the triggers and the gate into `kit/seed/ci.yml`. | **Verified**, read: `kit/seed/ci.yml:3-5` has `branches: [main]` and `pull_request`, and its steps are selftest, drift and the checks. `kit/kit.json:8` seeds the workflow from that file, and its `docs/` rule is `synced`. I found no defect register row for this. **Inferred**: that an adopter would be misled. |\n| 2 | should-fix | decision | `docs/changing-the-machinery.md:49` (step 6); `README.md`, Limits, \"The engine that runs the gate is the base's only where the base runs it\" | The pages disagree on who handles a pull request that changes `ws.py` or `wslib/`. Step 6 gained a sentence saying it is a person's to publish and merge. The README bullet, also edited in this range, says it is merged by a person who has read it, \"or from a working copy on main\", which lets an agent merge it from main. The orchestrator's line 203 and the \"Publish and merge\" row of `docs/playbooks/git-host-operations.md:80` name only the merge, not the publish. No command refuses such a pull request, so the text is the only guard. Choose one rule and use it on all four. | **Verified**, read: all four passages at the tip or in the diff. Step 6 itself says \"neither command refuses it\". Register row 48 covers the same two playbook passages, but only for a base from before L6. **Inferred**: that an agent would take the README's wording as permission. |\n| 3 | nit | obvious-fix | `wslib/policy.py:11-13`, module docstring | The docstring lists what reads as `person`: no entry, or an entry that is neither word. It leaves out the case this range added, two entries for one repository that disagree. Decision 0023 and `read`'s own docstring both have it. Add it to the list. | **Verified**, read: the module docstring, `read` at lines 43-60, and decision 0023's \"No entry means `person`\". |\n| 4 | nit | obvious-fix | `docs/playbooks/escape-analysis.md:59` (step 2) | A sentence is broken: \"Then read each review on record, as the table above says, In the plans and the review's records, list each review's range with ...\". The comma before \"In\" should be a full stop. | **Verified**, read at the tip. |\n\n**Already tracked, so not repeated as rows.** These are still stale at the tip, and each has an open row in `docs/records/defects.md`:\n- The instruction review's \"Where it is checked\" table says CI reads a push to main; it now reads every push.\n- Both READMEs call `ws.py merge` \"the way an agent merges\".\n- Step 5 of the feature ladder in `docs/size-the-work.md` says the orchestrator's machinery is still planned.\n- Two playbooks do not mention a base from before L6.\n- `INDEX.md` has no row for decision 0023. The eval covers that file, and the plan leaves the row to slice Z.\n\n**Pages that match the code.** Decision 0023's amendment on disagreeing entries and unreadable manifests matches `policy.read` and `merge.merge_policy`, apart from the identically spelled keys the register already holds. Decision 0004's `\"repositories\"` row and the two `\"repositories\"` rows in `docs/parts.md` match `_list_name`, apart from the part-named-by-path gap, also in the register.\n\n**Offer.** INDEX.md's cross-cutting chains could gain a row for a CI workflow change: `.github/workflows/ci.yml`, `kit/seed/ci.yml`, `docs/changing-the-machinery.md` and the README's Limits. I did not check whether an existing row covers this. It would wait for an eval run.\n\nFindings: 4\nDimension complete: docs drift",
+ "usage": {
+  "input_tokens": 18,
+  "cache_creation_input_tokens": 243583,
+  "cache_read_input_tokens": 879998,
+  "output_tokens": 11792,
+  "output_tokens_details": {
+   "thinking_tokens": 2745
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 243583,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 2954,
+    "cache_read_input_tokens": 222846,
+    "cache_creation_input_tokens": 25749,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 25749
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null,
+  "total_cost_usd": 2.3605755999999998
+ },
+ "transcript_sha256": "4a9be403b579c36c279e7fc42d5e1f25046064b0e0ba99e479946bb91d2485c1",
+ "writes": [],
+ "reported_model": "claude-opus-5-5",
+ "owner": {
+  "pid": 58887,
+  "host": "457220f46293"
+ }
+}

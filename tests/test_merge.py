@@ -30,7 +30,7 @@ NUMBER = 32
 BASE_OID = "a" * 40
 
 
-def no_gate(root, base, head):
+def no_gate(root, base, head, **_):
     """The review gate's stand-in for the tests of the merge's other steps: it passes (tests/test_review_mark.py
     tests the gate)."""
     return []

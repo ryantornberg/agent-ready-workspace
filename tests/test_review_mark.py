@@ -687,16 +687,25 @@ class ReadyAndMergeTests(Marked):
 
     def setUp(self):
         super().setUp()
+        self.git("checkout", "-q", "main")          # agents publish and merge here, as in this repository (L6)
+        manifest = json.loads((self.root / "workspace.json").read_text(encoding="utf-8"))
+        manifest["parts"].append({"use": "review_gate", "why": "agents publish and merge here",
+                                  "merge_policy": {"github.com/o/r": "agent"}})
+        self.write("workspace.json", json.dumps(manifest))
+        self.write("outward-repos.json", json.dumps({"repositories": ["github.com/o/r"]}))
+        self.git("add", "--", "workspace.json", "outward-repos.json")
+        self.git("commit", "-q", "-m", "the merge policy")
+        self.git("checkout", "-q", "work")
         self.git("remote", "set-url", "origin", "git@github.com:o/r.git")
 
     def in_process(self, root, base, argv):
         """The base's engine is this one here: the scratch workspace holds no ws.py."""
         code, lines = mk.gate(root, argv[argv.index("--base") + 1], argv[argv.index("--head") + 1],
-                              publishing="--publishing" in argv)
+                              publishing="--publishing" in argv, ready="--ready" in argv)
         return code, "\n".join(lines)
 
-    def gate(self, root, base, head):
-        return merge.review_gate(root, base, head, run=self.in_process)
+    def gate(self, root, base, head, **kw):
+        return merge.review_gate(root, base, head, run=self.in_process, **kw)
 
     def test_ready_refuses_a_head_with_no_mark_and_publishes_a_marked_one(self):
         call, calls = self.gh()

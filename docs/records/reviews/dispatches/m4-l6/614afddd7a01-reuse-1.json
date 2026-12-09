@@ -1,0 +1,79 @@
+{
+ "version": 1,
+ "template": "advisory-dimension",
+ "label": "reuse",
+ "branch": "m4/l6",
+ "tip": "614afddd7a01fce9c12a48b05cf6e225bc750d8a",
+ "base": "cec530871ce7f739e9cff0b148bdf9e279ec7c21",
+ "repository": ".",
+ "worktree": "dispatch-614afddd7a01-reuse-5748-3760",
+ "round": "full-614afddd7a01",
+ "tier": "worker",
+ "model": "opus",
+ "effort": "medium",
+ "tool": "claude-code",
+ "attempt": 1,
+ "counts": true,
+ "whole_branch": false,
+ "inputs": {
+  "dimension": "reuse",
+  "guide": "steps 2 to 4 of the reviewer's steps in docs/playbooks/reuse-checklist.md",
+  "base commit": "cec530871ce7f739e9cff0b148bdf9e279ec7c21",
+  "tip commit": "614afddd7a01fce9c12a48b05cf6e225bc750d8a",
+  "request text": "### L6: Merge policy\n\n- **`merge_policy` in the `review_gate` part's manifest entry** maps a repository, named as the outward-write list names it, to `agent` or `person`.\n- **`agent`:** agents publish and merge after CI passes, and teach-back runs at plan approval only.\n- **`person`:** an agent opens drafts, and may publish one only with a passed teach-back mark at the head commit; `ws.py ready` refuses without it. `review_gate`, which sees an agent's command line, refuses an agent's `ws.py merge` there; a person's `ws.py merge` from a terminal passes, since no hook runs there. A person or human reviewers merge.\n- **No entry means `person`.** This repository's entry is `agent`, as the maintainer has allowed since M1. The kit seeds none, so an adopted instance starts as `person`.\n- **The policy never widens where agents may write.** `outward_write` still decides that.\n\nSuccess criteria:\n\n44. In this repository, not in an instance, every repository the tracked list `outward-repos.json` names has a `merge_policy` entry, though only this repository's entry acts in M4, and no entry names a repository from the list kept outside the repository, and a repository with none reads as `person`. An instance the kit makes has no entry. (V2)\n45. In a `person` repository, a recorded run shows an agent's `ws.py ready` refused without a passed teach-back mark at the head commit, and allowed with it. An agent's `ws.py merge` is refused there. In every repository, an agent's `gh pr ready`, `gh pr merge 5`, `gh pr merge 5 --merge` and `gh api -X PUT .../pulls/5/merge` are refused. (V1)",
+  "plan": "docs/plans/m4-fail-closed-guards-review-loop-and-evals.md",
+  "path": "other",
+  "reuse line": "Reuse: searched symbols.py for repository, git_environment, not_a_person, run_from_base, starter, ws_arguments, parse_url and listed, and grep over wslib/ and parts/ for origin, outward-repos and merge_policy; found merge.repository, merge.git_environment, review.not_a_person, mark.run_from_base, wscalls.starter and wscalls.ws_arguments, and the runner's repositories fact; using all of them, splitting review_gate._own_command into _ws, _here and _command so the merge refusal shares them, and writing wslib/policy.py for the policy read and the base commit's list, which nothing did."
+ },
+ "prompt": "Tier: worker\n\nReview one advisory dimension of a change: reuse.\nUse steps 2 to 4 of the reviewer's steps in docs/playbooks/reuse-checklist.md.\nYour working folder holds the code at the tip. The change, git diff cec530871ce7f739e9cff0b148bdf9e279ec7c21..614afddd7a01fce9c12a48b05cf6e225bc750d8a, is in the file .dispatch/change.diff there.\nThe request it answers, word for word: ### L6: Merge policy\n\n- **`merge_policy` in the `review_gate` part's manifest entry** maps a repository, named as the outward-write list names it, to `agent` or `person`.\n- **`agent`:** agents publish and merge after CI passes, and teach-back runs at plan approval only.\n- **`person`:** an agent opens drafts, and may publish one only with a passed teach-back mark at the head commit; `ws.py ready` refuses without it. `review_gate`, which sees an agent's command line, refuses an agent's `ws.py merge` there; a person's `ws.py merge` from a terminal passes, since no hook runs there. A person or human reviewers merge.\n- **No entry means `person`.** This repository's entry is `agent`, as the maintainer has allowed since M1. The kit seeds none, so an adopted instance starts as `person`.\n- **The policy never widens where agents may write.** `outward_write` still decides that.\n\nSuccess criteria:\n\n44. In this repository, not in an instance, every repository the tracked list `outward-repos.json` names has a `merge_policy` entry, though only this repository's entry acts in M4, and no entry names a repository from the list kept outside the repository, and a repository with none reads as `person`. An instance the kit makes has no entry. (V2)\n45. In a `person` repository, a recorded run shows an agent's `ws.py ready` refused without a passed teach-back mark at the head commit, and allowed with it. An agent's `ws.py merge` is refused there. In every repository, an agent's `gh pr ready`, `gh pr merge 5`, `gh pr merge 5 --merge` and `gh api -X PUT .../pulls/5/merge` are refused. (V1)\nThe plan: docs/plans/m4-fail-closed-guards-review-loop-and-evals.md\nThe path: other\nThe author's reuse line: Reuse: searched symbols.py for repository, git_environment, not_a_person, run_from_base, starter, ws_arguments, parse_url and listed, and grep over wslib/ and parts/ for origin, outward-repos and merge_policy; found merge.repository, merge.git_environment, review.not_a_person, mark.run_from_base, wscalls.starter and wscalls.ws_arguments, and the runner's repositories fact; using all of them, splitting review_gate._own_command into _ws, _here and _command so the merge refusal shares them, and writing wslib/policy.py for the policy read and the base commit's list, which nothing did.\nCheck each finding against the code at the tip before you report it, and mark its evidence verified or inferred.\nYour findings are advisory: label each obvious-fix or decision, and should-fix or nit, never blocker.\nEdit nothing.\nReply with a table | # | Severity | Kind | Where | Finding | Evidence |, one numbered row per finding. Put any other note before the closing lines.\nEnd the reply with these closing lines, each on a line of its own, where N is the number of rows in your table; for the reuse dimension only, put your guide's line Reuse: searched between these two. Write nothing after the last line.\nFindings: N\nDimension complete: reuse",
+ "prompt_sha256": "7707bd42fbbb0c6a5fd95477e0b840c0e268d3af84290d4d32b08b76fe9d319a",
+ "session": "ebc35fa5-617e-43bf-b957-2130efbc110d",
+ "started": "2026-12-06T05:42:16Z",
+ "limit_seconds": 1800,
+ "ended": "2026-12-06T05:43:34Z",
+ "duration_seconds": 77.1,
+ "outcome": "closed",
+ "reply": "I reviewed the change for reuse only, using steps 2 to 4 of the reuse checklist, and edited nothing. The author's searched line says nothing did what the new `wslib/policy.py` does with the outward-write list. That's only partly true. Nothing read the list at a commit, but code that turns its entries into host, owner, name and path already exists (`shellfacts._read_list`, row 1). So does code that compares those entries (`gitrules.listed`, row 2). The reuses the author did make check out: `merge.repository`, `merge.git_environment`, `review.not_a_person`, `run_from_base`, `wscalls.starter` and `wscalls.ws_arguments` are all called. No rule page covers `wslib/` or `parts/`, and decision 0023 sets no implementation pattern, so I have no \"pattern bypassed\" finding (inferred).\n\n| # | Severity | Kind | Where | Finding | Evidence |\n|---|---|---|---|---|---|\n| 1 | should-fix | decision | `wslib/policy.py:47-67` (`_key`, `place`) | Copy and tweak: `_key` and `place` repeat how the code already turns a list entry or URL into host, owner, name and path. Existing versions are `shellfacts._read_list` and `gitrules._repository`, using the same steps: split on `/`, drop a trailing `.git`, lowercase the host. What differs: `place` also lowercases the path. It silently drops empty segments, so `github.com//o/r` is accepted where `_read_list` refuses it. It also returns None instead of a reason. | **Verified**: read `wslib/shellfacts.py:630-636`, `wslib/gitrules.py:637-644` and `wslib/policy.py:47-67` at the tip. |\n| 2 | nit | obvious-fix | `wslib/policy.py:79` | Repeated logic: `read` matches a policy entry to the repository with its own comparison, `_key(name) == wanted` (host and path, ignoring case). `gitrules.listed`, through `_path`, already does exactly that comparison, and `read` calls it two lines later. `gitrules.listed(place(repository), [place(name)])` would give one way of comparing names. | **Verified**: read `wslib/gitrules.py:647-658` and `wslib/policy.py:76-90`. |\n| 3 | nit | obvious-fix | `wslib/mark.py:865`, `wslib/mark.py:895-898`, `wslib/policy.py:106-128` | Repeated logic: `mark.gate` already reads and parses `workspace.json` at the base (`mark.py:849-853`). `_teach_back` then calls `policy.at_commit`, which reads the same file again with its own `git cat-file` (`policy._json_at`). Letting `at_commit` take the manifest it is given would drop the second read and the duplicate parsing. | **Verified**: both reads are in the code at the tip. **Inferred**: that this costs one extra git process for each `ws.py ready`. |\n| 4 | nit | decision | `wslib/policy.py:38-44` (`entries`) | Missed helper: `review._config(manifest)` already returns the `review_gate` entry, and `dispatch.py:589` has the same one-liner. `entries` is a third copy, with extra `isinstance` guards. The policy module's docstring says the hook imports it at no cost, which may be why it avoids importing `review.py`. | **Verified**: `wslib/review.py:94-95`, `wslib/dispatch.py:589`. **Inferred**: the import-cost reason. |\n| 5 | nit | decision | `wslib/policy.py:134` | Scattered value: the list's default file name `\"outward-repos.json\"` is typed by hand in code outside tests at `parts/outward_list.py:27`, `parts/outward_write.py:554`, `wslib/runner.py:746`, `wslib/runner.py:919`, `wslib/kit.py:42` (`LIST`) and now `wslib/policy.py:134`. That makes 6 places, the change adds the sixth, and there is no shared constant. `at_commit` also looks up the `outward_write` entry's `\"list\"` itself, as `runner.py` does. | **Verified**: Grep `outward-repos\\.json` over `*.py` gave those 6 places outside tests. |\n| 6 | nit | decision | `parts/review_gate.py:207`, `wslib/mark.py:899`, `wslib/merge.py:330` | Scattered value: callers compare the policy result against the bare strings `\"agent\"` and `\"person\"`. `policy.POLICIES` and `policy.DEFAULT` exist but nothing outside `policy.py` uses them. | **Verified**: Grep `== \"(agent\\|person)\"\\|!= \"(agent\\|person)\"` gave 3 places outside `policy.py`, plus `policy.py:81`. |\n| 7 | nit | obvious-fix | `parts/review_gate.py:205` | Repeated logic: `_merges` keeps only the dict items of the `repositories` fact before calling `policy.read`, and `read` filters them again (`policy.py:81-82`). Only one of the two filters is needed. | **Verified**: read both lines at the tip. |\n\nSearches run: Grep for names (instead of `tools/symbols.py`) and for verbs and literals (instead of `git grep`) over `wslib/` and `parts/`, and a read of the neighbouring modules (`gitrules`, `shellfacts`, `review`, `mark`, `merge`, `runner`). I did not run the INDEX.md cross-cutting-chains row. The shared-code-across-repositories row doesn't apply here (this sample has no shared library). Test code is exempt and was not checked. No match came from `src/orders-service-v1`.\n\nFindings: 7\nReuse: searched names, key verbs and literals, sibling files; 7 findings, 3 of them debt.\nDimension complete: reuse",
+ "usage": {
+  "input_tokens": 16,
+  "cache_creation_input_tokens": 52206,
+  "cache_read_input_tokens": 257091,
+  "output_tokens": 8479,
+  "output_tokens_details": {
+   "thinking_tokens": 3319
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 52206,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 3567,
+    "cache_read_input_tokens": 54357,
+    "cache_creation_input_tokens": 1073,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 1073
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null,
+  "total_cost_usd": 0.6387102
+ },
+ "transcript_sha256": "038e23653bb8a5fd380aab7606f9a8a0747abc11daa9d302a4056808f464ff2d",
+ "writes": [],
+ "reported_model": "claude-opus-5-5",
+ "owner": {
+  "pid": 5748,
+  "host": "457220f46293"
+ }
+}

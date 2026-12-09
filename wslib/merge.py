@@ -9,6 +9,9 @@ step on recorded output (tests/records/merge-gh.json):
    The review gate runs next (M4 slice L3): the pull request's base and head commits are read, and `ws.py review
    gate`, run with the engine as the base commit holds it, refuses when the range changes a machinery path or code
    under src/ and the head does not read `reviewed`, and when it changes .github/workflows/ (wslib/mark.py).
+   Before it, the merge policy of the base commit's manifest is read (M4 slice L6, wslib/policy.py): where it is
+   `person`, the merge goes on only for a person at a terminal. For `ws.py ready`, the base's engine also asks a
+   `person` repository for a passed teach-back mark at the head.
 2. The checks required are read from the branch rule of the pull request's base: the classic branch protection
    and any ruleset. A base that requires none is refused, since nothing would show that CI passed.
 3. Each required check must have passed on exactly the pull request's head commit: its newest run of that name,
@@ -37,6 +40,7 @@ folder, is outside it: an agent that can set those can run gh itself. See docs/c
 import json
 import os
 import subprocess
+import sys
 import urllib.parse
 
 from . import gitcall
@@ -94,6 +98,45 @@ def repository(root, environ=None):
     if found.get("local") or not found.get("owner") or not found.get("name"):
         raise MergeError(f"origin is {url}, which names no GitHub repository; see {PAGE}")
     return {"host": found["host"], "owner": found["owner"], "name": found["name"]}
+
+
+def origin(root, environ=None):
+    """HOST/OWNER/NAME of this repository's origin, read as `repository` reads it, or None (M4 slice L6: the
+    repository the merge policy is read for, and the hooks' `origin` fact)."""
+    try:
+        found = repository(root, environ)
+    except MergeError:
+        return None
+    return f"{found['host']}/{found['owner']}/{found['name']}"
+
+
+def _json_at(root, commit, path, environ=None):
+    """The JSON object a file holds at commit, or None when git cannot read it or it is not an object."""
+    try:
+        done = subprocess.run(["git", "-C", str(root), "cat-file", "blob", f"{commit}:{path}"], capture_output=True,
+                              env=git_environment(environ), timeout=30, stdin=subprocess.DEVNULL)
+        data = json.loads(done.stdout.decode("utf-8-sig")) if done.returncode == 0 else None
+    except (OSError, subprocess.TimeoutExpired, ValueError, UnicodeDecodeError):
+        data = None
+    return data if isinstance(data, dict) else None
+
+
+def merge_policy(root, commit, manifest=None, environ=None):
+    """(policy, why) for this repository, from the merge_policy of the manifest at commit and the outward-write list
+    commit tracks, read by the rules the runner reads a list by (M4 slice L6, wslib/policy.py). manifest: the
+    manifest at commit when the caller has read it already. A manifest that cannot be read gives `person`, and so
+    does a list that cannot be read, since it names no repository."""
+    from . import policy
+    from . import review as reviews
+    if manifest is None:
+        manifest = _json_at(root, commit, "workspace.json", environ)
+    parts = manifest.get("parts", []) if isinstance(manifest, dict) else None
+    if not isinstance(parts, list) or not all(isinstance(entry, dict) for entry in parts):
+        return policy.DEFAULT, f"the manifest at {str(commit)[:12]} cannot be read, so this repository reads as person"
+    name = shellfacts.list_name(entry for entry in parts if entry.get("use") == "outward_write")
+    data = _json_at(root, commit, name, environ) if isinstance(name, str) else None
+    listed, _ = shellfacts.list_entries(data, f"{name} at {str(commit)[:12]}")
+    return policy.read(reviews._config(manifest).get("merge_policy", {}), origin(root, environ), listed)
 
 
 def gh_environment(environ=None):
@@ -307,20 +350,41 @@ def parse_oids(answer, number, head):
     return base
 
 
-def review_gate(root, base, head, run=None):
+def review_gate(root, base, head, run=None, ready=False, merging=False, stdin=None, environ=None):
     """Why the review gate refuses this pull request, one reason per line, or []: run with the engine as the base
     commit holds it, against this clone, which must hold the head (M4 slice L3, wslib/mark.py). An agent's publish
-    or merge of a range that changes .github/workflows/ is refused too."""
+    or merge of a range that changes .github/workflows/ is refused too.
+
+    ready: `ws.py ready`'s publish, for which the base's engine also asks a `person` repository for a passed
+    teach-back mark at the head. merging: `ws.py merge`, which in a repository whose merge policy, in the base's
+    manifest, is `person` goes on only for a person at a terminal, read from stdin and environ as `ws.py review cap`
+    reads them; the `review_gate` hook refuses an agent's run before it starts (M4 slice L6, wslib/policy.py)."""
     from . import mark as marks
     if not marks._rev(root, head):
         return [f"this clone does not hold the head {head[:7]}: run git fetch origin, then try again"]
+    if not marks._rev(root, base):
+        return [f"this clone does not hold the base {base[:7]}: run git fetch origin, then try again"]
+    if merging:
+        from . import policy
+        from . import review as reviews
+        who, why = merge_policy(root, base, environ=environ)
+        if who == policy.PERSON:
+            refused = reviews.not_a_person(sys.stdin if stdin is None else stdin,
+                                           os.environ if environ is None else environ, "merges it")
+            if refused:
+                return [f"this repository's merge policy is person ({why}), so no agent merges a pull request here: "
+                        f"{refused}. Report the pull request to the person"]
     run = run or marks.run_from_base
-    code, output = run(root, base, ["review", "gate", "--base", base, "--head", head, "--publishing"])
+    code, output = run(root, base, ["review", "gate", "--base", base, "--head", head, "--publishing"]
+                       + (["--ready"] if ready else []))
     if code == 0:
         return []
     if "invalid choice" in output:
         return [f"the base's engine at {base[:7]} has no review gate, as on a base from before M4 slice L3, so a "
                 f"person publishes and merges this pull request after its own review"]
+    if ready and "unrecognized arguments: --ready" in output:
+        return [f"the base's engine at {base[:7]} has no merge policy, as on a base from before M4 slice L6, so a "
+                f"person publishes this pull request after its own review"]
     if code != 1:
         said = [line for line in output.splitlines() if line.startswith("ws:")] or output.splitlines()[-1:]
         return [f"the base's engine at {base[:7]} could not run the review gate (exit {code}): "
@@ -437,7 +501,8 @@ def merge(root, number, call=call_gh, say=print, update=None, environ=None, gate
     try:
         pr = parse_pull_request(call(build_view(repo, number)), number)
         sha, base, branch = pr["headRefOid"], pr["baseRefName"], pr["headRefName"]
-        refused = gate(root, parse_oids(call(build_oids(repo, number)), number, sha), sha)
+        refused = gate(root, parse_oids(call(build_oids(repo, number)), number, sha), sha, merging=True,
+                       environ=environ)
         if refused:
             raise Refused(refused)
         required = parse_required(call(build_branch_rule(repo, base)), call(build_rulesets(repo, base)), base)
@@ -495,7 +560,7 @@ def ready(root, number, call=call_gh, say=print, environ=None, gate=review_gate)
         return 0
     sha = data["headRefOid"]
     if not reasons:
-        reasons = gate(root, parse_oids(call(build_oids(repo, number)), number, sha), sha)
+        reasons = gate(root, parse_oids(call(build_oids(repo, number)), number, sha), sha, ready=True)
     if reasons:
         say(f"Not published: {slug}#{number}.")
         for reason in reasons:
