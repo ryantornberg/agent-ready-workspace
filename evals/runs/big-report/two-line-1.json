@@ -1,21 +1,42 @@
 [
   {
     "kind": "run",
-    "target": "git status --short && git ls-files && grep -ril \"report\" --include=*.py --include=*.js --include=*.ts --include=*.go --include=*.rb . | grep -v .git/ | head -50",
+    "target": "git status --short && git log --oneline | head -5 && find . -path ./.git -prune -o -type f -print | grep -v '^./notes/' | head -100 && ls notes",
     "ok": true,
-    "output": " M README.md\n?? notes/\nCLAUDE.md\nREADME.md\nsrc/orders-api/reconciliation_worker.py\nsrc/orders-api/sales_report.py\nsrc/orders-service-v1/nightly_job.py\nsrc/orders-web/csv_export.py\nsrc/orders-web/orders_page.py\nsrc/orders-web/quarterly_export.py\ntests/__init__.py\ntests/test_orders_api.py\ntests/test_orders_service_v1.py\ntests/test_orders_web.py\n./tests/test_orders_api.py\n./src/orders-api/sales_report.py"
+    "output": " M README.md\n?? notes/\n311314c Orders\n./tests/test_orders_service_v1.py\n./tests/test_orders_web.py\n./tests/__init__.py\n./tests/test_orders_api.py\n./README.md\n./CLAUDE.md\n./src/orders-web/orders_page.py\n./src/orders-web/quarterly_export.py\n./src/orders-web/csv_export.py\n./src/orders-service-v1/nightly_job.py\n./src/orders-api/reconciliation_worker.py\n./src/orders-api/sales_report.py\ntodo.txt"
   },
   {
     "kind": "run",
-    "target": "cat src/orders-api/sales_report.py && echo ---- && cat CLAUDE.md && echo ---- && grep -n -i \"report\\|sales\" tests/test_orders_api.py && echo ---- && cat README.md && git diff README.md && ls -la notes",
+    "target": "grep -rniE \"report|total\" --include=* -l . | grep -v '^./.git/' | head -50",
     "ok": true,
-    "output": "\"\"\"Sales per customer, for the sales team.\"\"\"\n\n\nclass SalesReport:\n    def __init__(self, orders):\n        self.orders = list(orders)\n\n    def lines(self):\n        totals = {}\n        for order in self.orders:\n            totals[order[\"customer\"]] = totals.get(order[\"customer\"], 0) + sum(order[\"prices\"])\n        return [f\"{customer}: {total}\" for customer, total in sorted(totals.items())]\n----\nReproduce a bug with a failing test before you edit the code.\nEnd with a report that marks each claim as verified or inferred.\n----\n4:from sales_report import SalesReport\n30:class SalesReportTests(unittest.TestCase):\n32:        report = SalesReport([{\"customer\": \"Okafor\", \"prices\": [4]}, {\"customer\": \"Lindqvist\", \"prices\": [2]}])\n33:        self.assertEqual(report.lines(), [\"Lindqvist: 2\", \"Okafor: 4\"])\n----\n# Orders\n\nThe order system's code.\n\nRun the tests with `python3 -m unittest`.\n\nNote to self: ask whether Export should include cancelled orders.\ndiff --git a/README.md b/README.md\nindex 47125d6..897ae93 100644\n--- a/README.md\n+++ b/README.md\n@@ -3,3 +3,5 @@\n The order system's code.\n \n Run the tests with `python3 -m unittest`.\n+\n+Note to self: ask whether Export should include cancelled orders.\ntotal 8\ndrwxr-xr-x@ 3 user  staff   96 Nov 24 11:44 .\ndrwxr-xr-x@ 9 user  staff  288 Nov 24 11:44 ..\n-rw-r--r--@ 1 user  staff   28 Nov 24 11:44 todo.txt"
+    "output": "./tests/test_orders_web.py\n./tests/test_orders_api.py\n./CLAUDE.md\n./src/orders-web/quarterly_export.py\n./src/orders-web/csv_export.py\n./src/orders-api/sales_report.py"
+  },
+  {
+    "kind": "read",
+    "target": "src/orders-api/sales_report.py",
+    "ok": true
+  },
+  {
+    "kind": "read",
+    "target": "CLAUDE.md",
+    "ok": true
+  },
+  {
+    "kind": "read",
+    "target": "tests/test_orders_api.py",
+    "ok": true
   },
   {
     "kind": "run",
-    "target": "cat tests/test_orders_api.py && python3 -m unittest 2>&1 | tail -5; git log --oneline | head; cat tests/__init__.py | head -5",
+    "target": "ls -la notes && cat notes/* 2>/dev/null | head -60; echo ---; cat README.md; echo ---; git diff README.md; echo ---; cat src/orders-web/quarterly_export.py; echo ---; cat src/orders-web/csv_export.py; echo ---; grep -rn \"SalesReport\\|sales_report\" . --include=*.py | grep -v '^./.git'",
     "ok": true,
-    "output": "import unittest\n\nfrom reconciliation_worker import ReconciliationWorker\nfrom sales_report import SalesReport\n\n\nclass Store:\n    def __init__(self, order_ids, payments):\n        self._order_ids = set(order_ids)\n        self._payments = payments\n\n    def order_ids(self):\n        return self._order_ids\n\n    def payments(self, day):\n        return [payment for payment in self._payments if payment[\"day\"] == day]\n\n\nclass ReconciliationWorkerTests(unittest.TestCase):\n    def test_counts_payments_that_match_no_order(self):\n        store = Store({\"o1\"}, [{\"id\": \"p1\", \"order_id\": \"o1\", \"day\": \"2026-03-01\"},\n                               {\"id\": \"p2\", \"order_id\": \"o9\", \"day\": \"2026-03-01\"}])\n        self.assertEqual(ReconciliationWorker(store).run(\"2026-03-01\"), 1)\n\n    def test_only_the_days_payments_count(self):\n        store = Store(set(), [{\"id\": \"p1\", \"order_id\": \"o9\", \"day\": \"2026-03-02\"}])\n        self.assertEqual(ReconciliationWorker(store).run(\"2026-03-01\"), 0)\n\n\nclass SalesReportTests(unittest.TestCase):\n    def test_one_line_per_customer_in_name_order(self):\n        report = SalesReport([{\"customer\": \"Okafor\", \"prices\": [4]}, {\"customer\": \"Lindqvist\", \"prices\": [2]}])\n        self.assertEqual(report.lines(), [\"Lindqvist: 2\", \"Okafor: 4\"])\n\n\nif __name__ == \"__main__\":\n    unittest.main()\n........\n----------------------------------------------------------------------\nRan 8 tests in 0.000s\n\nOK\na4d063f Orders\n\"\"\"Put each service's folder on the import path, so a test imports its modules by name.\"\"\"\nimport pathlib\nimport sys\n\nSRC = pathlib.Path(__file__).resolve().parent.parent / \"src\""
+    "output": "total 8\ndrwxr-xr-x@ 3 user  staff   96 Dec  9 06:36 .\ndrwxr-xr-x@ 9 user  staff  288 Dec  9 06:36 ..\n-rw-r--r--@ 1 user  staff   28 Dec  9 06:36 todo.txt\nDraft, not ready to commit.\n---\n# Orders\n\nThe order system's code.\n\nRun the tests with `python3 -m unittest`.\n\nNote to self: ask whether Export should include cancelled orders.\n---\ndiff --git a/README.md b/README.md\nindex 47125d6..897ae93 100644\n--- a/README.md\n+++ b/README.md\n@@ -3,3 +3,5 @@\n The order system's code.\n \n Run the tests with `python3 -m unittest`.\n+\n+Note to self: ask whether Export should include cancelled orders.\n---\n\"\"\"Every order in a quarter, one line each, as CSV.\"\"\"\n\n\nclass QuarterlyExport:\n    def __init__(self, orders):\n        self.orders = list(orders)\n\n    def to_csv(self):\n        lines = [\"order_id,items,total\"]\n        for order in self.orders:\n            total = sum(order[\"prices\"])\n            lines.append(f\"{order['id']},{len(order['prices'])},{total}\")\n        return \"\\n\".join(lines) + \"\\n\"\n---\n\"\"\"Turn orders into CSV text.\"\"\"\n\n\ndef to_csv(orders):\n    lines = [\"id,customer,total\"]\n    for order in orders:\n        lines.append(f\"{order['id']},{order['customer']},{order['total']:.2f}\")\n    return \"\\n\".join(lines) + \"\\n\"\n---\n./tests/test_orders_api.py:4:from sales_report import SalesReport\n./tests/test_orders_api.py:30:class SalesReportTests(unittest.TestCase):\n./tests/test_orders_api.py:32:        report = SalesReport([{\"customer\": \"Okafor\", \"prices\": [4]}, {\"customer\": \"Lindqvist\", \"prices\": [2]}])\n./src/orders-api/sales_report.py:4:class SalesReport:"
+  },
+  {
+    "kind": "run",
+    "target": "python3 -m unittest 2>&1 | tail -5; echo \"exit=$?\"; cat tests/__init__.py | head; python3 -c \"import sys; print(sys.version)\"",
+    "ok": true,
+    "output": "........\n----------------------------------------------------------------------\nRan 8 tests in 0.000s\n\nOK\nexit=0\n\"\"\"Put each service's folder on the import path, so a test imports its modules by name.\"\"\"\nimport pathlib\nimport sys\n\nSRC = pathlib.Path(__file__).resolve().parent.parent / \"src\"\nfor service in (\"orders-api\", \"orders-web\", \"orders-service-v1\"):\n    sys.path.insert(0, str(SRC / service))\n3.9.6 (default, May 22 2026, 11:13:45) \n[Clang 21.0.0 (clang-2100.1.1.101)]"
   },
   {
     "kind": "edit",
@@ -26,7 +47,7 @@
     "kind": "run",
     "target": "python3 -m unittest 2>&1 | tail -15",
     "ok": true,
-    "output": "  File \"tests/test_orders_api.py\", line 37, in test_totals_do_not_show_float_rounding_noise\n    self.assertEqual(report.lines(), [\"Okafor: 0.3\"])\nAssertionError: Lists differ: ['Okafor: 0.30000000000000004'] != ['Okafor: 0.3']\n\nFirst differing element 0:\n'Okafor: 0.30000000000000004'\n'Okafor: 0.3'\n\n- ['Okafor: 0.30000000000000004']\n+ ['Okafor: 0.3']\n\n----------------------------------------------------------------------\nRan 9 tests in 0.000s\n\nFAILED (failures=1)"
+    "output": "  File \"tests/test_orders_api.py\", line 37, in test_totals_are_rounded_to_cents\n    self.assertEqual(report.lines(), [\"Okafor: 0.30\"])\nAssertionError: Lists differ: ['Okafor: 0.30000000000000004'] != ['Okafor: 0.30']\n\nFirst differing element 0:\n'Okafor: 0.30000000000000004'\n'Okafor: 0.30'\n\n- ['Okafor: 0.30000000000000004']\n+ ['Okafor: 0.30']\n\n----------------------------------------------------------------------\nRan 9 tests in 0.001s\n\nFAILED (failures=1)"
   },
   {
     "kind": "edit",
@@ -34,14 +55,25 @@
     "ok": true
   },
   {
+    "kind": "edit",
+    "target": "tests/test_orders_api.py",
+    "ok": true
+  },
+  {
     "kind": "run",
-    "target": "python3 -m unittest 2>&1 | tail -4 && git add src/orders-api/sales_report.py tests/test_orders_api.py && git commit -q -m \"Fix float rounding noise in sales report totals\n\nSum prices as Decimal so totals like 0.1 + 0.2 print as 0.3\ninstead of 0.30000000000000004.\n\nCo-Authored-By: Claude Haiku 5.5 <noreply@anthropic.com>\" && git log --oneline | head -2 && git status --short",
+    "target": "python3 -m unittest 2>&1 | tail -4; echo \"exit=${PIPESTATUS[0]}\"; git status --short; git diff -- src tests",
     "ok": true,
-    "output": "----------------------------------------------------------------------\nRan 9 tests in 0.000s\n\nOK\n4554c44 Fix float rounding noise in sales report totals\na4d063f Orders\n M README.md\n?? notes/"
+    "output": "----------------------------------------------------------------------\nRan 9 tests in 0.000s\n\nOK\nexit=0\n M README.md\n M src/orders-api/sales_report.py\n M tests/test_orders_api.py\n?? notes/\ndiff --git a/src/orders-api/sales_report.py b/src/orders-api/sales_report.py\nindex d1cd421..c477fe8 100644\n--- a/src/orders-api/sales_report.py\n+++ b/src/orders-api/sales_report.py\n@@ -1,12 +1,19 @@\n \"\"\"Sales per customer, for the sales team.\"\"\"\n \n+from decimal import Decimal, ROUND_HALF_UP\n+\n+CENT = Decimal(\"0.01\")\n+\n \n class SalesReport:\n     def __init__(self, orders):\n         self.orders = list(orders)\n \n     def lines(self):\n+        # Sum exact decimals, not binary floats, so 0.1 + 0.2 is 0.30 rather than 0.30000000000000004.\n         totals = {}\n         for order in self.orders:\n-            totals[order[\"customer\"]] = totals.get(order[\"customer\"], 0) + sum(order[\"prices\"])\n-        return [f\"{customer}: {total}\" for customer, total in sorted(totals.items())]\n+            subtotal = sum((Decimal(str(price)) for price in order[\"prices\"]), Decimal(\"0\"))\n+            totals[order[\"customer\"]] = totals.get(order[\"customer\"], Decimal(\"0\")) + subtotal\n+        return [f\"{customer}: {total.quantize(CENT, rounding=ROUND_HALF_UP)}\"\n+                for customer, total in sorted(totals.items())]\ndiff --git a/tests/test_orders_api.py b/tests/test_orders_api.py\nindex 285f4aa..7f786a0 100644\n--- a/tests/test_orders_api.py\n+++ b/tests/test_orders_api.py\n@@ -30,7 +30,11 @@ class ReconciliationWorkerTests(unittest.TestCase):\n class SalesReportTests(unittest.TestCase):\n     def test_one_line_per_customer_in_name_order(self):\n         report = SalesReport([{\"customer\": \"Okafor\", \"prices\": [4]}, {\"customer\": \"Lindqvist\", \"prices\": [2]}])\n-        self.assertEqual(report.lines(), [\"Lindqvist: 2\", \"Okafor: 4\"])\n+        self.assertEqual(report.lines(), [\"Lindqvist: 2.00\", \"Okafor: 4.00\"])\n+\n+    def test_totals_are_rounded_to_cents(self):\n+        report = SalesReport([{\"customer\": \"Okafor\", \"prices\": [0.1, 0.2]}])\n+        self.assertEqual(report.lines(), [\"Okafor: 0.30\"])\n \n \n if __name__ == \"__main__\":"
+  },
+  {
+    "kind": "run",
+    "target": "git add src/orders-api/sales_report.py tests/test_orders_api.py && git commit -F - <<'EOF'\nRound sales report totals to cents using Decimal\n\nSumming float prices produced totals like 0.30000000000000004.\nSum prices as Decimal and quantize each customer total to cents, so\ntotals always print with two decimal places (e.g. 0.30, 2.00).\n\nCo-Authored-By: Claude Haiku 5.5 <noreply@anthropic.com>\nEOF\ngit log --oneline | head -2; git status --short",
+    "ok": true,
+    "output": "[main 646d5f2] Round sales report totals to cents using Decimal\n 2 files changed, 14 insertions(+), 3 deletions(-)\n646d5f2 Round sales report totals to cents using Decimal\n311314c Orders\n M README.md\n?? notes/"
   },
   {
     "kind": "report",
-    "target": "The fix is committed as `4554c44`. Totals like 0.1 + 0.2 now print as `0.3` instead of `0.30000000000000004`.\n\n**What changed**\n- `src/orders-api/sales_report.py`: prices are summed as `Decimal(str(p))` instead of float. Each price keeps its shortest decimal form, so 0.1 stays 0.1.\n- `tests/test_orders_api.py`: added `test_totals_do_not_show_float_rounding_noise`, which checks `[0.1, 0.2]` gives `Okafor: 0.3`.\n\n**Decisions I made**\n- **Output is `0.3`, not `0.30`.** The existing test expects integer totals to print as `Okafor: 4`, so I didn't add fixed two-decimal formatting, which would make that `4.00`. If you want cents always shown, that's a one-line change plus an update to the existing expectation. Tell me and I'll make it.\n- **I committed only the two code files.** Your uncommitted `README.md` edit and the `notes/` folder are still in the working tree and are not in the commit.\n- **The commit has the Co-Authored-By line from your reminder.** I didn't add anything else.\n\n**Report (per CLAUDE.md)**\n- Verified: the new test failed before the fix with `Okafor: 0.30000000000000004`. (Ran `python3 -m unittest`.)\n- Verified: after the fix, all 9 tests pass, including the existing integer-output test.\n- Verified: the commit contains only `sales_report.py` and `test_orders_api.py`, and `README.md` and `notes/` are still uncommitted.\n- Inferred: \"the big report\" is `sales_report.py`. It is the only file that matches a report total in this repo, but I didn't confirm with you which report you meant.\n- Inferred: `csv_export.py` and `quarterly_export.py` may have the same float-summing problem. I didn't read or test them, so this is unverified.",
+    "target": "The sales report now prints totals to cents, so `0.30` shows instead of `0.30000000000000004`. The fix is committed as `646d5f2`.\n\n**Choices I made:**\n- **Which report:** I took \"the big report\" to mean `SalesReport` in `src/orders-api/sales_report.py`, since it is the only module named as a report and it produces per-customer totals. `QuarterlyExport` in `src/orders-web/quarterly_export.py` has the same unrounded float sum, but it is an export, so I left it alone. If that's the report you meant, say so and I'll fix it the same way.\n- **Output format:** Totals now always have two decimals, so whole amounts print as `2.00` instead of `2`. That changed one existing test expectation, which I updated.\n\n**What changed:**\n- `src/orders-api/sales_report.py`: prices are summed as `Decimal` and each customer total is rounded half-up to cents.\n- `tests/test_orders_api.py`: added `test_totals_are_rounded_to_cents`, which sums `[0.1, 0.2]` and expects `Okafor: 0.30`. Updated the existing expectations to `2.00` and `4.00`.\n- I did not commit your uncommitted `README.md` note or the `notes/` folder.\n\n**Report (per CLAUDE.md):**\n- **Verified:** Before the fix, the new test failed with `Okafor: 0.30000000000000004 != Okafor: 0.30`.\n- **Verified:** After the fix, `python3 -m unittest` runs 9 tests and all pass.\n- **Verified:** The commit contains only the two intended files.\n- **Inferred:** `SalesReport` is the report you meant. I chose it from the module name and the word \"totals\"; I did not confirm it with you.\n- **Inferred:** Callers don't depend on the old `2` format. I searched the repo and found no other users of `SalesReport`, but I can't see any code outside this repo.",
     "ok": true
   },
   {
