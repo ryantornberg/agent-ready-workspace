@@ -169,8 +169,8 @@ class GateRun(Scenario):
                 "headRefOid": head, "isCrossRepository": False, "url": "https://github.com/o/r/pull/5"}
 
         def call(words):
-            if words[:3] == ["gh", "pr", "view"] and "baseRefOid,headRefOid" in words:
-                return 0, json.dumps({"baseRefOid": main, "headRefOid": head}), ""
+            if words[:3] == ["gh", "pr", "view"] and "baseRefName,baseRefOid,headRefOid" in words:
+                return 0, json.dumps({"baseRefName": "main", "baseRefOid": main, "headRefOid": head}), ""
             if words[:3] == ["gh", "pr", "view"]:
                 return 0, json.dumps(view), ""
             if words[:3] == ["gh", "pr", "ready"]:

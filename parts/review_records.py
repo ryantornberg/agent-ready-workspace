@@ -1,8 +1,9 @@
 """Hook: refuse an edit tool's write to the review's evidence. M4 slice L3.
 
-A review mark is only as good as the records behind it (decision 0021). Only `ws.py dispatch`, `ws.py review collect`
-and `ws.py review mark` write the review's records under docs/records/reviews/, and the agent tool itself writes its
-session transcripts. So this hook refuses an edit tool's write to:
+A review mark is only as good as the records behind it (decision 0021). Only `ws.py dispatch`, `ws.py review collect`,
+`ws.py review mark`, and a person's `ws.py review cap`, `ws.py review accept` and `ws.py teach-back` write the review's
+records under docs/records/reviews/, and the agent tool itself writes its session transcripts. So this hook refuses an
+edit tool's write to:
 
 - the dispatch records, `docs/records/reviews/dispatches/`, each branch's `cap.json` among them, which only a
   person's `ws.py review cap` raises;

@@ -39,6 +39,7 @@ PAGE = "docs/playbooks/teach-back.md"
 GRADES = ("covered", "missed", "wrong")
 QUESTION = re.compile(r"^[\s*_`-]*Q(\d+)[*_`]*:[*_`]*\s*(\S.*)$", re.M)
 LABEL = re.compile(r"teach-back-(\d+)")
+SUFFIX = "-teach-back.json"
 RECORD = re.compile(re.escape(dispatches.RECORDS) + r"/[a-z0-9-]+/[a-z0-9-]+\.json")
 ENDS = ("END OF THE EXPLANATION", "END OF THE ANSWERS")      # the templates' own, after the person's words
 BASIS = ("unsigned: written by ws.py teach-back, which a person runs from a terminal; passed is read from the graders' "
@@ -66,7 +67,7 @@ def judge(name, values, reply):
             number = collects._plain(cells[0])
             grade = collects._plain(cells[2]) if len(cells) > 3 else None
             if not number.isdigit() or number in rows or grade not in GRADES:
-                return None, f"row {number} is not one numbered row graded {', '.join(GRADES)}"
+                return None, f"row {collects._printable(number)} is not one numbered row graded {', '.join(GRADES)}"
             rows[number] = {"what": cells[1], "grade": grade, "evidence": " | ".join(cells[3:]), "question": None}
     if not rows:
         return None, "it holds no graded row"
@@ -95,7 +96,7 @@ def _questions(rows):
 # ---------------------------------------------------------------- reading the mark
 
 def mark_path(branch, tip):
-    return marks.mark_path(branch, tip)[:-len(".json")] + "-teach-back.json"
+    return marks.mark_path(branch, tip)[:-len(".json")] + SUFFIX
 
 
 def verify(repo, source, path, mark):
@@ -157,7 +158,7 @@ def status(repo, head, source=None, main=None, only=None):
                 "why": f"{head[:12]} has no merge base with main, so the change is unknown"}
     history = marks._history(repo, head, main)
     skipped, reasons = None, []
-    paths = [path for path in source.files(marks.MARKS) if path.endswith("-teach-back.json") and only in (None, path)]
+    paths = [path for path in source.files(marks.MARKS) if path.endswith(SUFFIX) and only in (None, path)]
     source.fetch(paths)
     for path in paths:
         try:
@@ -268,7 +269,12 @@ def _grade(root, branch, tip, base, plan, small, ask, out, adapter):
 
 def run(root, plan=None, small=False, skip=False, ask=input, adapter=None, out=print):
     """One teach-back at HEAD: 0 when a mark is written, 1 when a gap is left. ask and adapter: a test's stand-ins for
-    the terminal and the agent tool."""
+    the terminal and the agent tool. Every line is printed through `collect._printable`, since a grader's words can be
+    in any of them, and it read a change an agent may have written."""
+    say = out
+
+    def out(text):
+        say("\n".join(collects._printable(line) for line in text.split("\n")))
     root = pathlib.Path(root).resolve()
     branch, tip = dispatches.branch_of(root), marks._rev(root, "HEAD")
     base, path = marks.merge_base(root, marks.main_ref(root), tip), mark_path(branch, tip)
@@ -280,12 +286,14 @@ def run(root, plan=None, small=False, skip=False, ask=input, adapter=None, out=p
     changed = [path for path in marks.changed(root, base, tip) if not marks.left_out(path)]
     if not changed and not plan:
         raise TeachBackError("the branch changes nothing but plans and records, so name the plan with --plan PATH")
-    found = status(root, tip, marks.Source(root))
-    if found["answer"] == "passed" and plan in (None, found["mark"]["plan"]):
-        raise TeachBackError(f"{tip[:12]} already reads passed, from {found['path']}")
+    # A commit holds one mark, so a pass there is never written over. With no plan, the change that passed is the same
+    # one. A plan may have been edited since its pass, and a branch may hold several, so a plan is always graded.
     if status(root, tip, marks.Source(root), only=path)["answer"] == "passed":
-        raise TeachBackError(f"{path} holds another plan's pass at this commit: commit that mark and its records, then "
-                             f"run this again")
+        raise TeachBackError(f"{path} holds a pass at this commit: commit that mark and its records. To explain a plan "
+                             f"after that, run this again")
+    found = None if plan else status(root, tip, marks.Source(root))
+    if found and found["answer"] == "passed":
+        raise TeachBackError(f"{tip[:12]} already reads passed, from {found['path']}")
     out(f"Teach-back on {branch} at {tip[:12]}: {len(changed)} changed file{'' if len(changed) == 1 else 's'}"
         + (f", and the plan {plan}" if plan else "") + ". Uncommitted edits are not part of it.\n"
         "What you type is kept in the review's records, which are committed: write nothing private.")

@@ -21,7 +21,7 @@ import ws  # noqa: E402
 from wslib import dispatch as d  # noqa: E402
 from wslib import mark as mk  # noqa: E402
 from wslib import teachback as t  # noqa: E402
-from tests.test_review_collect import Collecting, EndToEndTests  # noqa: E402
+from tests import test_review_collect as collecting  # noqa: E402
 
 HEAD = "| # | Decision | Grade | Evidence |\n|---|---|---|---|\n"
 COVERED = HEAD + "| 1 | adds a sum | covered | calc.py |\n| 2 | no checks on its input | covered | calc.py |\n\n" \
@@ -33,7 +33,7 @@ STILL = ANSWERED.replace("covered", "wrong")
 SMALL = HEAD + "| 1 | what it does and why | covered | calc.py |\n\nNo questions\nTeach-back graded"
 
 
-class Grader(EndToEndTests.Tool):
+class Grader(collecting.EndToEndTests.Tool):
     """The stand-in agent tool, with one reply per session in turn."""
 
     def __init__(self, folder, home, *replies):
@@ -51,7 +51,7 @@ class Grader(EndToEndTests.Tool):
         return super().command(*args)
 
 
-class TeachBack(Collecting):
+class TeachBack(collecting.Collecting):
     def typed(self, *texts):
         """The person at the terminal: each text's lines, then the line that ends it."""
         lines = [line for text in texts for line in [*text.split("\n"), "."]]
@@ -145,6 +145,44 @@ class RunTests(TeachBack):
         self.assertEqual(record["inputs"]["explanation"], "It adds.\nNo checks.")
         self.assertIn("left out", self.said)
 
+    def test_the_lines_left_out_are_the_templates_own(self):
+        for name, end in zip(t.TEMPLATES, t.ENDS):
+            with self.subTest(name):
+                text = (ROOT / "wslib" / "templates" / f"{name}.txt").read_text(encoding="utf-8")
+                self.assertEqual(text.splitlines().count(end), 1)
+
+    def test_the_grader_s_words_reach_the_terminal_with_no_control_character(self):
+        bad = "\x1b[2J\u202e"
+        asked = GAP.replace("when add", f"when{bad}\r add")         # a carriage return in a cell would end its row
+        still = STILL.replace("| calc.py |", f"| calc{bad}.py |").replace("| text |", f"| te{bad}xt |")
+        self.assertEqual(self.teach("It adds.", "It fails.", replies=[asked, still]), 1)
+        for words in ("What happens when?[2J?? add", "calc?[2J?.py", "te?[2J?xt"):
+            self.assertIn(words, self.said)
+        for character in "\x1b\u202e\r":
+            self.assertNotIn(character, self.said)
+
+    def test_the_end_of_the_input_ends_the_words(self):
+        for lines, code in ((["It adds."], 0), ([], None)):
+            with self.subTest(lines):
+                left = list(lines)
+
+                def ask(prompt=""):
+                    if not left:
+                        raise EOFError
+                    return left.pop(0)
+                if code is None:
+                    with self.assertRaises(d.DispatchError) as caught:
+                        t.run(self.root, ask=ask, adapter=self.grader(), out=lambda text: None)
+                    self.assertIn("nothing was typed", str(caught.exception))
+                else:
+                    self.assertEqual(t.run(self.root, ask=ask, adapter=self.grader(COVERED), out=lambda text: None), 0)
+                for path in self.marks():
+                    path.unlink()
+
+    def test_a_mark_that_would_not_stand_is_not_written(self):
+        with unittest.mock.patch.object(t, "verify", lambda *a: "a test says so"):
+            self.refused("would not stand: a test says so", "It adds.", replies=[COVERED])
+
     def test_a_gap_left_after_the_follow_up_writes_no_mark_and_a_second_try_may_pass(self):
         self.assertEqual(self.teach("It adds.", "It fails.", replies=[GAP, STILL]), 1)
         self.assertEqual(self.marks(), [])
@@ -222,6 +260,22 @@ class RunTests(TeachBack):
         self.assertEqual({json.loads(path.read_text(encoding="utf-8"))["plan"] for path in self.marks()},
                          {"docs/plans/p.md", "docs/plans/q.md"})
 
+    def test_a_plan_may_be_explained_again_once_its_mark_is_committed(self):
+        self.git("checkout", "-q", "-b", "plan", self.base)
+        self.commit("docs/plans/p.md", "# P\n")
+        self.teach("It plans.", replies=[COVERED], plan="docs/plans/p.md")
+        self.keep()
+        self.commit("docs/plans/p.md", "# P, another way\n")
+        self.assertEqual(self.teach("It plans another way.", replies=[COVERED], plan="docs/plans/p.md"), 0)
+        self.assertEqual(len(self.marks()), 2)
+        self.assertEqual(self.read(self.keep())[0], "passed")
+
+    def test_a_pass_may_replace_a_skip_at_one_commit(self):
+        self.teach("One comment fixed.", skip=True)
+        self.assertEqual(self.teach("It adds.", replies=[COVERED]), 0)
+        self.assertEqual(len(self.marks()), 1)
+        self.assertEqual(self.read(self.keep())[0], "passed")
+
     def test_a_plan_on_main_itself_is_explained_there(self):
         self.git("checkout", "-q", "main")
         self.commit("docs/plans/p.md", "# P\n")
@@ -234,6 +288,14 @@ class RunTests(TeachBack):
         with self.assertRaises(d.DispatchError) as caught:
             self.teach("Skip it.", skip=True)
         self.assertIn("already reads passed", str(caught.exception))
+
+    def test_a_pass_not_yet_committed_is_never_written_over(self):
+        self.commit("docs/plans/p.md", "# P\n")
+        self.teach("It adds.", replies=[COVERED])
+        with self.assertRaises(d.DispatchError) as caught:
+            self.teach("It plans.", replies=[COVERED], plan="docs/plans/p.md")
+        self.assertIn("holds a pass at this commit", str(caught.exception))
+        self.assertIsNone(self.mark()["plan"])
 
 
 class CommandTests(TeachBack):
@@ -266,6 +328,11 @@ class CommandTests(TeachBack):
         self.ran = [0]
         code, _, run = self.command("--plan", "docs/plans/p.md")
         self.assertEqual((code, run.call_args.kwargs), (0, {"plan": "docs/plans/p.md", "small": False, "skip": False}))
+        for flag in ("small", "skip"):
+            with self.subTest(flag):
+                self.ran = [0]
+                _, _, run = self.command(f"--{flag}")
+                self.assertEqual(run.call_args.kwargs, {"plan": None, "small": False, "skip": False, flag: True})
         with self.assertRaises(SystemExit):
             self.command("--plan", "docs/plans/p.md", "--skip")
 
@@ -420,6 +487,8 @@ class ReadTests(TeachBack):
         target = self.scratch / "written"
         self.edit(self.path, answer="skipped", reason="x", base=f"--output={target}")
         self.none("not a teach-back mark")
+        why = t.verify(self.root, mk.Source(self.root), "x", dict(self.mark(), base=self.base, tip=f"--output={target}"))
+        self.assertIn("not a teach-back mark", why)
         self.assertFalse(target.exists())
 
     def test_a_skip_with_no_reason_reads_none(self):
@@ -471,6 +540,7 @@ class JudgeTests(unittest.TestCase):
                              (COVERED.replace("No questions", "Q1: Why?"), "one question for each gap")):
             with self.subTest(words):
                 self.assertIn(words, self.why(reply) or "it holds")
+        self.assertNotIn("\x1b", self.why(COVERED.replace("| 1 |", "| 1\x1b[2J |")))
         self.assertIn("one row", self.why(COVERED, size="small"))
         self.assertIn("each question", self.why(ANSWERED, t.TEMPLATES[1], questions="Q2: What?\nQ3: Why?"))
 

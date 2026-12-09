@@ -231,19 +231,20 @@ class Policy(Marked):
     def gate(self, **kw):
         return mk.gate(self.root, "main", "HEAD", publishing=True, **kw)
 
-    def gh(self, draft, base="main", tip=None):
+    def gh(self, draft, base="main", tip=None, moved=None):
         """gh's answers for pull request 5, from work into base. tip: the commit GitHub has at main, the default
-        branch, when it is not this clone's."""
+        branch, when it is not this clone's. moved: the base the pull request has by gh's second answer."""
         head = self.head()
         view = {"number": 5, "state": "OPEN", "isDraft": draft, "baseRefName": base, "headRefName": "work",
                 "headRefOid": head, "isCrossRepository": False, "url": "u"}
-        oids = {"baseRefOid": self.git("rev-parse", base).strip(), "headRefOid": head}
+        moved = moved or base
+        oids = {"baseRefName": moved, "baseRefOid": self.git("rev-parse", moved).strip(), "headRefOid": head}
         main = {"name": "main", "commit": {"sha": tip or self.git("rev-parse", "main").strip()}}
         calls = []
 
         def call(words):
             calls.append(list(words))
-            if words[:3] == ["gh", "pr", "view"] and "baseRefOid,headRefOid" in words:
+            if words[:3] == ["gh", "pr", "view"] and "baseRefName,baseRefOid,headRefOid" in words:
                 return 0, json.dumps(oids), ""
             if words[:3] == ["gh", "pr", "view"]:
                 return 0, json.dumps(view), ""
@@ -493,6 +494,21 @@ class PersonOtherBaseTests(OtherBase):
         self.assertEqual(code, 1, said)
         self.assertIn("git fetch origin", said)
         self.assertEqual(ran, [])
+
+    def test_the_policy_is_read_at_github_s_commit_not_at_this_clone_s_main(self):
+        there = self.git("rev-parse", "main").strip()
+        self.set_policy({"github.com/o/r": "agent"})
+        code, said, ran = self.publish_from("side", tip=there)
+        self.assertEqual(code, 1, said)
+        self.assertIn("merge policy at main is person", said)
+        self.assertEqual(ran, [])
+
+    def test_a_base_that_moves_between_gh_s_two_answers_publishes_nothing(self):
+        call, calls = self.gh(True, moved="side")
+        with self.assertRaises(merge.MergeError) as caught:
+            merge.ready(self.root, 5, call=call, say=quiet, gate=lambda *a, **kw: [])
+        self.assertIn("a base other than main", str(caught.exception))
+        self.assertFalse(any(c[:3] == ["gh", "pr", "ready"] for c in calls))
 
     def test_an_answer_that_names_no_default_branch_or_no_commit_publishes_nothing(self):
         for place, answer in (("repos/o/r", {}), ("repos/o/r", []), ("repos/o/r/branches/main", {"name": "main"}),

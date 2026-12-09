@@ -40,7 +40,6 @@ folder, is outside it: an agent that can set those can run gh itself. See docs/c
 """
 import json
 import os
-import re
 import subprocess
 import sys
 import urllib.parse
@@ -193,8 +192,8 @@ def build_statuses(repo, sha):
 
 
 def build_oids(repo, number):
-    """The pull request's base and head commits, for the review gate (M4 slice L3)."""
-    return ["gh", "pr", "view", str(number), "-R", _slug(repo), "--json", "baseRefOid,headRefOid"]
+    """The pull request's base and head commits, for the review gate (M4 slice L3), and the base's name."""
+    return ["gh", "pr", "view", str(number), "-R", _slug(repo), "--json", "baseRefName,baseRefOid,headRefOid"]
 
 
 def build_ready(repo, number):
@@ -270,9 +269,10 @@ def parse_default(answer):
 
 def parse_tip(answer, branch):
     """The commit GitHub has at the branch."""
+    from . import mark as marks
     data = _json(answer, f"the branch {branch}")
     sha = (data.get("commit") or {}).get("sha") if isinstance(data, dict) else None
-    if not isinstance(sha, str) or not re.fullmatch("[0-9a-f]{40}", sha):
+    if not isinstance(sha, str) or not marks.SHA.fullmatch(sha):
         raise MergeError(f"gh's answer about the branch {branch} has no commit")
     return sha
 
@@ -365,13 +365,17 @@ def judge(required, runs, statuses, sha, suites):
     return reasons
 
 
-def parse_oids(answer, number, head):
-    """(base commit, head commit) of the pull request; the head must be the one read before."""
+def parse_oids(answer, number, head, branch):
+    """The base commit of the pull request. Its head, and its base branch's name, must be the ones read before: a pull
+    request moved to another branch in between would be judged by that branch's engine and policy."""
     data = _json(answer, f"the commits of pull request {number}")
     data = data if isinstance(data, dict) else {}
     base, found = data.get("baseRefOid"), data.get("headRefOid")
     if not (isinstance(base, str) and len(base) == 40 and found == head):
         raise MergeError(f"gh's answer names no base commit for pull request {number}, or a head other than {head[:7]}")
+    if data.get("baseRefName") != branch:
+        raise MergeError(f"gh's answer names a base other than {branch} for pull request {number}: it moved while this "
+                         f"ran, so run this again")
     return base
 
 
@@ -547,7 +551,7 @@ def merge(root, number, call=call_gh, say=print, update=None, environ=None, gate
     try:
         pr = parse_pull_request(call(build_view(repo, number)), number)
         sha, base, branch = pr["headRefOid"], pr["baseRefName"], pr["headRefName"]
-        refused = gate(root, parse_oids(call(build_oids(repo, number)), number, sha), sha, merging=True,
+        refused = gate(root, parse_oids(call(build_oids(repo, number)), number, sha, base), sha, merging=True,
                        environ=environ)
         if refused:
             raise Refused(refused)
@@ -609,7 +613,8 @@ def ready(root, number, call=call_gh, say=print, environ=None, gate=review_gate)
     if not reasons:
         reasons = other_base(root, repo, data.get("baseRefName"), call, environ)
     if not reasons:
-        reasons = gate(root, parse_oids(call(build_oids(repo, number)), number, sha), sha, ready=True)
+        reasons = gate(root, parse_oids(call(build_oids(repo, number)), number, sha, data.get("baseRefName")), sha,
+                       ready=True)
     if reasons:
         say(f"Not published: {slug}#{number}.")
         for reason in reasons:

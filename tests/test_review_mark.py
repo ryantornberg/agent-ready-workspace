@@ -671,12 +671,12 @@ class ReadyAndMergeTests(Marked):
         head = self.head()
         view = {"number": 5, "state": "OPEN", "isDraft": draft, "baseRefName": "main", "headRefName": "work",
                 "headRefOid": head, "isCrossRepository": False, "url": "u"}
-        oids = {"baseRefOid": base or self.git("rev-parse", "main").strip(), "headRefOid": head}
+        oids = {"baseRefName": "main", "baseRefOid": base or self.git("rev-parse", "main").strip(), "headRefOid": head}
         calls = []
 
         def call(words):
             calls.append(list(words))
-            if words[:3] == ["gh", "pr", "view"] and "baseRefOid,headRefOid" in words:
+            if words[:3] == ["gh", "pr", "view"] and "baseRefName,baseRefOid,headRefOid" in words:
                 return 0, json.dumps(oids), ""
             if words[:3] == ["gh", "pr", "view"]:
                 return 0, json.dumps(view), ""

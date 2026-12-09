@@ -84,8 +84,8 @@ class FakeGh:
             "retarget 33": answer("retarget", made_up=True),
             "retarget 34": edited_made_up("retarget", lambda d: d.update(number=34, head={"ref": "m3/b3"})),
             "delete": answer("delete", made_up=True),
-            # Made up: the base and head commits the review gate reads (M4 slice L3); gh 2.96.0 lists both fields.
-            "oids": (0, json.dumps({"baseRefOid": BASE_OID, "headRefOid": HEAD}) + "\n", ""),
+            # Made up: the base and head commits the review gate reads (M4 slice L3); gh 2.96.0 lists each field.
+            "oids": (0, json.dumps({"baseRefName": "main", "baseRefOid": BASE_OID, "headRefOid": HEAD}) + "\n", ""),
         }
         self.answers.update(overrides)
         self.calls = []
