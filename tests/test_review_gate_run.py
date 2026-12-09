@@ -175,6 +175,8 @@ class GateRun(Scenario):
                 return 0, json.dumps(view), ""
             if words[:3] == ["gh", "pr", "ready"]:
                 return 0, "", ""
+            if words[:2] == ["gh", "api"] and words[-1] == "repos/o/r":
+                return 0, json.dumps({"default_branch": "main"}), ""
             raise AssertionError(f"a gh call the gate should have stopped before: {words}")
         return call
 

@@ -152,6 +152,13 @@ class BuildTests(unittest.TestCase):
         self.assertEqual(merge.build_workflow_runs(REPO, MERGE_COMMIT), recorded["workflow_runs_push"]["call"])
         self.assertEqual(merge.build_dependents(REPO, "m3/b1"), recorded["dependents"]["call"])
 
+    def test_the_default_branch_and_its_commit_are_read_from_recorded_answers(self):
+        recorded = RECORD["recorded"]
+        self.assertEqual(merge.build_repository(REPO), recorded["repository"]["call"])
+        self.assertEqual(merge.parse_default(answer("repository")), "main")
+        self.assertEqual(merge.build_branch_rule(REPO, "main"), recorded["branch_tip"]["call"])
+        self.assertEqual(merge.parse_tip(answer("branch_tip"), "main"), "db61276f895a27876aee350a3af12b25d7bcd515")
+
     def test_a_retarget_names_the_new_base_alone(self):
         self.assertEqual(merge.build_retarget(REPO, 33, "main"),
                          ["gh", "api", "--hostname", "github.com", "-X", "PATCH",

@@ -11,7 +11,8 @@ step on recorded output (tests/records/merge-gh.json):
    under src/ and the head does not read `reviewed`, and when it changes .github/workflows/ (wslib/mark.py).
    Before it, the merge policy of the base commit's manifest is read (M4 slice L6, wslib/policy.py): where it is
    `person`, the merge goes on only for a person at a terminal. For `ws.py ready`, the base's engine also asks a
-   `person` repository for a passed teach-back mark at the head.
+   `person` repository for a passed teach-back mark at the head, and a base other than the default branch is refused
+   where the default branch's policy is `person` (M4 slice L5, `other_base`).
 2. The checks required are read from the branch rule of the pull request's base: the classic branch protection
    and any ruleset. A base that requires none is refused, since nothing would show that CI passed.
 3. Each required check must have passed on exactly the pull request's head commit: its newest run of that name,
@@ -39,6 +40,7 @@ folder, is outside it: an agent that can set those can run gh itself. See docs/c
 """
 import json
 import os
+import re
 import subprocess
 import sys
 import urllib.parse
@@ -169,6 +171,11 @@ def build_branch_rule(repo, branch):
     return ["gh", "api", "--hostname", repo["host"], _path(repo, "branches", _quote(branch))]
 
 
+def build_repository(repo):
+    """The repository itself, whose answer names its default branch."""
+    return ["gh", "api", "--hostname", repo["host"], _path(repo)]
+
+
 def build_rulesets(repo, branch):
     return ["gh", "api", "--hostname", repo["host"], _path(repo, "rules", "branches", _quote(branch))]
 
@@ -250,6 +257,24 @@ def parse_pull_request(answer, number):
     if reasons:
         raise Refused(reasons)
     return data
+
+
+def parse_default(answer):
+    """The name of the repository's default branch."""
+    data = _json(answer, "the repository's default branch")
+    name = data.get("default_branch") if isinstance(data, dict) else None
+    if not isinstance(name, str) or not name:
+        raise MergeError("gh's answer about the repository names no default branch")
+    return name
+
+
+def parse_tip(answer, branch):
+    """The commit GitHub has at the branch."""
+    data = _json(answer, f"the branch {branch}")
+    sha = (data.get("commit") or {}).get("sha") if isinstance(data, dict) else None
+    if not isinstance(sha, str) or not re.fullmatch("[0-9a-f]{40}", sha):
+        raise MergeError(f"gh's answer about the branch {branch} has no commit")
+    return sha
 
 
 def parse_required(branch_answer, rules_answer, branch):
@@ -391,6 +416,27 @@ def review_gate(root, base, head, run=None, ready=False, merging=False, stdin=No
                 f"{' '.join(said) or 'it printed nothing'}"]
     lines = [line for line in output.splitlines() if line.strip() and line.strip() != "The review gate refuses."]
     return lines or [f"the review gate refused (exit {code})"]
+
+
+def other_base(root, repo, base, call, environ=None):
+    """Why `ws.py ready` does not publish a pull request based on base, or []. The gate reads the merge policy from the
+    pull request's base. An agent could base the pull request on a branch of its own that names the repository `agent`,
+    publish it there, and then move it. So for a base other than the default branch, the policy is read at the default
+    branch's commit on GitHub, and where it is `person` nothing is published (M4 slice L5)."""
+    from . import mark as marks
+    from . import policy
+    default = parse_default(call(build_repository(repo)))
+    if base == default:
+        return []
+    tip = parse_tip(call(build_branch_rule(repo, default)), default)
+    if not marks._rev(root, tip):
+        return [f"this clone does not hold {tip[:7]}, the commit at {default}: run git fetch origin, then try again"]
+    who, why = merge_policy(root, tip, environ=environ)
+    if who != policy.PERSON:
+        return []
+    return [f"the pull request is based on {base}, not on {default}, and the merge policy at {default} is person "
+            f"({why}). There ws.py ready publishes only a pull request into {default}, where a branch's own manifest "
+            f"cannot change the policy. Report it to the person, who publishes it, or has it moved to {default} first"]
 
 
 def parse_merge(answer, number):
@@ -544,7 +590,8 @@ def ready(root, number, call=call_gh, say=print, environ=None, gate=review_gate)
     """Publish draft pull request NUMBER (M4 slice L3). Returns 0 when published or already published, 1 when
     refused; raises MergeError when a step fails. It refuses when the range changes a machinery path or code under
     src/ and the head does not read reviewed, as the base commit's engine reads it, and when the range changes
-    .github/workflows/, which a person publishes."""
+    .github/workflows/, which a person publishes. Where the merge policy is `person` it also refuses a head with no
+    passed teach-back mark, and a base other than the default branch (`other_base`)."""
     repo = repository(root, environ)
     slug = f"{repo['owner']}/{repo['name']}"
     data = _json(call(build_view(repo, number)), f"pull request {number}")
@@ -559,6 +606,8 @@ def ready(root, number, call=call_gh, say=print, environ=None, gate=review_gate)
         say(f"{slug}#{number} is already published.")
         return 0
     sha = data["headRefOid"]
+    if not reasons:
+        reasons = other_base(root, repo, data.get("baseRefName"), call, environ)
     if not reasons:
         reasons = gate(root, parse_oids(call(build_oids(repo, number)), number, sha), sha, ready=True)
     if reasons:

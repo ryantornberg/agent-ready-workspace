@@ -1,5 +1,5 @@
 {
-  "about": "gh's answers for ws.py merge's tests (tests/test_merge.py). 'recorded' holds real answers from gh 2.96.0 on this repository, 2026-11-21: pull request 32, its head commit c57ded3 and its merge commit ffbdc3d. On 2026-11-28, M4 slice G1 recorded the check runs again with their check suite, the workflow runs of c57ded3 and ffbdc3d, the open pull requests based on m3/b1, and pull request 56. Large API answers are trimmed to the fields the helper reads. 'made_up' holds answers no safe read could record, each with the reason; the tests say which they use.",
+  "about": "gh's answers for ws.py merge's tests (tests/test_merge.py). 'recorded' holds real answers from gh 2.96.0 on this repository, 2026-11-21: pull request 32, its head commit c57ded3 and its merge commit ffbdc3d. On 2026-11-28, M4 slice G1 recorded the check runs again with their check suite, the workflow runs of c57ded3 and ffbdc3d, the open pull requests based on m3/b1, and pull request 56. On 2026-12-08, M4 slice L5 recorded the repository and its branch main again, with gh 2.106.1, for the default branch and its commit. Large API answers are trimmed to the fields the helper reads. 'made_up' holds answers no safe read could record, each with the reason; the tests say which they use.",
   "recorded": {
     "view": {
       "call": [
@@ -178,6 +178,30 @@
       ],
       "exit": 0,
       "stdout": "{\"number\": 56, \"state\": \"closed\", \"html_url\": \"https://github.com/ryantornberg/agent-ready-workspace/pull/56\", \"base\": {\"ref\": \"main\"}, \"head\": {\"ref\": \"m3/gfix\"}}\n",
+      "stderr": ""
+    },
+    "repository": {
+      "call": [
+        "gh",
+        "api",
+        "--hostname",
+        "github.com",
+        "repos/ryantornberg/agent-ready-workspace"
+      ],
+      "exit": 0,
+      "stdout": "{\"full_name\": \"ryantornberg/agent-ready-workspace\", \"default_branch\": \"main\"}\n",
+      "stderr": ""
+    },
+    "branch_tip": {
+      "call": [
+        "gh",
+        "api",
+        "--hostname",
+        "github.com",
+        "repos/ryantornberg/agent-ready-workspace/branches/main"
+      ],
+      "exit": 0,
+      "stdout": "{\"name\": \"main\", \"commit\": {\"sha\": \"db61276f895a27876aee350a3af12b25d7bcd515\"}}\n",
       "stderr": ""
     }
   },

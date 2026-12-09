@@ -682,6 +682,8 @@ class ReadyAndMergeTests(Marked):
                 return 0, json.dumps(view), ""
             if words[:3] == ["gh", "pr", "ready"]:
                 return 0, "", ""
+            if words == ["gh", "api", "--hostname", "github.com", "repos/o/r"]:
+                return 0, json.dumps({"default_branch": "main"}), ""
             raise AssertionError(words)
         return call, calls
 
