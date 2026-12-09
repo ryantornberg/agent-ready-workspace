@@ -60,16 +60,20 @@ written. The harness's own git calls read none of the operator's git
 config, so a global ignore file cannot hide a change from the graders.
 
 Each finished run is written at once, as evals/runs/<case>/<arm>-<n>.json. A
-run in which the agent never started (an outage, a usage limit) is not a trial:
-nothing is written, and --resume runs only the missing ones, refusing if
-anything the hash covers changed in between. --finish writes a baseline's or a one-time arm's record from
+run in which the agent never started, or was cut short from outside (an outage, a
+usage limit, a kill, Ctrl-C), is not a trial: nothing is written, and --resume runs
+only the missing ones, refusing if anything the hash covers changed in between. A run
+its agent finished, however badly, or ran out of time in, is always written, unless
+it ran on another model or holds the operator's identity. After three runs in a row
+that were not recorded, in the order they ended, a call starts no more.
+--finish writes a baseline's or a one-time arm's record from
 the runs on disk when the missing ones cannot be repeated; the record shows each arm's count. A record the gate
 judges needs every run, so --finish is refused there. When every run is on disk, the
 record is written: evals/runs/<case>/record.json. It holds each run's grades, model and agent
 tool version; a hash over what the arms share; each arm's milestone and a hash over what
 that arm is given; and the grader hash. The eval_record check compares them on every commit.
 
-To use another agent, replace agent_command, agent_env and to_transcript, and
+To use another agent, replace agent_command, agent_env, cut_short and to_transcript, and
 give it a sandbox of its own or a container; nothing else knows which agent ran.
 
 Exit 0 when the record passes the eval_record gate.
@@ -166,6 +170,16 @@ PENDING = "pending.json"
 BASELINE_ARMS = ("bare", "two-line")
 # Paths that name this machine without naming its user: its temporary folders, and the agent tool's own.
 MACHINE_PATHS = re.compile(r"/(?:private/)?var/folders/|/(?:private/)?tmp/claude-\d")
+# How Claude Code says a run ended, in the fields of its closing result event (its Agent SDK's SDKResultMessage). Stopped in
+# the middle of a turn, from outside:
+ABORTED = {"aborted_streaming", "aborted_tools"}
+# An end in error that the agent's own work led to, such as a full context or a hook that stopped it. It is a result.
+OWN_DOING = {"max_turns", "hook_stopped", "stop_hook_prevented", "blocking_limit", "rapid_refill_breaker", "prompt_too_long",
+             "image_error", "malformed_tool_use_exhausted", "budget_exhausted", "structured_output_retry_exhausted"}
+# The API refused what the agent sent, by status, when the turn's own error names no other cause: an account out of credit or
+# on hold is refused with 400 too.
+OWN_REQUEST, REQUEST_ERRORS = {400, 413, 422}, {None, "invalid_request", "unknown"}
+IN_A_ROW = 3        # runs not recorded, one ending after the other, after which a call starts no more
 MANIFEST = "workspace.json"
 _CLEAN_GIT = []
 
@@ -402,6 +416,42 @@ def own_home(text, home):
     return re.sub(re.escape(home), read, text)
 
 
+def events(log):
+    """The events of a Claude Code stream-json log."""
+    for line in log.splitlines():
+        try:
+            event = json.loads(line)
+        except ValueError:
+            continue
+        if isinstance(event, dict):
+            yield event
+
+
+def cut_short(log, code):
+    """Why an agent whose process ended, with this exit code, did not finish its run; None when it did, however badly. Only
+    what the tool reports of the end is read, and whether the agent had used a tool: never how well it did."""
+    result, later, acted, said = None, False, False, None
+    for event in events(log):
+        if event.get("type") == "result":
+            result, later = event, False
+        elif event.get("type") in ("assistant", "user"):
+            later = True
+        if event.get("type") == "assistant" and not event.get("parent_tool_use_id"):     # the agent's own turn, not a helper's
+            said = event.get("error")
+            acted = acted or any(block.get("type") == "tool_use" for block in event.get("message", {}).get("content", []))
+    if result is None or (later and code):      # a helper's line may follow the last result of an agent that exits 0
+        return f"the agent stopped before its closing result (exit code {code})"
+    reason, status = result.get("terminal_reason"), result.get("api_error_status")
+    if reason in ABORTED:
+        return f"the agent was interrupted ({reason})"
+    own = (result.get("stop_reason") == "refusal" or reason in OWN_DOING or said == "max_output_tokens"
+           or (acted and status in OWN_REQUEST and said in REQUEST_ERRORS)
+           or result.get("subtype") not in (None, "success", "error_during_execution"))
+    if not result.get("is_error") or own:
+        return None
+    return f"the run ended on an error from outside it ({reason or 'no reason given'}, status {status or 'none'})"
+
+
 def to_transcript(log, folder):
     """Convert a Claude Code stream-json log into transcript actions. Returns (actions, model, version, error).
 
@@ -420,13 +470,7 @@ def to_transcript(log, folder):
         return re.sub(rf"\b{re.escape(getpass.getuser())}\b", "user", text)
 
     actions, pending, model, version, report, error = [], {}, None, None, "", None
-    for line in log.splitlines():
-        try:
-            event = json.loads(line)
-        except ValueError:
-            continue
-        if not isinstance(event, dict):
-            continue
+    for event in events(log):
         if event.get("type") == "system" and event.get("subtype") == "init" and model is None:    # the run's own, first
             model, version = event.get("model"), event.get("claude_code_version")
         elif event.get("type") == "assistant":
@@ -635,7 +679,7 @@ class NotRecorded(Exception):
 
 
 class NotATrial(NotRecorded):
-    """The agent never started: an outage or a usage limit, not something the agent did."""
+    """The agent never started, or was cut short: an outage, a usage limit or a kill, not something the agent did."""
 
 
 class Leak(NotRecorded):
@@ -660,12 +704,16 @@ def run_once(case, model, files, timeout, plugins=(), stripped=True, root=ROOT):
             done = subprocess.run(agent_command(case["request"], model, copies), cwd=folder, env=env,
                                   capture_output=True, text=True, timeout=timeout)
             log, finished = done.stdout, True
+            why = cut_short(log, done.returncode)
         except subprocess.TimeoutExpired as expired:
             log, finished = expired.stdout or "", False
             log = log.decode("utf-8", "replace") if isinstance(log, bytes) else log
+            why = None      # it ran out of time, which is a result
         actions, used_model, version, error = to_transcript(log, folder)
-        if len(actions) == 1 and (error or not log.strip()):
-            raise NotATrial(error or "the agent printed nothing")
+        if not finished and len(actions) == 1 and (error or not log.strip()):
+            why = "the agent never started"
+        if why:
+            raise NotATrial(f"{why}: {error}" if error else why, batches.helpers_in(actions))
         actions.extend(inspect(folder, start, case, root))
         actions.append({"kind": "state", "target": "the agent finished within the time limit", "ok": finished})
     helpers = batches.helpers_in(actions)
@@ -1083,11 +1131,19 @@ def record_runs(args):
 
     print(f"running {case['name']}: {len(jobs)} runs on {model}, {args.workers} at a time ...", flush=True)
     lock, failures, stop = threading.Lock(), [], threading.Event()
+    row = []        # the runs not recorded since the last one that was, in the order they ended
 
-    def failed(label, why):
+    def failed(label, why, ran=True):
+        """Say that a run was not recorded. Called before its batch is told, which may wake a run that waits to start."""
         with lock:
             failures.append(label)
             print(f"  {label}: not recorded: {why}", flush=True)
+            if ran:
+                row.append(label)
+                if len(row) == IN_A_ROW:
+                    stop.set()
+                    print(f"{IN_A_ROW} runs in a row were not recorded, so this call starts no more. Find the cause first; then "
+                          f"run the same command again with --resume, and without --count", flush=True)
 
     def ended(ticket, helpers, result):
         try:
@@ -1104,7 +1160,7 @@ def record_runs(args):
                                  stopped=stop.is_set)
         except batches.Refused as problem:
             stop.set()
-            return failed(label, f"not started: {problem}")
+            return failed(label, f"not started: {problem}", ran=False)
         try:
             given, plugins, stripped = plan.arms[arm]
             actions, used, version = run_once(case, model, given, args.timeout, plugins, stripped, ROOT)
@@ -1112,14 +1168,15 @@ def record_runs(args):
                 started["made"][f"{label}.json"] = {"model": used, "agent": f"Claude Code {version}"}
                 keep_pending()      # before the run, which --resume looks for
                 (out / f"{label}.json").write_text(json.dumps(actions, indent=2) + "\n", encoding="utf-8")
+                row.clear()
         except NotRecorded as problem:
             if isinstance(problem, WrongModel):
                 stop.set()
-            ended(ticket, problem.helpers, type(problem).__name__)
-            return failed(label, problem)
+            failed(label, problem)
+            return ended(ticket, problem.helpers, type(problem).__name__)
         except RuntimeError as problem:     # git, or the folder's inspection: how many helpers it started is not known
-            batch.lost(ticket)
-            return failed(label, problem)
+            failed(label, problem)
+            return batch.lost(ticket)
         except BaseException:
             stop.set()
             batch.lost(ticket)
@@ -1131,7 +1188,11 @@ def record_runs(args):
 
     try:
         with concurrent.futures.ThreadPoolExecutor(max_workers=args.workers) as pool:
-            list(pool.map(one, jobs))
+            try:
+                list(pool.map(one, jobs))
+            except BaseException:       # Ctrl-C too: a run that waits for room must not start
+                stop.set()
+                raise
     finally:
         if batch:
             print(batch.report(), flush=True)
