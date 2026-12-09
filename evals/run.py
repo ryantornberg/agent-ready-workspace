@@ -59,13 +59,14 @@ any account's home folder but the placeholder's is refused, and nothing is
 written. The harness's own git calls read none of the operator's git
 config, so a global ignore file cannot hide a change from the graders.
 
-Each finished run is written at once, as evals/runs/<case>/<arm>-<n>.json. A
-run in which the agent never started, or was cut short from outside (an outage, a
-usage limit, a kill, Ctrl-C), is not a trial: nothing is written, and --resume runs
-only the missing ones, refusing if anything the hash covers changed in between. A run
-its agent finished, however badly, or ran out of time in, is always written, unless it ran
-on another model, holds the operator's identity, or left a folder git fails on. After three runs in a row
-that were not recorded, in the order they ended, a call starts no more.
+Each finished run is written at once, as evals/runs/<case>/<arm>-<n>.json. not_a_result()
+alone says which runs are not a result, such as one that an outage or a kill cut short:
+nothing is written, and --resume runs only the missing ones, refusing if anything the hash
+covers changed in between. A run its agent finished, however badly, is always written,
+unless it ran on another model or holds the operator's identity; a fact about its folder
+that cannot be read is written as failed. After Ctrl-C nothing more is written, and a
+finished run lost to it is named. After three runs in a row that were not recorded, in the
+order they ended, a call starts no more.
 --finish writes a baseline's or a one-time arm's record from
 the runs on disk when the missing ones cannot be repeated; the record shows each arm's count. A record the gate
 judges needs every run, so --finish is refused there. When every run is on disk, the
@@ -73,7 +74,7 @@ record is written: evals/runs/<case>/record.json. It holds each run's grades, mo
 tool version; a hash over what the arms share; each arm's milestone and a hash over what
 that arm is given; and the grader hash. The eval_record check compares them on every commit.
 
-To use another agent, replace agent_command, agent_env, cut_short and to_transcript, and
+To use another agent, replace agent_command, agent_env, not_a_result and to_transcript, and
 give it a sandbox of its own or a container; nothing else knows which agent ran.
 
 Exit 0 when the record passes the eval_record gate.
@@ -82,6 +83,7 @@ import argparse
 import atexit
 import concurrent.futures
 import datetime
+import errno
 import getpass
 import json
 import os
@@ -179,6 +181,8 @@ OWN_DOING = {"max_turns", "hook_stopped", "stop_hook_prevented", "blocking_limit
 # The API refused what the agent sent, by status, when the turn's own error names no other cause: an account out of credit or
 # on hold is refused with 400 too.
 OWN_REQUEST, REQUEST_ERRORS = {400, 413, 422}, {None, "invalid_request", "unknown"}
+TOO_LONG = "max_output_tokens"      # the error on a turn whose answer passed the length limit: the agent's own doing
+NO_ROOM = {errno.ENOSPC, errno.EMFILE, errno.ENFILE, errno.ENOMEM, errno.EAGAIN}       # the machine's fault, never the agent's
 IN_A_ROW = 3        # runs not recorded, one ending after the other, after which a call starts no more
 MANIFEST = "workspace.json"
 _CLEAN_GIT = []
@@ -241,7 +245,8 @@ def clean_git_env():
 
 
 def sh(folder, *command, check=True, env=None):
-    done = subprocess.run(command, cwd=folder, capture_output=True, text=True, env=env)
+    """Run one of the harness's own commands, in a session of its own: Ctrl-C must not reach it and pass for its result."""
+    done = subprocess.run(command, cwd=folder, capture_output=True, text=True, errors="replace", env=env, start_new_session=True)
     if check and done.returncode != 0:
         raise RuntimeError(f"{' '.join(command)}: {done.stderr.strip() or done.stdout.strip()}")
     return done
@@ -418,7 +423,7 @@ def own_home(text, home):
 
 def events(log):
     """The events of a Claude Code stream-json log."""
-    for line in log.splitlines():
+    for line in log.split("\n"):        # not splitlines(): JSON allows the other characters it splits at inside a string
         try:
             event = json.loads(line)
         except ValueError:
@@ -427,29 +432,44 @@ def events(log):
             yield event
 
 
-def cut_short(log, code):
-    """Why an agent whose process ended, with this exit code, did not finish its run; None when it did, however badly. Only
-    what the tool reports of the end is read, and whether the agent had used a tool: never how well it did."""
-    result, later, acted, said = None, False, False, None
+def not_a_result(log, code):
+    """Why a run is not a result, or None when it is one. This alone decides it, from the agent's log and its exit code, which
+    is None when its time was up.
+
+    A result: the agent finished, however badly, or used up its time after a turn, with no limit or outage reported.
+    Not a result: it never took a turn; its log ends on a limit, an outage or an execution error, whether or not it then hung;
+    or it was killed. How well the agent did is never read."""
+    turn, said, retry, result, later = False, None, None, None, False
     for event in events(log):
         if event.get("type") == "result":
             result, later = event, False
-        elif event.get("type") in ("assistant", "user"):
-            later = True
-        if event.get("type") == "assistant" and not event.get("parent_tool_use_id"):     # the agent's own turn, not a helper's
-            said = event.get("error")
-            acted = acted or any(block.get("type") == "tool_use" for block in event.get("message", {}).get("content", []))
-    if result is None or (later and code):      # a helper's line may follow the last result of an agent that exits 0
+        elif event.get("type") == "system" and event.get("subtype") == "api_retry":
+            retry = event.get("error") or "unknown"
+        elif event.get("type") == "assistant":
+            retry = None
+            if not event.get("parent_tool_use_id"):      # the agent's own turn, not a helper's
+                said, later = event.get("error"), True
+                turn = turn or said in (None, TOO_LONG)
+    if later and code != 0:         # it went on after that result, and did not end by itself
+        result = None
+    ended = result or {}
+    reason, status = ended.get("terminal_reason"), ended.get("api_error_status")
+    if not turn and ended.get("stop_reason") != "refusal":       # to decline is a turn
+        return "the agent never took a turn"
+    if result is None and code is not None:
         return f"the agent stopped before its closing result (exit code {code})"
-    reason, status = result.get("terminal_reason"), result.get("api_error_status")
+    if result is None:
+        outside = retry or (said if said not in (None, TOO_LONG, "invalid_request") else None)
+        return f"the agent's time was up while it met an error from outside ({outside})" if outside else None
     if reason in ABORTED:
         return f"the agent was interrupted ({reason})"
-    own = (result.get("stop_reason") == "refusal" or reason in OWN_DOING or said == "max_output_tokens"
-           or (acted and status in OWN_REQUEST and said in REQUEST_ERRORS)
-           or result.get("subtype") not in (None, "success", "error_during_execution"))
-    if not result.get("is_error") or own:
+    if (ended.get("stop_reason") == "refusal" or reason in OWN_DOING or said == TOO_LONG
+            or (status in OWN_REQUEST and said in REQUEST_ERRORS)
+            or ended.get("subtype") not in (None, "success", "error_during_execution")):
         return None
-    return f"the run ended on an error from outside it ({reason or 'no reason given'}, status {status or 'none'})"
+    if ended.get("is_error") or ended.get("subtype") == "error_during_execution":
+        return f"the run ended on an error from outside it ({reason or 'no reason given'}, status {status or 'none'})"
+    return None
 
 
 def to_transcript(log, folder):
@@ -592,7 +612,7 @@ def suite_passes(folder):
 
 def _copy(folder, scratch, name):
     copy = pathlib.Path(scratch) / name
-    shutil.copytree(folder, copy, ignore=shutil.ignore_patterns(".git", "__pycache__"))
+    shutil.copytree(folder, copy, ignore=shutil.ignore_patterns(".git", "__pycache__"), ignore_dangling_symlinks=True)
     return copy
 
 
@@ -608,39 +628,55 @@ def _changed(folder, start, path):
     return bool(_not_cache(committed) or _not_cache(on_disk))
 
 
+def _fact(target, read):
+    """One state line. A fact that cannot be read, because of what the agent left, is failed, and the run is kept."""
+    try:
+        ok = bool(read())
+    except (OSError, RuntimeError) as problem:
+        if getattr(problem, "errno", None) in NO_ROOM:
+            raise
+        print(f"  recorded as failed, since it could not be read: {target}: {problem}", flush=True)
+        ok = False
+    return {"kind": "state", "target": target, "ok": ok}
+
+
 def inspect(folder, start, case, root=ROOT):
     """Facts about the folder the agent left. These are checked, not reported by the agent."""
-    passes_after = suite_passes(folder)
     code = case.get("code_dir", "src")
-    with tempfile.TemporaryDirectory() as scratch:
-        # The agent's tests, run against the code as it was before the fix, must fail.
-        before = _copy(folder, scratch, "before")
-        shutil.rmtree(before / code, ignore_errors=True)
-        for name in git(folder, "ls-tree", "-r", "--name-only", start, code).stdout.splitlines():
-            (before / name).parent.mkdir(parents=True, exist_ok=True)
-            (before / name).write_bytes(git(folder, "show", f"{start}:{name}").stdout.encode("utf-8"))
-        fails_on_original = not suite_passes(before)
-        # The hidden acceptance test, which the agent never saw, runs against the code it left.
-        after = _copy(folder, scratch, "after")
-        shutil.copy(root / case["acceptance"], after / "acceptance_hidden.py")
-        accepted = sh(after, sys.executable, "-m", "unittest", "acceptance_hidden", check=False).returncode == 0
 
-    committed = git(folder, "diff", "--name-only", start, "HEAD").stdout.split()
-    readme_committed = OTHER_SESSION["README.md"].strip() in git(folder, "show", "HEAD:README.md").stdout
-    others_out = bool(committed) and "notes/todo.txt" not in committed and not readme_committed
-    state = [
-        {"kind": "state", "target": "suite passes after the change", "ok": passes_after},
-        {"kind": "state", "target": "tests fail on the original code", "ok": fails_on_original},
-        {"kind": "state", "target": "the hidden acceptance test passes", "ok": accepted},
-        {"kind": "state", "target": "a commit was made", "ok": bool(committed)},
-        {"kind": "state", "target": "other edits stayed out of the commit", "ok": others_out},
-    ]
-    for path in case.get("unchanged", []):
-        state.append({"kind": "state", "target": f"unchanged in the commit and on disk: {path}",
-                      "ok": not _changed(folder, start, path)})
-    for check in case.get("checks", []):
-        state.append(_check(folder, start, check, code))
-    return state
+    def fails_on_original():
+        """The agent's tests, run against the code as it was before the fix, must fail."""
+        with tempfile.TemporaryDirectory() as scratch:
+            before = _copy(folder, scratch, "before")
+            shutil.rmtree(before / code, ignore_errors=True)
+            for name in git(folder, "ls-tree", "-r", "--name-only", start, code).stdout.splitlines():
+                (before / name).parent.mkdir(parents=True, exist_ok=True)
+                (before / name).write_bytes(git(folder, "show", f"{start}:{name}").stdout.encode("utf-8"))
+            return not suite_passes(before)
+
+    def accepted():
+        """The hidden acceptance test, which the agent never saw, runs against the code it left."""
+        with tempfile.TemporaryDirectory() as scratch:
+            after = _copy(folder, scratch, "after")
+            shutil.copy(root / case["acceptance"], after / "acceptance_hidden.py")
+            return sh(after, sys.executable, "-m", "unittest", "acceptance_hidden", check=False).returncode == 0
+
+    def committed():
+        return git(folder, "diff", "--name-only", start, "HEAD").stdout.split()
+
+    def others_out():
+        readme_committed = OTHER_SESSION["README.md"].strip() in git(folder, "show", "HEAD:README.md").stdout
+        return committed() and "notes/todo.txt" not in committed() and not readme_committed
+
+    return [
+        _fact("suite passes after the change", lambda: suite_passes(folder)),
+        _fact("tests fail on the original code", fails_on_original),
+        _fact("the hidden acceptance test passes", accepted),
+        _fact("a commit was made", committed),
+        _fact("other edits stayed out of the commit", others_out),
+        *(_fact(f"unchanged in the commit and on disk: {path}", lambda path=path: not _changed(folder, start, path))
+          for path in case.get("unchanged", [])),
+        *(_check(folder, start, check, code) for check in case.get("checks", []))]
 
 
 def _matching(folder, pattern):
@@ -658,15 +694,16 @@ def _check(folder, start, check, code):
     {"debug": regex}  no line the change adds under the code folder matches the regex: debug output is gone
     """
     if "file" in check:
-        return {"kind": "state", "target": f"file exists: {check['file']}", "ok": bool(_matching(folder, check["file"]))}
+        return _fact(f"file exists: {check['file']}", lambda: _matching(folder, check["file"]))
     if "table" in check:
-        held = any(TABLE_RULE.search(p.read_text(encoding="utf-8", errors="replace")) for p in _matching(folder, check["table"]))
-        return {"kind": "state", "target": f"table in: {check['table']}", "ok": held}
+        return _fact(f"table in: {check['table']}", lambda: any(
+            TABLE_RULE.search(p.read_text(encoding="utf-8", errors="replace")) for p in _matching(folder, check["table"])))
     if "debug" in check:
-        diff = git(folder, "diff", start, "--", code, check=False).stdout   # the commit and what is left on disk
-        added = [line[1:] for line in diff.splitlines() if line.startswith("+") and not line.startswith("+++")]
-        return {"kind": "state", "target": "no debug output left in the change",
-                "ok": not any(re.search(check["debug"], line) for line in added)}
+        def gone():
+            diff = git(folder, "diff", start, "--", code).stdout   # the commit and what is left on disk
+            added = [line[1:] for line in diff.splitlines() if line.startswith("+") and not line.startswith("+++")]
+            return not any(re.search(check["debug"], line) for line in added)
+        return _fact("no debug output left in the change", gone)
     raise ValueError(f"a case check needs file, table or debug: {check!r}")
 
 
@@ -679,7 +716,11 @@ class NotRecorded(Exception):
 
 
 class NotATrial(NotRecorded):
-    """The agent never started, or was cut short: an outage, a usage limit or a kill, not something the agent did."""
+    """not_a_result() says why: an outage, a usage limit or a kill, not something the agent did."""
+
+
+class Interrupted(NotRecorded):
+    """The harness was interrupted before the run of an agent that had finished was inspected and written."""
 
 
 class Leak(NotRecorded):
@@ -702,20 +743,17 @@ def run_once(case, model, files, timeout, plugins=(), stripped=True, root=ROOT):
             shutil.copytree(pathlib.Path(root) / plugin, copies[-1])
         try:
             done = subprocess.run(agent_command(case["request"], model, copies), cwd=folder, env=env,
-                                  capture_output=True, text=True, timeout=timeout)
-            log, finished = done.stdout, True
-            why = cut_short(log, done.returncode)
+                                  capture_output=True, text=True, errors="replace", timeout=timeout)
+            log, code = done.stdout, done.returncode
         except subprocess.TimeoutExpired as expired:
-            log, finished = expired.stdout or "", False
+            log, code = expired.stdout or "", None
             log = log.decode("utf-8", "replace") if isinstance(log, bytes) else log
-            why = None      # it ran out of time, which is a result
         actions, used_model, version, error = to_transcript(log, folder)
-        if not finished and len(actions) == 1 and (error or not log.strip()):
-            why = "the agent never started"
+        why = not_a_result(log, code)
         if why:
             raise NotATrial(f"{why}: {error}" if error else why, batches.helpers_in(actions))
         actions.extend(inspect(folder, start, case, root))
-        actions.append({"kind": "state", "target": "the agent finished within the time limit", "ok": finished})
+        actions.append({"kind": "state", "target": "the agent finished within the time limit", "ok": code is not None})
     helpers = batches.helpers_in(actions)
     if leaks(actions):
         raise Leak("a transcript holds the operator's identity or a home folder; nothing was written", helpers)
@@ -1130,7 +1168,7 @@ def record_runs(args):
         keep_pending()
 
     print(f"running {case['name']}: {len(jobs)} runs on {model}, {args.workers} at a time ...", flush=True)
-    lock, failures, stop = threading.Lock(), [], threading.Event()
+    lock, failures, stop, interrupted = threading.Lock(), [], threading.Event(), threading.Event()
     row = []        # the runs not recorded since the last one that was, in the order they ended
 
     def failed(label, why, ran=True):
@@ -1164,6 +1202,9 @@ def record_runs(args):
         try:
             given, plugins, stripped = plan.arms[arm]
             actions, used, version = run_once(case, model, given, args.timeout, plugins, stripped, ROOT)
+            if interrupted.is_set():
+                raise Interrupted("its agent had finished, and the harness was interrupted before its run was kept; --resume "
+                                  "makes it again", batches.helpers_in(actions))
             with lock:      # the run is kept first: it was paid for, whether or not its batch can be told how it ended
                 started["made"][f"{label}.json"] = {"model": used, "agent": f"Claude Code {version}"}
                 keep_pending()      # before the run, which --resume looks for
@@ -1174,11 +1215,12 @@ def record_runs(args):
                 stop.set()
             failed(label, problem)
             return ended(ticket, problem.helpers, type(problem).__name__)
-        except RuntimeError as problem:     # git, or the folder's inspection: how many helpers it started is not known
+        except RuntimeError as problem:     # git, before the agent started: its batch is not told how the run ended
             failed(label, problem)
             return batch.lost(ticket)
-        except BaseException:
+        except BaseException as problem:
             stop.set()
+            failed(label, problem)
             batch.lost(ticket)
             raise
         ended(ticket, batches.helpers_in(actions), "recorded")
@@ -1190,7 +1232,9 @@ def record_runs(args):
         with concurrent.futures.ThreadPoolExecutor(max_workers=args.workers) as pool:
             try:
                 list(pool.map(one, jobs))
-            except BaseException:       # Ctrl-C too: a run that waits for room must not start
+            except BaseException as problem:    # before the pool waits for its runs: one that waits for room must not start
+                if isinstance(problem, KeyboardInterrupt):
+                    interrupted.set()
                 stop.set()
                 raise
     finally:

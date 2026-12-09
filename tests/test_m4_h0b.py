@@ -9,14 +9,17 @@ Run: python3 -m unittest discover -b tests
 import ast
 import contextlib
 import datetime
+import errno
 import io
 import json
+import os
 import pathlib
 import shutil
 import subprocess
 import sys
 import tempfile
 import threading
+import time
 import unittest
 from unittest import mock
 
@@ -122,11 +125,15 @@ class LeakRuleTests(unittest.TestCase):
 
 
 # What a stand-in agent prints: Claude Code's stream-json, with as many helpers started as the test asks for. "ends" changes
-# its closing result event, or is None for an agent that stops before it; "exit" is its exit code.
-AGENT = """import json, sys
+# its closing result event, or is None for an agent that stops before it; "exit" is its exit code; "does" is the commands it
+# runs in its folder.
+AGENT = """import json, subprocess, sys
 say = json.loads(sys.argv[1])
 if say["model"]:
     print(json.dumps({"type": "system", "subtype": "init", "model": say["model"], "claude_code_version": say["version"]}))
+    print(json.dumps({"type": "assistant", "message": {"content": [{"type": "text", "text": "I will look."}]}}))
+for command in say.get("does", []):
+    subprocess.run(command, check=True, stdout=subprocess.DEVNULL)
 for n in range(say["helpers"]):
     print(json.dumps({"type": "assistant", "message": {"content": [
         {"type": "tool_use", "id": str(n), "name": "Task", "input": {"description": "help"}}]}}))
@@ -135,6 +142,7 @@ if say.get("ends", {}) is not None:
 sys.exit(say.get("exit", 0))
 """
 MODEL = "model-full-id"
+INSPECT = harness.inspect       # the real one: Recording puts a stand-in in its place
 
 
 class Recording(unittest.TestCase):
@@ -483,59 +491,92 @@ class InterruptedRunTests(Recording):
     """The maintainer's answer of 2026-12-08, before R3: a run cut short from outside is not a result, and --resume makes
     it again; a run its agent finished, however badly, always is one."""
 
+    INIT = {"type": "system", "subtype": "init", "model": MODEL, "claude_code_version": "2.0.0"}
     TURN = {"type": "assistant", "message": {"content": [{"type": "tool_use", "id": "1", "name": "Bash", "input": {"command": "ls"}}]}}
+    HELPER = {**TURN, "parent_tool_use_id": "1"}
     FINE = {"type": "result", "subtype": "success", "is_error": False, "result": "done", "terminal_reason": "completed"}
+    RETRY = {"type": "system", "subtype": "api_retry", "error": "overloaded", "error_status": 529}
+    OUT_OF_TIME = None
 
-    def cut(self, *events, code=0):
-        return harness.cut_short("\n".join(json.dumps(event) for event in (self.TURN, *events)), code)
+    def log(self, *events):
+        return "\n".join(json.dumps(event, ensure_ascii=False) for event in (self.INIT, *events))
 
     def failed(self, **given):
-        return {**self.FINE, "is_error": True, **given}
+        return {**self.FINE, "is_error": True, "terminal_reason": "api_error", **given}
 
     def said(self, error):
         return {"type": "assistant", "error": error, "message": {"content": [{"type": "text", "text": "API Error"}]}}
 
-    def test_a_request_refused_before_the_agent_did_anything_is_not_its_doing(self):
-        log = json.dumps(self.failed(terminal_reason="api_error", api_error_status=400))
-        self.assertTrue(harness.cut_short(log, 1))
-
-    def test_a_run_stopped_from_outside_is_cut_short(self):
+    def test_not_a_result(self):
+        """No turn; a limit, an outage or an execution error, whether or not the agent then hung; or a kill."""
+        limit, hung = self.failed(api_error_status=429), self.OUT_OF_TIME
         for why, events, code in (
-                ("killed", (), -9), ("Ctrl-C, with no result", (), 130), ("stopped with SIGTERM", (), 143), ("no result, exit 0", (), 0),
-                ("a usage limit", (self.failed(terminal_reason="api_error", api_error_status=429),), 1),
-                ("a usage limit, from a tool that names no reason", (self.failed(terminal_reason=None),), 1),
-                ("a usage limit, read as completed", (self.failed(),), 1),
-                ("an outage", (self.failed(terminal_reason="api_error", api_error_status=529),), 1),
-                ("no connection", (self.failed(terminal_reason="api_error", api_error_status=None),), 1),
-                ("signed out", (self.failed(terminal_reason="api_error", api_error_status=401),), 1),
-                ("out of credit", (self.said("billing_error"), self.failed(terminal_reason="api_error", api_error_status=400)), 1),
-                ("the tool failed", (self.failed(subtype="error_during_execution", terminal_reason=None),), 1),
-                ("Ctrl-C in an answer", (self.failed(subtype="error_during_execution", terminal_reason="aborted_streaming"),), 1),
-                ("Ctrl-C in a command, said to be no error", ({**self.FINE, "terminal_reason": "aborted_tools"},), 0),
-                ("killed in a turn after its first result", (self.FINE, self.TURN), -9)):
+                ("it printed its start alone", (), 0), ("it hung before its first turn", (), hung),
+                ("a limit before its first turn", (self.said("rate_limit"), limit), 1),
+                ("a limit before its first turn, then it hung", (self.said("rate_limit"),), hung),
+                ("only a helper took a turn", (self.HELPER,), hung), ("no turn, though it says it finished", (self.FINE,), 0),
+                ("its first request was refused", (self.said("invalid_request"), self.failed(api_error_status=400)), 1),
+                ("killed", (self.TURN,), -9), ("Ctrl-C, with no result", (self.TURN,), 130), ("no result, exit 0", (self.TURN,), 0),
+                ("killed in a turn after its first result", (self.TURN, self.FINE, self.TURN), -9),
+                ("out of credit", (self.TURN, self.said("billing_error"), self.failed(api_error_status=400)), 1),
+                ("hung after a limit it reported", (self.TURN, self.said("rate_limit")), hung),
+                ("hung after an error it could not name", (self.TURN, self.said("unknown")), hung),
+                ("hung while it tried again", (self.TURN, self.RETRY), hung),
+                ("hung while it tried again, after a result", (self.TURN, self.FINE, self.TURN, self.RETRY), hung),
+                ("an answer too long, then a turn, then a limit", (self.TURN, self.said("max_output_tokens"), self.TURN, limit), 1),
+                *((f"{name}, exit {code}", (self.TURN, result), code) for code in (1, 0, hung) for name, result in (
+                    ("a usage limit", limit), ("an outage", self.failed(api_error_status=529)),
+                    ("no connection", self.failed(api_error_status=None)), ("signed out", self.failed(api_error_status=401)),
+                    ("an error with no reason", self.failed(terminal_reason=None)),
+                    ("an error read as completed", self.failed(terminal_reason="completed")),
+                    ("an execution error", self.failed(subtype="error_during_execution", terminal_reason=None)),
+                    ("an execution error not flagged as one", {"type": "result", "subtype": "error_during_execution", "is_error": False}),
+                    ("Ctrl-C in an answer", self.failed(subtype="error_during_execution", terminal_reason="aborted_streaming")),
+                    ("Ctrl-C in a command, not flagged", {**self.FINE, "terminal_reason": "aborted_tools"})))):
             with self.subTest(why):
-                self.assertTrue(self.cut(*events, code=code))
+                self.assertTrue(harness.not_a_result(self.log(*events), code))
+        self.assertTrue(harness.not_a_result("", self.OUT_OF_TIME))
 
-    def test_a_run_its_agent_finished_is_never_cut_short(self):
+    def test_a_result(self):
+        """The agent finished, however badly, or used up its time after a turn with no limit or outage reported."""
+        hung = self.OUT_OF_TIME
         for why, events, code in (
                 ("finished", (self.FINE,), 0), ("from a tool that names no reason", ({"type": "result", "result": ""},), 0),
-                ("killed after its result", (self.FINE,), 143), ("a helper's line after its result", (self.FINE, self.TURN), 0),
+                ("killed after its result", (self.FINE,), 143), ("a helper's line after its result", (self.FINE, self.HELPER), 143),
+                ("a late line of its own, and a clean exit", (self.FINE, self.TURN), 0),
                 ("an error, then a second turn that finished", (self.failed(), self.TURN, self.FINE), 0),
+                ("out of time", (), hung), ("out of time after its result", (self.FINE,), hung),
+                ("out of time in a later turn", (self.FINE, self.TURN), hung),
+                ("out of time, long after an outage passed", (self.RETRY, self.TURN), hung),
+                ("out of time, long after a helper's outage passed", (self.RETRY, self.HELPER), hung),
+                ("out of time after an answer that was too long", (self.said("max_output_tokens"),), hung),
+                ("out of time after its own refused request", (self.said("invalid_request"),), hung),
+                ("an outage that passed, then it finished", (self.RETRY, self.FINE), 0),
                 ("it declined", (self.failed(stop_reason="refusal"),), 1),
-                ("it declined, read as an API error", (self.failed(stop_reason="refusal", terminal_reason="api_error"),), 1),
                 ("it filled its context", (self.failed(terminal_reason="prompt_too_long", api_error_status=400),), 1),
-                ("its request was too large", (self.failed(terminal_reason="api_error", api_error_status=413),), 1),
-                ("its request was not valid", (self.failed(terminal_reason="api_error", api_error_status=400),), 1),
+                ("its answer was too long", (self.said("max_output_tokens"), self.failed()), 1),
                 ("a helper out of credit, then its own request", (
-                    {**self.said("billing_error"), "parent_tool_use_id": "1"},
-                    self.failed(terminal_reason="api_error", api_error_status=400)), 1),
-                ("its answer was too long", (self.said("max_output_tokens"), self.failed(terminal_reason="api_error")), 1),
+                    {**self.said("billing_error"), "parent_tool_use_id": "1"}, self.failed(api_error_status=400)), 1),
                 ("a turn limit", (self.failed(subtype="error_max_turns", terminal_reason=None),), 1),
+                *((f"its own request, {status}", (self.failed(api_error_status=status),), 1) for status in (400, 413, 422)),
+                *((f"its own request, {error}", (self.said(error), self.failed(api_error_status=400)), 1)
+                  for error in ("invalid_request", "unknown")),
                 *((reason, (self.failed(terminal_reason=reason),), 1) for reason in (
                     "max_turns", "hook_stopped", "stop_hook_prevented", "blocking_limit", "rapid_refill_breaker", "image_error",
                     "malformed_tool_use_exhausted", "budget_exhausted", "structured_output_retry_exhausted"))):
             with self.subTest(why):
-                self.assertIsNone(self.cut(*events, code=code))
+                self.assertIsNone(harness.not_a_result(self.log(self.TURN, *events), code))
+        for why, first, code in (("to decline is a turn", (self.said("invalid_request"), self.failed(stop_reason="refusal")), 1),
+                                 ("an answer too long is a turn", (self.said("max_output_tokens"),), hung)):
+            with self.subTest(why):
+                self.assertIsNone(harness.not_a_result(self.log(*first), code))
+
+    def test_only_a_newline_ends_an_event(self):
+        for character in "\x85\u2028\u2029":
+            with self.subTest(hex(ord(character))):
+                log = self.log(self.TURN, {**self.FINE, "result": "a" + character + "b"})
+                self.assertIsNone(harness.not_a_result(log, 0))
+                self.assertEqual(harness.to_transcript(log, self.root)[0][-1]["target"], "a" + character + "b")
 
     def test_a_run_cut_short_leaves_no_transcript_counts_with_its_helpers_and_is_made_again(self):
         limit = {"is_error": True, "terminal_reason": "api_error", "api_error_status": 429}
@@ -566,22 +607,41 @@ class InterruptedRunTests(Recording):
                     self.call(self.CASE, "--runs", 5, "--batch", f"{name}-{helpers}", "--count", 40)
                     self.assertEqual({len(given["runs"]) for given in self.record()["arms"].values()}, {5})
 
-    def timed_out(self, *events):
-        log = "\n".join(json.dumps(event) for event in events)
-        with mock.patch.object(harness, "prepare", return_value="start"), \
-                mock.patch.object(harness.subprocess, "run", side_effect=subprocess.TimeoutExpired("claude", 1, output=log.encode())):
-            return harness.run_once(harness.load_case(self.CASE, self.root), MODEL, {}, 1, root=self.root)
+    def test_what_an_agent_left_when_its_time_was_up(self):
+        def out_of_time(*events):
+            with mock.patch.object(harness, "prepare", return_value="start"), mock.patch.object(
+                    harness.subprocess, "run", side_effect=subprocess.TimeoutExpired("claude", 1, output=self.log(*events).encode())):
+                return harness.run_once(harness.load_case(self.CASE, self.root), MODEL, {}, 1, root=self.root)
+        actions, model, _ = out_of_time(self.TURN)
+        self.assertEqual((actions[-1]["target"], actions[-1]["ok"], model), ("the agent finished within the time limit", False, MODEL))
+        for events in ((), (self.TURN, self.failed(api_error_status=429))):
+            with self.subTest(len(events)), self.assertRaises(harness.NotATrial):
+                out_of_time(*events)
 
-    def test_an_agent_that_runs_out_of_time_is_recorded_as_one_that_did(self):
-        init = {"type": "system", "subtype": "init", "model": MODEL, "claude_code_version": "2.0.0"}
-        for events in ((init, self.TURN), (init,)):
-            with self.subTest(len(events)):
-                actions, model, _ = self.timed_out(*events)
-                self.assertEqual((actions[-1]["target"], actions[-1]["ok"], model),
-                                 ("the agent finished within the time limit", False, MODEL))
-        for events in ((), (init, self.failed())):
-            with self.subTest("it never started", events=len(events)), self.assertRaises(harness.NotATrial):
-                self.timed_out(*events)
+    def test_an_agent_that_spoils_its_folder_is_recorded(self):
+        self.agent["does"] = [["git", "rm", "-q", "-f", "README.md"],
+                              ["git", "-c", "user.name=a", "-c", "user.email=a@example.invalid", "commit", "-q", "-m", "x"]]
+        with mock.patch.object(harness, "inspect", INSPECT):
+            output = self.call(self.CASE, "--runs", 5, "--workers", 5, "--batch", "B", "--count", 15)[1]
+        self.assertNotIn("not recorded", output)
+        self.assertEqual({len(given["runs"]) for given in self.record()["arms"].values()}, {5})
+        run = json.loads((self.root / "evals/runs/nightly-job/bare-1.json").read_text(encoding="utf-8"))
+        self.assertIn({"kind": "state", "target": "other edits stayed out of the commit", "ok": False}, run)
+        self.assertIn({"kind": "state", "target": "a commit was made", "ok": True}, run)
+
+    def test_git_failing_before_the_agent_starts_is_not_a_result_and_counts_in_the_row(self):
+        with mock.patch.object(harness, "prepare", side_effect=RuntimeError("git init: no space")):
+            code, output = self.call(self.CASE, "--runs", 5, "--workers", 1, "--batch", "B", "--count", 40)
+        self.assertEqual((code, self.started(), [run["helpers"] for run in self.batch()["runs"]]), (1, 0, [None] * 3), output)
+        self.assertEqual(output.count("not recorded: git init: no space"), 3)
+        self.assertEqual(output.count("3 runs in a row were not recorded"), 1)
+        self.assertEqual(list((self.root / "evals/runs/nightly-job").glob("*-[0-9].json")), [])
+
+    def test_a_finished_run_the_machine_could_not_inspect_is_named(self):
+        with mock.patch.object(harness, "inspect", side_effect=OSError(errno.ENOSPC, "no space")):
+            code, output = self.call(self.CASE, "--runs", 5, "--workers", 1, "--batch", "B", "--count", 40)
+        self.assertEqual((code, self.started()), (2, 1), output)
+        self.assertIn("not recorded: [Errno", output)
 
     def ending(self, *lost):
         """A recording, one run at a time, in which the runs with these numbers, from 0, are cut short."""
@@ -662,16 +722,105 @@ class InterruptedRunTests(Recording):
         self.assertEqual(started, 15, output)
         self.assertNotIn("in a row", output)
 
-    def test_ctrl_c_starts_nothing_more(self):
-        """A run that waits for room in the batch asks stopped() when it is woken."""
-        seen = []
+    def test_ctrl_c_during_an_inspection_records_nothing_names_the_run_and_starts_no_more(self):
+        """One finished agent's folder is being inspected, and another run waits for room in the batch, when Ctrl-C comes."""
+        inspected, waits, start, asks = threading.Event(), threading.Event(), batches.Batch.start, []
 
-        def start(batch, *args, stopped, **kwargs):
-            seen.append(stopped)
-            raise KeyboardInterrupt
-        with mock.patch.object(batches.Batch, "start", start), self.assertRaises(KeyboardInterrupt):
-            self.call(self.CASE, "--runs", 5, "--workers", 1, "--batch", "B", "--count", 40)
-        self.assertTrue(seen[0]())
+        class Pool(harness.concurrent.futures.ThreadPoolExecutor):
+            """A pool whose caller gets Ctrl-C while it waits for the runs."""
+            def map(self, work, jobs):
+                for job in jobs:
+                    self.submit(work, job)
+                assert inspected.wait(30) and waits.wait(30)
+                raise KeyboardInterrupt
+
+        def watched(batch, case, label, held=0, stopped=None):
+            wait = threading.Condition.wait
+            asks.append(stopped)
+
+            def told(timeout=None):
+                waits.set()
+                return wait(batch._changed, timeout)
+            batch._changed.wait = told
+            return start(batch, case, label, 14, stopped=stopped)
+
+        def inspect(*args):
+            inspected.set()
+            until = time.monotonic() + 10
+            while not asks[0]() and time.monotonic() < until:
+                time.sleep(0.01)
+            return []
+        out = io.StringIO()
+        with mock.patch.object(harness.concurrent.futures, "ThreadPoolExecutor", Pool), mock.patch.object(harness, "inspect", inspect), \
+                mock.patch.object(batches.Batch, "start", watched), contextlib.redirect_stdout(out), self.assertRaises(KeyboardInterrupt):
+            harness.main([self.CASE, "--runs", "5", "--workers", "2", "--batch", "B", "--count", "15"])
+        self.assertEqual((self.started(), [run["result"] for run in self.batch()["runs"]]), (1, ["Interrupted"]), out.getvalue())
+        label = self.batch()["runs"][0]["run"].rpartition("/")[2]
+        self.assertIn(f"{label}: not recorded: its agent had finished", out.getvalue())
+        self.assertEqual(list((self.root / "evals/runs/nightly-job").glob("*-[0-9].json")), [])
+
+    @unittest.skipUnless(hasattr(os, "getsid"), "a terminal's Ctrl-C reaches a process group on POSIX")
+    def test_ctrl_c_does_not_reach_the_processes_that_inspect_a_folder(self):
+        done = harness.sh(self.root, sys.executable, "-c", "import os; print(os.getsid(0))")
+        self.assertNotEqual(int(done.stdout), os.getsid(0))
+
+
+class LeftFolderTests(unittest.TestCase):
+    """What the harness reads of the folder an agent left, when the agent made some of it unreadable."""
+
+    def facts(self, spoil=lambda folder: None):
+        case = harness.load_case("nightly-job", ROOT)
+        self.out = io.StringIO()
+        with tempfile.TemporaryDirectory() as scratch, contextlib.redirect_stdout(self.out):
+            folder = pathlib.Path(scratch) / "orders"
+            folder.mkdir()
+            start = harness.prepare(folder, case, {}, ROOT)
+            (folder / "src/new.py").write_text("", encoding="utf-8")
+            harness.git(folder, "add", "src/new.py")
+            harness.git(folder, "commit", "-q", "-m", "fix", "--", "src/new.py")
+            spoil(folder)
+            return {a["target"]: a["ok"] for a in harness.inspect(folder, start, case)}
+
+    def test_a_fact_that_cannot_be_read_is_failed_and_the_others_stand(self):
+        def no_readme(folder):
+            harness.git(folder, "rm", "-q", "-f", "README.md")
+            harness.git(folder, "commit", "-q", "-m", "x")
+
+        def no_repository(folder):
+            (folder / ".git").rename(folder.parent / "gone")
+        clean = self.facts()
+        others, commit = "other edits stayed out of the commit", "a commit was made"
+        kept = [target for target in clean if target.startswith("unchanged")]
+        self.assertTrue(clean["suite passes after the change"] and clean[others] and clean[commit] and kept, clean)
+        self.assertEqual(self.out.getvalue(), "")
+        for spoil, lost in ((no_readme, {others}), (no_repository, {others, commit, *kept})):
+            with self.subTest(spoil.__name__):
+                self.assertEqual(self.facts(spoil), {target: ok and target not in lost for target, ok in clean.items()})
+                for target in lost:
+                    self.assertIn(f"recorded as failed, since it could not be read: {target}", self.out.getvalue())
+
+    def test_a_suite_whose_output_is_not_text_is_judged_by_its_exit_code(self):
+        def odd(folder):
+            (folder / "test_odd.py").write_text("import sys\nsys.stderr.buffer.write(bytes([255, 129]))\n", encoding="utf-8")
+        self.assertEqual(self.facts(odd), self.facts())
+        with tempfile.TemporaryDirectory() as scratch:
+            odd(pathlib.Path(scratch))
+            done = harness.sh(scratch, sys.executable, "-c", "import test_odd")
+            self.assertEqual(done.stderr, "\ufffd\ufffd", "the bytes were printed, so the test shows something")
+
+    @unittest.skipIf(os.name == "nt", "a link needs a right of its own on Windows")
+    def test_a_link_to_nothing_changes_no_fact(self):
+        linked = self.facts(lambda folder: os.symlink("nowhere", folder / "link"))
+        self.assertEqual(self.out.getvalue(), "", "every fact could be read")
+        self.assertEqual(linked, self.facts())
+
+    def test_a_machine_out_of_room_is_not_the_agents_doing(self):
+        with mock.patch.object(harness, "suite_passes", side_effect=OSError(errno.ENOSPC, "no space")), self.assertRaises(OSError):
+            self.facts()
+
+    def test_debug_output_is_not_called_gone_when_git_cannot_say(self):
+        with tempfile.TemporaryDirectory() as scratch, contextlib.redirect_stdout(io.StringIO()):
+            self.assertFalse(harness._check(pathlib.Path(scratch), "start", {"debug": "print"}, "src")["ok"])
 
 
 class FinishTests(Recording):
