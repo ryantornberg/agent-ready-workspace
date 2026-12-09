@@ -12,7 +12,7 @@
     {"path": "docs/records/README.md", "class": "seeded", "why": "the records folder's map"},
     {"path": "docs/records/defects.md", "class": "seeded", "why": "an empty register"},
     {"path": "docs/records/lessons.md", "class": "seeded", "why": "an empty log"},
-    {"path": "workspace.json", "class": "seeded", "set": {"building": []}, "parts": {"review_index": {"required": []}}, "why": "the instance's own manifest; it builds no milestone yet, and its review index requires no record"},
+    {"path": "workspace.json", "class": "seeded", "set": {"building": []}, "parts": {"review_index": {"required": []}, "review_gate": {"merge_policy": {}}}, "why": "the instance's own manifest; it builds no milestone yet, its review index requires no record, and its merge policy names no repository, so each reads as person"},
 
     {"path": "docs/records/", "class": "never", "why": "this workspace's records"},
     {"path": "docs/plans/", "class": "never", "why": "this workspace's plans"},

@@ -603,6 +603,7 @@ def _push_destinations(call, cwd):
         return _fact(unresolved="git did not answer in time")
 
 
+LIST_DEFAULT = "outward-repos.json"      # the tracked outward-write list, when no hook's "list" names another
 PRIVATE_LIST_VARIABLE = "WS_OUTWARD_LIST"
 PRIVATE_LIST_DEFAULT = "~/.config/agent-ready-workspace/outward-repos.json"   # beside the deny list's default
 
@@ -615,6 +616,13 @@ def private_list():
     return os.path.expanduser(named or PRIVATE_LIST_DEFAULT)
 
 
+def list_name(parts):
+    """The outward-write list's file, relative to the workspace: the first "list" an entry in parts sets, the
+    manifest's part entries or the hooks' configs, else LIST_DEFAULT (M4 slice L6). A "list" that is not text comes
+    back as it is, never as the default: it names no file, so its readers read no list."""
+    return next((entry["list"] for entry in parts or () if isinstance(entry, dict) and "list" in entry), LIST_DEFAULT)
+
+
 def _read_list(file, shown):
     """(entries, why): a list file's repositories, or [] and why it cannot be used. A missing file is why too."""
     try:
@@ -623,6 +631,13 @@ def _read_list(file, shown):
         return [], f"the list {shown} does not exist"
     except (OSError, UnicodeDecodeError, ValueError) as error:
         return [], f"the list {shown} cannot be read: {error}"
+    return list_entries(data, shown)
+
+
+def list_entries(data, shown):
+    """(entries, why): the repositories a list's parsed JSON holds, [{"host", "owner", "name", "path"}], or [] and
+    why it cannot be used; shown names the list in that reason (M4 slice L6: wslib/merge.py reads a commit's list
+    with it)."""
     entries = data.get("repositories") if isinstance(data, dict) else None
     if not isinstance(entries, list):
         return [], f'the list {shown} has no "repositories" list'
@@ -646,6 +661,9 @@ def repositories(root, name):
     person repairs it. The list kept outside every repository (`private_list`) adds its entries; a missing one adds
     nothing, and one that cannot be read empties the whole list as the tracked list's own fault does (M4 slice G4)."""
     found = {"file": name, "private_file": private_list(), "repositories": [], "unresolved": None}
+    if not isinstance(name, str):
+        found["unresolved"] = f'the manifest\'s "list" is {name!r}, not a file name'
+        return found
     entries, why = _read_list(pathlib.Path(root) / name, name)
     if why:
         found["unresolved"] = why

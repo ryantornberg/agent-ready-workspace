@@ -88,7 +88,7 @@ QUIET_EVENTS = AFTER_EVENTS + SESSION_EVENTS + STOP_EVENTS
 NEEDS = {"session-start": ("findings", "pins", "fast_forward", "ci", "handoffs"),
          "before-edit": ("lease", "rule_pages", "git_config", "repositories", "exists"),
          "before-shell": ("session", "lease", "working_copies", "targets", "aliases", "git_config", "destinations",
-                          "repositories", "review", "worktrees"),
+                          "repositories", "review", "worktrees", "origin"),
          "after-edit": ("index",),
          "stop": ("own_edits", "gate")}
 LEVELS = ("error", "warning")

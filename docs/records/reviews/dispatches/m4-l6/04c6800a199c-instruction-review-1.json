@@ -1,0 +1,85 @@
+{
+ "version": 1,
+ "template": "instruction-review",
+ "label": "instruction-review",
+ "branch": "m4/l6",
+ "tip": "04c6800a199c58fad4fb6f8f77a53794d92a8202",
+ "base": null,
+ "repository": ".",
+ "worktree": "dispatch-04c6800a199c-instruction-review-19115-3744",
+ "round": null,
+ "tier": "driver",
+ "model": "opus",
+ "effort": "high",
+ "tool": "claude-code",
+ "attempt": 1,
+ "counts": false,
+ "whole_branch": false,
+ "inputs": {
+  "pages": "README.md, docs/adopt-the-workspace.md, docs/changing-the-machinery.md, docs/decisions/0004-the-hook-contract.md, docs/decisions/0023-the-merge-policy.md, docs/parts.md, docs/playbooks/git-host-operations.md, docs/playbooks/review-orchestrator.md, docs/procedure-endings.md",
+  "record paths": "docs/records/instruction-reviews/2026-12-05-l6-readme.md, docs/records/instruction-reviews/2026-12-05-l6-adopt-the-workspace.md, docs/records/instruction-reviews/2026-12-05-l6-changing-the-machinery.md, docs/records/instruction-reviews/2026-12-05-l6-0004-the-hook-contract.md, docs/records/instruction-reviews/2026-12-05-l6-0023-the-merge-policy.md, docs/records/instruction-reviews/2026-12-05-l6-parts.md, docs/records/instruction-reviews/2026-12-05-l6-git-host-operations.md, docs/records/instruction-reviews/2026-12-05-l6-review-orchestrator.md, docs/records/instruction-reviews/2026-12-05-l6-procedure-endings.md",
+  "base commit": "04c6800a199c58fad4fb6f8f77a53794d92a8202",
+  "date": "2026-12-05"
+ },
+ "prompt": "Tier: driver\n\nRun an instruction review, as docs/playbooks/instruction-review.md says from its step 3 to the end of its section \"The record\", on these guidance pages: README.md, docs/adopt-the-workspace.md, docs/changing-the-machinery.md, docs/decisions/0004-the-hook-contract.md, docs/decisions/0023-the-merge-policy.md, docs/parts.md, docs/playbooks/git-host-operations.md, docs/playbooks/review-orchestrator.md, docs/procedure-endings.md\nYour working folder holds them as the author left them. The change, git diff 04c6800a199c58fad4fb6f8f77a53794d92a8202 with those pages, is in the file .dispatch/change.diff there. Read each page beside the files loaded with it: AGENTS.md, INDEX.md and the pages they link to.\nWrite one record per page, at these paths in the same order: docs/records/instruction-reviews/2026-12-05-l6-readme.md, docs/records/instruction-reviews/2026-12-05-l6-adopt-the-workspace.md, docs/records/instruction-reviews/2026-12-05-l6-changing-the-machinery.md, docs/records/instruction-reviews/2026-12-05-l6-0004-the-hook-contract.md, docs/records/instruction-reviews/2026-12-05-l6-0023-the-merge-policy.md, docs/records/instruction-reviews/2026-12-05-l6-parts.md, docs/records/instruction-reviews/2026-12-05-l6-git-host-operations.md, docs/records/instruction-reviews/2026-12-05-l6-review-orchestrator.md, docs/records/instruction-reviews/2026-12-05-l6-procedure-endings.md. Use 2026-12-05 as each record's date.\nEdit nothing else.\nReply with each record's path and its count of findings per class.\nEnd the reply with this line, and write nothing after it:\nInstruction review complete",
+ "prompt_sha256": "bf141d4de08679cf86113397cee071104523e41970336040805acd3f2ca1d44d",
+ "session": "f692332c-1708-4d93-b9d5-125a49cdb42e",
+ "started": "2026-12-06T05:01:21Z",
+ "limit_seconds": 1800,
+ "ended": "2026-12-06T05:08:41Z",
+ "duration_seconds": 438.8,
+ "outcome": "closed",
+ "reply": "I left the 9 `review_index` errors in place on purpose. They all have one cause: the index `docs/records/instruction-reviews/README.md` has no row for any of the nine new records. Your brief said to edit nothing but the nine records and limited me to step 3 through \"The record\". Adding the index rows is step 5 of the playbook, which is yours as the author, so I did not touch the index.\n\nThe check will pass once you add one row per record while settling the findings: the record, the page it covers, and the classes it found. The counts below give the classes for each row.\n\nThe records and their findings are unchanged:\n\n- `docs/records/instruction-reviews/2026-12-05-l6-readme.md`: contradiction 1 (blocking)\n- `docs/records/instruction-reviews/2026-12-05-l6-adopt-the-workspace.md`: contradiction 1 (blocking)\n- `docs/records/instruction-reviews/2026-12-05-l6-changing-the-machinery.md`: contradiction 2 (1 blocking)\n- `docs/records/instruction-reviews/2026-12-05-l6-0004-the-hook-contract.md`: contradiction 1, enforcement 1, placement 1 (none blocking)\n- `docs/records/instruction-reviews/2026-12-05-l6-0023-the-merge-policy.md`: contradiction 2 (1 blocking), trigger 1\n- `docs/records/instruction-reviews/2026-12-05-l6-parts.md`: no findings\n- `docs/records/instruction-reviews/2026-12-05-l6-git-host-operations.md`: contradiction 1 (blocking)\n- `docs/records/instruction-reviews/2026-12-05-l6-review-orchestrator.md`: contradiction 1 (blocking)\n- `docs/records/instruction-reviews/2026-12-05-l6-procedure-endings.md`: step 1 (blocking)\n\nInstruction review complete",
+ "usage": {
+  "input_tokens": 86,
+  "cache_creation_input_tokens": 208222,
+  "cache_read_input_tokens": 5681583,
+  "output_tokens": 48504,
+  "output_tokens_details": {
+   "thinking_tokens": 24423
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 208222,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 714,
+    "cache_read_input_tokens": 209228,
+    "cache_creation_input_tokens": 2802,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 2802
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null,
+  "total_cost_usd": 3.7725166000000017
+ },
+ "transcript_sha256": "0818c83f1755315a5a99d4809c9c519c404570b31ccd9c7e3cb7714074f82139",
+ "writes": [
+  "docs/records/instruction-reviews/2026-12-05-l6-readme.md",
+  "docs/records/instruction-reviews/2026-12-05-l6-adopt-the-workspace.md",
+  "docs/records/instruction-reviews/2026-12-05-l6-changing-the-machinery.md",
+  "docs/records/instruction-reviews/2026-12-05-l6-0004-the-hook-contract.md",
+  "docs/records/instruction-reviews/2026-12-05-l6-0023-the-merge-policy.md",
+  "docs/records/instruction-reviews/2026-12-05-l6-parts.md",
+  "docs/records/instruction-reviews/2026-12-05-l6-git-host-operations.md",
+  "docs/records/instruction-reviews/2026-12-05-l6-review-orchestrator.md",
+  "docs/records/instruction-reviews/2026-12-05-l6-procedure-endings.md"
+ ],
+ "reported_model": "claude-opus-5-5",
+ "owner": {
+  "pid": 19115,
+  "host": "457220f46293"
+ }
+}

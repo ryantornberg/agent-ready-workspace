@@ -1,0 +1,80 @@
+{
+ "version": 1,
+ "template": "instruction-review",
+ "label": "instruction-review",
+ "branch": "m4/l6",
+ "tip": "fc38ad70c53808ddb27cd42a2ccbdda0d14801d6",
+ "base": null,
+ "repository": ".",
+ "worktree": "dispatch-fc38ad70c538-instruction-review-9766-3744",
+ "round": null,
+ "tier": "driver",
+ "model": "opus",
+ "effort": "high",
+ "tool": "claude-code",
+ "attempt": 1,
+ "counts": false,
+ "whole_branch": false,
+ "inputs": {
+  "pages": "README.md, docs/changing-the-machinery.md, docs/parts.md, docs/playbooks/review-orchestrator.md",
+  "record paths": "docs/records/instruction-reviews/2026-12-08-l6-join-readme.md, docs/records/instruction-reviews/2026-12-08-l6-join-changing-the-machinery.md, docs/records/instruction-reviews/2026-12-08-l6-join-parts.md, docs/records/instruction-reviews/2026-12-08-l6-join-review-orchestrator.md",
+  "base commit": "ea5fdb14dc12d13e934f306a6fa92504f0206c40",
+  "date": "2026-12-08"
+ },
+ "prompt": "Tier: driver\n\nRun an instruction review, as docs/playbooks/instruction-review.md says from its step 3 to the end of its section \"The record\", on these guidance pages: README.md, docs/changing-the-machinery.md, docs/parts.md, docs/playbooks/review-orchestrator.md\nYour working folder holds them as the author left them. The change, git diff ea5fdb14dc12d13e934f306a6fa92504f0206c40 with those pages, is in the file .dispatch/change.diff there. Read each page beside the files loaded with it: AGENTS.md, INDEX.md and the pages they link to.\nWrite one record per page, at these paths in the same order: docs/records/instruction-reviews/2026-12-08-l6-join-readme.md, docs/records/instruction-reviews/2026-12-08-l6-join-changing-the-machinery.md, docs/records/instruction-reviews/2026-12-08-l6-join-parts.md, docs/records/instruction-reviews/2026-12-08-l6-join-review-orchestrator.md. Use 2026-12-08 as each record's date.\nEdit nothing else.\nReply with each record's path and its count of findings per class.\nEnd the reply with this line, and write nothing after it:\nInstruction review complete",
+ "prompt_sha256": "a51a29a9754b4822cbefaf86e009ffb2bc4afeaa57612b20ce91eec89271ce90",
+ "session": "83fe2713-a77b-4776-b3fc-399794c134a6",
+ "started": "2026-12-08T16:28:56Z",
+ "limit_seconds": 1800,
+ "ended": "2026-12-08T16:32:07Z",
+ "duration_seconds": 190.3,
+ "outcome": "closed",
+ "reply": "`python3 ws.py check` still fails, and I'm leaving it that way. Its 4 errors are all `review_index` saying the new records have no row in `docs/records/instruction-reviews/README.md`. My brief says to edit nothing but the records, and adding those rows is the author's step 5 in the playbook. The check reported no other errors (verified, from the stop gate's output).\n\nThe four records are written, with 4 findings in total, 1 of them blocking:\n\n| Record | Findings per class | Classes for its index row |\n|---|---|---|\n| `docs/records/instruction-reviews/2026-12-08-l6-join-readme.md` | 1 contradiction, 1 enforcement; neither blocking | contradiction, enforcement |\n| `docs/records/instruction-reviews/2026-12-08-l6-join-changing-the-machinery.md` | 1 contradiction, blocking | contradiction |\n| `docs/records/instruction-reviews/2026-12-08-l6-join-parts.md` | none | none |\n| `docs/records/instruction-reviews/2026-12-08-l6-join-review-orchestrator.md` | 1 contradiction, not blocking | contradiction |\n\nThe blocking finding is in step 6 of changing the machinery. It lets an agent publish and merge a pull request that changes the engine, which git-host operations and the review orchestrator say a person merges (verified, by reading the pages).\n\nEvery disposition is `open` for the author to settle.\n\nInstruction review complete",
+ "usage": {
+  "input_tokens": 22,
+  "cache_creation_input_tokens": 291400,
+  "cache_read_input_tokens": 1959488,
+  "output_tokens": 22504,
+  "output_tokens_details": {
+   "thinking_tokens": 5052
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 291400,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 492,
+    "cache_read_input_tokens": 292673,
+    "cache_creation_input_tokens": 2534,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 2534
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null,
+  "total_cost_usd": 3.1732656
+ },
+ "transcript_sha256": "91672ab065f200cdc95a0e359fbdc35cc09b5a83d182c2eefae0d92f0daaaffa",
+ "writes": [
+  "docs/records/instruction-reviews/2026-12-08-l6-join-readme.md",
+  "docs/records/instruction-reviews/2026-12-08-l6-join-changing-the-machinery.md",
+  "docs/records/instruction-reviews/2026-12-08-l6-join-parts.md",
+  "docs/records/instruction-reviews/2026-12-08-l6-join-review-orchestrator.md"
+ ],
+ "reported_model": "claude-opus-5-5",
+ "owner": {
+  "pid": 9766,
+  "host": "457220f46293"
+ }
+}
