@@ -522,3 +522,5 @@ A class is counted from a record's findings, leaving out a finding the author de
 | [2026-12-09-h1-join-changing-the-machinery.md](2026-12-09-h1-join-changing-the-machinery.md) | `docs/changing-the-machinery.md` | contradiction, enforcement, placement |
 | [2026-12-09-h1-join-0004.md](2026-12-09-h1-join-0004.md) | `docs/decisions/0004-the-hook-contract.md` | enforcement |
 | [2026-12-09-h1-join-parts.md](2026-12-09-h1-join-parts.md) | `docs/parts.md` | none |
+| [2026-12-09-h1-r3-evals-readme.md](2026-12-09-h1-r3-evals-readme.md) | `evals/README.md` | contradiction, step |
+| [2026-12-09-h1-r3-readme.md](2026-12-09-h1-r3-readme.md) | `README.md` | contradiction |

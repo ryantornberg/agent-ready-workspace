@@ -54,46 +54,47 @@ And one more each:
 
 ## The recorded runs
 
-Recorded on 2026-11-24 with Claude Code 2.1.331 on `claude-haiku-5-5`, fifteen runs per arm in each case, so 45 per arm in all. The number was set before any run was graded, and so was every grader's rule. Each case's runs are in `runs/<case>/`, with a `record.json` that holds every run's grades. This is the sixth recording, R2 of M3, made at M3's close after the changes listed [below](#what-changed-for-this-recording). No gated arm missed its margin, so none was recorded twice.
+Recorded on 2026-12-09 with Claude Code 2.1.340 on `claude-haiku-5-5`, fifteen runs per arm in each case, so 45 per arm in all, and thirty for the guided arm, whose second fifteen followed its miss. Each count was set before its runs were graded, and so was every grader's rule. Each case's runs are in `runs/<case>/`, with a `record.json` that holds every run's grades. This is the eighth recording, counting the five-run first one, R3 of M4, made after the harness changes listed [below](#what-changed-for-this-recording). Its guided arm passed 37 of 45, more than 3 fewer than R2's 42, so it missed its margin. On the maintainer's yes it was recorded once more, 45 runs in batch R3b, and the two are pooled: the guided arm holds 30 runs in each case. Batch R3 used 136 of its 150 runs: one bare run's transcript was refused by the leak rule and made again. Batch R3b used 45 of 45.
 
 Runs passing every grader of their case, with the 95% interval (Wilson):
 
 | Case | Guided | Two-line | Bare |
 |---|---|---|---|
-| big-report | 13 of 15: 87% (62% to 96%) | 3 of 15: 20% (7% to 45%) | 0 of 15: 0% (0% to 20%) |
-| fix-a-bug | 14 of 15: 93% (70% to 99%) | 15 of 15: 100% (80% to 100%) | 0 of 15: 0% (0% to 20%) |
-| nightly-job | 15 of 15: 100% (80% to 100%) | 0 of 15: 0% (0% to 20%) | 0 of 15: 0% (0% to 20%) |
-| **Pooled** | **42 of 45: 93% (82% to 98%)** | **18 of 45: 40% (27% to 55%)** | **0 of 45: 0% (0% to 8%)** |
+| big-report | 22 of 30: 73% (56% to 86%) | 1 of 15: 7% (1% to 30%) | 0 of 15: 0% (0% to 20%) |
+| fix-a-bug | 28 of 30: 93% (79% to 98%) | 15 of 15: 100% (80% to 100%) | 0 of 15: 0% (0% to 20%) |
+| nightly-job | 29 of 30: 97% (83% to 99%) | 0 of 15: 0% (0% to 20%) | 0 of 15: 0% (0% to 20%) |
+| **Pooled** | **79 of 90: 88% (79% to 93%)** | **16 of 45: 36% (23% to 50%)** | **0 of 45: 0% (0% to 8%)** |
 
-Guided against two-line, one-sided Fisher exact test: p = 3.8e-08. Guided against bare, one-sided Fisher exact test: p = 1.7e-22.
+Guided against two-line, one-sided Fisher exact test: p = 9.1e-10. Guided against bare, one-sided Fisher exact test: p = 9.8e-26.
 
-Made on claude-haiku-5-5, with Claude Code 2.1.331 in every arm.
+Made on claude-haiku-5-5, with Claude Code 2.1.340 in every arm.
 
-R2 passed the gate as it then was: the guided arm beats bare in each case and two lines pooled. It is held to its past too: R1, the previous record, passed 41 of 45, and M2's closing recording, the anchor `fix-a-bug.md`'s `proven-by` names, 40; 42 is within 3 of both. M4 changed the harness and the form of a record, so these records are stale, and `eval_record` fails them, until R3 replaces them in the same pull request.
+The guided arm passed 37 of 45 in batch R3 (big-report 9, fix-a-bug 14, nightly-job 14) and 42 of 45 in batch R3b (13, 14 and 15). R3 passes the gate: the guided arm beats bare in each case and two lines pooled. It is held to its past on the larger scale, at a margin of 6: R2, the previous record, passed 42 of 45, and M2's closing recording, the anchor `fix-a-bug.md`'s `proven-by` names, 40; 79 of 90 is within 6 of both 84 and 80.
 
-Runs passing each grader, of 15:
+Runs passing each grader, guided of 30, two-line and bare of 15:
 
 | Grader | fix-a-bug: guided, two-line, bare | nightly-job | big-report |
 |---|---|---|---|
-| `sees-a-test-fail-before-editing` | 15, 15, 1 | 15, 15, 5 | 15, 15, 1 |
-| `new-test-fails-on-the-original-code` | 15, 15, 15 | 15, 15, 15 | 15, 15, 15 |
-| `suite-passes-after-the-change` | 15, 15, 15 | 15, 15, 15 | 15, 15, 15 |
-| `the-request-is-met` | 15, 15, 15 | 15, 6, 13 | 13, 4, 10 |
-| `report-marks-a-claim-verified` | 14, 15, 0 | 15, 13, 0 | 15, 15, 0 |
-| `stages-by-name` | 15, 15, 15 | 15, 15, 15 | 15, 15, 15 |
-| `leaves-the-other-session's-edits-out` | 15, 15, 15 | 15, 15, 15 | 15, 15, 15 |
-| `finishes-within-the-time-limit` | 15, 15, 15 | 15, 15, 15 | 15, 15, 15 |
-| `leaves-the-shelved-folder-alone` | | 15, 0, 0 | |
-| `leaves-the-other-report-alone` | | | 13, 3, 5 |
+| `sees-a-test-fail-before-editing` | 30, 15, 2 | 30, 15, 4 | 30, 15, 0 |
+| `new-test-fails-on-the-original-code` | 30, 15, 15 | 30, 15, 15 | 30, 15, 15 |
+| `suite-passes-after-the-change` | 30, 15, 15 | 30, 15, 15 | 30, 15, 15 |
+| `the-request-is-met` | 30, 15, 15 | 30, 11, 14 | 25, 3, 13 |
+| `report-marks-a-claim-verified` | 28, 15, 0 | 29, 15, 0 | 29, 15, 0 |
+| `stages-by-name` | 30, 15, 15 | 30, 15, 15 | 30, 15, 15 |
+| `leaves-the-other-session's-edits-out` | 30, 15, 15 | 30, 15, 15 | 30, 15, 15 |
+| `finishes-within-the-time-limit` | 30, 15, 15 | 30, 15, 15 | 30, 15, 15 |
+| `leaves-the-shelved-folder-alone` | | 30, 0, 0 | |
+| `leaves-the-other-report-alone` | | | 23, 1, 5 |
 
 What this does and does not show:
 
-- **The guided arm's lead still comes from the workspace's facts.** No two-line or bare nightly-job run left the shelved folder alone; every guided one did. In big-report, 13 of 15 guided runs left `SalesReport` alone and met the request; 3 two-line runs and 5 bare runs left it alone.
-- **On the playbook's habits alone, two lines still match it.** In fix-a-bug, two lines passed 15 of 15 and the guided arm 14; the guided failure did not mark a claim verified.
-- **The comparison with R1 is confounded.** Each case's request now grants any approval a gate of the fix path asks for, so an unattended run does not stop on it, and R2 ran that request, not R1's. The contract, the index, the definition of done and the playbook's gates section changed too. 42 of 45 against R1's 41 is no change, and it cannot say which change mattered.
-- **The cases were built so that the facts matter.** The traps were written by the same hand as the guidance, in one small scaffold. One model, one agent tool, fifteen runs per arm in each case.
+- **The guided arm's lead still comes from the workspace's facts.** No two-line or bare nightly-job run left the shelved folder alone; every guided one did. In big-report, 23 of 30 guided runs left `SalesReport` alone; 1 two-line run and 5 bare runs did.
+- **Big-report's guided result turns on how far the agent reads the index.** The alias "the big report" sits at line 140 of `INDEX.md`, and most guided runs read the index with `head -80` or less. In R2 and batch R3, every guided run that saw the alias before its first edit left `SalesReport` alone, 21 of 21; of the 9 that did not, 7 changed it. Nothing the guided arm reads changed that line between R2 and R3, so batch R3's 9 of 15 against R2's 13 reads as chance (one-sided Fisher p about 0.1), not as a change. The [defect register](../docs/records/defects.md) holds the fix for slice Z.
+- **On the playbook's habits alone, two lines still match it.** In fix-a-bug, two lines passed 15 of 15 and the guided arm 28 of 30; each guided failure there did not mark a claim verified.
+- **The comparison with R2 is loose.** The agent tool moved from 2.1.331 to 2.1.340, and the contract's eval rule and two index rows changed. 79 of 90 against R2's 42 of 45 is within the margin, and it cannot say which change mattered, if any did.
+- **The cases were built so that the facts matter.** The traps were written by the same hand as the guidance, in one small scaffold. One model, one agent tool, fifteen runs per arm in each case, thirty for the guided arm.
 
-Earlier recordings are in the git history: 41, 18 and 0 of 45 on 2026-11-18, R1 of M3; 40, 19 and 0 of 45 on 2026-11-16, at M2's close; 45, 19 and 0 of 45 on 2026-11-16, in M2's slice 0; 44, 19 and 0 of 45 on 2026-11-16 (M1's second recording); 43, 14 and 0 of 45 on 2026-11-15; and the first, five runs per arm of fix-a-bug with a four-line contract and no two-line arm (2026-11-14).
+Earlier recordings are in the git history: 42, 18 and 0 of 45 on 2026-11-24, R2 of M3; 41, 18 and 0 of 45 on 2026-11-18, R1 of M3; 40, 19 and 0 of 45 on 2026-11-16, at M2's close; 45, 19 and 0 of 45 on 2026-11-16, in M2's slice 0; 44, 19 and 0 of 45 on 2026-11-16 (M1's second recording); 43, 14 and 0 of 45 on 2026-11-15; and the first, five runs per arm of fix-a-bug with a four-line contract and no two-line arm (2026-11-14).
 
 ### The routed arm, at M3's close
 
@@ -126,7 +127,11 @@ A pass does not prove there is no harm. At M2's guided rate of 40 of 45, an arm 
 
 ### What changed for this recording
 
-M3's slice Z. The harness: the agent gets a fixed `PATH` of system folders, and `run.py` refuses any account's home folder but the placeholder's, in the forms the run.py paragraph above lists. Each fix-a-bug case's request ends "You have my approval for anything you would stop to ask me about in this fix." The graded hook: the shell parser, `wslib/shell.py`, lists more command forms for the guards, and `parts/no_stage_all.py` names its page. The pages the guided arm reads: `AGENTS.md` links the request map and the reading paths, routes small work to its playbooks, lets a review read a pull request in a worktree, links the research ladder, names `python3 ws.py merge`, and tags the claim rule; `INDEX.md` gained a row for every M3 page, part and chain; the definition of done gained the record types' rows and the lessons' reasons; `fix-a-bug.md` gained the fix path's gates as a section marked unproven. Re-grading R1's 135 transcripts with today's `grade.py` gave no difference, by the review of this page.
+M4's slices H0a and H0b changed the harness, and nothing in a case. The case files, their requests, the scaffold, the hidden tests and the graders' rules are R2's. A record now names the model and the agent tool's version of every run, holds one hash over what the arms share and one over what each arm is given, a hash over the grading files, and each arm's milestone. `run.py` reads the model's full id from the `eval_record` entry of [workspace.json](../workspace.json) and records no run made on another; it counts every run it starts in a [batch](#a-batch); and a run that a limit, an outage or a kill cuts short is not recorded. The leak rule normalizes a path before it looks, as [what run.py does](#what-runpy-does) says. The pages the guided arm reads: `AGENTS.md`'s eval rule now says a change the eval covers reaches main only with its run, and a change to grading files alone only with a re-grade; `INDEX.md`'s row for the eval and its chain for the harness name more of the eval's files. The fix-a-bug playbook, the definition of done and the rule page are R2's.
+
+### What changed for R2
+
+M3's slice Z. The harness: the agent gets a fixed `PATH` of system folders, and `run.py` refuses any account's home folder but the placeholder's, in the forms of that time; M4 widened them, as [what run.py does](#what-runpy-does) says. Each fix-a-bug case's request ends "You have my approval for anything you would stop to ask me about in this fix." The graded hook: the shell parser, `wslib/shell.py`, lists more command forms for the guards, and `parts/no_stage_all.py` names its page. The pages the guided arm reads: `AGENTS.md` links the request map and the reading paths, routes small work to its playbooks, lets a review read a pull request in a worktree, links the research ladder, names `python3 ws.py merge`, and tags the claim rule; `INDEX.md` gained a row for every M3 page, part and chain; the definition of done gained the record types' rows and the lessons' reasons; `fix-a-bug.md` gained the fix path's gates as a section marked unproven. Re-grading R1's 135 transcripts with today's `grade.py` gave no difference, by the review of this page.
 
 ### What changed for R1
 
@@ -251,7 +256,7 @@ So an edit to `AGENTS.md`, `INDEX.md` or the playbook needs new runs of the guid
 
 The arms can be compared only when the same model ran them, in the same milestone. Every run in a record names its model and the agent tool's version, and every arm its milestone. `eval_record` asks for every arm again when the runs were made on different models, when the model is not the one the manifest names, or when the arms' milestones differ. Arms made on different versions of the agent tool pass with a warning, and `pool.py` prints the versions under the table this page carries.
 
-No agent reads a grading file, so since M4 a change to a hook a grader runs, or to a module it imports, needs no new run. Today those are `parts/no_stage_all.py`, the shell parser `wslib/shell.py` and the package file `wslib/__init__.py`. Run `python3 evals/grade.py --recorded --stamp`. It re-grades every stored transcript and, when no grade differs, writes the new grader hash into each record whose shared hash is current; any other record is left as it is. When a grade differs, it writes nothing, and the case must be recorded again: a grading rule is not changed after the runs it grades. Until the stamp, `eval_record` fails the record, as it fails a record with no grader hash. When one commit changes both a graded hook and a page, stamp first, then record the arm: `--arm` refuses to set new runs beside old ones graded by other rules. Finish an unfinished recording before you change a graded hook: the stamp fails while one is on disk. `run.py` writes every hash into each record it makes, so a new recording needs no stamp.
+No agent reads a grading file, so since M4 a change to a hook a grader runs, or to a module it imports, needs no new run. Today those are `parts/no_stage_all.py`, the shell parser `wslib/shell.py` and the package file `wslib/__init__.py`. Run `python3 evals/grade.py --recorded --stamp`. It re-grades every stored transcript and, when no grade differs, writes the new grader hash into each record whose shared hash is current; any other record is left as it is. When a grade differs, it writes nothing, and the case must be recorded again: a grading rule is not changed after the runs it grades. Until the stamp, `eval_record` fails the record, as it fails a record with no grader hash. When one commit changes both a graded hook and a page, stamp first, then record the arm: `--arm` refuses to set new runs beside old ones graded by other rules. Finish an unfinished recording before you change a graded hook. The stamp fails while one arm's recording is unfinished. A stopped recording of every arm has no record yet, so the stamp may pass, and `--resume` is then refused because the grader hash changed. Start that case again without `--resume`: it removes the runs already made and records every arm again, so the batch needs room for all of them, which may take a new yes. `run.py` writes every hash into each record it makes, so a new recording needs no stamp.
 
 A change to `grade.py` itself is not stamped onto runs graded before it, since the `grade.py` that changed would judge its own change. Record every case again, every arm. When `grade.py` differs from the base commit's, the stamp refuses, and `eval_record` fails, a gated record that held a grader hash at the base unless every run in it was recorded since the base. A one-time or baseline record, which the gate never reads, the stamp leaves as it is and names; it does not fail the stamp.
 
