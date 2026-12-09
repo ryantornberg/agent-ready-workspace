@@ -1,0 +1,77 @@
+{
+ "version": 1,
+ "template": "instruction-review",
+ "label": "instruction-review",
+ "branch": "m4/h",
+ "tip": "acec1c8b6337858b0b160586874b7ed2cfbf6674",
+ "base": null,
+ "repository": ".",
+ "worktree": "dispatch-acec1c8b6337-instruction-review-67889-3744",
+ "round": null,
+ "tier": "driver",
+ "model": "opus",
+ "effort": "high",
+ "tool": "claude-code",
+ "attempt": 1,
+ "counts": false,
+ "whole_branch": false,
+ "inputs": {
+  "pages": "evals/README.md",
+  "record paths": "docs/records/instruction-reviews/2026-12-08-h0b-results-evals-readme.md",
+  "base commit": "ea5fdb14dc12d13e934f306a6fa92504f0206c40",
+  "date": "2026-12-08"
+ },
+ "prompt": "Tier: driver\n\nRun an instruction review, as docs/playbooks/instruction-review.md says from its step 3 to the end of its section \"The record\", on these guidance pages: evals/README.md\nYour working folder holds them as the author left them. The change, git diff ea5fdb14dc12d13e934f306a6fa92504f0206c40 with those pages, is in the file .dispatch/change.diff there. Read each page beside the files loaded with it: AGENTS.md, INDEX.md and the pages they link to.\nWrite one record per page, at these paths in the same order: docs/records/instruction-reviews/2026-12-08-h0b-results-evals-readme.md. Use 2026-12-08 as each record's date.\nEdit nothing else.\nReply with each record's path and its count of findings per class.\nEnd the reply with this line, and write nothing after it:\nInstruction review complete",
+ "prompt_sha256": "b3304b599842e563750b4c4b9670235b73dd2b4e84bc322d070ce9b9aac8a5b7",
+ "session": "e02a1dc7-ce3a-4dfa-ac58-dd18f4119038",
+ "started": "2026-12-09T02:15:25Z",
+ "limit_seconds": 1800,
+ "ended": "2026-12-09T02:17:42Z",
+ "duration_seconds": 136.7,
+ "outcome": "closed",
+ "reply": "I reviewed `evals/README.md` and wrote its record, with two findings, neither blocking. `python3 ws.py check` still fails on four errors that are outside what I may edit.\n\n`docs/records/instruction-reviews/2026-12-08-h0b-results-evals-readme.md`\n\n| Class | Findings |\n|---|---|\n| contradiction | 1, not blocking |\n| step | 0 |\n| trigger | 0 |\n| enforcement | 1, not blocking |\n| placement | 0 |\n| eval-case | 0 |\n\nBoth findings are in the section \"Which runs are results\". I had no shell, so \"verified\" means read in the files.\n\n- **Enforcement:** the page says that when the machine has no room, the run is not recorded and the call stops.\n  - **Verified:** `_fact` looks for \"no room\" only in `errno`, and the error `shutil.copytree` raises for failed file copies has none.\n  - **Inferred:** a disk that fills during that copy is recorded as the agent's failure, and `--resume` never repeats the run. This matters before R3 freezes `run.py`.\n- **Contradiction, verified:** the page says two kinds of result are not recorded, but the same section names two more. It also describes refused transcripts more narrowly than \"What run.py does\" does.\n\nThe stop gate's check reported five errors:\n\n- **Broken link, fixed:** wording I suggested in the record held a link that did not resolve there, so I removed it. I could not re-run the check, so that it now passes is inferred.\n- **Record not in the index, left:** adding the row is the author's step 5, and I was told to edit nothing else. The row's page is `evals/README.md`, and its classes are contradiction and enforcement.\n- **Three `eval_record` errors, left:** they ask for the fix-a-bug, nightly-job and big-report cases to be recorded again. The eval page says these records stay stale until R3 replaces them, and those runs need the maintainer's yes.\n\n**Verified:** the first open row of the defect register, on git failing in `inspect`, is out of date, because the code at `acec1c8` already does what it proposes. The record notes this, and it is not counted as a finding.\n\nInstruction review complete",
+ "usage": {
+  "input_tokens": 20,
+  "cache_creation_input_tokens": 175534,
+  "cache_read_input_tokens": 1105414,
+  "output_tokens": 14288,
+  "output_tokens_details": {
+   "thinking_tokens": 4825
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 175534,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 734,
+    "cache_read_input_tokens": 180755,
+    "cache_creation_input_tokens": 415,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 415
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null,
+  "total_cost_usd": 1.9111948000000003
+ },
+ "transcript_sha256": "2034fc855fe5ec6032095b1e4efe20386f8b69d1be8f09f9591be134c2599848",
+ "writes": [
+  "docs/records/instruction-reviews/2026-12-08-h0b-results-evals-readme.md"
+ ],
+ "reported_model": "claude-opus-5-5",
+ "owner": {
+  "pid": 67889,
+  "host": "457220f46293"
+ }
+}

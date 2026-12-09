@@ -491,3 +491,4 @@ A class is counted from a record's findings, leaving out a finding the author de
 | [2026-12-08-h0b-join-milestone-record.md](2026-12-08-h0b-join-milestone-record.md) | `docs/templates/milestone-record.md` | step |
 | [2026-12-08-h0b-join-evals-readme.md](2026-12-08-h0b-join-evals-readme.md) | `evals/README.md` | step, trigger |
 | [2026-12-08-h0b-interrupted-evals-readme.md](2026-12-08-h0b-interrupted-evals-readme.md) | `evals/README.md` | enforcement, step |
+| [2026-12-08-h0b-results-evals-readme.md](2026-12-08-h0b-results-evals-readme.md) | `evals/README.md` | contradiction, enforcement |
