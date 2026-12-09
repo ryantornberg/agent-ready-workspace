@@ -516,3 +516,11 @@ A class is counted from a record's findings, leaving out a finding the author de
 | [2026-12-08-l5-base-changing-the-machinery.md](2026-12-08-l5-base-changing-the-machinery.md) | `docs/changing-the-machinery.md` | step |
 | [2026-12-08-l5-base-0023-the-merge-policy.md](2026-12-08-l5-base-0023-the-merge-policy.md) | `docs/decisions/0023-the-merge-policy.md` | contradiction |
 | [2026-12-08-l5-base-teach-back.md](2026-12-08-l5-base-teach-back.md) | `docs/playbooks/teach-back.md` | step |
+| [2026-12-08-l5-round-2-readme.md](2026-12-08-l5-round-2-readme.md) | `README.md` | none |
+| [2026-12-08-l5-round-2-adopt-the-workspace.md](2026-12-08-l5-round-2-adopt-the-workspace.md) | `docs/adopt-the-workspace.md` | none |
+| [2026-12-08-l5-round-2-0023-the-merge-policy.md](2026-12-08-l5-round-2-0023-the-merge-policy.md) | `docs/decisions/0023-the-merge-policy.md` | none |
+| [2026-12-08-l5-round-2-0024-teach-back.md](2026-12-08-l5-round-2-0024-teach-back.md) | `docs/decisions/0024-teach-back.md` | none |
+| [2026-12-08-l5-round-2-git-host-operations.md](2026-12-08-l5-round-2-git-host-operations.md) | `docs/playbooks/git-host-operations.md` | none |
+| [2026-12-08-l5-round-2-review-orchestrator.md](2026-12-08-l5-round-2-review-orchestrator.md) | `docs/playbooks/review-orchestrator.md` | none |
+| [2026-12-08-l5-round-2-teach-back.md](2026-12-08-l5-round-2-teach-back.md) | `docs/playbooks/teach-back.md` | step |
+| [2026-12-08-l5-round-2-procedure-endings.md](2026-12-08-l5-round-2-procedure-endings.md) | `docs/procedure-endings.md` | step |
