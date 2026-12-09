@@ -524,3 +524,11 @@ A class is counted from a record's findings, leaving out a finding the author de
 | [2026-12-08-l5-round-2-review-orchestrator.md](2026-12-08-l5-round-2-review-orchestrator.md) | `docs/playbooks/review-orchestrator.md` | none |
 | [2026-12-08-l5-round-2-teach-back.md](2026-12-08-l5-round-2-teach-back.md) | `docs/playbooks/teach-back.md` | step |
 | [2026-12-08-l5-round-2-procedure-endings.md](2026-12-08-l5-round-2-procedure-endings.md) | `docs/procedure-endings.md` | step |
+| [2026-12-09-m4f-readme.md](2026-12-09-m4f-readme.md) | `README.md` | none |
+| [2026-12-09-m4f-changing-the-machinery.md](2026-12-09-m4f-changing-the-machinery.md) | `docs/changing-the-machinery.md` | step, enforcement |
+| [2026-12-09-m4f-0023-the-merge-policy.md](2026-12-09-m4f-0023-the-merge-policy.md) | `docs/decisions/0023-the-merge-policy.md` | contradiction |
+| [2026-12-09-m4f-parts.md](2026-12-09-m4f-parts.md) | `docs/parts.md` | none |
+| [2026-12-09-m4f-git-host-operations.md](2026-12-09-m4f-git-host-operations.md) | `docs/playbooks/git-host-operations.md` | none |
+| [2026-12-09-m4f-review-orchestrator.md](2026-12-09-m4f-review-orchestrator.md) | `docs/playbooks/review-orchestrator.md` | contradiction, step |
+| [2026-12-09-m4f-teach-back.md](2026-12-09-m4f-teach-back.md) | `docs/playbooks/teach-back.md` | step |
+| [2026-12-09-m4f-procedure-endings.md](2026-12-09-m4f-procedure-endings.md) | `docs/procedure-endings.md` | step, eval-case |

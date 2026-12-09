@@ -71,8 +71,8 @@ Push the commits of step 3. First run `git fetch origin`. Then check whether you
 |---|---|---|
 | Pages, [off main](#off-main) | Nothing. The commits stay on the branch, for its pull request. The exception is a record whose procedure pushes it to the branch, as [a record about a branch](#a-record-about-a-branch) says. | Nobody: the report names each commit left on the branch. A record the exception covers is pushed by the agent in this repository. In a team's workspace a person pushes it, and the agent gives the command. |
 | Pages only, in the main working copy | `git push origin main`, or, if main has moved, as [the next section](#when-main-has-moved) says | In this repository, the agent. In a team's workspace, a person: leave the commits unpushed and say so in the report. |
-| Pages only, in a worktree | `git push origin HEAD:main`, after `git pull --rebase origin main` if main has moved | As above. |
-| Machinery, on its own branch | The branch, then a draft pull request | As [changing the machinery](changing-the-machinery.md#the-path-for-a-machinery-change) says: in this repository the agent publishes and merges once CI passes on Linux, macOS and Windows; in a team's workspace, a person pushes the branch, and publishes and merges unless the repository's [merge policy](decisions/0023-the-merge-policy.md) names it `agent`; the default there is `person`, which refuses an agent's `ws.py merge`. |
+| Pages only, in a worktree | `git push origin HEAD:main`, after `git pull --rebase origin main` if main has moved, once [teach-back's step 6](playbooks/teach-back.md#steps) finds no marked commit among those it moves | As above. |
+| Machinery, on its own branch | The branch, then a draft pull request | As [changing the machinery](changing-the-machinery.md#the-path-for-a-machinery-change) says: in this repository the agent publishes and merges once CI passes on Linux, macOS and Windows, but for what that page leaves to a person; in a team's workspace, a person pushes the branch, and publishes and merges unless the repository's [merge policy](decisions/0023-the-merge-policy.md) names it `agent`; the default there is `person`, which refuses an agent's `ws.py merge`. |
 | Code under `src/` or in a pinned repository | The branch, to the remote of the repository that holds the code, then a draft pull request. With no remote, nothing. | As the contract's rule on draft pull requests says for that repository. |
 
 A push is done when, after `git fetch origin`, `git rev-parse HEAD` in the copy you pushed from prints the same commit as the branch you pushed to, such as `git rev-parse origin/main`.
@@ -93,6 +93,8 @@ Off main:
 This holds for every page commit the procedure makes, including one made by a procedure it calls. It narrows [changing the machinery](changing-the-machinery.md)'s rule that a page change goes straight to main: it does, from main or from a worktree made for pages.
 
 ### When main has moved
+
+A rebase or a cherry-pick gives each commit a new id, so a commit a [teach-back](playbooks/teach-back.md) mark names must not be moved here: before you move any, do the check [teach-back's step 6](playbooks/teach-back.md#steps) gives.
 
 In the main working copy, first run `git status --porcelain --untracked-files=no`.
 
