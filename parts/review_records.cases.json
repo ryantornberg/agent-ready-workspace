@@ -36,6 +36,18 @@
     "allow": false
   },
   {
+    "name": "a teach-back mark is refused (M4 slice L5)",
+    "event": {
+      "version": 1,
+      "path": "docs/records/reviews/marks/m4-l5/0123456789ab-teach-back.json",
+      "absolute": "/w/ws/docs/records/reviews/marks/m4-l5/0123456789ab-teach-back.json",
+      "working_copy": "/w/ws",
+      "main": true,
+      "exists": false
+    },
+    "allow": false
+  },
+  {
     "name": "a dispatch record is refused",
     "event": {
       "version": 1,

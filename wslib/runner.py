@@ -50,6 +50,7 @@ collect` judges each session from its own transcript and writes the tip's comple
 (wslib/collect.py), and `ws.py review status` prints the branch's review sessions against its cap (wslib/review.py).
 `ws.py defects check` fails each deferred finding of the branch's newest findings record whose defect register row is
 closed or missing (wslib/defects.py).
+`ws.py teach-back` is a person's: they explain a change, and a fresh session grades it (wslib/teachback.py).
 A session start with WS_DISPATCH set, which a dispatch sets, runs no session-start hook, so no notice about the
 author's state reaches a critic: no handoff note, no red CI on main, no stale page or pin, and no fast-forward of
 the main working copy.
@@ -1138,6 +1139,16 @@ def command_defects(root, args):
         raise partlib.PartError(f"defects: {error}")
 
 
+def command_teach_back(root, args):
+    """A person's teach-back on the change or the plan at HEAD, from their own terminal (wslib/teachback.py)."""
+    from . import dispatch as dispatches
+    from . import teachback as teachbacks
+    try:
+        return teachbacks.command(root, args)
+    except dispatches.DispatchError as error:
+        raise partlib.PartError(f"teach-back: {error}")
+
+
 def command_with_secrets(root, args):
     """Run one program with named values from the secrets file in its environment only (wslib/secrets.py)."""
     from . import secrets
@@ -1275,6 +1286,12 @@ def main(argv=None):
                                                              "or missing")
     defects_check.add_argument("--record", metavar="PATH", help="the findings record to read (default: the newest of "
                                                                 "the branch checked out)")
+    teach = commands.add_parser("teach-back", help="explain the change or the plan at HEAD in your own words, and have "
+                                                   "a fresh session grade it; a person runs it from a terminal")
+    kind = teach.add_mutually_exclusive_group()
+    kind.add_argument("--plan", metavar="PATH", help="the hand-off plan to grade against too, or alone")
+    kind.add_argument("--small", action="store_true", help="a change that passes the size gate: one question at most")
+    kind.add_argument("--skip", action="store_true", help="record a skip of such a change, with its reason")
     secrets = commands.add_parser("with-secrets", help="run one program with named values from the secrets file "
                                                        "in its environment only: NAME [NAME ...] -- PROGRAM ...")
     secrets.add_argument("rest", nargs=argparse.REMAINDER, metavar="NAME ... -- PROGRAM ...")
@@ -1300,7 +1317,7 @@ def main(argv=None):
         return {"list": command_list, "selftest": command_selftest, "check": command_check, "baseline": command_baseline,
                 "hook": command_hook, "ledger": command_ledger, "rules": command_rules, "pins": command_pins,
                 "merge": command_merge, "ready": command_ready, "handoff": command_handoff, "dispatch": command_dispatch,
-                "review": command_review, "defects": command_defects,
+                "review": command_review, "defects": command_defects, "teach-back": command_teach_back,
                 "with-secrets": command_with_secrets, "kit": command_kit, "adopt": command_kit,
                 "upgrade": command_kit, "drift": command_kit}[args.command](root, args)
     except (partlib.PartError, NotADirectoryError, RuntimeError) as error:

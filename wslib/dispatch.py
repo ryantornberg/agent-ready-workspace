@@ -421,23 +421,25 @@ def run_session(argv, prompt, cwd, env, limit, ended, grace=GRACE):
             lines.append(line)
     reader = threading.Thread(target=pump, daemon=True)
     reader.start()
-    try:
-        process.stdin.write(prompt)
-        process.stdin.close()
-    except OSError:
-        pass
     timed_out, seen_end = False, None
-    while process.poll() is None:
-        now = time.monotonic()
-        if now - started > limit:
-            timed_out = True
-            break
-        if seen_end is None and ended(_events(list(lines))):
-            seen_end = now
-        if seen_end is not None and now - seen_end > grace:
-            break
-        time.sleep(0.2)
-    kill_group(process)
+    try:
+        try:
+            process.stdin.write(prompt)
+            process.stdin.close()
+        except OSError:
+            pass
+        while process.poll() is None:
+            now = time.monotonic()
+            if now - started > limit:
+                timed_out = True
+                break
+            if seen_end is None and ended(_events(list(lines))):
+                seen_end = now
+            if seen_end is not None and now - seen_end > grace:
+                break
+            time.sleep(0.2)
+    finally:
+        kill_group(process)      # an interrupt at the terminal, too, leaves no session running (M4 slice L5)
     reader.join(5)
     try:
         process.wait(5)
@@ -882,11 +884,15 @@ def _run(root, repository, template, values, record, record_path, writes, carrie
 def replied(template, values, reply):
     """True when a reply is a closed report. A review template's reply is judged by the rule `ws.py review collect`
     judges it by (wslib/collect.py), so a reply the collector would count not complete gets its one retry here, and
-    never closes the dimension at the tip; any other template's by its closing lines alone. Both read the closing
-    lines by one rule, Template.unclosed: each once among the reply's last 12 lines that hold text."""
+    never closes the dimension at the tip; a teach-back grader's also by wslib/teachback.py's judge; any other
+    template's by its closing lines alone. All read the closing lines by one rule, Template.unclosed: each once among
+    the reply's last 12 lines that hold text."""
     from . import collect as collects      # collect reads this module's records and adapters
     if template.name in collects.REVIEWED:
         return collects.judge(template, values, reply)[0]
+    if template.name.startswith("teach-back-"):
+        from . import teachback as teachbacks
+        return template.closed(reply, values) and teachbacks.judge(template.name, values, reply)[1] is None
     return template.closed(reply, values)
 
 

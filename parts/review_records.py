@@ -1,12 +1,14 @@
 """Hook: refuse an edit tool's write to the review's evidence. M4 slice L3.
 
-A review mark is only as good as the records behind it (decision 0021). Only `ws.py dispatch`, `ws.py review collect`
-and `ws.py review mark` write the review's records under docs/records/reviews/, and the agent tool itself writes its
-session transcripts. So this hook refuses an edit tool's write to:
+A review mark is only as good as the records behind it (decision 0021). Only `ws.py dispatch`, `ws.py review collect`,
+`ws.py review mark`, and a person's `ws.py review cap`, `ws.py review accept` and `ws.py teach-back` write the review's
+records under docs/records/reviews/, and the agent tool itself writes its session transcripts. So this hook refuses an
+edit tool's write to:
 
 - the dispatch records, `docs/records/reviews/dispatches/`, each branch's `cap.json` among them, which only a
   person's `ws.py review cap` raises;
-- the completion records, `docs/records/reviews/completions/`, and the mark's store, `docs/records/reviews/marks/`;
+- the completion records, `docs/records/reviews/completions/`, and the store of the review and teach-back marks,
+  `docs/records/reviews/marks/`;
 - a new file under `docs/records/reviews/findings/`. An existing findings record stays editable, since the author
   writes each row's disposition there; `ws.py review mark` refuses a row that differs, beyond its disposition, from
   what the collector wrote, or one that is missing;
@@ -51,6 +53,7 @@ def decide(event, config):
                               "ws.py review cap write",
                 "completions": "a completion record, which only ws.py review collect writes, from the reviewers' "
                                "transcripts",
-                "marks": "the review mark's store, which only ws.py review mark writes"}[store]
+                "marks": "the store of the review and teach-back marks, which only ws.py review mark and a person's "
+                         "ws.py review accept and ws.py teach-back write"}[store]
         return f"{path} is {what}. See {PAGE}"
     return None

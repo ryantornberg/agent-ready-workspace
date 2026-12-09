@@ -25,8 +25,9 @@ the same gate from the base commit's engine (wslib/mark.py). Before a shell comm
   `~/.codex/sessions/**/rollout-*.jsonl`, not their folders, so the memory files beside them stay writable. Any
   write the shared parser reports, a command that names one of them unless its program only reads, as the git
   folder's readers' rule says (wslib/gitrules.py), and a git command that writes the working tree there, such as
-  `git rm`, `git mv`, `git checkout` or `git restore` of a path. Only `ws.py dispatch`, `ws.py review collect` and
-  `ws.py review mark` write the records, and the agent tool itself writes its transcripts;
+  `git rm`, `git mv`, `git checkout` or `git restore` of a path. Only `ws.py dispatch`, `ws.py review collect`,
+  `ws.py review mark`, and a person's `ws.py review cap`, `ws.py review accept` and `ws.py teach-back` write the
+  records, and the agent tool itself writes its transcripts;
 - `claude` with `--resume`, `-r`, `--continue`, `-c`, `--from-pr` or `--session-id`, and `codex` with a `resume`
   word, so a dispatched reviewer stays one turn (L2). It refuses them for any session: a dispatch record sits
   uncommitted in the working copy that ran the dispatch, which another working copy cannot read, and `--continue`
@@ -299,9 +300,10 @@ def _writes_evidence(call, event):
         for where in placed:
             what = evidence(where)
             if what:
-                return (f"{write.get('path')} is {what}. Only ws.py dispatch, ws.py review collect and ws.py review "
-                        f"mark write the records, and the agent tool its transcripts, so a review is judged on what "
-                        f"its reviewers wrote. Write a finding's disposition with the edit tool. See {PAGE}")
+                return (f"{write.get('path')} is {what}. Only ws.py dispatch, ws.py review collect, ws.py review "
+                        f"mark and a person's own commands write the records, and the agent tool its transcripts, so "
+                        f"a review is judged on what its reviewers wrote. Write a finding's disposition with the edit "
+                        f"tool. See {PAGE}")
     for piece, _ in gitrules.named(call):
         for where in _placed(piece, event, call):
             what = evidence(where)

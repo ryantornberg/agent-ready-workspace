@@ -961,12 +961,12 @@ def accept(root, branch=None, now=None, out=print, stdin=None, environ=None):
 
 # ---------------------------------------------------------------- the gate for a pull request
 
-def teach_back(repo, head):
-    """(answer, why) of the teach-back mark at head: `passed` lets `ws.py ready` publish in a `person` repository.
-    Slice L5 writes the mark, beside the review mark, with `ws.py teach-back`, and reads it here; until then no mark is
-    read, so the answer is always `none` (M4 slice L6)."""
-    return "none", (f"no teach-back mark is read at {head[:12]}: `ws.py teach-back` and its mark come with M4 slice "
-                    f"L5, so until then a person publishes it")
+def teach_back(repo, head, base):
+    """(answer, why) of the teach-back mark at head, for the change from base: `passed` lets `ws.py ready` publish in
+    a `person` repository. A person's `ws.py teach-back` writes the mark (wslib/teachback.py). base stands for main, as
+    it does for the review mark, so a local main that holds more than the pull request's base hides no commit."""
+    from . import teachback
+    return teachback.read(repo, head, main=base)
 
 
 def gate(repo, base, head, publishing=False, ready=False, teach_back=None):
@@ -1034,7 +1034,7 @@ def _teach_back(repo, base, head, manifest, reader=None):
     who, why = merges.merge_policy(repo, base, manifest=manifest)
     if who != policy.PERSON:
         return None
-    answer, said = (reader or teach_back)(repo, head)
+    answer, said = (reader or teach_back)(repo, head, base)
     if answer == "passed":
         return None
     return (f"this repository's merge policy is person ({why}), so a pull request is published only with a passed "

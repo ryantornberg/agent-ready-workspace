@@ -1453,6 +1453,14 @@
     "allow": false
   },
   {
+    "name": "cp into the teach-back mark's place is refused (M4 slice L5)",
+    "event": {
+      "version": 1,
+      "command": "cp /tmp/m.json docs/records/reviews/marks/m4-l5/0123456789ab-teach-back.json"
+    },
+    "allow": false
+  },
+  {
     "name": "a redirect into a findings record is refused",
     "event": {
       "version": 1,

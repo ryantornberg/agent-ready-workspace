@@ -3,9 +3,9 @@
 The policy is read from the `review_gate` part's manifest entry (wslib/policy.py, and wslib/merge.py's
 `merge_policy` at a commit). In a `person` repository,
 `ws.py ready` publishes only with a passed teach-back mark at the head, which the base's engine reads
-(wslib/mark.py, `gate` with `ready`), and `ws.py merge` refuses a caller that is not a person at a terminal. Slice L5
-writes the teach-back mark; until it lands no mark is read, so the tests that show a publish with one give the gate a
-stand-in. The hook's half is in parts/review_gate.cases.json, and the recorded run is tests/test_review_gate_run.py's.
+(wslib/mark.py, `gate` with `ready`), and `ws.py merge` refuses a caller that is not a person at a terminal.
+TeachBackGateTests writes real teach-back marks, graded by a stand-in agent tool; the other tests that show a publish
+with one give the gate a stand-in reader. The hook's half is in parts/review_gate.cases.json, and the recorded run is tests/test_review_gate_run.py's.
 
 Run: python3 -m unittest tests.test_merge_policy -b
 """
@@ -33,7 +33,9 @@ from wslib import policy  # noqa: E402
 from wslib import review as reviews  # noqa: E402
 from wslib import runner  # noqa: E402
 from wslib import shellfacts  # noqa: E402
+from wslib import teachback  # noqa: E402
 from tests.test_review_mark import Marked, quiet  # noqa: E402
+from tests.test_teach_back import COVERED, Grader  # noqa: E402
 
 THIS = "github.com/ryantornberg/agent-ready-workspace"
 LISTED = [policy.place("github.com/o/r")]
@@ -58,8 +60,8 @@ class Terminal(io.StringIO):
         return True
 
 
-def passed(repo, head):
-    """A stand-in for a passed teach-back mark at the head, which slice L5's `ws.py teach-back` will write."""
+def passed(repo, head, base):
+    """A stand-in for a passed teach-back mark at the head."""
     return "passed", f"a stand-in teach-back mark passed at {head[:12]}"
 
 
@@ -229,21 +231,29 @@ class Policy(Marked):
     def gate(self, **kw):
         return mk.gate(self.root, "main", "HEAD", publishing=True, **kw)
 
-    def gh(self, draft):
+    def gh(self, draft, base="main", tip=None, moved=None):
+        """gh's answers for pull request 5, from work into base. tip: the commit GitHub has at main, the default
+        branch, when it is not this clone's. moved: the base the pull request has by gh's second answer."""
         head = self.head()
-        view = {"number": 5, "state": "OPEN", "isDraft": draft, "baseRefName": "main", "headRefName": "work",
+        view = {"number": 5, "state": "OPEN", "isDraft": draft, "baseRefName": base, "headRefName": "work",
                 "headRefOid": head, "isCrossRepository": False, "url": "u"}
-        oids = {"baseRefOid": self.git("rev-parse", "main").strip(), "headRefOid": head}
+        moved = moved or base
+        oids = {"baseRefName": moved, "baseRefOid": self.git("rev-parse", moved).strip(), "headRefOid": head}
+        main = {"name": "main", "commit": {"sha": tip or self.git("rev-parse", "main").strip()}}
         calls = []
 
         def call(words):
             calls.append(list(words))
-            if words[:3] == ["gh", "pr", "view"] and "baseRefOid,headRefOid" in words:
+            if words[:3] == ["gh", "pr", "view"] and "baseRefName,baseRefOid,headRefOid" in words:
                 return 0, json.dumps(oids), ""
             if words[:3] == ["gh", "pr", "view"]:
                 return 0, json.dumps(view), ""
             if words[:3] == ["gh", "pr", "ready"]:
                 return 0, "", ""
+            if words[:2] == ["gh", "api"] and words[-1] == "repos/o/r":
+                return 0, json.dumps({"default_branch": "main"}), ""
+            if words[:2] == ["gh", "api"] and words[-1] == "repos/o/r/branches/main":
+                return 0, json.dumps(main), ""
             raise AssertionError(f"a gh call the gate should have stopped before: {words}")
         return call, calls
 
@@ -258,13 +268,13 @@ class Policy(Marked):
 class PersonGateTests(Policy):
     """No entry: the repository reads as person."""
 
-    def test_ready_refuses_with_no_teach_back_mark_and_names_slice_l5(self):
+    def test_ready_refuses_with_no_teach_back_mark_and_names_the_person_s_command(self):
         code, lines = self.gate(ready=True)
         self.assertEqual(code, 1, lines)
         text = "\n".join(lines)
         self.assertIn("merge policy is person", text)
-        self.assertIn("teach-back", text)
-        self.assertIn("slice L5", text)
+        self.assertIn("it reads none: no teach-back mark is at", text)
+        self.assertIn("a person runs `python3 ws.py teach-back`", text)
         self.assertIn("reads reviewed", text)        # the review gate's own answer is still given
 
     def test_ready_passes_with_a_passed_teach_back_mark(self):
@@ -272,7 +282,7 @@ class PersonGateTests(Policy):
         self.assertEqual(code, 0, lines)
 
     def test_a_teach_back_that_did_not_pass_refuses(self):
-        code, lines = self.gate(ready=True, teach_back=lambda repo, head: ("skipped", "skipped, as a test says"))
+        code, lines = self.gate(ready=True, teach_back=lambda repo, head, base: ("skipped", "skipped, as a test says"))
         self.assertEqual(code, 1, lines)
         self.assertIn("skipped, as a test says", "\n".join(lines))
 
@@ -299,6 +309,40 @@ class PersonGateTests(Policy):
         code, lines = self.gate(ready=True)
         self.assertEqual(code, 1, lines)
         self.assertIn("teach-back", "\n".join(lines))
+
+
+class TeachBackGateTests(Policy):
+    """The gate reads the mark a person's `ws.py teach-back` wrote, for the change from the pull request's base."""
+
+    def teach(self, **kw):
+        tool = Grader(tempfile.mkdtemp(dir=self.scratch), self.home, COVERED)
+        lines = ["It adds.", "."]
+        code = teachback.run(self.root, ask=lambda prompt="": lines.pop(0), adapter=tool, out=quiet, **kw)
+        self.assertEqual(code, 0)
+        self.records("docs: the teach-back")
+
+    def test_a_passed_mark_at_the_head_publishes(self):
+        self.teach()
+        code, lines = self.gate(ready=True)
+        self.assertEqual(code, 0, lines)
+
+    def test_a_skip_does_not_publish(self):
+        self.teach(skip=True)
+        code, lines = self.gate(ready=True)
+        self.assertEqual(code, 1, lines)
+        self.assertIn("it reads skipped", "\n".join(lines))
+
+    def test_a_commit_on_a_local_main_the_base_does_not_hold_is_not_taken_for_main_s(self):
+        self.teach()
+        base = self.git("rev-parse", "main").strip()
+        self.git("checkout", "-q", "main")
+        self.commit("docs/playbooks/b.md", "# B\n\nNobody explained this.\n")
+        self.git("checkout", "-q", "work")
+        self.git("merge", "-q", "--no-edit", "main")
+        self.assertEqual(teachback.read(self.root, "HEAD")[0], "passed")       # by the local main
+        code, lines = mk.gate(self.root, base, "HEAD", publishing=True, ready=True)
+        self.assertEqual(code, 1, lines)
+        self.assertIn("it reads none", "\n".join(lines))
 
 
 class AgentGateTests(Policy):
@@ -408,6 +452,84 @@ class ReadyAndMergeTests(Policy):
         self.assertEqual(code, 1, said)
         self.assertIn("CLAUDECODE is set", "\n".join(said))
         self.assertTrue(seen and all(environ is given for environ in seen))
+
+
+class OtherBase(Policy):
+    """A pull request based on `side`, a branch an agent can write, whose manifest names the repository agent."""
+
+    def setUp(self):
+        super().setUp()
+        self.git("branch", "side", "main")
+        if self.POLICY is None:
+            self.set_policy({"github.com/o/r": "agent"}, branch="side")
+
+    def publish_from(self, base, **kw):
+        call, calls = self.gh(True, base=base, **kw)
+        said, ran = [], []
+
+        def run(root, base, argv):
+            ran.append(argv)
+            return self.in_process()(root, base, argv)
+        code = merge.ready(self.root, 5, call=call, say=said.append,
+                           gate=lambda root, base, head, **kw: merge.review_gate(root, base, head, run=run, **kw))
+        self.assertEqual(code == 0, any(c[:3] == ["gh", "pr", "ready"] for c in calls))
+        return code, "\n".join(said), ran
+
+
+class PersonOtherBaseTests(OtherBase):
+    """Row 73 of the review of 335c599 on m4/l6: main reads person, so `ws.py ready` publishes into main alone."""
+
+    def test_the_gate_alone_would_take_the_policy_from_the_other_branch(self):
+        self.assertEqual(mk.gate(self.root, "side", "HEAD", publishing=True, ready=True)[0], 0)
+
+    def test_ready_refuses_another_base_before_that_branch_s_engine_runs(self):
+        code, said, ran = self.publish_from("side")
+        self.assertEqual(code, 1, said)
+        self.assertIn("based on side, not on main", said)
+        self.assertIn("merge policy at main is person", said)
+        self.assertEqual(ran, [])
+
+    def test_a_default_branch_commit_this_clone_does_not_hold_asks_for_a_fetch(self):
+        code, said, ran = self.publish_from("side", tip="1" * 40)
+        self.assertEqual(code, 1, said)
+        self.assertIn("git fetch origin", said)
+        self.assertEqual(ran, [])
+
+    def test_the_policy_is_read_at_github_s_commit_not_at_this_clone_s_main(self):
+        there = self.git("rev-parse", "main").strip()
+        self.set_policy({"github.com/o/r": "agent"})
+        code, said, ran = self.publish_from("side", tip=there)
+        self.assertEqual(code, 1, said)
+        self.assertIn("merge policy at main is person", said)
+        self.assertEqual(ran, [])
+
+    def test_a_base_that_moves_between_gh_s_two_answers_publishes_nothing(self):
+        call, calls = self.gh(True, moved="side")
+        with self.assertRaises(merge.MergeError) as caught:
+            merge.ready(self.root, 5, call=call, say=quiet, gate=lambda *a, **kw: [])
+        self.assertIn("a base other than main", str(caught.exception))
+        self.assertFalse(any(c[:3] == ["gh", "pr", "ready"] for c in calls))
+
+    def test_an_answer_that_names_no_default_branch_or_no_commit_publishes_nothing(self):
+        for place, answer in (("repos/o/r", {}), ("repos/o/r", []), ("repos/o/r/branches/main", {"name": "main"}),
+                              ("repos/o/r/branches/main", {"commit": {"sha": "main"}})):
+            with self.subTest(place=place, answer=answer):
+                call, calls = self.gh(True, base="side")
+
+                def changed(words):
+                    return (0, json.dumps(answer), "") if words[-1] == place else call(words)
+                with self.assertRaises(merge.MergeError):
+                    merge.ready(self.root, 5, call=changed, say=quiet, gate=lambda *a, **kw: [])
+                self.assertFalse(any(c[:3] == ["gh", "pr", "ready"] for c in calls))
+
+
+class AgentOtherBaseTests(OtherBase):
+    POLICY = {"github.com/o/r": "agent"}
+
+    def test_ready_still_publishes_a_stacked_pull_request(self):
+        code, said, ran = self.publish_from("side")
+        self.assertEqual(code, 0, said)
+        self.assertEqual(len(ran), 1)
 
 
 class HookTests(unittest.TestCase):

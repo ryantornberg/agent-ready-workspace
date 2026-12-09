@@ -1,5 +1,5 @@
 {
- "what": "Criterion 45 of the M4 plan, run on a scratch copy of this repository at slice L6, whose origin reads as github.com/o/r and pushes to a local bare repository, with no merge_policy entry for it, so it reads as person; the last steps set it to agent in the working copy's manifest, which the hook reads. Before slice L5 no teach-back mark is read, so a passed one is a stand-in given to the gate in-process. Exits: 2 is a hook's refusal, 1 a command's.",
+ "what": "Criterion 45 of the M4 plan, run on a scratch copy of this repository at slice L6, whose origin reads as github.com/o/r and pushes to a local bare repository, with no merge_policy entry for it, so it reads as person; the last steps set it to agent in the working copy's manifest, which the hook reads. Run again at slice L5: the teach-back mark is one that ws.py teach-back wrote, with a list of lines in the person's place and a stand-in agent tool in the grader's, and the base's engine reads it. Exits: 2 is a hook's refusal, 1 a command's.",
  "steps": [
   {
    "step": "collect",
@@ -9,8 +9,9 @@
     "Review of <sha> on m4/demo, range <sha>..<sha>:",
     "  code: complete, 1 finding",
     "Sessions: 1 started, 0 retried, 0 not complete; 1 of 16 on the branch.",
-    "Complete.",
-    "Wrote docs/records/reviews/findings/m4-demo/<sha>.md and its completion record."
+    "Findings this round, blocking first:",
+    "  row 1, code, should-fix, obvious-fix, calc.py:2: add has no test",
+    "Complete."
    ]
   },
   {
@@ -28,11 +29,19 @@
    "output": [
     "Not published: o/r#5.",
     "  the head <sha> reads reviewed: 2 commits after the mark change only record paths or merge main with no conflict (docs/records/reviews/marks/m4-demo/<sha>.json)",
-    "  this repository's merge policy is person (the review_gate entry's merge_policy has no entry for github.com/o/r, so it reads as person), so a pull request is published only with a passed teach-back mark at its head commit <sha>, and it reads none: no teach-back mark is read at <sha>: `ws.py teach-back` and its mark come with M4 slice L5, so until then a person publishes it"
+    "  this repository's merge policy is person (the review_gate entry's merge_policy has no entry for github.com/o/r, so it reads as person), so a pull request is published only with a passed teach-back mark at its head commit <sha>, and it reads none: no teach-back mark is at <sha>: a person runs `python3 ws.py teach-back` from a terminal"
    ]
   },
   {
-   "step": "ws.py ready, person, a stand-in passed teach-back mark",
+   "step": "ws.py teach-back, a stand-in person and grader",
+   "command": "(in-process)",
+   "exit": 0,
+   "output": [
+    "  docs/records/reviews/dispatches/m4-demo/<sha>-teach-back-1-1.json"
+   ]
+  },
+  {
+   "step": "ws.py ready, person, a passed teach-back mark",
    "command": "(in-process)",
    "exit": 0,
    "output": [
