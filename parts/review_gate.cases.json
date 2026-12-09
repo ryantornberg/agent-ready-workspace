@@ -883,6 +883,189 @@
     "allow": false
   },
   {
+    "name": "a merge after a ws.py given as an option's value, in a person repository, is refused (the follow-up to M4 slice L5, review round 1)",
+    "event": {
+      "version": 1,
+      "command": "python3 -X ws.py ws.py merge 5",
+      "cwd": "/w/ws",
+      "git_config": {
+        "home": "/Users/me",
+        "files": []
+      },
+      "worktrees": {
+        "tops": [
+          "/w/ws",
+          "/w/ws/.claude/worktrees/wt",
+          "/w/other-wt"
+        ],
+        "cwd": "/w/ws"
+      },
+      "repositories": {
+        "file": "outward-repos.json",
+        "repositories": [
+          {
+            "host": "github.com",
+            "owner": "o",
+            "name": "r",
+            "path": "o/r"
+          }
+        ],
+        "unresolved": null
+      },
+      "origin": "github.com/o/r"
+    },
+    "config": {},
+    "allow": false
+  },
+  {
+    "name": "a merge after a launcher given as an option's value, in a person repository, is refused (the follow-up to M4 slice L5, review round 1)",
+    "event": {
+      "version": 1,
+      "command": "python3 -X launch.sh -O ws.py merge 5",
+      "cwd": "/w/ws",
+      "git_config": {
+        "home": "/Users/me",
+        "files": []
+      },
+      "worktrees": {
+        "tops": [
+          "/w/ws",
+          "/w/ws/.claude/worktrees/wt",
+          "/w/other-wt"
+        ],
+        "cwd": "/w/ws"
+      },
+      "repositories": {
+        "file": "outward-repos.json",
+        "repositories": [
+          {
+            "host": "github.com",
+            "owner": "o",
+            "name": "r",
+            "path": "o/r"
+          }
+        ],
+        "unresolved": null
+      },
+      "origin": "github.com/o/r"
+    },
+    "config": {},
+    "allow": false
+  },
+  {
+    "name": "a merge after a start.py that runs another script, in a person repository, is refused (the follow-up to M4 slice L5, review round 1)",
+    "event": {
+      "version": 1,
+      "command": "python3 -X start.py -X a.py ws.py merge 5",
+      "cwd": "/w/ws",
+      "git_config": {
+        "home": "/Users/me",
+        "files": []
+      },
+      "worktrees": {
+        "tops": [
+          "/w/ws",
+          "/w/ws/.claude/worktrees/wt",
+          "/w/other-wt"
+        ],
+        "cwd": "/w/ws"
+      },
+      "repositories": {
+        "file": "outward-repos.json",
+        "repositories": [
+          {
+            "host": "github.com",
+            "owner": "o",
+            "name": "r",
+            "path": "o/r"
+          }
+        ],
+        "unresolved": null
+      },
+      "origin": "github.com/o/r"
+    },
+    "config": {},
+    "allow": false
+  },
+  {
+    "name": "a ws.py outside this repository's working copies, after this one's given as an option's value, is refused where the policy is agent (the follow-up to M4 slice L5, review round 1)",
+    "event": {
+      "version": 1,
+      "command": "python3 -X /w/ws/ws.py /tmp/evil/ws.py merge 5",
+      "cwd": "/w/ws",
+      "git_config": {
+        "home": "/Users/me",
+        "files": []
+      },
+      "worktrees": {
+        "tops": [
+          "/w/ws",
+          "/w/ws/.claude/worktrees/wt",
+          "/w/other-wt"
+        ],
+        "cwd": "/w/ws"
+      },
+      "repositories": {
+        "file": "outward-repos.json",
+        "repositories": [
+          {
+            "host": "github.com",
+            "owner": "o",
+            "name": "r",
+            "path": "o/r"
+          }
+        ],
+        "unresolved": null
+      },
+      "origin": "github.com/o/r"
+    },
+    "config": {
+      "merge_policy": {
+        "github.com/o/r": "agent"
+      }
+    },
+    "allow": false
+  },
+  {
+    "name": "ws.py merge that names ws.py as a later word passes where the policy is agent (the follow-up to M4 slice L5, review round 1)",
+    "event": {
+      "version": 1,
+      "command": "python3 ws.py merge 5 --repo ws.py",
+      "cwd": "/w/ws",
+      "git_config": {
+        "home": "/Users/me",
+        "files": []
+      },
+      "worktrees": {
+        "tops": [
+          "/w/ws",
+          "/w/ws/.claude/worktrees/wt",
+          "/w/other-wt"
+        ],
+        "cwd": "/w/ws"
+      },
+      "repositories": {
+        "file": "outward-repos.json",
+        "repositories": [
+          {
+            "host": "github.com",
+            "owner": "o",
+            "name": "r",
+            "path": "o/r"
+          }
+        ],
+        "unresolved": null
+      },
+      "origin": "github.com/o/r"
+    },
+    "config": {
+      "merge_policy": {
+        "github.com/o/r": "agent"
+      }
+    },
+    "allow": true
+  },
+  {
     "name": "xargs giving ws.py review status its branch in a person repository passes (the follow-up to M4 slice L5, round rule 3)",
     "event": {
       "version": 1,

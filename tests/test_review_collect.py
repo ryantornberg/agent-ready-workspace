@@ -661,14 +661,33 @@ class RoundsTests(Collecting):
         self.assertTrue(completion["complete"], completion["not_complete"])
         records = [self.root / completion["findings_record"], c.completion_path(self.root, "work", self.tip)]
         before = [path.read_bytes() for path in records]
+        for name in ("review-recheck", "review-dimension"):      # the re-check's template, and a dimension's
+            with self.subTest(template=name):
+                template = self.root / f"wslib/templates/{name}.txt"
+                text = template.read_text(encoding="utf-8")
+                template.write_text(text.replace("Edit nothing.", "Edit nothing at all."), encoding="utf-8")
+                self.assertNotEqual(template.read_text(encoding="utf-8"), text)
+                with self.assertRaises(c.CollectError) as raised:
+                    self.collect()
+                self.assertIn("Nothing was written", str(raised.exception))
+                self.assertEqual([path.read_bytes() for path in records], before)
+                template.write_text(text, encoding="utf-8")
+
+    def test_collecting_a_tip_not_yet_complete_again_after_a_template_edit_rewrites_it(self):
+        """The other side of the refusal above: a tip whose records say not complete is collected again as before,
+        so a round can still be finished, as the review orchestrator's "Collecting" says."""
+        self.delta(recheck="row 1 | reopened | no test guards it, verified")      # no closing line: not complete
+        completion = self.collect()
+        self.assertFalse(completion["complete"])
+        record = c.completion_path(self.root, "work", self.tip)
+        record.write_text(record.read_text(encoding="utf-8").replace('"sessions"', '"edited": 1, "sessions"', 1),
+                          encoding="utf-8")
+        self.assertIn('"edited"', record.read_text(encoding="utf-8"))
         template = self.root / "wslib/templates/review-recheck.txt"
         template.write_text(template.read_text(encoding="utf-8").replace("Edit nothing.", "Edit nothing at all."),
                             encoding="utf-8")
-        with self.assertRaises(c.CollectError) as raised:
-            self.collect()
-        self.assertIn("complete", str(raised.exception))
-        self.assertIn("re-check", str(raised.exception))
-        self.assertEqual([path.read_bytes() for path in records], before)
+        self.assertFalse(self.collect()["complete"])
+        self.assertNotIn('"edited"', record.read_text(encoding="utf-8"))      # written again
 
 
 class SettledRowsTests(RoundsTests):

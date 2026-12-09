@@ -388,13 +388,13 @@ def live_names(root, branch):
 
 
 def _found(root, branch, tip, base, span, at_tip=False):
-    """The findings records an earlier round of this branch may have left, and with at_tip the tip's own as well: in any branch's folder, each at a commit
-    after the merge base, as the cap counts sessions; and in any branch's folder, each at a commit the tip's history
-    does not reach, such as one a rebase or an amend replaced. A record in another branch's folder is "optional",
-    carried when the chain reaches it and never asked about otherwise, when it is left unplaced, or when its folder
-    names another branch that exists now, as the branch this one is stacked on (M4 slice L3): that record is the
-    other branch's review. A folder this branch's reflog shows as its own old name is never optional, so a rename
-    and a rewrite cannot drop its rows unasked."""
+    """The findings records an earlier round of this branch may have left, and with at_tip the tip's own as well: in
+    any branch's folder, each at a commit after the merge base, as the cap counts sessions; and in any branch's
+    folder, each at a commit the tip's history does not reach, such as one a rebase or an amend replaced. A record
+    in another branch's folder is "optional", carried when the chain reaches it and never asked about otherwise,
+    when it is left unplaced, or when its folder names another branch that exists now, as the branch this one is
+    stacked on (M4 slice L3): that record is the other branch's review. A folder this branch's reflog shows as its
+    own old name is never optional, so a rename and a rewrite cannot drop its rows unasked."""
     own = dispatches.slug(branch)
     renamed, live = old_names(root, branch), None
     found = []
@@ -825,8 +825,9 @@ def collect(root, base=None, tip=None, branch=None, adapters=None, home=None, ou
     if missing and _was_complete(completion_path(root, branch, tip), tip):
         raise CollectError(f"the review of {tip[:12]} is complete in its records, and collecting it again judges it "
                            f"not complete: {', '.join(missing)}. A template edited since the round, such as the "
-                           f"re-check's, no longer matches the prompts its sessions were sent. Nothing was written; "
-                           f"the records stand as they are")
+                           f"re-check's, may no longer match the prompts its sessions were sent; or a session "
+                           f"dispatched at this tip since then failed or was refused, and a new round needs a new "
+                           f"commit. Nothing was written; the records stand as they are")
     _write(root, completion_path(root, branch, tip), json.dumps(completion, indent=1, ensure_ascii=False) + "\n")
     _write(root, path_findings, findings_text(completion, rows_out, dimensions,
                                               completion_path(root, branch, tip).relative_to(root).as_posix()))

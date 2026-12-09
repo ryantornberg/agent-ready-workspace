@@ -14,9 +14,10 @@ findings record holds every row the completion record counts, as the collector w
 architecture finding names a tracker key with a quote or a comment id, or an acceptance with initials and an ISO
 date; every row settled by a change names a check that fails without it; every declined row names where the defect now
 lives, as HEAD holds it; every deferred row names an open row of the defect register at HEAD, and a deferred
-security or architecture finding, or a deferred blocker from any round, also the basis a decline of it needs; and
-every dispatch record of the branch in the range was collected. It has no mode that takes the caller's word: it reads the completion
-record, which only the collector writes, from transcripts.
+security or architecture finding, or a deferred blocker from any round, also the basis a decline of it needs, as
+a declined blocker from any round does; and every dispatch record of the branch in the range was collected. It has
+no mode that takes the caller's word: it reads the completion record, which only the collector writes, from
+transcripts.
 
 `review status` answers `reviewed`, the tip holds a mark, or every commit after a marked one changes only record
 paths or merges main with no conflict resolved; `delta`, an ancestor holds the mark and a later commit changes
@@ -617,59 +618,59 @@ def _ticket_shown(disposition):
     return bool(TRACKER_KEY.search(disposition) and (QUOTE.search(disposition) or COMMENT.search(disposition)))
 
 
+def _basis_missing(disposition):
+    """None when a disposition shows a basis: a tracker key with a quote from the ticket or a comment id, or an
+    acceptance with a person's initials and an ISO date. Else what it lacks, to follow `row N is a ... finding`;
+    empty when it shows neither."""
+    accepted = ACCEPTED.search(disposition)
+    if accepted:
+        try:
+            datetime.date.fromisoformat(accepted.group(2))
+            return None
+        except ValueError:
+            return f"whose acceptance date, {accepted.group(2)}, is not a date"
+    if _ticket_shown(disposition):
+        return None
+    if TRACKER_KEY.search(disposition):
+        return ("that names a tracker key, and shows by no quote and no comment id that the ticket will remove the "
+                "finding")
+    return ""
+
+
 def declined_without_basis(row, every_dimension=False):
     """Why a declined security or architecture row's disposition does not hold, or None. every_dimension: judge a
-    row of any dimension, as for a blocking row the marked round reported."""
+    row of any dimension, as for a blocker of the marked round or an earlier one."""
     from .defects import plain
     dimension, disposition = collects.dimension_of(row), plain(row[7])
     if (not every_dimension and dimension not in BASIS_DIMENSIONS) or \
             not disposition.lower().startswith("declined"):
         return None
-    accepted = ACCEPTED.search(disposition)
-    if accepted:
-        try:
-            datetime.date.fromisoformat(accepted.group(2))
-            return None
-        except ValueError:
-            return f"row {row[0]} is a declined {dimension} finding whose acceptance date, {accepted.group(2)}, " \
-                   f"is not a date"
-    if _ticket_shown(disposition):
+    missing = _basis_missing(disposition)
+    if missing is None:
         return None
-    if TRACKER_KEY.search(disposition):
-        return (f"row {row[0]} is a declined {dimension} finding that names a tracker key, and shows by no quote and "
-                f"no comment id that the ticket will remove the finding")
-    return (f"row {row[0]} is a declined {dimension} finding with neither a tracker key nor an acceptance with a "
-            f"developer's initials and an ISO date, such as: declined: wslib/calc.py defines it so; accepted by AB "
-            f"2026-11-30")
-
+    return f"row {row[0]} is a declined {dimension} finding " + (
+        missing or "with neither a tracker key nor an acceptance with a developer's initials and an ISO date, such as: "
+                   "declined: wslib/calc.py defines it so; accepted by AB 2026-11-30")
 
 
 def deferred_without_basis(row, found, blocking=False):
     """Why a deferred row lacks the basis a decline of it would need, or None. A deferral names an open register row,
     which the author's agent can write; so a deferred security or architecture finding, or a deferred blocker from
-    any round (blocking), also names a tracker key with a quote or a comment id, or an acceptance with a person's
-    initials and an ISO date, as a declined one does (the review of c035272, row 86). The register row's quoted
-    Where cell is not the ticket's quote. found: `defects.register`'s answer."""
+    any round (blocking), also shows the basis a declined one does (the review of c035272, row 86). The register
+    row's quoted Where cell is taken out first: it is neither the ticket's quote nor a person's acceptance. found:
+    `defects.register`'s answer."""
     from . import defects
     dimension, disposition = collects.dimension_of(row), defects.plain(row[7])
     if not disposition.lower().startswith("deferred") or not (blocking or dimension in BASIS_DIMENSIONS):
         return None
     what = "blocker" if blocking and dimension not in BASIS_DIMENSIONS else f"{dimension} finding"
-    accepted = ACCEPTED.search(disposition)
-    if accepted:
-        try:
-            datetime.date.fromisoformat(accepted.group(2))
-            return None
-        except ValueError:
-            return f"row {row[0]} is a deferred {what} whose acceptance date, {accepted.group(2)}, is not a date"
-    rest = disposition
-    for cell in defects.quoted(disposition, found["open"] | found["closed"]):
-        rest = rest.replace(f'"{cell}"', "").replace(f"\u201c{cell}\u201d", "")
-    if _ticket_shown(rest):
+    missing = _basis_missing(defects.unquoted(disposition, found["open"] | found["closed"]))
+    if missing is None:
         return None
-    return (f"row {row[0]} is a deferred {what}: a deferral of one needs the basis a decline needs, a tracker key with "
-            f"a quote from the ticket or a comment id, or an acceptance with a person's initials and an ISO date, "
-            f"such as: deferred: defect register row \"calc.py, add\"; accepted by AB 2026-11-30")
+    return f"row {row[0]} is a deferred {what}" + (f" {missing}" if missing else (
+        ": a deferral of one needs the basis a decline needs, a tracker key with a quote from the ticket or a comment "
+        "id, or an acceptance with a person's initials and an ISO date, such as: deferred: defect register row "
+        "\"calc.py, add\"; accepted by AB 2026-11-30"))
 
 
 TEST_NAME = re.compile(r"\b(test_\w+)")
@@ -902,7 +903,7 @@ def refusals(root, branch, reviewed, main=None):
         if collects.state(row, every, settled) == "re-check":
             reasons.append(f"row {row[0]} is marked {row[7][:40]!r} and no re-check confirmed it: run a delta round")
         earlier_blocker = int(row[0]) not in reported and rank.get(row[0], 0) >= collects.RANK["blocker"]
-        for why in (declined_without_basis(row), fixed_without_check(row, checks),
+        for why in (declined_without_basis(row, earlier_blocker), fixed_without_check(row, checks),
                     declined_without_home(row, checks.holds, register), defects.deferred_problem(row, register),
                     deferred_without_basis(row, register, earlier_blocker)):
             if why:

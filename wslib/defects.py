@@ -7,8 +7,9 @@ in either table. Backticks and runs of spaces are ignored on both sides, and a W
 such as a heading's name, is quoted whole.
 
 `check` reads the newest findings record of the branch checked out, found as the collector finds the record a round
-carries, or the one --record names, and fails each deferred finding whose register row is closed or missing. `review mark` refuses on the same rule (wslib/mark.py). Both
-read the register as HEAD holds it, so a row counts once it is committed.
+carries, or the one --record names, and fails each deferred finding whose register row is closed or missing.
+`review mark` refuses on the same rule, and asks some deferrals for a basis as well (wslib/mark.py). Both read the
+register as HEAD holds it, so a row counts once it is committed.
 Until M8's tracker provider, it reads the register's file only: a row in the `filed` state names its tracker key,
 and stays in the open table until the fix lands, so it passes.
 """
@@ -57,11 +58,23 @@ def register(root):
     return found
 
 
+QUOTES = (('"', '"'), ("\u201c", "\u201d"))     # straight and curly double quotes
+
+
 def quoted(disposition, cells):
     """The cells the disposition quotes whole, in straight or curly double quotes. A cell is looked for as it is, so
     one that holds quotes of its own, such as a heading's name, is still found."""
     text = plain(disposition)
-    return [cell for cell in cells if f'"{cell}"' in text or f"\u201c{cell}\u201d" in text]
+    return [cell for cell in cells if any(f"{left}{cell}{right}" in text for left, right in QUOTES)]
+
+
+def unquoted(disposition, cells):
+    """The disposition, plain, with each of the cells it quotes whole taken out, as `quoted` finds them."""
+    text = plain(disposition)
+    for cell in quoted(text, cells):
+        for left, right in QUOTES:
+            text = text.replace(f"{left}{cell}{right}", "")
+    return text
 
 
 def deferred_problem(row, found):
@@ -98,8 +111,9 @@ def newest_record(root, branch):
         head = collects._git(root, "rev-parse", "--verify", "HEAD^{commit}").strip()
         newest, _, _ = collects.previous(root, branch, head, collects.merge_base(root, head), at_tip=True)
     except (collects.CollectError, dispatches.DispatchError) as error:
-        raise DefectsError(f"which findings record of {branch} is the newest cannot be told: {error}. For this check, "
-                           f"give --record with the record to read, in place of --carry")
+        raise DefectsError(f"which findings record of {branch} is the newest cannot be told: {error}. That remedy is "
+                           f"the collector's: this check takes neither --base nor --carry, so give --record with the "
+                           f"record to read")
     return newest["path"] if newest else None
 
 

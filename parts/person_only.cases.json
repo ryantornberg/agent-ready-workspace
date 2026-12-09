@@ -252,6 +252,55 @@
     "allow": true
   },
   {
+    "name": "review cap after a ws.py given as an option's value is refused (the follow-up to M4 slice L5, review round 1)",
+    "event": {
+      "command": "python3 -X ws.py ws.py review cap 40"
+    },
+    "allow": false
+  },
+  {
+    "name": "review cap after a launcher given as an option's value is refused (the follow-up to M4 slice L5, review round 1)",
+    "event": {
+      "command": "python3 -X launch.sh -O ws.py review cap 40"
+    },
+    "allow": false
+  },
+  {
+    "name": "teach-back after a start.py that runs another script is refused (the follow-up to M4 slice L5, review round 1)",
+    "event": {
+      "command": "python3 -X start.py -X a.py ws.py teach-back"
+    },
+    "allow": false
+  },
+  {
+    "name": "bash -O and its value before ws.py review cap is refused (the follow-up to M4 slice L5, review round 1)",
+    "event": {
+      "command": "bash -O extglob ws.py review cap 40"
+    },
+    "allow": false
+  },
+  {
+    "name": "review's own word that find -exec supplies is refused (the follow-up to M4 slice L5, review round 1)",
+    "event": {
+      "command": "find . -name cap -exec python3 ws.py review {} ;"
+    },
+    "allow": false
+  },
+  {
+    "name": "ws.py ledger --add of a file named ws.py passes (the follow-up to M4 slice L5, review round 1)",
+    "event": {
+      "command": "python3 ws.py ledger --add ws.py"
+    },
+    "allow": true
+  },
+  {
+    "name": "an option xargs supplies to ws.py ledger passes, a limit the README names: the command refuses itself when no person runs it (the follow-up to M4 slice L5, review round 1)",
+    "event": {
+      "command": "echo --close | xargs python3 ws.py ledger"
+    },
+    "allow": true
+  },
+  {
     "name": "the launcher's script form, wslib/launch.sh ws.py, is refused (G4 fix round 2)",
     "event": {
       "command": "wslib/launch.sh ws.py ledger --close"

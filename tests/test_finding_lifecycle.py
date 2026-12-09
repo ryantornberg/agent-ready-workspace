@@ -400,6 +400,9 @@ class DeferredRowTests(Lifecycle):
             ('deferred: defect register row "docs/a.md, "The sum""; SEC-12', "security", False,
              "a deferred security finding"),                 # the register row's quoted cell is not the ticket's
             (to_row + "; accepted by RT 2026-13-40", "security", False, "is not a date"),
+            ('deferred: defect register row \u201ccalc.py, add\u201d; SEC-12', "security", False,
+             "names a tracker key, and shows by no quote"),  # a curly quote of the register row is not the ticket's
+            (to_row + "; SEC-12", "security", False, "names a tracker key, and shows by no quote"),
             (to_row, "code", False, None),
             (to_row, "test adequacy", False, None),
             ("declined: calc.py", "security", True, None),   # a decline's basis is judged by its own rule
@@ -411,6 +414,31 @@ class DeferredRowTests(Lifecycle):
                     self.assertIsNone(why)
                 else:
                     self.assertIn(text, why or "")
+
+    def test_an_acceptance_inside_the_register_row_s_quoted_cell_is_no_basis(self):
+        """The follow-up's review, row 10: the acceptance was looked for before the register row's quoted cell was
+        taken out, so a cell that reads like one counted, though a ticket's quote there did not."""
+        found = self.register(REGISTER + "| 2026-12-05 | `calc.py`, accepted by AB 2026-12-01 | x | y | open |\n")
+        why = mk.deferred_without_basis(row('deferred: defect register row "`calc.py`, accepted by AB 2026-12-01"',
+                                            dimension="security"), found)
+        self.assertIn("a deferred security finding", why or "")
+
+    def test_the_mark_refuses_an_earlier_round_s_blocker_declined_with_no_basis(self):
+        """The follow-up's review, row 5: a blocker an earlier round reported, of a dimension that needs no basis,
+        was declined with none, which made the deferral's new rule a choice of word."""
+        self.register()
+        self.tip = self.head()
+        self.review(REPLY.replace("should-fix", "blocker"))
+        self.settle(1, "declined: calc.py defines the sum this way")
+        self.publish()
+        self.commit("calc.py", "def add(a, b):\n    return b + a\n")
+        self.tip = self.head()
+        self.findings_file = self.root / self.review()["findings_record"]
+        self.publish()
+        self.refused("row 1 is a declined code finding")
+        self.settle(1, "declined: calc.py defines the sum this way; accepted by RT 2026-12-09")
+        self.publish()
+        self.mark()
 
     def test_the_mark_refuses_a_deferred_security_finding_with_no_basis(self):
         self.register()
@@ -467,7 +495,7 @@ class DeferredRowTests(Lifecycle):
         self.assertNotEqual(first, later)
         self.assertEqual(defects.newest_record(self.root, "work"), later)
 
-    def test_a_record_not_named_for_a_commit_is_not_read(self):
+    def test_a_record_with_no_completion_record_beside_it_stops_the_check(self):
         self.review(REPLY)
         self.commit("calc.py", "def add(a, b):\n    return b + a\n")       # HEAD is past the record's commit, so it wins if read
         named = self.findings_file.with_name("HEAD.md")
@@ -538,6 +566,31 @@ class DeferredRowTests(Lifecycle):
             defects.check(self.root, out=quiet)
         self.assertIn("give --record", str(caught.exception))
         self.assertIn(later.relative_to(self.root).as_posix(), str(caught.exception))
+
+    def test_a_branch_stacked_on_another_reads_the_record_its_history_holds(self):
+        """The follow-up's review, row 34: a branch made from another branch, with no record of its own, holds that
+        branch's reviewed commit after its merge base with main, so that record's deferrals are its own to keep."""
+        self.register()
+        self.tip = self.head()
+        self.review(REPLY)
+        self.settle(1, 'deferred: defect register row "calc.py, sub"')
+        self.records()
+        self.git("checkout", "-q", "-b", "stacked")
+        self.assertEqual(defects.newest_record(self.root, "stacked"), self.findings_file)
+        lines = []
+        self.assertEqual(defects.check(self.root, out=lines.append), 1)
+        self.assertIn("which is closed", "\n".join(lines))
+
+    def test_a_repository_with_no_main_asks_for_the_record(self):
+        """The follow-up's review, row 41: with neither main nor origin/main, the check passed on the collector's
+        remedy, --base, which it does not take."""
+        self.review(REPLY)
+        self.git("update-ref", "-d", "refs/remotes/origin/main")
+        self.git("branch", "-D", "main")
+        with self.assertRaises(defects.DefectsError) as caught:
+            defects.newest_record(self.root, "work")
+        self.assertIn("give --record with the record to read", str(caught.exception))
+        self.assertIn("takes neither --base nor --carry", str(caught.exception))
 
     def test_a_renamed_branch_s_record_is_read(self):
         """The review of c7ee452, row 131: after `git branch -m`, the check looked only in the new name's folder,
