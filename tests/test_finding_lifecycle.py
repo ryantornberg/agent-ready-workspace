@@ -423,6 +423,14 @@ class DeferredRowTests(Lifecycle):
                                             dimension="security"), found)
         self.assertIn("a deferred security finding", why or "")
 
+    def test_a_register_cell_that_holds_another_cell_s_quote_is_taken_out_whole(self):
+        """The follow-up's review, round 2, row 44: the cells were taken out in set order, so a shorter cell inside a
+        longer one could leave a piece in quotes that passed for the ticket's quote."""
+        cells = ["The sum of all", 'docs/a.md, "The sum of all"']     # the shorter first, as a set may give them
+        for order in (cells, cells[::-1]):
+            text = defects.unquoted('deferred: defect register row "docs/a.md, "The sum of all""; SEC-12', order)
+            self.assertNotIn('"', text)
+
     def test_the_mark_refuses_an_earlier_round_s_blocker_declined_with_no_basis(self):
         """The follow-up's review, row 5: a blocker an earlier round reported, of a dimension that needs no basis,
         was declined with none, which made the deferral's new rule a choice of word."""

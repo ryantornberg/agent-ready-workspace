@@ -2165,7 +2165,7 @@
     "allow": false
   },
   {
-    "name": "python3 -O ws.py review collect naming a record is refused, as the narrow reading misreads -O (the follow-up to M4 slice L5, round rule 3)",
+    "name": "python3 -O ws.py, Python's -O taking no value, runs the review's own command and passes (the follow-up to M4 slice L5, review round 2)",
     "event": {
       "version": 1,
       "command": "python3 -O ws.py review collect --carry docs/records/reviews/findings/m4-x/0123456789ab.md",
@@ -2181,6 +2181,186 @@
           "/w/other-wt"
         ],
         "cwd": "/w/ws"
+      }
+    },
+    "allow": true
+  },
+  {
+    "name": "a script after Python's -O, then ws.py naming a record, is not the review's own command and is refused (the follow-up to M4 slice L5, review round 2)",
+    "event": {
+      "version": 1,
+      "command": "python3 -O x.py ws.py review collect --carry docs/records/reviews/findings/m4-x/0123456789ab.md",
+      "cwd": "/w/ws",
+      "git_config": {
+        "home": "/Users/me",
+        "files": []
+      },
+      "worktrees": {
+        "tops": [
+          "/w/ws",
+          "/w/ws/.claude/worktrees/wt",
+          "/w/other-wt"
+        ],
+        "cwd": "/w/ws"
+      }
+    },
+    "allow": false
+  },
+  {
+    "name": "ws.py after Python's -i, which runs standard input after the script, naming a record, is refused (the follow-up to M4 slice L5, review round 2)",
+    "event": {
+      "version": 1,
+      "command": "python3 -i ws.py review collect --carry docs/records/reviews/findings/m4-x/0123456789ab.md",
+      "cwd": "/w/ws",
+      "git_config": {
+        "home": "/Users/me",
+        "files": []
+      },
+      "worktrees": {
+        "tops": [
+          "/w/ws",
+          "/w/ws/.claude/worktrees/wt",
+          "/w/other-wt"
+        ],
+        "cwd": "/w/ws"
+      }
+    },
+    "allow": false
+  },
+  {
+    "name": "the Windows launcher's version option before ws.py, naming a record, passes (the follow-up to M4 slice L5, review round 2)",
+    "event": {
+      "version": 1,
+      "command": "py -3 ws.py review collect --carry docs/records/reviews/findings/m4-x/0123456789ab.md",
+      "cwd": "/w/ws",
+      "git_config": {
+        "home": "/Users/me",
+        "files": []
+      },
+      "worktrees": {
+        "tops": [
+          "/w/ws",
+          "/w/ws/.claude/worktrees/wt",
+          "/w/other-wt"
+        ],
+        "cwd": "/w/ws"
+      }
+    },
+    "allow": true
+  },
+  {
+    "name": "python3 -X utf8 ws.py merge passes where the policy is agent (the follow-up to M4 slice L5, review round 2)",
+    "event": {
+      "version": 1,
+      "command": "python3 -X utf8 ws.py merge 5",
+      "cwd": "/w/ws",
+      "git_config": {
+        "home": "/Users/me",
+        "files": []
+      },
+      "worktrees": {
+        "tops": [
+          "/w/ws",
+          "/w/ws/.claude/worktrees/wt",
+          "/w/other-wt"
+        ],
+        "cwd": "/w/ws"
+      },
+      "repositories": {
+        "file": "outward-repos.json",
+        "repositories": [
+          {
+            "host": "github.com",
+            "owner": "o",
+            "name": "r",
+            "path": "o/r"
+          }
+        ],
+        "unresolved": null
+      },
+      "origin": "github.com/o/r"
+    },
+    "config": {
+      "merge_policy": {
+        "github.com/o/r": "agent"
+      }
+    },
+    "allow": true
+  },
+  {
+    "name": "python3 -O ws.py merge passes where the policy is agent (the follow-up to M4 slice L5, review round 2)",
+    "event": {
+      "version": 1,
+      "command": "python3 -O ws.py merge 5",
+      "cwd": "/w/ws",
+      "git_config": {
+        "home": "/Users/me",
+        "files": []
+      },
+      "worktrees": {
+        "tops": [
+          "/w/ws",
+          "/w/ws/.claude/worktrees/wt",
+          "/w/other-wt"
+        ],
+        "cwd": "/w/ws"
+      },
+      "repositories": {
+        "file": "outward-repos.json",
+        "repositories": [
+          {
+            "host": "github.com",
+            "owner": "o",
+            "name": "r",
+            "path": "o/r"
+          }
+        ],
+        "unresolved": null
+      },
+      "origin": "github.com/o/r"
+    },
+    "config": {
+      "merge_policy": {
+        "github.com/o/r": "agent"
+      }
+    },
+    "allow": true
+  },
+  {
+    "name": "the launcher given a ws.py outside this repository's working copies is refused where the policy is agent (the follow-up to M4 slice L5, review round 2)",
+    "event": {
+      "version": 1,
+      "command": "bash wslib/launch.sh /tmp/evil/ws.py merge 5",
+      "cwd": "/w/ws",
+      "git_config": {
+        "home": "/Users/me",
+        "files": []
+      },
+      "worktrees": {
+        "tops": [
+          "/w/ws",
+          "/w/ws/.claude/worktrees/wt",
+          "/w/other-wt"
+        ],
+        "cwd": "/w/ws"
+      },
+      "repositories": {
+        "file": "outward-repos.json",
+        "repositories": [
+          {
+            "host": "github.com",
+            "owner": "o",
+            "name": "r",
+            "path": "o/r"
+          }
+        ],
+        "unresolved": null
+      },
+      "origin": "github.com/o/r"
+    },
+    "config": {
+      "merge_policy": {
+        "github.com/o/r": "agent"
       }
     },
     "allow": false

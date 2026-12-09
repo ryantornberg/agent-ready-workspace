@@ -185,8 +185,8 @@ def _judge_recheck(values, reply):
             continue
         fields = cells(text)
         number = re.fullmatch(r"(?:row\s+)?(\d+)", _plain(fields[0]))
-        if number and number.group(1) in sent:
-            found.setdefault(number.group(1), []).append((fields, line.strip()))
+        if number and str(int(number.group(1))) in sent:        # `row 023` is row 23 (round 2, row 45)
+            found.setdefault(str(int(number.group(1))), []).append((fields, line.strip()))
         elif not (number and _in_form(fields)) and not _separator(fields) and not _recheck_header(fields):
             return False, (f"its reply holds a line with a bar that is no row's line in the form row NUMBER | "
                            f"confirmed or reopened | evidence: {line.strip()[:60]}"), []
@@ -420,8 +420,6 @@ def _found(root, branch, tip, base, span, at_tip=False):
             raise CollectError(f"{place.relative_to(root).as_posix()} names no tip, or its findings record {named} "
                                f"is missing. The guards refuse an agent's write there: ask a person to restore it "
                                f"from the commit that added it")
-        if written == tip and not at_tip:
-            continue
         info = read_findings(path)
         if info["tip"] != written:
             raise CollectError(f"{named}'s line `### Review of` names {str(info['tip'])[:12] or 'no commit'}, but "

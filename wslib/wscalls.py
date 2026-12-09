@@ -13,7 +13,7 @@ with the answer. It holds names and rules only, imports only `re` and the engine
 - To exempt, read narrowly (`read(call)`): ws.py only as the program or the runner's first operand, its
   options walked, and nothing after `-c`, `-m` or an option the walk cannot place. A wrong answer there refuses a
   line it might have passed; the reverse needs a single-letter option that takes a value and that the walk does not
-  know, such as Python 2's `-Q`, and a file the agent wrote, as the README's limits say of every guard.
+  know, and a file the agent wrote, as the README's limits say of every guard.
 
 The option walk had been the refusals' reading too, and each review found a spelling it misread: a shortened or
 computed `--root`, then Python's `-O` taken for bash's, then a command word xargs supplies (M4 slice L6, review rows
@@ -34,37 +34,56 @@ from . import secretrules
 
 STARTERS = ("ws.py", "launch.sh", "start.py")
 RUNNERS = re.compile(r"^(?:python[\d.]*|py|sh|bash|zsh|dash|ksh)$")   # each runs its first operand as a script
-RUNNER_VALUES = ("-X", "-W", "-o", "-O")      # the narrow walk's options that take the next word, Python's, a shell's
+PYTHON = re.compile(r"^(?:python[\d.]*|py)$")
+# The narrow walk's options that take the next word as their value, each runner's own: Python's `-O` takes none, a
+# shell's takes one (the follow-up's review, round 2, row 43).
+VALUES = {"python": ("-X", "-W", "-Q"), "shell": ("-o", "-O")}
+STOPS = {"python": ("c", "m", "i"), "shell": ("c", "i")}   # code, a module, or standard input after the script
+VERSION = re.compile(r"^-\d+(?:\.\d+)?$")                   # the Windows launcher's `py -3` or `py -3.11`
+
+
+def _gate(words):
+    """"program" when the program is ws.py or a launcher, "python" or "shell" when it is a runner, else None."""
+    name = secretrules.program_name(words[0])
+    if name in STARTERS:
+        return "program"
+    if RUNNERS.match(name):
+        return "python" if PYTHON.match(name) else "shell"
+    return None
 
 
 def starters(words):
     """The indexes in words that may start ws.py: the program when it is ws.py or a launcher, else each word a Python
     or a shell is given that names one. A file name another program is given, such as `wc -l ws.py`, is not one."""
-    if secretrules.program_name(words[0]) in STARTERS:
+    kind = _gate(words)
+    if kind == "program":
         return [0]
-    if not RUNNERS.match(secretrules.program_name(words[0])):
+    if kind is None:
         return []
     return [index for index, word in enumerate(words[1:], 1) if secretrules.program_name(word) in STARTERS]
 
 
 def starter(words):
     """The index in words of ws.py or its launcher when the command runs it: as the program, or as the first operand
-    of a Python or a shell, read over its options; None after `-c` or `-m`, and None after an option the walk cannot
-    place, such as `-OX` or `--rcfile`, which may take the next word as its value (the follow-up's instruction review
-    of round 1). Only a single-letter flag, or one of `RUNNER_VALUES` with its value, is passed over."""
-    if secretrules.program_name(words[0]) in STARTERS:
+    of a Python or a shell, read over that runner's options. It gives None after `-c`, `-m` or `-i`, and after an
+    option the walk cannot place, such as `-OX` or `--rcfile`, which may take the next word as its value (the
+    follow-up's instruction review of round 1). Only a single-letter flag, one of the runner's `VALUES` with its
+    value, or the Windows launcher's version, is passed over."""
+    kind = _gate(words)
+    if kind == "program":
         return 0
-    if not RUNNERS.match(secretrules.program_name(words[0])):
+    if kind is None:
         return None
     skip = False
     for index, word in enumerate(words[1:], 1):
         if skip:
             skip = False
-        elif word in ("-c", "-m") or (word.startswith("-") and word[1:2] in ("c", "m") and not word.startswith("--")):
-            return None                          # code or a module, not a script
-        elif word in RUNNER_VALUES:
+        elif word.startswith("-") and not word.startswith("--") and any(c in STOPS[kind] for c in word[1:2]):
+            return None                          # code, a module, or standard input, not only a script
+        elif word in VALUES[kind]:
             skip = True
-        elif word.startswith("-") and not re.fullmatch(r"-[A-Za-z]", word):
+        elif word.startswith("-") and not (re.fullmatch(r"-[A-Za-z]", word) or
+                                           (secretrules.program_name(words[0]) == "py" and VERSION.match(word))):
             return None                          # an option whose value the walk cannot place
         elif not word.startswith("-"):
             return index if secretrules.program_name(word) in STARTERS else None

@@ -69,9 +69,10 @@ def quoted(disposition, cells):
 
 
 def unquoted(disposition, cells):
-    """The disposition, plain, with each of the cells it quotes whole taken out, as `quoted` finds them."""
+    """The disposition, plain, with each of the cells it quotes whole taken out, as `quoted` finds them, the longest
+    first, so a cell inside another is not taken out of it (the follow-up's review, round 2, row 44)."""
     text = plain(disposition)
-    for cell in quoted(text, cells):
+    for cell in sorted(quoted(text, cells), key=len, reverse=True):
         for left, right in QUOTES:
             text = text.replace(f"{left}{cell}{right}", "")
     return text
