@@ -532,3 +532,10 @@ A class is counted from a record's findings, leaving out a finding the author de
 | [2026-12-09-m4f-review-orchestrator.md](2026-12-09-m4f-review-orchestrator.md) | `docs/playbooks/review-orchestrator.md` | contradiction, step |
 | [2026-12-09-m4f-teach-back.md](2026-12-09-m4f-teach-back.md) | `docs/playbooks/teach-back.md` | step |
 | [2026-12-09-m4f-procedure-endings.md](2026-12-09-m4f-procedure-endings.md) | `docs/procedure-endings.md` | step, eval-case |
+| [2026-12-09-m4f2-readme.md](2026-12-09-m4f2-readme.md) | `README.md` | none |
+| [2026-12-09-m4f2-code-review.md](2026-12-09-m4f2-code-review.md) | `docs/code-review.md` | none |
+| [2026-12-09-m4f2-defect-register-template.md](2026-12-09-m4f2-defect-register-template.md) | `docs/templates/defect-register.md` | enforcement |
+| [2026-12-09-m4f2-review-orchestrator.md](2026-12-09-m4f2-review-orchestrator.md) | `docs/playbooks/review-orchestrator.md` | contradiction, step |
+| [2026-12-09-m4f2-0004-the-hook-contract.md](2026-12-09-m4f2-0004-the-hook-contract.md) | `docs/decisions/0004-the-hook-contract.md` | enforcement |
+| [2026-12-09-m4f2-0023-the-merge-policy.md](2026-12-09-m4f2-0023-the-merge-policy.md) | `docs/decisions/0023-the-merge-policy.md` | placement |
+| [2026-12-09-m4f2-teach-back.md](2026-12-09-m4f2-teach-back.md) | `docs/playbooks/teach-back.md` | step |
