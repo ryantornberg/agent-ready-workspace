@@ -11,7 +11,7 @@ with the answer. It holds names and rules only, imports only `re` and the engine
   option's value, read alike. The words a runner such as xargs supplies when the command runs count as one more
   word computed then.
 - To exempt, read narrowly (`read(call)`): ws.py only as the program or the runner's first operand, its
-  options walked, and nothing after `-c` or `-m`. A wrong answer there refuses a line it might have passed, never
+  options walked, and nothing after `-c`, `-m` or an option the walk cannot place. A wrong answer there refuses a line it might have passed, never
   the reverse.
 
 The option walk had been the refusals' reading too, and each review found a spelling it misread: a shortened or
@@ -48,7 +48,9 @@ def starters(words):
 
 def starter(words):
     """The index in words of ws.py or its launcher when the command runs it: as the program, or as the first operand
-    of a Python or a shell, read over its options; None after `-c` or `-m`."""
+    of a Python or a shell, read over its options; None after `-c` or `-m`, and None after an option the walk cannot
+    place, such as `-OX` or `--rcfile`, which may take the next word as its value (the follow-up's instruction review
+    of round 1). Only a single-letter flag, or one of `RUNNER_VALUES` with its value, is passed over."""
     if secretrules.program_name(words[0]) in STARTERS:
         return 0
     if not RUNNERS.match(secretrules.program_name(words[0])):
@@ -61,6 +63,8 @@ def starter(words):
             return None                          # code or a module, not a script
         elif word in RUNNER_VALUES:
             skip = True
+        elif word.startswith("-") and not re.fullmatch(r"-[A-Za-z]", word):
+            return None                          # an option whose value the walk cannot place
         elif not word.startswith("-"):
             return index if secretrules.program_name(word) in STARTERS else None
     return None

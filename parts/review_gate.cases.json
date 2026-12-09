@@ -2186,6 +2186,65 @@
     "allow": false
   },
   {
+    "name": "ws.py after a combined short option, naming a record, is not the review's own command and is refused (the follow-up to M4 slice L5, instruction review of round 1)",
+    "event": {
+      "version": 1,
+      "command": "python3 -OX ws.py review collect --carry docs/records/reviews/findings/m4-x/0123456789ab.md",
+      "cwd": "/w/ws",
+      "git_config": {
+        "home": "/Users/me",
+        "files": []
+      },
+      "worktrees": {
+        "tops": [
+          "/w/ws",
+          "/w/ws/.claude/worktrees/wt",
+          "/w/other-wt"
+        ],
+        "cwd": "/w/ws"
+      }
+    },
+    "allow": false
+  },
+  {
+    "name": "ws.py after a long option that may take it as its value, naming a record, is not the review's own command and is refused (the follow-up to M4 slice L5, instruction review of round 1)",
+    "event": {
+      "version": 1,
+      "command": "bash --rcfile ws.py review collect --carry docs/records/reviews/findings/m4-x/0123456789ab.md",
+      "cwd": "/w/ws",
+      "git_config": {
+        "home": "/Users/me",
+        "files": []
+      },
+      "worktrees": {
+        "tops": [
+          "/w/ws",
+          "/w/ws/.claude/worktrees/wt",
+          "/w/other-wt"
+        ],
+        "cwd": "/w/ws"
+      }
+    },
+    "allow": false
+  },
+  {
+    "name": "the review's own command after python3 -u still passes (the follow-up to M4 slice L5, instruction review of round 1)",
+    "event": {
+      "version": 1,
+      "command": "python3 -u ws.py review collect --carry docs/records/reviews/findings/m4-x/0123456789ab.md",
+      "cwd": "/w/ws",
+      "worktrees": {
+        "tops": [
+          "/w/ws",
+          "/w/ws/.claude/worktrees/wt",
+          "/w/other-wt"
+        ],
+        "cwd": "/w/ws"
+      }
+    },
+    "allow": true
+  },
+  {
     "name": "another script given ws.py's words is refused",
     "event": {
       "version": 1,
