@@ -41,3 +41,23 @@ Read beside it: `AGENTS.md`, `INDEX.md`, `docs/changing-the-machinery.md`, decis
 - enforcement: the deferral basis is held by `test_the_mark_refuses_a_deferred_security_finding_with_no_basis` and `test_the_mark_refuses_an_earlier_round_s_blocker_deferred_with_no_basis`. The collector's refusal is held by `test_collecting_a_complete_tip_again_as_not_complete_writes_nothing`. The reply rule is held by `test_any_other_line_with_a_bar_refuses_the_reply`. The template's wording is held by the `dispatch_templates` check, which is why finding 1 fails the commit. Verified, read.
 - placement: "The gate" states the engine rule in a clause and links changing the machinery. The lifecycle links "Collecting" for the record search, and does not restate it. Verified, read.
 - eval-case: the page is marked `proof: unproven`, `prove-by: M6`. Verified, read.
+
+## Re-check
+
+A fresh session at the worker tier re-checked the page on 2026-12-09. It worked in a folder at d142b39 that holds the pages as the author left them, with the change, `git diff 0724164` with the pages, in `.dispatch/change.diff`. Read: "Collecting", "The mark", "The gate", "The finding lifecycle" and the re-check template on the page; `wslib/templates/review-recheck.txt` in the folder; `wslib/collect.py` (`_judge_recheck`, `_in_form`, `_recheck_header`, `collect`, `_was_complete`), `wslib/defects.py` (`newest_record`, `check`) and `wslib/mark.py` (`deferred_without_basis`, `refusals`) in the diff. The session had no shell, so nothing was run.
+
+| # | Verdict | Evidence |
+|---|---|---|
+| 1 | Settled. | `wslib/templates/review-recheck.txt` now holds, at its line 21, "Write no other line with a bar, such as a note that quotes a command or a table, except a table's header with a Verdict column, and its separator: one refuses the whole reply.", the same text the page prints at its line 288, so the printed block and the file agree and `ws.py dispatch` sends the line. Verified, read: both files. Inferred: that `dispatch_templates` passes, since no check was run here. |
+| 2 | Settled. | "Collecting" now names the header the code accepts, one "which has a field that reads `Verdict` and no digit in its first, such as `\| Row \| Verdict \| Evidence \|`", and the template says "a table's header with a Verdict column". That matches `_recheck_header`. The page also says "A line in the form for a row the re-check was not sent, and a bar written as `\|`, do not refuse it", which matches `_judge_recheck`: a line with no unescaped bar is skipped, and one whose number is not sent passes when `_in_form` holds. Verified, read. |
+| 3 | Settled. | The lifecycle row now reads "`defects check` finds the newest record as [collecting] finds the one a round carries ... it asks for `--record`", with `defects check` as the subject. That matches `newest_record`, which calls `collect.previous` with `at_tip=True` and raises an error naming `--record`. Verified, read. |
+
+What a fix broke:
+
+- Nothing. The new template line and the "Collecting" paragraph name the same header rule, and the lifecycle row's deferral basis agrees with "The mark", which already says a blocker first reported in the marked round passes only when declined. Verified, read.
+
+What the first reading missed:
+
+- Not blocking, step. "Collecting" says "collect each round before you merge a main that changed a template, and do not collect an earlier tip again after such a merge." A template can also change on the branch itself, as this change edits `review-recheck.txt`. A round dispatched before that commit and not yet collected then holds prompts that no longer match the working copy's template, so its tip, not yet complete, is rewritten as not complete, as the same paragraph says. The page names a merge of main as the only way this happens. Say "before you commit or merge a change to a template". Verified, read: the paragraph and `collect`. Inferred: that a branch would dispatch a round, then change a template, before collecting.
+
+Author's dispositions after the re-check, 2026-12-09: fixed, "Collecting" now says to collect each round before you commit or merge a change to a template. No further re-check.

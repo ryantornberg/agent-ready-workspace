@@ -1,0 +1,80 @@
+{
+ "version": 1,
+ "template": "instruction-recheck",
+ "label": "instruction-recheck",
+ "branch": "m4/followup",
+ "tip": "d142b39198520e38b594cb6e1e636c9f67b9866f",
+ "base": null,
+ "repository": ".",
+ "worktree": "dispatch-d142b3919852-instruction-recheck-85534-3744",
+ "round": null,
+ "tier": "worker",
+ "model": "opus",
+ "effort": "medium",
+ "tool": "claude-code",
+ "attempt": 1,
+ "counts": false,
+ "whole_branch": false,
+ "inputs": {
+  "pages": "docs/changing-the-machinery.md, docs/decisions/0023-the-merge-policy.md, docs/playbooks/review-orchestrator.md, docs/playbooks/teach-back.md, docs/procedure-endings.md",
+  "record paths": "docs/records/instruction-reviews/2026-12-09-m4f-changing-the-machinery.md, docs/records/instruction-reviews/2026-12-09-m4f-0023-the-merge-policy.md, docs/records/instruction-reviews/2026-12-09-m4f-review-orchestrator.md, docs/records/instruction-reviews/2026-12-09-m4f-teach-back.md, docs/records/instruction-reviews/2026-12-09-m4f-procedure-endings.md",
+  "base commit": "0724164a54bf3738d1f2c6a27a993c68d87cc9ef"
+ },
+ "prompt": "Tier: worker\n\nRe-check these guidance pages after a fix round: docs/changing-the-machinery.md, docs/decisions/0023-the-merge-policy.md, docs/playbooks/review-orchestrator.md, docs/playbooks/teach-back.md, docs/procedure-endings.md\nTheir records: docs/records/instruction-reviews/2026-12-09-m4f-changing-the-machinery.md, docs/records/instruction-reviews/2026-12-09-m4f-0023-the-merge-policy.md, docs/records/instruction-reviews/2026-12-09-m4f-review-orchestrator.md, docs/records/instruction-reviews/2026-12-09-m4f-teach-back.md, docs/records/instruction-reviews/2026-12-09-m4f-procedure-endings.md\nYour working folder holds the pages as the author left them. The change, git diff 0724164a54bf3738d1f2c6a27a993c68d87cc9ef with those pages, is in the file .dispatch/change.diff there.\nIn each record, write the section \"Re-check\" as docs/playbooks/instruction-review.md says under \"The record\": a verdict on each finding, then what a fix broke and what the first reading missed.\nEdit nothing else.\nReply with each record's path and its count of verdicts.\nEnd the reply with this line, and write nothing after it:\nRe-check complete",
+ "prompt_sha256": "09a12e2da9cac08d72628de7a470e7dfc9eb2497e22d7a2d2ed2eded1935067e",
+ "session": "23b32e07-ed68-46fb-a56b-a0e882a53c6a",
+ "started": "2026-12-09T15:13:30Z",
+ "limit_seconds": 1800,
+ "ended": "2026-12-09T15:16:04Z",
+ "duration_seconds": 153.2,
+ "outcome": "closed",
+ "reply": "I've written the \"Re-check\" section in all five records. Every one of the 10 findings is settled (**verified**: I compared the current pages and code with each finding). I had no shell, so no check or test was run. I edited nothing besides these five sections.\n\n| Record | Verdicts |\n|---|---|\n| `docs/records/instruction-reviews/2026-12-09-m4f-changing-the-machinery.md` | 2 |\n| `docs/records/instruction-reviews/2026-12-09-m4f-0023-the-merge-policy.md` | 1 |\n| `docs/records/instruction-reviews/2026-12-09-m4f-review-orchestrator.md` | 3 |\n| `docs/records/instruction-reviews/2026-12-09-m4f-teach-back.md` | 1 |\n| `docs/records/instruction-reviews/2026-12-09-m4f-procedure-endings.md` | 3 |\n\nNone of the new findings is blocking:\n\n- **changing-the-machinery (a fix broke):** step 6 counts a detached HEAD as on main only when it is at `origin/main`'s commit. A local `main` gets no such condition, so one with unpushed commits still counts. **Verified** by reading the page; that an agent reads it that way is **inferred**.\n- **review-orchestrator (the first reading missed):** \"Collecting\" says a template change only arrives by merging main. A template can also change on the branch itself, as this change does to `review-recheck.txt`. **Verified** by reading the page and `collect`; that the case comes up is **inferred**.\n- **teach-back (a fix broke):** step 6's check compares commits against every file under `marks/`, review marks included, so a review mark would also stop the push. **Verified** in `wslib/mark.py` and `wslib/teachback.py`; that it happens is **inferred**.\n- **teach-back (the first reading missed):** step 1 says a branch's commits keep their ids because the branch merges with a merge commit. That fails if the branch is rebased first, and nothing then stops it. **Verified** by reading steps 1 and 6 and \"Collecting\"; that such a rebase happens is **inferred**.\n- **procedure-endings (a fix broke):** the new sentence says a commit with a teach-back mark \"must not be moved here\", with no exception. Teach-back's step 6 lets the person rebase it. **Verified** by reading both pages.\n\nRe-check complete",
+ "usage": {
+  "input_tokens": 36,
+  "cache_creation_input_tokens": 84946,
+  "cache_read_input_tokens": 1146716,
+  "output_tokens": 16923,
+  "output_tokens_details": {
+   "thinking_tokens": 6833
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 84946,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 820,
+    "cache_read_input_tokens": 83535,
+    "cache_creation_input_tokens": 7124,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 7124
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null,
+  "total_cost_usd": 1.2475152
+ },
+ "transcript_sha256": "87fca3912e26c896377e56d362f5661bd20380152f6b4992be1d3ef1828e66f8",
+ "writes": [
+  "docs/records/instruction-reviews/2026-12-09-m4f-changing-the-machinery.md",
+  "docs/records/instruction-reviews/2026-12-09-m4f-0023-the-merge-policy.md",
+  "docs/records/instruction-reviews/2026-12-09-m4f-review-orchestrator.md",
+  "docs/records/instruction-reviews/2026-12-09-m4f-teach-back.md",
+  "docs/records/instruction-reviews/2026-12-09-m4f-procedure-endings.md"
+ ],
+ "reported_model": "claude-opus-5-5",
+ "owner": {
+  "pid": 85534,
+  "host": "457220f46293"
+ }
+}

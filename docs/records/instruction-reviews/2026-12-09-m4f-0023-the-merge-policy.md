@@ -30,3 +30,19 @@ Read beside it: `AGENTS.md`, `INDEX.md`, `docs/layout.md` ("The opening", on ame
 - enforcement: the first amendment says no command refuses an engine change from elsewhere, so the pages are the only guard. That is a true statement that the rule has no enforcement. The second amendment's claims match the code. To refuse, `wscalls.read` reads broadly, and the hook's merge rule calls `_ws(call)` that way. To exempt, `_own_command` calls `_ws(call, strict=True)`. The cases `python3 -O ws.py merge in a person repository is refused` and `a merge word xargs supplies to ws.py in a person repository is refused` hold the two refusals. Verified, read.
 - placement: both changes are dated "Amended" paragraphs on the bullets they change, as layout's rule for a frozen decision record asks. Q155's answer matches the plan's entry: an agent may merge an engine change only from a working copy on main. Verified, read.
 - eval-case: a decision record asks no behavior of an agent on its own, and carries no proof mark. Verified, read.
+
+## Re-check
+
+A fresh session at the worker tier re-checked the page on 2026-12-09. It worked in a folder at d142b39 that holds the pages as the author left them, with the change, `git diff 0724164` with the pages, in `.dispatch/change.diff`. Read: the page's **In short** line and "Decision" and "What it gave up" sections; changing the machinery's step 6; the README's limits; `parts/review_gate.py` and `wslib/wscalls.py` in the diff; `AGENTS.md`. The session had no shell, so nothing was run.
+
+| # | Verdict | Evidence |
+|---|---|---|
+| 1 | Settled. | The **In short** line now reads "In an `agent` repository, agents publish and merge once CI passes, except what changing the machinery leaves to a person: a change to `.github/workflows/`, and the publishing of a change to the engine, which an agent merges only from a working copy on main." That agrees with the amended `agent` bullet and with changing the machinery's step 6, so a reader of the summary alone no longer takes an engine change as an agent's to publish. Verified, read. |
+
+What a fix broke:
+
+- Nothing. The new **In short** wording names the same two exceptions as the `agent` bullet, in the same terms. The other thing changing the machinery leaves to a person, a pull request on a base from before slice L3 or L6, is a property of the base, which this page's own bullet "A pull request whose base is from before this slice is a person's to publish and merge" states; the summary need not carry it. Verified, read.
+
+What the first reading missed:
+
+- Nothing new in the scope. Verified, read.

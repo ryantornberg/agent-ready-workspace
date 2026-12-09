@@ -31,3 +31,23 @@ Read beside it: `AGENTS.md`, `INDEX.md`, `docs/playbooks/teach-back.md` (steps 1
 - trigger: the purpose line, the **In short** line and the headings are unchanged. Verified, read.
 - enforcement: the new stop says "never" of a commit this section moves. It carries no rules row and no check, and its result is a mark that names a commit main lacks, not a write where an agent may not. The rules table's `prose` rows cover the page's other rules. Verified, read.
 - placement: the machinery row links changing the machinery and does not restate what it leaves to a person. Where the teach-back rule should live is covered by finding 3. Verified, read.
+
+## Re-check
+
+A fresh session at the worker tier re-checked the page on 2026-12-09. It worked in a folder at d142b39 that holds the pages as the author left them, with the change, `git diff 0724164` with the pages, in `.dispatch/change.diff`. Read: "The push", its table and "When main has moved"; teach-back's steps 1 and 6 and "The mark"; `wslib/teachback.py` and `wslib/mark.py` for the mark's file name; changing the machinery's step 6. The session had no shell, so nothing was run.
+
+| # | Verdict | Evidence |
+|---|---|---|
+| 1 | Settled. | Teach-back's step 6 now gives the check: "compare the first 12 characters of each in `git log --format=%H origin/main..HEAD` with the names of the marks under `docs/records/reviews/marks/`". Mark files are named by `tip[:12]`, as `mark_path` in `wslib/mark.py` builds them, so the comparison finds a marked commit. After the stop it names the person's two ways on: "merge `origin/main` and push, which keeps the marked commit, or rebase, push, and run the teach-back again at the new commit." Verified, read. |
+| 2 | Settled. | The row "Pages only, in a worktree" now runs `git pull --rebase origin main` only "once [teach-back's step 6] finds no marked commit among those it moves", and teach-back's step 6 names "its row for a worktree" among the pushes the check covers. Verified, read. |
+| 3 | Settled. | The rule moved to teach-back's step 6, a page marked `prove-by: M6`. This page's "When main has moved" now opens with one sentence that says why a marked commit is not moved and links the check, and asks no steps of its own. Verified, read. |
+
+What a fix broke:
+
+- Not blocking, contradiction. The new opening sentence says "a commit a [teach-back] mark names must not be moved here", with no exception. Teach-back's step 6, which it links, lets the person choose to "rebase, push, and run the teach-back again at the new commit", which moves the marked commit. The "here" means the agent's push under this section, and the link leads to the exception, so an agent that follows the link is not misled. Label the person's choice as the exception, such as "an agent never moves one here; the person may, as teach-back's step 6 says". Verified, read: both pages.
+
+What the first reading missed:
+
+- Nothing new in the scope. The machinery row's clause "but for what that page leaves to a person" agrees with changing the machinery's step 6 as it now stands, which leaves the publishing of an engine change to a person and lets an agent merge one only from a working copy on main. Verified, read.
+
+Author's dispositions after the re-check, 2026-12-09: fixed, the opening sentence now says an agent never moves a marked commit here, and the person may, as teach-back's step 6 says. No further re-check.

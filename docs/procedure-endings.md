@@ -94,7 +94,7 @@ This holds for every page commit the procedure makes, including one made by a pr
 
 ### When main has moved
 
-A rebase or a cherry-pick gives each commit a new id, so a commit a [teach-back](playbooks/teach-back.md) mark names must not be moved here: before you move any, do the check [teach-back's step 6](playbooks/teach-back.md#steps) gives.
+A rebase or a cherry-pick gives each commit a new id, so an agent never moves a commit a [teach-back](playbooks/teach-back.md) mark names here; the person may, as [teach-back's step 6](playbooks/teach-back.md#steps) says. Before you move any, do the check that step gives.
 
 In the main working copy, first run `git status --porcelain --untracked-files=no`.
 
