@@ -2366,6 +2366,45 @@
     "allow": false
   },
   {
+    "name": "the launcher as the program, given a ws.py outside this repository's working copies, is refused where the policy is agent (the follow-up to M4 slice L5, instruction review of round 2)",
+    "event": {
+      "version": 1,
+      "command": "wslib/launch.sh /tmp/evil/ws.py merge 5",
+      "cwd": "/w/ws",
+      "git_config": {
+        "home": "/Users/me",
+        "files": []
+      },
+      "worktrees": {
+        "tops": [
+          "/w/ws",
+          "/w/ws/.claude/worktrees/wt",
+          "/w/other-wt"
+        ],
+        "cwd": "/w/ws"
+      },
+      "repositories": {
+        "file": "outward-repos.json",
+        "repositories": [
+          {
+            "host": "github.com",
+            "owner": "o",
+            "name": "r",
+            "path": "o/r"
+          }
+        ],
+        "unresolved": null
+      },
+      "origin": "github.com/o/r"
+    },
+    "config": {
+      "merge_policy": {
+        "github.com/o/r": "agent"
+      }
+    },
+    "allow": false
+  },
+  {
     "name": "ws.py after a combined short option, naming a record, is not the review's own command and is refused (the follow-up to M4 slice L5, instruction review of round 1)",
     "event": {
       "version": 1,
