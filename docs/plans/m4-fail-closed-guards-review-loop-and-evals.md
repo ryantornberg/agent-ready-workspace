@@ -1119,6 +1119,7 @@ Approved by: Ryan Tornberg, 2026-11-28. His teach-back on the plan is deferred t
 - **2026-12-08, Q152, the maintainer.** The cap on review sessions for `m4/h` goes from 16 to 32. If the third round leads to another fix round, he decides.
 - **2026-12-08, Q153, the maintainer.** One exception to round rule 2: H0b fixes two gaps in the leak rule that its last fixes did not touch, since R3 freezes `evals/run.py`. Entered the same day, after the code.
 - **2026-12-08, Q154, the maintainer.** H0b gets one last fix round, for the third round's four faults, and the cap goes to 40. After it only a blocker holds H0b, and the rest go to the [defect register](../records/defects.md). This is an exception, for H0b's fourth round only, to Q134. It approves no eval run.
+- **2026-12-08, the maintainer.** H0b gets one more harness fix before R3, for how `evals/run.py` handles interrupted runs. A run that a usage limit, an outage, a kill or Ctrl-C cuts short is not recorded. After three runs in a row that were not recorded, a call starts no more; the number is the coordinator's. Two driver-tier sessions read the change alone, code and test adequacy. They earn no mark, and H1's pull request gets the full round. It approves no eval run.
 
 ## Results
 

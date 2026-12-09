@@ -63,8 +63,8 @@ Each finished run is written at once, as evals/runs/<case>/<arm>-<n>.json. A
 run in which the agent never started, or was cut short from outside (an outage, a
 usage limit, a kill, Ctrl-C), is not a trial: nothing is written, and --resume runs
 only the missing ones, refusing if anything the hash covers changed in between. A run
-its agent finished, however badly, or ran out of time in, is always written, unless
-it ran on another model or holds the operator's identity. After three runs in a row
+its agent finished, however badly, or ran out of time in, is always written, unless it ran
+on another model, holds the operator's identity, or left a folder git fails on. After three runs in a row
 that were not recorded, in the order they ended, a call starts no more.
 --finish writes a baseline's or a one-time arm's record from
 the runs on disk when the missing ones cannot be repeated; the record shows each arm's count. A record the gate
@@ -1143,7 +1143,7 @@ def record_runs(args):
                 if len(row) == IN_A_ROW:
                     stop.set()
                     print(f"{IN_A_ROW} runs in a row were not recorded, so this call starts no more. Find the cause first; then "
-                          f"run the same command again with --resume, and without --count", flush=True)
+                          f"go on with --resume, as evals/README.md says under A batch", flush=True)
 
     def ended(ticket, helpers, result):
         try:
