@@ -13,8 +13,9 @@ any round, is still open, a duplicate counted at the stricter severity; no row m
 findings record holds every row the completion record counts, as the collector wrote it; every declined security or
 architecture finding names a tracker key with a quote or a comment id, or an acceptance with initials and an ISO
 date; every row settled by a change names a check that fails without it; every declined row names where the defect now
-lives, as HEAD holds it; every deferred row names an open row of the defect register at HEAD; and every dispatch
-record of the branch in the range was collected. It has no mode that takes the caller's word: it reads the completion
+lives, as HEAD holds it; every deferred row names an open row of the defect register at HEAD, and a deferred
+security or architecture finding, or a deferred blocker from any round, also the basis a decline of it needs; and
+every dispatch record of the branch in the range was collected. It has no mode that takes the caller's word: it reads the completion
 record, which only the collector writes, from transcripts.
 
 `review status` answers `reviewed`, the tip holds a mark, or every commit after a marked one changes only record
@@ -642,6 +643,35 @@ def declined_without_basis(row, every_dimension=False):
             f"2026-11-30")
 
 
+
+def deferred_without_basis(row, found, blocking=False):
+    """Why a deferred row lacks the basis a decline of it would need, or None. A deferral names an open register row,
+    which the author's agent can write; so a deferred security or architecture finding, or a deferred blocker from
+    any round (blocking), also names a tracker key with a quote or a comment id, or an acceptance with a person's
+    initials and an ISO date, as a declined one does (the review of c035272, row 86). The register row's quoted
+    Where cell is not the ticket's quote. found: `defects.register`'s answer."""
+    from . import defects
+    dimension, disposition = collects.dimension_of(row), defects.plain(row[7])
+    if not disposition.lower().startswith("deferred") or not (blocking or dimension in BASIS_DIMENSIONS):
+        return None
+    what = "blocker" if blocking and dimension not in BASIS_DIMENSIONS else f"{dimension} finding"
+    accepted = ACCEPTED.search(disposition)
+    if accepted:
+        try:
+            datetime.date.fromisoformat(accepted.group(2))
+            return None
+        except ValueError:
+            return f"row {row[0]} is a deferred {what} whose acceptance date, {accepted.group(2)}, is not a date"
+    rest = disposition
+    for cell in defects.quoted(disposition, found["open"] | found["closed"]):
+        rest = rest.replace(f'"{cell}"', "").replace(f"\u201c{cell}\u201d", "")
+    if _ticket_shown(rest):
+        return None
+    return (f"row {row[0]} is a deferred {what}: a deferral of one needs the basis a decline needs, a tracker key with "
+            f"a quote from the ticket or a comment id, or an acceptance with a person's initials and an ISO date, "
+            f"such as: deferred: defect register row \"calc.py, add\"; accepted by AB 2026-11-30")
+
+
 TEST_NAME = re.compile(r"\b(test_\w+)")
 CLASS_NAME = re.compile(r"\b([A-Z]\w*Tests?)\b")
 PART_NAME = re.compile(r"`([a-z][a-z0-9_]*)(?:#([^`]*))?`")
@@ -871,8 +901,10 @@ def refusals(root, branch, reviewed, main=None):
     for row in rows:
         if collects.state(row, every, settled) == "re-check":
             reasons.append(f"row {row[0]} is marked {row[7][:40]!r} and no re-check confirmed it: run a delta round")
+        earlier_blocker = int(row[0]) not in reported and rank.get(row[0], 0) >= collects.RANK["blocker"]
         for why in (declined_without_basis(row), fixed_without_check(row, checks),
-                    declined_without_home(row, checks.holds, register), defects.deferred_problem(row, register)):
+                    declined_without_home(row, checks.holds, register), defects.deferred_problem(row, register),
+                    deferred_without_basis(row, register, earlier_blocker)):
             if why:
                 reasons.append(why)
     span = set(_git(root, "rev-list", f"{completion.get('base')}..{reviewed}", check=False).stdout.split()) \

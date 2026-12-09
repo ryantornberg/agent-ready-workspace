@@ -9,9 +9,10 @@ Some commands exist so a person can step past a rule from their own terminal, wh
 - `ws.py teach-back`, a person's own explanation of a change (M4 slice L5).
 
 Each is refused wherever the parser finds it: `python3 ws.py`, `./ws.py`, the launcher `wslib/launch.sh` and
-`wslib/start.py`, behind a wrapper, in `sh -c` text or after `cd`. argparse reads a unique prefix of a long option
+`wslib/start.py`, behind a wrapper, in `sh -c` text or after `cd`, and as any word a Python or a shell is given,
+whatever its options, as `wscalls.read` reads a call to refuse it. argparse reads a unique prefix of a long option
 as the option, so `--clo` counts as `--close`. A command word that is not literal, the one after ws.py or review's
-own, is refused, since it may spell one of them; other words may be variables, as in `ledger --add $F`, and so is any command the one rule leaves unresolved, as every shell guard but
+own, is refused, since it may spell one of them, and so are the words xargs supplies there; other words may be variables, as in `ledger --add $F`, and so is any command the one rule leaves unresolved, as every shell guard but
 `no_stage_all` refuses one (decision 0022). The commands refuse
 themselves too, when the agent tool's marker variable is set or standard input is not a terminal, so a spelling
 this hook does not read still stops there (wslib/review.py, `not_a_person`). What it cannot see, the README says:
@@ -53,13 +54,12 @@ def _positionals(words):
     return out
 
 
-def _computed_command(call, first):
+def _computed_command(words, first, dynamic):
     """The word that names the ws.py command, or review's own command, when it is not literal; else None. Other words
-    may be variables, such as the paths of `ledger --add $F`, which agents record that way. first: the index in the
-    call's words, its program first, where ws.py's own arguments start."""
-    words, dynamic = list(call["args"]), set(call["dynamic_args"])
+    may be variables, such as the paths of `ledger --add $F`, which agents record that way. words, first and dynamic:
+    as `wscalls.read` gives them, so the words a runner such as xargs supplies count as one computed word."""
     seen, skip = [], False
-    for index in range(first - 1, len(words)):
+    for index in range(first, len(words)):
         word = words[index]
         if skip:
             skip = False
@@ -109,12 +109,11 @@ def decide(event, config):
         return (f"this command cannot be judged: {why}, so it may run a ws.py command only a person runs. Write it "
                 f"with literal words. See {PAGE}")
     for call in shell.analyze(command):
-        words = [call["program"] or ""] + list(call["args"])
-        at = wscalls.starter(words)
-        first = wscalls.ws_arguments(words, at) if at is not None else None
-        if first is None:
+        found = wscalls.read(call)          # read broadly, since this refuses (wslib/wscalls.py)
+        if found is None:
             continue
-        computed = _computed_command(call, first)
+        words, _, first, dynamic = found
+        computed = _computed_command(words, first, dynamic)
         if computed:
             return (f"the ws.py command word {computed} is not literal, so it may spell a command only a person runs, "
                     f"such as review cap. Write the command with literal words. See {PAGE}")

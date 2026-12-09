@@ -210,6 +210,48 @@
     "allow": false
   },
   {
+    "name": "python3 -O ws.py review cap, Python's -O taking no value, is refused (the follow-up to M4 slice L5, round rule 3)",
+    "event": {
+      "command": "python3 -O ws.py review cap 40"
+    },
+    "allow": false
+  },
+  {
+    "name": "ws.py after an option the reader has no rule for is refused (the follow-up to M4 slice L5, round rule 3)",
+    "event": {
+      "command": "python3 --check-hash-based-pycs never ws.py ledger --close"
+    },
+    "allow": false
+  },
+  {
+    "name": "a command word xargs supplies is refused (the follow-up to M4 slice L5, round rule 3)",
+    "event": {
+      "command": "echo review cap 40 | xargs python3 ws.py"
+    },
+    "allow": false
+  },
+  {
+    "name": "review's own word xargs supplies is refused (the follow-up to M4 slice L5, round rule 3)",
+    "event": {
+      "command": "echo cap 40 | xargs python3 ws.py review"
+    },
+    "allow": false
+  },
+  {
+    "name": "python3 -O ws.py ledger, not a person's command, passes (the follow-up to M4 slice L5, round rule 3)",
+    "event": {
+      "command": "python3 -O ws.py ledger"
+    },
+    "allow": true
+  },
+  {
+    "name": "xargs giving ws.py check its arguments passes (the follow-up to M4 slice L5, round rule 3)",
+    "event": {
+      "command": "echo --staged | xargs python3 ws.py check"
+    },
+    "allow": true
+  },
+  {
     "name": "the launcher's script form, wslib/launch.sh ws.py, is refused (G4 fix round 2)",
     "event": {
       "command": "wslib/launch.sh ws.py ledger --close"

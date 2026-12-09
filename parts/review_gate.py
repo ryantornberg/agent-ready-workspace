@@ -144,16 +144,12 @@ def _own_top(path, tops, windows=False):
     return any(path in (f"{top}/ws.py", f"{top}/wslib/launch.sh", f"{top}/wslib/start.py") for top in tops)
 
 
-def _ws(call):
+def _ws(call, strict=False):
     """(the call's words, its program first; the index of ws.py or its launcher; the index where ws.py's own
-    arguments start; the indexes of the words computed when the command runs, as from a variable) when the call runs
-    ws.py, read as `person_only` reads it (wslib/wscalls.py); else None."""
-    words = [call.get("program") or ""] + list(call.get("args") or [])
-    at = wscalls.starter(words)
-    first = wscalls.ws_arguments(words, at) if at is not None else None
-    if first is None:
-        return None
-    return words, at, first, {index + 1 for index in call.get("dynamic_args") or ()}
+    arguments start; the indexes of the words computed when the command runs, as from a variable or xargs) when the
+    call runs ws.py, else None: read broadly, as `person_only` reads it, to refuse; with strict, narrowly, to exempt
+    (wslib/wscalls.py)."""
+    return wscalls.read(call, strict)
 
 
 def _here(call, event, words, at):
@@ -201,8 +197,9 @@ def _command(words, first, computed=()):
 
 def _own_command(call, event):
     """True when the call runs one of the review's own commands with ws.py, `wslib/launch.sh` or `wslib/start.py`
-    at the top of a working copy of this repository."""
-    found = _ws(call)
+    at the top of a working copy of this repository. It reads the call narrowly, since it exempts: ws.py only as the
+    program or the runner's first operand (wslib/wscalls.py)."""
+    found = _ws(call, strict=True)
     if found is None or not _here(call, event, found[0], found[1]):
         return False
     rest = _command(found[0], found[2], found[3])

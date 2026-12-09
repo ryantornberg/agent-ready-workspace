@@ -349,9 +349,35 @@ class EngineTests(unittest.TestCase):
                 self.assertTrue((ROOT / (name.replace(".", "/") + ".py")).is_file(), name)
         started = time.monotonic()
         done = subprocess.run([sys.executable, "-m", "unittest", "-b", *entry["tests"]], cwd=ROOT, capture_output=True)
+        took = time.monotonic() - started
         self.assertEqual(done.returncode, 0, done.stderr.decode("utf-8", "replace")[-2000:])
         if os.name != "nt":     # starting processes costs several times more there; hook_cases.py reports it only
-            self.assertLess(time.monotonic() - started, 10, "the fast tests leave the check too little of the 20 seconds")
+            # Half the gate's 20 seconds on a machine as fast as the one the bound was set on, and more on a slower
+            # one, in proportion to a fixed piece of work timed here; never the whole gate. A slow CI runner took
+            # 10.2 seconds where that machine takes 4 (macOS, Python 3.9, pull request 81, the first run).
+            slower = max(1.0, _reference_seconds() / REFERENCE_SECONDS)
+            allowed = min(GATE_SECONDS, FAST_TESTS_SECONDS * slower)
+            self.assertLess(took, allowed, f"the fast tests leave the check too little of the {GATE_SECONDS} seconds: "
+                                           f"{took:.1f}s against {allowed:.1f}s on a machine {slower:.1f} times as slow "
+                                           f"as the reference")
+
+
+GATE_SECONDS = 20           # the stop gate's budget for the check and the fast tests (parts/stop_gate.py)
+FAST_TESTS_SECONDS = 10     # the fast tests' share of it, on the reference machine
+REFERENCE_SECONDS = 0.14    # what `_reference_seconds` took on that machine: macOS, Apple silicon, Python 3.9
+REFERENCE = ("import json, re\nt = 0\nfor i in range(60000):\n"
+             "    t += len(re.findall(r'\\d', json.dumps({'a': i, 'b': [i, str(i)]})))\n")
+
+
+def _reference_seconds():
+    """The fastest of three runs of a fixed piece of work in a new interpreter: a process start, imports, and the
+    parsing and string work the fast tests do most. A slow runner is slow at it in the same proportion."""
+    times = []
+    for _ in range(3):
+        started = time.monotonic()
+        subprocess.run([sys.executable, "-c", REFERENCE], capture_output=True, check=True)
+        times.append(time.monotonic() - started)
+    return min(times)
 
 
 if __name__ == "__main__":

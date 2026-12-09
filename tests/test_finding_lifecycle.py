@@ -231,7 +231,11 @@ class DeclinedRowTests(Lifecycle):
         sha = self.git("-C", "src/lib", "rev-parse", "HEAD").strip()
         self.git("update-index", "--add", "--cacheinfo", f"160000,{sha},src/lib")
         self.git("commit", "-q", "-m", "pin")
-        (pinned / "later.py").write_text("B = 1\n", encoding="utf-8")         # in the working copy alone
+        # Committed in the pinned repository after the pin, so its HEAD holds later.py and the pinned commit does
+        # not: the case shows the pin is what is read (the review of c7ee452, row 126).
+        (pinned / "later.py").write_text("B = 1\n", encoding="utf-8")
+        self.git("-C", "src/lib", "add", "--", "later.py")
+        self.git("-C", "src/lib", "-c", "user.name=T", "-c", "user.email=t@example.com", "commit", "-q", "-m", "later")
         for disposition, passes in (("declined: src/lib/a.py defines it so", True), ("declined: src/lib holds it", True),
                                     ("declined: src/lib/later.py holds it", False),
                                     ("declined: src/lib/nosuch.py holds it", False)):
@@ -379,6 +383,64 @@ class DeferredRowTests(Lifecycle):
         self.publish()
         self.mark()
 
+    def test_a_deferred_security_finding_or_blocker_needs_the_basis_a_decline_needs(self):
+        """The review of c035272, row 86: a deferral asked only for an open register row, which the author's agent
+        can write, where a decline of the same finding needs a ticket shown or a person's sign-off."""
+        found = self.register()
+        to_row = 'deferred: defect register row "calc.py, add"'
+        cases = [
+            (to_row, "security", False, "a deferred security finding"),
+            (to_row, "architecture, reopened", False, "a deferred architecture finding"),
+            (to_row, "code", True, "a deferred blocker"),
+            (to_row + "; accepted by RT 2026-12-09", "security", False, None),
+            (to_row + "; accepted by RT 2026-12-09", "code", True, None),
+            (to_row + '; SEC-12 says "the key is read once at start"', "security", False, None),
+            (to_row + "; SEC-12, comment 4471", "security", False, None),
+            (to_row + "; SEC-12", "security", False, "a deferred security finding"),
+            ('deferred: defect register row "docs/a.md, "The sum""; SEC-12', "security", False,
+             "a deferred security finding"),                 # the register row's quoted cell is not the ticket's
+            (to_row + "; accepted by RT 2026-13-40", "security", False, "is not a date"),
+            (to_row, "code", False, None),
+            (to_row, "test adequacy", False, None),
+            ("declined: calc.py", "security", True, None),   # a decline's basis is judged by its own rule
+        ]
+        for disposition, dimension, blocking, text in cases:
+            with self.subTest(disposition=disposition, dimension=dimension, blocking=blocking):
+                why = mk.deferred_without_basis(row(disposition, dimension=dimension), found, blocking)
+                if text is None:
+                    self.assertIsNone(why)
+                else:
+                    self.assertIn(text, why or "")
+
+    def test_the_mark_refuses_a_deferred_security_finding_with_no_basis(self):
+        self.register()
+        self.tip = self.head()
+        self.review(REPLY)
+        self.settle(1, 'deferred: defect register row "calc.py, add"')
+        path = self.findings_file
+        path.write_text(path.read_text(encoding="utf-8").replace("| 1 | code |", "| 1 | security |"), encoding="utf-8")
+        self.as_collected(path)
+        self.publish()
+        self.refused("row 1 is a deferred security finding")
+        self.settle(1, 'deferred: defect register row "calc.py, add"; accepted by RT 2026-12-09')
+        self.publish()
+        self.mark()
+
+    def test_the_mark_refuses_an_earlier_round_s_blocker_deferred_with_no_basis(self):
+        self.register()
+        self.tip = self.head()
+        self.review(REPLY.replace("should-fix", "blocker"))
+        self.settle(1, 'deferred: defect register row "calc.py, add"')
+        self.publish()
+        self.commit("calc.py", "def add(a, b):\n    return b + a\n")
+        self.tip = self.head()
+        self.findings_file = self.root / self.review()["findings_record"]
+        self.publish()
+        self.refused("row 1 is a deferred blocker")
+        self.settle(1, 'deferred: defect register row "calc.py, add"; accepted by RT 2026-12-09')
+        self.publish()
+        self.mark()
+
     def test_defects_check_reads_the_branch_s_newest_findings_record(self):
         self.review(REPLY)
         self.register()
@@ -410,6 +472,12 @@ class DeferredRowTests(Lifecycle):
         self.commit("calc.py", "def add(a, b):\n    return b + a\n")       # HEAD is past the record's commit, so it wins if read
         named = self.findings_file.with_name("HEAD.md")
         named.write_text(self.findings_file.read_text(encoding="utf-8"), encoding="utf-8")
+        # A record's commit comes from the completion record beside it, as the collector reads it, never from its
+        # name; one with none beside it stops the check, as it stops the collector.
+        with self.assertRaises(defects.DefectsError) as caught:
+            defects.newest_record(self.root, "work")
+        self.assertIn("HEAD.md has no completion record beside it", str(caught.exception))
+        named.unlink()
         self.assertEqual(defects.newest_record(self.root, "work"), self.findings_file)
 
     def test_record_and_branch_edges(self):
@@ -433,10 +501,56 @@ class DeferredRowTests(Lifecycle):
     def test_a_record_only_off_the_branch_s_history_is_not_a_pass(self):
         self.review(REPLY)
         self.settle(1, 'deferred: defect register row "calc.py, sub"')
-        self.git("commit", "-q", "--amend", "-m", "the same work, amended")
+        self.write("calc.py", "def add(a, b):\n    return b + a\n")
+        self.git("add", "--", "calc.py")
+        self.git("commit", "-q", "--amend", "-m", "the work, amended with another patch")
         with self.assertRaises(defects.DefectsError) as caught:
             defects.check(self.root, out=quiet)
         self.assertIn("give --record", str(caught.exception))
+
+    def test_a_record_at_a_commit_amended_with_the_same_patch_is_read(self):
+        """As the collector places it: by its patch id, at the commit that replaced its own."""
+        self.review(REPLY)
+        self.settle(1, 'deferred: defect register row "calc.py, sub"')
+        self.git("commit", "-q", "--amend", "-m", "the same work, amended")
+        lines = []
+        self.assertEqual(defects.check(self.root, out=lines.append), 1)
+        self.assertIn("there is no defect register", "\n".join(lines))
+
+    def test_an_amended_newest_record_is_not_passed_over_for_an_earlier_one(self):
+        """The review of c7ee452, rows 106, 108 and 130: with two rounds, an amend of the newest reviewed commit left
+        the earlier round's record on HEAD's history, and the check read that one without a word and exited 0."""
+        self.register()
+        self.tip = self.head()
+        self.review(REPLY)
+        self.settle(1, 'deferred: defect register row "calc.py, add"')
+        self.publish()
+        self.commit("calc.py", "def add(a, b):\n    return b + a\n")
+        self.tip = self.head()
+        self.session(values=self.values(base=self.git("rev-parse", "HEAD~2").strip()), reply=REPLY)
+        later = self.root / self.collect()["findings_record"]
+        self.settle(2, 'deferred: defect register row "calc.py, sub"', later)
+        self.assertEqual(defects.check(self.root, out=quiet), 1)
+        self.write("calc.py", "def add(a, b):\n    return a + b + 0\n")
+        self.git("add", "--", "calc.py")
+        self.git("commit", "-q", "--amend", "-m", "the second round's work, amended")
+        with self.assertRaises(defects.DefectsError) as caught:
+            defects.check(self.root, out=quiet)
+        self.assertIn("give --record", str(caught.exception))
+        self.assertIn(later.relative_to(self.root).as_posix(), str(caught.exception))
+
+    def test_a_renamed_branch_s_record_is_read(self):
+        """The review of c7ee452, row 131: after `git branch -m`, the check looked only in the new name's folder,
+        found nothing and exited 0."""
+        self.register()
+        self.tip = self.head()
+        self.review(REPLY)
+        self.settle(1, 'deferred: defect register row "calc.py, sub"')
+        self.records()
+        self.git("branch", "-m", "work", "renamed")
+        lines = []
+        self.assertEqual(defects.check(self.root, out=lines.append), 1)
+        self.assertIn("which is closed", "\n".join(lines))
 
     def test_a_file_that_is_no_findings_record_or_holds_a_broken_row_is_not_a_pass(self):
         self.review(REPLY)

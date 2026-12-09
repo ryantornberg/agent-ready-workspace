@@ -33,7 +33,9 @@ a duplicate, and that no earlier re-check settled, as the earlier completion rec
 newest earlier findings record is looked for in every branch's folder after the merge base, and in the branch's own
 folder at commits a rebase replaced, matched by patch id; a record the newest does not carry stops the collector,
 unless --carry names the one to carry. `ws.py dispatch` judges a review reply by `judge` here, so a reply it closes
-is one this module counts. Collecting again at the same tip keeps each disposition already written beside a row.
+is one this module counts. Collecting again at the same tip keeps each disposition already written beside a row. It
+writes nothing, and refuses, when the tip's completion record says complete and this reading does not, as after an
+edit to a template its stored prompts no longer match.
 """
 import datetime
 import hashlib
@@ -170,24 +172,46 @@ def _judge_recheck(values, reply):
     there, and is never read for a verdict (Q147), so words in it cannot change one. A partial fix written as
     `confirmed`, with "but reopened for the page" in its evidence, is therefore confirmed: that is the reviewer's
     error, since the template says a fault fixed only in part is reopened. A missing, second or malformed line for a
-    row refuses the reply."""
-    found = {}
+    row refuses the reply.
+
+    Every other line with a bar refuses it too, unless it is a table's header or separator: a line that names a row
+    some other way, such as `row 23 (the page) | reopened | ...` or `rows 23 and 24 | reopened | ...`, would
+    otherwise go unread beside the row's own line (the review of c7ee452, row 123). An ordered list's number before
+    the word row is markdown too."""
+    found, sent = {}, recheck_rows(values)
     for line in reply.splitlines():
-        fields = cells(line.lstrip(" \t>*_`#-"))
+        text = re.sub(r"^\d+[.)]\s+(?=row\b)", "", line.lstrip(" \t>*_`#-"), flags=re.I)
+        if not re.search(r"(?<!\\)\|", text):
+            continue
+        fields = cells(text)
         number = re.fullmatch(r"(?:row\s+)?(\d+)", _plain(fields[0]))
-        if number and len(fields) > 1:
+        if number and number.group(1) in sent:
             found.setdefault(number.group(1), []).append((fields, line.strip()))
+        elif not (number and _in_form(fields)) and not _separator(fields) and not _recheck_header(fields):
+            return False, (f"its reply holds a line with a bar that is no row's line in the form row NUMBER | "
+                           f"confirmed or reopened | evidence: {line.strip()[:60]}"), []
     verdicts = []
-    for number in recheck_rows(values):
+    for number in sent:
         lines = found.get(number, [])
         fields, line = lines[0] if len(lines) == 1 else ([], "")
-        if len(fields) < 3 or _plain(fields[1]) not in VERDICTS or not _plain(fields[2]):
+        if not _in_form(fields):
             return False, (f"its reply does not give row {number} one line in the form "
                            f"row {number} | confirmed or reopened | evidence"), []
         verdicts.append((number, _plain(fields[1]), line))
     if not verdicts:
         return False, "its prompt names no row", []
     return True, None, verdicts
+
+
+def _in_form(fields):
+    """True when a re-check line's fields after its row's number are a verdict word alone and some evidence."""
+    return len(fields) >= 3 and _plain(fields[1]) in VERDICTS and bool(_plain(fields[2]))
+
+
+def _recheck_header(fields):
+    """True for a table's header in a re-check's reply, such as `| Row | Verdict | Evidence |`: a field that says
+    verdict, and no digit in the first."""
+    return any(_plain(field) == "verdict" for field in fields) and not re.search(r"\d", fields[0])
 
 
 def _stamp(text):
@@ -363,8 +387,8 @@ def live_names(root, branch):
     return found
 
 
-def _found(root, branch, tip, base, span):
-    """The findings records an earlier round of this branch may have left: in any branch's folder, each at a commit
+def _found(root, branch, tip, base, span, at_tip=False):
+    """The findings records an earlier round of this branch may have left, and with at_tip the tip's own as well: in any branch's folder, each at a commit
     after the merge base, as the cap counts sessions; and in any branch's folder, each at a commit the tip's history
     does not reach, such as one a rebase or an amend replaced. A record in another branch's folder is "optional",
     carried when the chain reaches it and never asked about otherwise, when it is left unplaced, or when its folder
@@ -388,7 +412,7 @@ def _found(root, branch, tip, base, span):
             written = json.loads(place.read_text(encoding="utf-8")).get("tip")
         except (OSError, ValueError, AttributeError):
             written = None
-        if written == tip:
+        if written == tip and not at_tip:
             continue
         path = pathlib.Path(root) / FINDINGS / f"{key}.md"
         named = path.relative_to(root).as_posix()
@@ -396,7 +420,7 @@ def _found(root, branch, tip, base, span):
             raise CollectError(f"{place.relative_to(root).as_posix()} names no tip, or its findings record {named} "
                                f"is missing. The guards refuse an agent's write there: ask a person to restore it "
                                f"from the commit that added it")
-        if written == tip:
+        if written == tip and not at_tip:
             continue
         info = read_findings(path)
         if info["tip"] != written:
@@ -416,15 +440,16 @@ def _found(root, branch, tip, base, span):
     return found
 
 
-def previous(root, branch, tip, base, carry=None):
+def previous(root, branch, tip, base, carry=None, at_tip=False):
     """(the newest earlier findings record of the branch, the records it carries, newest first, and the records
-    `carry` set aside this round). A record at a commit
+    `carry` set aside this round); with at_tip, the tip's own record may be the newest, as `defects check` reads it
+    (wslib/defects.py). A record at a commit
     the tip's history no longer reaches is placed at the commit whose patch from the merge base has its patch id. It
     fails closed when a record is left that the newest does not carry, so no earlier row is lost: after a rebase
     that changed the patch, `carry` names the record whose rows to carry. An optional record (see `_found`) is never
     left: the newest is chosen from the others first."""
     span = _span(root, base, tip)
-    found = _found(root, branch, tip, base, span)
+    found = _found(root, branch, tip, base, span, at_tip)
     if any(info["at"] is None for info in found):
         patches = {patch_id(root, base, commit): commit for commit in span}
         for info in found:
@@ -797,10 +822,24 @@ def collect(root, base=None, tip=None, branch=None, adapters=None, home=None, ou
         "skipped": skipped,
         "findings_record": path_findings.relative_to(root).as_posix(),
     }
+    if missing and _was_complete(completion_path(root, branch, tip), tip):
+        raise CollectError(f"the review of {tip[:12]} is complete in its records, and collecting it again judges it "
+                           f"not complete: {', '.join(missing)}. A template edited since the round, such as the "
+                           f"re-check's, no longer matches the prompts its sessions were sent. Nothing was written; "
+                           f"the records stand as they are")
     _write(root, completion_path(root, branch, tip), json.dumps(completion, indent=1, ensure_ascii=False) + "\n")
     _write(root, path_findings, findings_text(completion, rows_out, dimensions,
                                               completion_path(root, branch, tip).relative_to(root).as_posix()))
     return completion
+
+
+def _was_complete(path, tip):
+    """True when the completion record at path is the tip's and says its review is complete."""
+    try:
+        written = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return False
+    return isinstance(written, dict) and written.get("tip") == tip and written.get("complete") is True
 
 
 def findings_text(completion, rows, dimensions, completion_file):

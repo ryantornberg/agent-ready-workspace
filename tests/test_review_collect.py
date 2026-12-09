@@ -653,6 +653,24 @@ class RoundsTests(Collecting):
         self.assertEqual(again.count("confirmed by the re-check"), 1)
 
 
+    def test_collecting_a_complete_tip_again_as_not_complete_writes_nothing(self):
+        """The defect register's row on a second collect at an earlier tip: after a template edit, the stored prompts
+        no longer match, and the complete review's records were rewritten as not complete, its reopened rows lost."""
+        self.delta(recheck="row 1 | reopened | no test guards it, verified\nRe-check complete")
+        completion = self.collect()
+        self.assertTrue(completion["complete"], completion["not_complete"])
+        records = [self.root / completion["findings_record"], c.completion_path(self.root, "work", self.tip)]
+        before = [path.read_bytes() for path in records]
+        template = self.root / "wslib/templates/review-recheck.txt"
+        template.write_text(template.read_text(encoding="utf-8").replace("Edit nothing.", "Edit nothing at all."),
+                            encoding="utf-8")
+        with self.assertRaises(c.CollectError) as raised:
+            self.collect()
+        self.assertIn("complete", str(raised.exception))
+        self.assertIn("re-check", str(raised.exception))
+        self.assertEqual([path.read_bytes() for path in records], before)
+
+
 class SettledRowsTests(RoundsTests):
     """B3: a row is settled by a disposition from a closed set, or by an earlier re-check the collector recorded,
     never by a disposition's other text."""
@@ -786,6 +804,44 @@ class SettledRowsTests(RoundsTests):
             with self.subTest(second):
                 self.assertIsNone(self.judged(own, second))
                 self.assertIsNone(self.judged(second, own))
+
+    def test_any_other_line_with_a_bar_refuses_the_reply(self):
+        """The review of c7ee452, row 123: a line that names the row some other way was skipped, so a reopen beside a
+        confirmation went unread, even for a blocker."""
+        own = "row 23 | confirmed | test_x, verified"
+        for other in ("row 23 (the page) | reopened | still stale", "rows 23 and 24 | reopened | still stale",
+                      "row #23 | reopened | still stale", "Row 23, the page | reopened | still stale",
+                      "1) 23 | reopened | still stale", "row 2 | partly | the page", "a note: `git diff | wc -l`",
+                      "| Row | State | Evidence |"):
+            with self.subTest(other):
+                self.assertIsNone(self.judged(own, other))
+                self.assertIsNone(self.judged(other, own))
+        for harmless in ("row 2 | reopened | another row's line, in the form", "| Row | Verdict | Evidence |",
+                         "|---|---|---|", "a pipe written as \\| in a note"):
+            with self.subTest(harmless):
+                self.assertEqual(self.judged(own, harmless), "confirmed")
+
+    def test_an_ordered_list_s_number_before_the_word_row_is_markdown(self):
+        for line in ("1. row 23 | confirmed | test_x, verified", "12) Row 23 | confirmed | test_x, verified"):
+            with self.subTest(line):
+                self.assertEqual(self.judged(line), "confirmed")
+
+    TWO = {"rows": "| 23 | code | nit | obvious-fix | a.py | a fault | read | fixed: x |\n"
+                   "| 24 | code | nit | obvious-fix | b.py | b fault | read | fixed: y |"}
+
+    def test_a_re_check_of_two_rows_judges_each(self):
+        """The review of c7ee452, row 125: a reader that stopped after the first row passed every test."""
+        template = d.load_template(ROOT, "review-recheck")
+
+        def judge(*lines):
+            complete, why, rows = c.judge(template, self.TWO, "\n".join(lines + ("Re-check complete",)))
+            return {number: verdict for number, verdict, _ in rows} if complete else why
+
+        both = judge("row 24 | reopened | b.py still fails, verified", "row 23 | confirmed | test_x, verified")
+        self.assertEqual(both, {"23": "confirmed", "24": "reopened"})
+        self.assertIn("row 24 one line", judge("row 23 | confirmed | test_x, verified"))
+        self.assertIn("row 24 one line", judge("row 23 | confirmed | test_x, verified", "row 24 | partly | b.py"))
+        self.assertIn("row 23 one line", judge("row 23 | fixed | test_x", "row 24 | confirmed | test_y, verified"))
 
     def test_a_line_that_counts_rows_is_no_row_s_line(self):
         own = "row 23 | confirmed | test_x, verified"

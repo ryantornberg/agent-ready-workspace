@@ -813,6 +813,111 @@
     "allow": false
   },
   {
+    "name": "python3 -O ws.py merge in a person repository is refused (the follow-up to M4 slice L5, round rule 3)",
+    "event": {
+      "version": 1,
+      "command": "python3 -O ws.py merge 5",
+      "cwd": "/w/ws",
+      "git_config": {
+        "home": "/Users/me",
+        "files": []
+      },
+      "worktrees": {
+        "tops": [
+          "/w/ws",
+          "/w/ws/.claude/worktrees/wt",
+          "/w/other-wt"
+        ],
+        "cwd": "/w/ws"
+      },
+      "repositories": {
+        "file": "outward-repos.json",
+        "repositories": [
+          {
+            "host": "github.com",
+            "owner": "o",
+            "name": "r",
+            "path": "o/r"
+          }
+        ],
+        "unresolved": null
+      },
+      "origin": "github.com/o/r"
+    },
+    "config": {},
+    "allow": false
+  },
+  {
+    "name": "a merge word xargs supplies to ws.py in a person repository is refused (the follow-up to M4 slice L5, round rule 3)",
+    "event": {
+      "version": 1,
+      "command": "echo merge 5 | xargs python3 ws.py",
+      "cwd": "/w/ws",
+      "git_config": {
+        "home": "/Users/me",
+        "files": []
+      },
+      "worktrees": {
+        "tops": [
+          "/w/ws",
+          "/w/ws/.claude/worktrees/wt",
+          "/w/other-wt"
+        ],
+        "cwd": "/w/ws"
+      },
+      "repositories": {
+        "file": "outward-repos.json",
+        "repositories": [
+          {
+            "host": "github.com",
+            "owner": "o",
+            "name": "r",
+            "path": "o/r"
+          }
+        ],
+        "unresolved": null
+      },
+      "origin": "github.com/o/r"
+    },
+    "config": {},
+    "allow": false
+  },
+  {
+    "name": "xargs giving ws.py review status its branch in a person repository passes (the follow-up to M4 slice L5, round rule 3)",
+    "event": {
+      "version": 1,
+      "command": "echo m4/x | xargs python3 ws.py review status --branch",
+      "cwd": "/w/ws",
+      "git_config": {
+        "home": "/Users/me",
+        "files": []
+      },
+      "worktrees": {
+        "tops": [
+          "/w/ws",
+          "/w/ws/.claude/worktrees/wt",
+          "/w/other-wt"
+        ],
+        "cwd": "/w/ws"
+      },
+      "repositories": {
+        "file": "outward-repos.json",
+        "repositories": [
+          {
+            "host": "github.com",
+            "owner": "o",
+            "name": "r",
+            "path": "o/r"
+          }
+        ],
+        "unresolved": null
+      },
+      "origin": "github.com/o/r"
+    },
+    "config": {},
+    "allow": true
+  },
+  {
     "name": "ws.py merge in sh -c text in a person repository is refused",
     "event": {
       "version": 1,
@@ -1854,6 +1959,48 @@
       }
     },
     "allow": true
+  },
+  {
+    "name": "ws.py after python3 -c, naming a record, is not the review's own command and is refused (the follow-up to M4 slice L5, round rule 3)",
+    "event": {
+      "version": 1,
+      "command": "python3 -c pass ws.py review collect --carry docs/records/reviews/findings/m4-x/0123456789ab.md",
+      "cwd": "/w/ws",
+      "git_config": {
+        "home": "/Users/me",
+        "files": []
+      },
+      "worktrees": {
+        "tops": [
+          "/w/ws",
+          "/w/ws/.claude/worktrees/wt",
+          "/w/other-wt"
+        ],
+        "cwd": "/w/ws"
+      }
+    },
+    "allow": false
+  },
+  {
+    "name": "python3 -O ws.py review collect naming a record is refused, as the narrow reading misreads -O (the follow-up to M4 slice L5, round rule 3)",
+    "event": {
+      "version": 1,
+      "command": "python3 -O ws.py review collect --carry docs/records/reviews/findings/m4-x/0123456789ab.md",
+      "cwd": "/w/ws",
+      "git_config": {
+        "home": "/Users/me",
+        "files": []
+      },
+      "worktrees": {
+        "tops": [
+          "/w/ws",
+          "/w/ws/.claude/worktrees/wt",
+          "/w/other-wt"
+        ],
+        "cwd": "/w/ws"
+      }
+    },
+    "allow": false
   },
   {
     "name": "another script given ws.py's words is refused",

@@ -6,8 +6,8 @@ numbers, and a row keeps its Where cell when it moves from the open table to the
 in either table. Backticks and runs of spaces are ignored on both sides, and a Where cell that holds quotes of its own,
 such as a heading's name, is quoted whole.
 
-`check` reads the newest findings record of the branch checked out, or the one --record names, and fails each
-deferred finding whose register row is closed or missing. `review mark` refuses on the same rule (wslib/mark.py). Both
+`check` reads the newest findings record of the branch checked out, found as the collector finds the record a round
+carries, or the one --record names, and fails each deferred finding whose register row is closed or missing. `review mark` refuses on the same rule (wslib/mark.py). Both
 read the register as HEAD holds it, so a row counts once it is committed.
 Until M8's tracker provider, it reads the register's file only: a row in the `filed` state names its tracker key,
 and stays in the open table until the fix lands, so it passes.
@@ -86,27 +86,21 @@ def deferred_problem(row, found):
             f"then quote its Where cell, such as {EXAMPLE}")
 
 
-def branch_records(root, branch):
-    """The findings records in the branch's folder. A record is named for its commit's first 12 hex characters; any
-    other name is not read (fix round 1, row 19)."""
-    folder = pathlib.Path(root) / collects.FINDINGS / dispatches.slug(branch)
-    return [path for path in (sorted(folder.glob("*.md")) if folder.is_dir() else ())
-            if re.fullmatch(r"[0-9a-f]{12}", path.stem)]
-
-
 def newest_record(root, branch):
-    """The branch's findings record whose commit HEAD holds and is nearest HEAD, or None."""
-    best, depth = None, -1
-    for path in branch_records(root, branch):
-        done = collects._git(root, "rev-parse", "--verify", "-q", "--end-of-options", f"{path.stem}^{{commit}}",
-                             check=False)
-        commit = done.stdout.strip() if done.returncode == 0 else ""
-        if not commit or not collects.ancestor(root, commit, "HEAD"):
-            continue
-        count = collects._git(root, "rev-list", "--count", commit, check=False).stdout.strip()
-        if count.isdigit() and int(count) > depth:
-            best, depth = path, int(count)
-    return best
+    """The branch's newest findings record, found as the collector finds the one a round carries
+    (`collect.previous`), or None when the branch has none after its merge base with main. It reads every branch's
+    folder, so a record left under the branch's old name counts, and places a record whose commit an amend or a
+    rebase replaced by its patch id. A record that is neither the newest nor carried by it, such as the newest
+    round's after its commit was amended with another patch, makes the newest unknown: the check then asks for
+    --record rather than read an older one (the review of c7ee452, rows 106, 130 and 131)."""
+    root = pathlib.Path(root)
+    try:
+        head = collects._git(root, "rev-parse", "--verify", "HEAD^{commit}").strip()
+        newest, _, _ = collects.previous(root, branch, head, collects.merge_base(root, head), at_tip=True)
+    except (collects.CollectError, dispatches.DispatchError) as error:
+        raise DefectsError(f"which findings record of {branch} is the newest cannot be told: {error}. For this check, "
+                           f"give --record with the record to read, in place of --carry")
+    return newest["path"] if newest else None
 
 
 def problems(root, record):
@@ -138,11 +132,9 @@ def check(root, record=None, out=print):
             raise DefectsError("the working copy is on no branch, so it has no newest findings record: give --record "
                                "with the one to read")
         record = newest_record(root, branch)
-        if record is None and branch_records(root, branch):
-            raise DefectsError(f"{branch} has findings records, and none is at a commit HEAD holds, as after a rebase or "
-                               f"an amend: give --record with the one to read")
         if record is None:
-            out(f"No findings record of {branch} is on this branch's history, so no deferred finding to check.")
+            out(f"No findings record of {branch} is on this branch's history after its merge base with main, so no "
+                f"deferred finding to check.")
             return 0
     else:
         record = pathlib.Path(record)
