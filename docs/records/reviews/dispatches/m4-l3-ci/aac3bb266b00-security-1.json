@@ -1,0 +1,79 @@
+{
+ "version": 1,
+ "template": "review-dimension",
+ "label": "security",
+ "branch": "m4/l3-ci",
+ "tip": "aac3bb266b00f163c10b5766e7fe9642e5914f82",
+ "base": "cec530871ce7f739e9cff0b148bdf9e279ec7c21",
+ "repository": ".",
+ "worktree": "dispatch-aac3bb266b00-security-7384-640",
+ "round": "delta-aac3bb266b00",
+ "tier": "driver",
+ "model": "opus",
+ "effort": "high",
+ "tool": "claude-code",
+ "attempt": 1,
+ "counts": true,
+ "whole_branch": false,
+ "inputs": {
+  "dimension": "security",
+  "guide": "none",
+  "base commit": "b9b59f6f60a0c3092df0cff247fbb97c2524e3ec",
+  "tip commit": "aac3bb266b00f163c10b5766e7fe9642e5914f82",
+  "request text": "Review the workflow half of M4 slice L3: plan docs/plans/m4-fail-closed-guards-review-loop-and-evals.md, section \"L3\", criterion 40, and Q117.",
+  "plan": "docs/plans/m4-fail-closed-guards-review-loop-and-evals.md",
+  "path": "other",
+  "reuse line": "none"
+ },
+ "prompt": "Tier: driver\n\nReview one dimension of a change: security.\nUse none where one is named; otherwise judge the change for security alone.\nYour working folder holds the code at the tip. The change, git diff b9b59f6f60a0c3092df0cff247fbb97c2524e3ec..aac3bb266b00f163c10b5766e7fe9642e5914f82, is in the file .dispatch/change.diff there.\nThe request it answers, word for word: Review the workflow half of M4 slice L3: plan docs/plans/m4-fail-closed-guards-review-loop-and-evals.md, section \"L3\", criterion 40, and Q117.\nThe plan: docs/plans/m4-fail-closed-guards-review-loop-and-evals.md\nThe path: other\nThe author's reuse line: none\nCheck each finding against the code at the tip before you report it, and mark its evidence verified or inferred.\nLabel each finding obvious-fix or decision, and blocker, should-fix or nit.\nEdit nothing.\nReply with a table | # | Severity | Kind | Where | Finding | Evidence |, one numbered row per finding. Put any other note before the closing lines.\nEnd the reply with these closing lines, each on a line of its own, where N is the number of rows in your table; for the architecture dimension only, put your guide's two lines, Invariants checked: and Big picture:, between these two. Write nothing after the last line.\nFindings: N\nDimension complete: security",
+ "prompt_sha256": "c7b347c94fac1324cc31ff08c316990e048882765cb7c51141081a15a44329d3",
+ "session": "b4e6accc-86c0-4308-bfb9-b4922d287d5f",
+ "started": "2026-12-01T12:54:16Z",
+ "limit_seconds": 1800,
+ "ended": "2026-12-01T12:57:56Z",
+ "duration_seconds": 219.5,
+ "outcome": "closed",
+ "reply": "The workflow change mostly holds up on security, but I found three issues. The serious one is that the base's `grade.py` check can be bypassed by renaming eval files. I had no shell in this session, so I ran nothing: every finding comes from reading the code at the tip and is marked **inferred**.\n\n**What holds (inferred, from reading):**\n- **The review gate runs the base's code.** `launch.sh` and `start.py` resolve `ws.py` from the unpacked base engine, not from the checkout.\n- **The gate takes its machinery list from the base.** `gate()` reads it from the base commit's `workspace.json` (`wslib/mark.py:838`), so a pull request cannot shorten the list.\n- **Nothing from the pull request runs first.** The two judge steps now come before any step that runs the pull request's code, so it cannot reach them through `$GITHUB_ENV` or `$GITHUB_PATH`.\n- **`.gitattributes` tricks don't change the fingerprint.** It uses `--no-ext-diff` and `--no-textconv`, and counts a binary file by its new blob (`wslib/mark.py:180-204`).\n- **The concurrency expression is safe.** It has no shell, so nothing can be injected through it, and pull request and main runs each get a group of their own.\n- **Skipping session-start hooks for dispatched sessions loses only reminders.** All five such hooks (`ci_notice`, `fast_forward`, `handoff_loader`, `stale_pages`, `stale_pins`) remind and refuse nothing, and session-end hooks still run.\n- **The new force-push base is no weaker.** `first_push_base` judges a force-pushed branch from its merge base with main. A force-push to main still falls back to the old base, which fails closed as before.\n\n**Accepted, not reported:** the base's `grade.py` runs the hooks from the pull request's tree, so a changed hook could even end the step with a passing exit code. The workflow comment and the README already say this step can be steered that way, and the gate requires a review mark for any change under `parts/`.\n\n| # | Severity | Kind | Where | Finding | Evidence |\n|---|---|---|---|---|---|\n| 1 | should-fix | decision | `wslib/base_grade.py:72`, `:99`; `evals/grade.py:342-343`; `README.md:301` | The base's `grade.py` skips a run if its path is new since the base, and skips every line about a record whose path the base lacks. Both are judged by file name only. So after a `grade.py` change, an author can copy each transcript unchanged to a new name and list it in `record.json`, or move a record's folder. The base's copy then judges nothing. These are commits to `evals/runs/` only, so they can come after the mark and the head still reads `reviewed`. The stamp also accepts a record whose every run is new. Q117's protection is then skipped with no hand-edited transcript. README Limits names only the \"other content\" route. A fix would count a transcript as new only if no transcript in the base has the same content, or would key the check on what the base held. | inferred: read `held()` (`then is None` makes any new path count as new), `judged()` (a record the base lacks returns False), and the stamp rule in `evals/grade.py` |\n| 2 | nit | obvious-fix | `wslib/base_grade.py:35`, `:104` (and `evals/grade.py` `judged_by_base`) | The check decides whether to skip a line by parsing the free text `\"<record>: <arm> <transcript>: …\"`. The arm name comes from the pull request's `record.json` and can hold spaces and `\": \"`. An arm named, say, `guided new.json: x` makes a difference line about an old run parse as a line about `new.json`. If `new.json` is a new transcript, that line is dropped. The fix is to match each line against known (record, arm, transcript) triples, or to reject arm names that are not one word. | inferred: read `RUN_LINE` and `judged()`; `regrade_records` puts the arm key into the line as is (`evals/grade.py:200`), and `parts/eval_record.py` sets no format for arm names |\n| 3 | nit | obvious-fix | `.github/workflows/ci.yml:62-88`; `wslib/base_grade.py:42` | The judge steps run with the pull request's checkout as the current folder. On `windows-latest`, the base engine's `subprocess.run([\"git\", …])` is resolved by the Windows process loader, which looks in the current folder before PATH. A `git.exe` committed at the repository root would then run in place of git inside the judges. That contradicts the comment's claim that they run before any of the pull request's code. The Linux and macOS jobs still judge the same range, so this is not a bypass. The fix is `working-directory: ${{ runner.temp }}` on the Python call, which already takes `--root \"$GITHUB_WORKSPACE\"`. | inferred: from how Windows finds a program when Python starts one without a full path; not run on a Windows runner |\n\nFindings: 3\nDimension complete: security",
+ "usage": {
+  "input_tokens": 34,
+  "cache_creation_input_tokens": 87123,
+  "cache_read_input_tokens": 1025573,
+  "output_tokens": 21725,
+  "output_tokens_details": {
+   "thinking_tokens": 16204
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 87123,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 1749,
+    "cache_read_input_tokens": 90037,
+    "cache_creation_input_tokens": 309,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 309
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null,
+  "total_cost_usd": 1.3367346000000002
+ },
+ "transcript_sha256": "12b6842ea809870c1c00976b1c31cbc7f26c04b1b9ce719666d73099f72ba26d",
+ "writes": [],
+ "reported_model": "claude-opus-5-5",
+ "owner": {
+  "pid": 7384,
+  "host": "457220f46293"
+ }
+}

@@ -244,6 +244,10 @@
       "why": "A reporting page that opens with background makes its reader read all of it for the verdict."
     },
     {
+      "use": "lifecycle_map",
+      "why": "The lifecycle map is how a reader judges what the workspace covers; a procedure missing from it, or a row that sends a reader to a retired page, makes that judgment wrong."
+    },
+    {
       "use": "decisions",
       "why": "A decision record is read long after it was written, to learn what was decided, when, by whom and what it gave up; a record changed in place, with no date, no longer says what was decided then."
     },
@@ -378,8 +382,11 @@
     },
     {
       "use": "review_gate",
-      "why": "A pull request that changes the machinery or the code opens only as a draft, with a review shown to have run on its pushed tip, and an agent publishes and merges it only through ws.py ready and ws.py merge, which run the same gate from the base commit; the review's records and the transcripts it reads stay as their commands wrote them; and a dispatched reviewer counts only while its transcript holds the prompt alone, so an agent never resumes one.",
-      "cap": 16
+      "why": "A pull request that changes the machinery or the code opens only as a draft, with a review shown to have run on its pushed tip, and an agent publishes and merges it only through ws.py ready and ws.py merge, which run the same gate from the base commit; the review's records and the transcripts it reads stay as their commands wrote them; and a dispatched reviewer counts only while its transcript holds the prompt alone, so an agent never resumes one. Its merge_policy says who publishes and merges in each repository the outward-write list names: agent, as the maintainer allows here, or person, which a repository with no entry reads as.",
+      "cap": 16,
+      "merge_policy": {
+        "github.com/ryantornberg/agent-ready-workspace": "agent"
+      }
     },
     {
       "use": "review_records",

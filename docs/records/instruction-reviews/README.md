@@ -390,6 +390,21 @@ A class is counted from a record's findings, leaving out a finding the author de
 | [2026-11-30-l3-readme.md](2026-11-30-l3-readme.md) | `README.md` | step, enforcement, contradiction |
 | [2026-11-30-l3-review-orchestrator.md](2026-11-30-l3-review-orchestrator.md) | `docs/playbooks/review-orchestrator.md` | step, enforcement, contradiction |
 | [2026-11-30-l3-architecture-review.md](2026-11-30-l3-architecture-review.md) | `docs/playbooks/architecture-review.md` | enforcement, step |
+| [2026-12-01-l3ci-readme.md](2026-12-01-l3ci-readme.md) | `README.md` | contradiction |
+| [2026-12-01-l3ci-changing-the-machinery.md](2026-12-01-l3ci-changing-the-machinery.md) | `docs/changing-the-machinery.md` | none |
+| [2026-12-01-l3ci-review-orchestrator.md](2026-12-01-l3ci-review-orchestrator.md) | `docs/playbooks/review-orchestrator.md` | contradiction |
+| [2026-12-01-l3ci-evals-readme.md](2026-12-01-l3ci-evals-readme.md) | `evals/README.md` | contradiction |
+| [2026-12-01-l3ci-join-readme.md](2026-12-01-l3ci-join-readme.md) | `README.md` | contradiction |
+| [2026-12-01-l3ci-join-review-orchestrator.md](2026-12-01-l3ci-join-review-orchestrator.md) | `docs/playbooks/review-orchestrator.md` | none |
+| [2026-12-01-l3ci2-readme.md](2026-12-01-l3ci2-readme.md) | `README.md` | contradiction, placement |
+| [2026-12-01-l3ci2-parts.md](2026-12-01-l3ci2-parts.md) | `docs/parts.md` | contradiction |
+| [2026-12-01-l3ci2-decision-0021.md](2026-12-01-l3ci2-decision-0021.md) | `docs/decisions/0021-the-review-mark.md` | contradiction |
+| [2026-12-01-l3ci2-changing-the-machinery.md](2026-12-01-l3ci2-changing-the-machinery.md) | `docs/changing-the-machinery.md` | none |
+| [2026-12-01-l3ci2-evals-readme.md](2026-12-01-l3ci2-evals-readme.md) | `evals/README.md` | contradiction |
+| [2026-12-07-l3ci3-readme.md](2026-12-07-l3ci3-readme.md) | `README.md` | contradiction, step |
+| [2026-12-07-l3ci-join2-readme.md](2026-12-07-l3ci-join2-readme.md) | `README.md` | none |
+| [2026-12-07-l3ci-join2-parts.md](2026-12-07-l3ci-join2-parts.md) | `docs/parts.md` | none |
+| [2026-12-07-l3ci-join2-review-orchestrator.md](2026-12-07-l3ci-join2-review-orchestrator.md) | `docs/playbooks/review-orchestrator.md` | none |
 | [2026-12-01-loopfix-parts.md](2026-12-01-loopfix-parts.md) | `docs/parts.md` | contradiction |
 | [2026-12-01-loopfix-review-orchestrator.md](2026-12-01-loopfix-review-orchestrator.md) | `docs/playbooks/review-orchestrator.md` | contradiction |
 | [2026-12-01-loopfix-instruction-review.md](2026-12-01-loopfix-instruction-review.md) | `docs/playbooks/instruction-review.md` | none |
@@ -400,6 +415,76 @@ A class is counted from a record's findings, leaving out a finding the author de
 | [2026-12-01-loopfix2-readme.md](2026-12-01-loopfix2-readme.md) | `README.md` | contradiction |
 | [2026-12-01-loopfix2-architecture-review.md](2026-12-01-loopfix2-architecture-review.md) | `docs/playbooks/architecture-review.md` | enforcement |
 | [2026-12-01-loopfix2-reuse-checklist.md](2026-12-01-loopfix2-reuse-checklist.md) | `docs/playbooks/reuse-checklist.md` | contradiction |
+| [2026-12-05-l6-readme.md](2026-12-05-l6-readme.md) | `README.md` | contradiction |
+| [2026-12-05-l6-adopt-the-workspace.md](2026-12-05-l6-adopt-the-workspace.md) | `docs/adopt-the-workspace.md` | contradiction |
+| [2026-12-05-l6-changing-the-machinery.md](2026-12-05-l6-changing-the-machinery.md) | `docs/changing-the-machinery.md` | contradiction |
+| [2026-12-05-l6-0004-the-hook-contract.md](2026-12-05-l6-0004-the-hook-contract.md) | `docs/decisions/0004-the-hook-contract.md` | contradiction, enforcement, placement |
+| [2026-12-05-l6-0023-the-merge-policy.md](2026-12-05-l6-0023-the-merge-policy.md) | `docs/decisions/0023-the-merge-policy.md` | contradiction, trigger |
+| [2026-12-05-l6-parts.md](2026-12-05-l6-parts.md) | `docs/parts.md` | none |
+| [2026-12-05-l6-git-host-operations.md](2026-12-05-l6-git-host-operations.md) | `docs/playbooks/git-host-operations.md` | contradiction |
+| [2026-12-05-l6-review-orchestrator.md](2026-12-05-l6-review-orchestrator.md) | `docs/playbooks/review-orchestrator.md` | contradiction |
+| [2026-12-05-l6-procedure-endings.md](2026-12-05-l6-procedure-endings.md) | `docs/procedure-endings.md` | step |
+| [2026-12-05-l6r1-0004-the-hook-contract.md](2026-12-05-l6r1-0004-the-hook-contract.md) | `docs/decisions/0004-the-hook-contract.md` | contradiction |
+| [2026-12-05-l6r1-0023-the-merge-policy.md](2026-12-05-l6r1-0023-the-merge-policy.md) | `docs/decisions/0023-the-merge-policy.md` | none |
+| [2026-12-05-l6r1-parts.md](2026-12-05-l6r1-parts.md) | `docs/parts.md` | contradiction |
+| [2026-12-07-l6r2-readme.md](2026-12-07-l6r2-readme.md) | `README.md` | contradiction, enforcement |
+| [2026-12-07-l6r2-changing-the-machinery.md](2026-12-07-l6r2-changing-the-machinery.md) | `docs/changing-the-machinery.md` | none |
+| [2026-12-07-l6r2-0004-the-hook-contract.md](2026-12-07-l6r2-0004-the-hook-contract.md) | `docs/decisions/0004-the-hook-contract.md` | none |
+| [2026-12-07-l6r2-0023-the-merge-policy.md](2026-12-07-l6r2-0023-the-merge-policy.md) | `docs/decisions/0023-the-merge-policy.md` | contradiction |
+| [2026-12-07-l6r2-parts.md](2026-12-07-l6r2-parts.md) | `docs/parts.md` | contradiction |
+| [2026-12-07-l6-merge-readme.md](2026-12-07-l6-merge-readme.md) | `README.md` | contradiction |
+| [2026-12-07-l6-merge-adopt-the-workspace.md](2026-12-07-l6-merge-adopt-the-workspace.md) | `docs/adopt-the-workspace.md` | contradiction, step |
+| [2026-12-07-l6-merge-parts.md](2026-12-07-l6-merge-parts.md) | `docs/parts.md` | step |
+| [2026-12-07-l6-merge-review-orchestrator.md](2026-12-07-l6-merge-review-orchestrator.md) | `docs/playbooks/review-orchestrator.md` | contradiction |
+| [2026-12-07-l6-merge-procedure-endings.md](2026-12-07-l6-merge-procedure-endings.md) | `docs/procedure-endings.md` | contradiction |
+| [2026-12-08-l6-join-readme.md](2026-12-08-l6-join-readme.md) | `README.md` | contradiction, enforcement |
+| [2026-12-08-l6-join-changing-the-machinery.md](2026-12-08-l6-join-changing-the-machinery.md) | `docs/changing-the-machinery.md` | contradiction |
+| [2026-12-08-l6-join-parts.md](2026-12-08-l6-join-parts.md) | `docs/parts.md` | none |
+| [2026-12-08-l6-join-review-orchestrator.md](2026-12-08-l6-join-review-orchestrator.md) | `docs/playbooks/review-orchestrator.md` | contradiction |
+| [2026-12-05-l4-review-orchestrator.md](2026-12-05-l4-review-orchestrator.md) | `docs/playbooks/review-orchestrator.md` | contradiction, step, trigger, enforcement |
+| [2026-12-05-l4-escape-analysis.md](2026-12-05-l4-escape-analysis.md) | `docs/playbooks/escape-analysis.md` | step |
+| [2026-12-05-l4-feedback-walkthrough.md](2026-12-05-l4-feedback-walkthrough.md) | `docs/playbooks/feedback-walkthrough.md` | contradiction, step |
+| [2026-12-05-l4-defect-register.md](2026-12-05-l4-defect-register.md) | `docs/templates/defect-register.md` | step |
+| [2026-12-05-l4-code-review.md](2026-12-05-l4-code-review.md) | `docs/code-review.md` | contradiction, step |
+| [2026-12-05-l4r1-readme.md](2026-12-05-l4r1-readme.md) | `README.md` | enforcement |
+| [2026-12-05-l4r1-orchestration.md](2026-12-05-l4r1-orchestration.md) | `docs/orchestration.md` | contradiction |
+| [2026-12-05-l4r1-parts.md](2026-12-05-l4r1-parts.md) | `docs/parts.md` | none |
+| [2026-12-05-l4r1-escape-analysis.md](2026-12-05-l4r1-escape-analysis.md) | `docs/playbooks/escape-analysis.md` | contradiction |
+| [2026-12-07-l4r2-review-orchestrator.md](2026-12-07-l4r2-review-orchestrator.md) | `docs/playbooks/review-orchestrator.md` | contradiction, enforcement |
+| [2026-12-07-l4r2-code-review.md](2026-12-07-l4r2-code-review.md) | `docs/code-review.md` | step |
+| [2026-12-07-l4r2-readme.md](2026-12-07-l4r2-readme.md) | `README.md` | none |
+| [2026-12-07-l4r2-defect-register.md](2026-12-07-l4r2-defect-register.md) | `docs/templates/defect-register.md` | none |
+| [2026-12-07-l4r2-reuse-checklist.md](2026-12-07-l4r2-reuse-checklist.md) | `docs/playbooks/reuse-checklist.md` | contradiction |
+| [2026-12-05-l7-lifecycle-map.md](2026-12-05-l7-lifecycle-map.md) | `docs/lifecycle-map.md` | enforcement |
+| [2026-12-05-l7-parts.md](2026-12-05-l7-parts.md) | `docs/parts.md` | none |
+| [2026-12-05-l7-readme.md](2026-12-05-l7-readme.md) | `README.md` | none |
+| [2026-12-05-l7-extend-the-workspace.md](2026-12-05-l7-extend-the-workspace.md) | `docs/extend-the-workspace.md` | step, enforcement |
+| [2026-12-05-l7-maintain-the-workspace.md](2026-12-05-l7-maintain-the-workspace.md) | `docs/maintain-the-workspace.md` | enforcement, placement |
+| [2026-12-05-l7-playbook-catalog.md](2026-12-05-l7-playbook-catalog.md) | `docs/playbooks/README.md` | trigger |
+| [2026-12-05-l7-procedure-endings.md](2026-12-05-l7-procedure-endings.md) | `docs/procedure-endings.md` | contradiction |
+| [2026-12-05-l7-handoff.md](2026-12-05-l7-handoff.md) | `docs/playbooks/handoff.md` | contradiction, step, enforcement |
+| [2026-12-05-l7-fix-record.md](2026-12-05-l7-fix-record.md) | `docs/templates/fix-record.md` | placement |
+| [2026-12-05-l7-templates-index.md](2026-12-05-l7-templates-index.md) | `docs/templates/README.md` | contradiction, trigger |
+| [2026-12-05-l7-red-team-review.md](2026-12-05-l7-red-team-review.md) | `docs/playbooks/red-team-review.md` | contradiction, step, trigger |
+| [2026-12-05-l7-fixes-extend-the-workspace.md](2026-12-05-l7-fixes-extend-the-workspace.md) | `docs/extend-the-workspace.md` | contradiction |
+| [2026-12-05-l7-fixes-kit-decision.md](2026-12-05-l7-fixes-kit-decision.md) | `docs/decisions/0007-the-kit.md` | contradiction |
+| [2026-12-05-l7-fixes-adopt-the-workspace.md](2026-12-05-l7-fixes-adopt-the-workspace.md) | `docs/adopt-the-workspace.md` | contradiction, step |
+| [2026-12-05-l7-fixes-red-team-review.md](2026-12-05-l7-fixes-red-team-review.md) | `docs/playbooks/red-team-review.md` | contradiction, enforcement, step |
+| [2026-12-05-l7-fixes-handoff.md](2026-12-05-l7-fixes-handoff.md) | `docs/playbooks/handoff.md` | step, enforcement |
+| [2026-12-05-l7-fixes-glossary.md](2026-12-05-l7-fixes-glossary.md) | `docs/glossary.md` | contradiction |
+| [2026-12-05-l7-fixes-milestone-record.md](2026-12-05-l7-fixes-milestone-record.md) | `docs/templates/milestone-record.md` | none |
+| [2026-12-05-l7-fixes-review-orchestrator.md](2026-12-05-l7-fixes-review-orchestrator.md) | `docs/playbooks/review-orchestrator.md` | enforcement |
+| [2026-12-07-l7-round-2-kit-decision.md](2026-12-07-l7-round-2-kit-decision.md) | `docs/decisions/0007-the-kit.md` | contradiction, enforcement |
+| [2026-12-07-l7-round-2-adopt-the-workspace.md](2026-12-07-l7-round-2-adopt-the-workspace.md) | `docs/adopt-the-workspace.md` | contradiction |
+| [2026-12-07-l7-round-2-red-team-review.md](2026-12-07-l7-round-2-red-team-review.md) | `docs/playbooks/red-team-review.md` | contradiction, step, enforcement |
+| [2026-12-07-l4-join-readme.md](2026-12-07-l4-join-readme.md) | `README.md` | enforcement |
+| [2026-12-07-l4-join-parts.md](2026-12-07-l4-join-parts.md) | `docs/parts.md` | none |
+| [2026-12-07-l4-join-review-orchestrator.md](2026-12-07-l4-join-review-orchestrator.md) | `docs/playbooks/review-orchestrator.md` | none |
+| [2026-12-08-l4r3-readme.md](2026-12-08-l4r3-readme.md) | `README.md` | contradiction, enforcement |
+| [2026-12-08-l4r3-code-review.md](2026-12-08-l4r3-code-review.md) | `docs/code-review.md` | none |
+| [2026-12-08-l4r3-architecture-review.md](2026-12-08-l4r3-architecture-review.md) | `docs/playbooks/architecture-review.md` | step |
+| [2026-12-08-l4r3-review-orchestrator.md](2026-12-08-l4r3-review-orchestrator.md) | `docs/playbooks/review-orchestrator.md` | step, enforcement |
+| [2026-12-08-l4r4-review-orchestrator.md](2026-12-08-l4r4-review-orchestrator.md) | `docs/playbooks/review-orchestrator.md` | contradiction |
 | [2026-12-07-l5-teach-back.md](2026-12-07-l5-teach-back.md) | `docs/playbooks/teach-back.md` | contradiction, step, enforcement, placement |
 | [2026-12-07-l5-0024-teach-back.md](2026-12-07-l5-0024-teach-back.md) | `docs/decisions/0024-teach-back.md` | contradiction |
 | [2026-12-07-l5-readme.md](2026-12-07-l5-readme.md) | `README.md` | none |
@@ -415,3 +500,15 @@ A class is counted from a record's findings, leaving out a finding the author de
 | [2026-12-07-l5b-orchestration.md](2026-12-07-l5b-orchestration.md) | `docs/orchestration.md` | enforcement |
 | [2026-12-07-l5b-size-the-work.md](2026-12-07-l5b-size-the-work.md) | `docs/size-the-work.md` | none |
 | [2026-12-07-l5b-seed-evals-readme.md](2026-12-07-l5b-seed-evals-readme.md) | `kit/seed/evals-README.md` | none |
+| [2026-12-08-l5-join-readme.md](2026-12-08-l5-join-readme.md) | `README.md` | contradiction |
+| [2026-12-08-l5-join-adopt-the-workspace.md](2026-12-08-l5-join-adopt-the-workspace.md) | `docs/adopt-the-workspace.md` | none |
+| [2026-12-08-l5-join-changing-the-machinery.md](2026-12-08-l5-join-changing-the-machinery.md) | `docs/changing-the-machinery.md` | none |
+| [2026-12-08-l5-join-0023-the-merge-policy.md](2026-12-08-l5-join-0023-the-merge-policy.md) | `docs/decisions/0023-the-merge-policy.md` | contradiction, enforcement |
+| [2026-12-08-l5-join-0024-teach-back.md](2026-12-08-l5-join-0024-teach-back.md) | `docs/decisions/0024-teach-back.md` | none |
+| [2026-12-08-l5-join-extend-the-workspace.md](2026-12-08-l5-join-extend-the-workspace.md) | `docs/extend-the-workspace.md` | none |
+| [2026-12-08-l5-join-lifecycle-map.md](2026-12-08-l5-join-lifecycle-map.md) | `docs/lifecycle-map.md` | none |
+| [2026-12-08-l5-join-orchestration.md](2026-12-08-l5-join-orchestration.md) | `docs/orchestration.md` | none |
+| [2026-12-08-l5-join-parts.md](2026-12-08-l5-join-parts.md) | `docs/parts.md` | none |
+| [2026-12-08-l5-join-playbooks-readme.md](2026-12-08-l5-join-playbooks-readme.md) | `docs/playbooks/README.md` | none |
+| [2026-12-08-l5-join-review-orchestrator.md](2026-12-08-l5-join-review-orchestrator.md) | `docs/playbooks/review-orchestrator.md` | none |
+| [2026-12-08-l5-join-teach-back.md](2026-12-08-l5-join-teach-back.md) | `docs/playbooks/teach-back.md` | contradiction, step |

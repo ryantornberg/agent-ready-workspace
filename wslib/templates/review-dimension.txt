@@ -25,6 +25,8 @@ The path: <path>
 The author's reuse line: <reuse line>
 Check each finding against the code at the tip before you report it, and mark its evidence verified or inferred.
 Label each finding obvious-fix or decision, and blocker, should-fix or nit.
+A finding blocks when the change must not merge with it: wrong behavior, a broken test, guard or rule, a security hole, or a page the change made false. Label it blocker. A fault that can merge and be fixed later is should-fix, and polish or taste is nit; neither blocks.
+List every finding, nits too. The person is shown five nits and a count of the rest, so put your most useful nits first.
 Edit nothing.
 Reply with a table | # | Severity | Kind | Where | Finding | Evidence |, one numbered row per finding. Put any other note before the closing lines.
 End the reply with these closing lines, each on a line of its own, where N is the number of rows in your table; for the architecture dimension only, put your guide's two lines, Invariants checked: and Big picture:, between these two. Write nothing after the last line.

@@ -51,14 +51,14 @@ def ci_steps(text):
     """The command of every run step in a workflow file, block scalars included."""
     steps, lines = [], text.splitlines()
     for number, line in enumerate(lines):
-        match = re.match(r"^(\s*)(?:-\s+)?run:\s*(.*)$", line)
+        match = re.match(r"^(\s*(?:-\s+)?)run:\s*(.*)$", line)
         if not match:
             continue
         value = match.group(2)
         if value.strip() in ("|", ">", "|-", ">-"):
-            indent, body = len(match.group(1)), []
+            key, body = len(match.group(1)), []        # the column of "run:", under "- " or under "if:"
             for following in lines[number + 1:]:
-                if following.strip() and len(following) - len(following.lstrip()) <= indent + 2:
+                if following.strip() and len(following) - len(following.lstrip()) <= key:
                     break
                 body.append(following.strip())
             value = "\n".join(body)

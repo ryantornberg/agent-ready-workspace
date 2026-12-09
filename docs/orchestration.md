@@ -84,6 +84,7 @@ Review is driver work, with two exceptions that run at the worker tier. Reuse an
 
 - **An attended review loop** runs while it converges. It ends on a round that only finishes earlier work. It has no fixed round count. One exception: a pull request's code review that reaches its cap of review sessions stops there for the person, converged or not.
 - **An unattended run** stops after the fix rounds its plan allows, and after three when the plan sets no limit. It then freezes and reports; nothing is published or merged.
+- **A code review's loop, attended or not,** also stops for the person on a round that widens, as [the direction rule](playbooks/review-orchestrator.md#the-finding-lifecycle) says.
 
 ## What enforces this
 

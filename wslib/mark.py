@@ -12,8 +12,10 @@ reviewed commit; its completion record is complete, with a whole-branch pass; no
 any round, is still open, a duplicate counted at the stricter severity; no row marked fixed lacks its re-check; the
 findings record holds every row the completion record counts, as the collector wrote it; every declined security or
 architecture finding names a tracker key with a quote or a comment id, or an acceptance with initials and an ISO
-date; and every dispatch record of the branch in the range was collected. It has no mode that takes the caller's
-word: it reads the completion record, which only the collector writes, from transcripts.
+date; every row settled by a change names a check that fails without it; every declined row names where the defect now
+lives, as HEAD holds it; every deferred row names an open row of the defect register at HEAD; and every dispatch
+record of the branch in the range was collected. It has no mode that takes the caller's word: it reads the completion
+record, which only the collector writes, from transcripts.
 
 `review status` answers `reviewed`, the tip holds a mark, or every commit after a marked one changes only record
 paths or merges main with no conflict resolved; `delta`, an ancestor holds the mark and a later commit changes
@@ -73,6 +75,7 @@ BASIS = ("unsigned: written by ws.py review mark from a completion record the co
          "transcripts; it shows that a review ran on this content, not who ran it")
 SHA = re.compile(r"[0-9a-f]{40}")
 # A declined security or architecture finding names one of these (M4 plan, L3; the maintainer's rule).
+BASIS_DIMENSIONS = ("security", "architecture")
 TRACKER_KEY = re.compile(r"\b[A-Z][A-Z0-9_]+-\d+\b|\b[\w.-]+/[\w.-]+#\d+\b|(?<![\w/])#\d+\b")
 QUOTE = re.compile(r"\"[^\"]{8,}\"|“[^”]{8,}”")
 COMMENT = re.compile(r"(?i)\bcomment(?:\s+id)?\s*[:#]?\s*\d+\b|#issuecomment-\d+|#note_\d+")
@@ -608,12 +611,17 @@ def _reviewed(root, branch, head):
     return None
 
 
+def _ticket_shown(disposition):
+    """True when a decline names a tracker key and shows, by a quote or a comment id, what the ticket says."""
+    return bool(TRACKER_KEY.search(disposition) and (QUOTE.search(disposition) or COMMENT.search(disposition)))
+
+
 def declined_without_basis(row, every_dimension=False):
     """Why a declined security or architecture row's disposition does not hold, or None. every_dimension: judge a
     row of any dimension, as for a blocking row the marked round reported."""
-    dimension = re.sub(r",\s*reopened$", "", row[1].strip().strip("`*_").strip().lower())
-    disposition = " ".join(row[7].replace("`", "").replace("*", "").split())
-    if (not every_dimension and dimension not in ("security", "architecture")) or \
+    from .defects import plain
+    dimension, disposition = collects.dimension_of(row), plain(row[7])
+    if (not every_dimension and dimension not in BASIS_DIMENSIONS) or \
             not disposition.lower().startswith("declined"):
         return None
     accepted = ACCEPTED.search(disposition)
@@ -624,13 +632,141 @@ def declined_without_basis(row, every_dimension=False):
         except ValueError:
             return f"row {row[0]} is a declined {dimension} finding whose acceptance date, {accepted.group(2)}, " \
                    f"is not a date"
+    if _ticket_shown(disposition):
+        return None
     if TRACKER_KEY.search(disposition):
-        if QUOTE.search(disposition) or COMMENT.search(disposition):
-            return None
         return (f"row {row[0]} is a declined {dimension} finding that names a tracker key, and shows by no quote and "
                 f"no comment id that the ticket will remove the finding")
     return (f"row {row[0]} is a declined {dimension} finding with neither a tracker key nor an acceptance with a "
-            f"developer's initials and an ISO date, such as: declined: <reason>; accepted by AB 2026-11-30")
+            f"developer's initials and an ISO date, such as: declined: wslib/calc.py defines it so; accepted by AB "
+            f"2026-11-30")
+
+
+TEST_NAME = re.compile(r"\b(test_\w+)")
+CLASS_NAME = re.compile(r"\b([A-Z]\w*Tests?)\b")
+PART_NAME = re.compile(r"`([a-z][a-z0-9_]*)(?:#([^`]*))?`")
+COMMAND = re.compile(r"`(?:python3|git|grep|rg) [^`]+`")
+NAMED = re.compile(r"[^\s:,;=*|<>()\[\]\"'`\u2018\u2019\u201c\u201d\u2013\u2014]+")     # a word that may be a path
+DECLINE = ("decline it with a tracker key and a quote or comment id, or a person's initials and an ISO date, and name the "
+           "committed file or register row that holds it; a security or architecture finding's ticket is its own place")
+
+
+class Held:
+    """The paths HEAD holds: each file, each folder above one, and each file a pinned repository holds at the commit
+    HEAD pins, when that repository is checked out here. A path only the working copy has, such as a record or a plan
+    left uncommitted or an ignored file, is not one: the mark's clean-tree check does not see it."""
+
+    def __init__(self, root):
+        self.root, self.files, self.pins = pathlib.Path(root), set(), {}
+        for entry in _git(root, "ls-tree", "-r", "-z", "HEAD").split("\0"):
+            about, _, path = entry.partition("\t")
+            if path:
+                self.files.add(path)
+                if about.startswith("160000 "):
+                    self.pins[path] = about.split()[2]
+        self.folders = {str(above) for p in self.files for above in pathlib.PurePosixPath(p).parents if str(above) != "."}
+
+    def pin(self, path):
+        """The pin HEAD holds that the path is under, or None."""
+        return next((pin for pin in self.pins if path.startswith(f"{pin}/")), None)
+
+    def _pinned(self, path):
+        pin = self.pin(path)
+        return pin is not None and (self.root / pin).is_dir() and \
+            _git(self.root / pin, "cat-file", "-e", f"{self.pins[pin]}:{path[len(pin) + 1:]}", check=False).returncode == 0
+
+    def words(self, text):
+        """(path, whether it was written with a slash) for each word of the text, an anchor after a path dropped."""
+        for word in NAMED.findall(text):
+            word = word.split("#")[0].rstrip(".!?")
+            if word:
+                yield str(pathlib.PurePosixPath(word)), "/" in word
+
+    def named(self, text):
+        """The paths the text names that HEAD holds, as written relative to the top. A folder counts when it is written
+        with a slash, so a plain word such as tests is not one."""
+        return [path for path, slash in self.words(text)
+                if path in self.files or slash and path in self.folders or self._pinned(path)]
+
+
+class Checks:
+    """The checks a fixed row may name: tests and test classes under tests/, and the parts the manifest uses, as the
+    working copy holds them, and test files and instruction review records as HEAD holds them, since a record path may
+    be left uncommitted beside a mark (fix round 1, row 1). Read once per mark."""
+
+    def __init__(self, root):
+        from . import parts as partlib
+        self.root, self.holds = pathlib.Path(root), Held(root)
+        self.tests, self.classes = set(), set()
+        try:
+            self.parts = partlib.used_names((self.root / "workspace.json").read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            self.parts = set()
+        for path in sorted((self.root / "tests").glob("**/*.py")):
+            try:
+                text = path.read_text(encoding="utf-8")
+            except (OSError, UnicodeDecodeError):
+                continue
+            self.tests.update(re.findall(r"^\s*def (test_\w+)\s*\(", text, re.M))
+            self.classes.update(re.findall(r"^\s*class (\w+)\s*[(:]", text, re.M))
+
+    def _part(self, name, case):
+        """A part the manifest uses and this working copy holds, as the rules check reads a `part#case` tag, and, when a
+        case is named, a case its cases file holds by that name."""
+        if name not in self.parts or not (self.root / "parts" / f"{name}.py").is_file():
+            return False
+        if not case:
+            return True
+        try:
+            cases = json.loads((self.root / "parts" / f"{name}.cases.json").read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            return False
+        return any(isinstance(c, dict) and c.get("name") == case for c in cases) if isinstance(cases, list) else False
+
+    def named(self, text):
+        """The checks the text names that exist here, or []."""
+        raw = text.replace("*", "")
+        bare = raw.replace("`", "")
+        found = [n for n in TEST_NAME.findall(bare) if n in self.tests]
+        found += [n for n in CLASS_NAME.findall(bare) if n in self.classes]
+        found += [name for name, case in PART_NAME.findall(raw) if self._part(name, case)]
+        found += [p for p in self.holds.named(bare) if p.startswith("tests/") and p.endswith(".py")
+                  or p.startswith("docs/records/instruction-reviews/") and p.endswith(".md")]
+        found += COMMAND.findall(raw)
+        return found
+
+
+def fixed_without_check(row, checks):
+    """Why a row the author settled by a change names no check that fails without the fix, or None. Every disposition
+    but open, declined, deferred and a duplicate claims a fix, a blank one too, as the re-check reads it
+    (wslib/collect.py, `state`)."""
+    from .defects import plain
+    disposition = plain(row[7])
+    if collects.SETTLED.match(disposition.lower()) or checks.named(row[7]):
+        return None
+    return (f"row {row[0]} is marked {disposition[:40]!r} and names no check that fails without the fix: name a test, "
+            f"a test class, a part or a part's case, a test file, an instruction review record, or the command you "
+            f"ran in backticks, such as fixed in abc1234: test_the_sum_of_two_negatives")
+
+
+def declined_without_home(row, holds, found):
+    """Why a declined row names no place where the defect now lives, or None. A home is a path HEAD holds, or a row of
+    the defect register by its Where cell in quotes. A tracker key is one only for a security or architecture finding,
+    with the quote or comment id its basis needs (Q133). holds: a `Held`. found: `defects.register`'s."""
+    from . import defects
+    disposition = defects.plain(row[7])
+    if not disposition.lower().startswith("declined"):
+        return None
+    if holds.named(disposition) or defects.quoted(disposition, found["open"] | found["closed"]) or \
+            (collects.dimension_of(row) in BASIS_DIMENSIONS and _ticket_shown(disposition)):
+        return None
+    absent = {holds.pin(path) for path, _ in holds.words(disposition) if holds.pin(path)}
+    absent = sorted(pin for pin in absent if not (holds.root / pin / ".git").exists())
+    return (f"row {row[0]} is declined and names no place where the defect now lives: name the committed file or "
+            f"folder that holds it, or a committed defect register row by its Where cell in quotes, such as declined: "
+            f"wslib/calc.py defines the sum this way, read at the tip"
+            + (f". {absent[0]} is a pinned repository that is not checked out, so its files are not read: check it out, "
+               f"or name {absent[0]} itself" if absent else ""))
 
 
 def refusals(root, branch, reviewed, main=None):
@@ -705,17 +841,7 @@ def refusals(root, branch, reviewed, main=None):
                 if str(number) not in mine:
                     reasons.append(f"row {number}, which {entry.get('label')} reported, is missing from the findings "
                                    f"record")
-    chain = [dict(findings, path=findings_file)]
-    step = findings
-    seen = {findings_file}
-    while step.get("carries"):
-        place = root / step["carries"]
-        if place in seen or not place.is_file():
-            break
-        seen.add(place)
-        step = collects.read_findings(place)
-        chain.append(dict(step, path=place))
-    chain = [info for info in chain if info.get("tip")]
+    chain = collects.carried(root, findings_file)
     settled = collects.rechecked_before(root, chain)
     reopens = collects.reopened_as(root, chain)
     every = {row[0]: row for row in rows}
@@ -731,24 +857,24 @@ def refusals(root, branch, reviewed, main=None):
         row = every.get(str(number))
         if row is None or rank.get(str(number), 0) < collects.RANK["blocker"]:
             continue
-        disposition = " ".join(row[7].replace("`", "").replace("*", "").split()).lower()
+        disposition = collects._disposition(row)
         if not disposition.startswith("declined"):
-            reasons.append(f"row {number} is a blocking finding this round reported, {disposition or 'open'}: a "
-                           f"round that reports a blocking finding is marked only when the row is declined with a "
-                           f"tracker key and a quote or comment id, or a person's initials and an ISO date; fix it and review "
-                           f"the new tip")
+            reasons.append(f"row {number} is a blocking finding this round reported, {disposition or 'open'}: fix it and "
+                           f"review the new tip, or {DECLINE}")
         elif declined_without_basis(row, every_dimension=True):
             reasons.append(declined_without_basis(row, every_dimension=True))
     for number in sorted(set(blocking)):
         reasons.append(f"row {number} is open at a blocking severity, counted at the stricter of a duplicate's two "
-                       f"grades: fix it, or decline it with a tracker key and a quote or comment id, or a person's "
-                       f"initials and an ISO date")
+                       f"grades: fix it, or {DECLINE}")
+    from . import defects
+    checks, register = Checks(root), defects.register(root)
     for row in rows:
         if collects.state(row, every, settled) == "re-check":
             reasons.append(f"row {row[0]} is marked {row[7][:40]!r} and no re-check confirmed it: run a delta round")
-        why = declined_without_basis(row)
-        if why:
-            reasons.append(why)
+        for why in (declined_without_basis(row), fixed_without_check(row, checks),
+                    declined_without_home(row, checks.holds, register), defects.deferred_problem(row, register)):
+            if why:
+                reasons.append(why)
     span = set(_git(root, "rev-list", f"{completion.get('base')}..{reviewed}", check=False).stdout.split()) \
         if completion.get("base") else set()
     span.add(reviewed)
@@ -804,8 +930,16 @@ def write(root, tip=None, branch=None, main=None, now=None, out=print):
     return mark
 
 
-def accept(root, branch=None, now=None, out=print):
-    """A person's acceptance of a `rebased` mark at the tip: a mark at HEAD that names the mark it was accepted from."""
+def accept(root, branch=None, now=None, out=print, stdin=None, environ=None):
+    """A person's acceptance of a `rebased` mark at the tip: a mark at HEAD that names the mark it was accepted from.
+    Only a person at a terminal accepts one: it refuses in an agent's session, as `review cap` does, beside the
+    `person_only` hook that refuses an agent's command line (M4 slice L4). stdin and environ: the caller's, by
+    default."""
+    from .review import not_a_person
+    refused = not_a_person(sys.stdin if stdin is None else stdin, os.environ if environ is None else environ,
+                           "accepts a rebased mark")
+    if refused:
+        raise MarkError(refused)
     root = pathlib.Path(root).resolve()
     branch = branch or dispatches.branch_of(root)
     found = status(root, "HEAD")
@@ -827,10 +961,21 @@ def accept(root, branch=None, now=None, out=print):
 
 # ---------------------------------------------------------------- the gate for a pull request
 
-def gate(repo, base, head, publishing=False):
+def teach_back(repo, head, base):
+    """(answer, why) of the teach-back mark at head, for the change from base: `passed` lets `ws.py ready` publish in
+    a `person` repository. A person's `ws.py teach-back` writes the mark (wslib/teachback.py). base stands for main, as
+    it does for the review mark, so a local main that holds more than the pull request's base hides no commit."""
+    from . import teachback
+    return teachback.read(repo, head, main=base)
+
+
+def gate(repo, base, head, publishing=False, ready=False, teach_back=None):
     """(0 or 1, lines): whether the pull request from base to head may pass. Every record is read from head's tree,
     and the machinery list from base's manifest. publishing: an agent's publish or merge, which a range that changes
-    .github/workflows/ never passes, since CI runs the pull request's own workflow."""
+    .github/workflows/ never passes, since CI runs the pull request's own workflow. ready: the publish of a draft, as
+    `ws.py ready` asks it, which in a repository whose merge policy in base's manifest is `person` also needs a
+    passed teach-back mark at head, whatever the range changes (M4 slice L6, wslib/policy.py). teach_back: the
+    reader of that mark; a test's stand-in."""
     repo = pathlib.Path(repo)
     base_sha, head_sha = _rev(repo, base), _rev(repo, head)
     if base_sha is None or head_sha is None:
@@ -851,8 +996,11 @@ def gate(repo, base, head, publishing=False):
     if publishing and workflows:
         return 1, [f"the range changes {workflows[0]}, and CI runs the pull request's own workflow, so no agent "
                    f"publishes or merges it: a person does, after its own review"]
+    held = _teach_back(repo, base_sha, head_sha, manifest, teach_back) if ready else None
     need = needing(paths, machinery_of(manifest))
     if not need:
+        if held:
+            return 1, [held]
         return 0, ["the range changes no machinery path and no code under src/, so it needs no mark: the instruction "
                    "review's trailers hold its pages"]
     found = status(repo, head_sha, Source(repo, head_sha), base_sha)
@@ -863,16 +1011,34 @@ def gate(repo, base, head, publishing=False):
                      + f", and its head {head_sha[:12]} reads {found['answer']}: {found['why']}. Review it through "
                        f"the review orchestrator (docs/playbooks/review-orchestrator.md), then mark it with "
                        f"`python3 ws.py review mark`")
-        return 1, lines
+        return 1, lines + ([held] if held else [])
     mine = fingerprint(repo, mb, head_sha)
     if mine != found["mark"]["fingerprint"]:
         lines.append(f"the head {head_sha[:12]} reads reviewed from {found['path']}, but the branch's patch at the "
                      f"head does not match the mark's fingerprint: something beyond the record paths changed, or "
                      f"the branch was stacked on another that has since merged, so its patch is now taken from a newer "
                      f"base. Merge main into the branch, then run a full review round on its tip")
-        return 1, lines
+        return 1, lines + ([held] if held else [])
     lines.append(f"the head {head_sha[:12]} reads reviewed: {found['why']} ({found['path']})")
+    if held:
+        return 1, lines + [held]
     return 0, lines
+
+
+def _teach_back(repo, base, head, manifest, reader=None):
+    """Why a publish waits for a teach-back, or None: in a `person` repository, by the merge policy of the base's
+    manifest, which the gate has read, and its outward-write list, the head needs a passed teach-back mark (M4 slice
+    L6)."""
+    from . import merge as merges
+    from . import policy
+    who, why = merges.merge_policy(repo, base, manifest=manifest)
+    if who != policy.PERSON:
+        return None
+    answer, said = (reader or teach_back)(repo, head, base)
+    if answer == "passed":
+        return None
+    return (f"this repository's merge policy is person ({why}), so a pull request is published only with a passed "
+            f"teach-back mark at its head commit {head[:12]}, and it reads {answer}: {said}")
 
 
 def _safe_members(archive, folder):

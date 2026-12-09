@@ -1,0 +1,79 @@
+{
+ "version": 1,
+ "template": "instruction-recheck",
+ "label": "instruction-recheck",
+ "branch": "m4/l4",
+ "tip": "faac11aef8be8da57b31ef60c49b5f0ea06151b9",
+ "base": null,
+ "repository": ".",
+ "worktree": "dispatch-faac11aef8be-instruction-recheck-15325-3744",
+ "round": null,
+ "tier": "driver",
+ "model": "opus",
+ "effort": "high",
+ "tool": "claude-code",
+ "attempt": 1,
+ "counts": false,
+ "whole_branch": false,
+ "inputs": {
+  "pages": "docs/playbooks/review-orchestrator.md, docs/playbooks/escape-analysis.md, docs/playbooks/feedback-walkthrough.md, docs/templates/defect-register.md",
+  "record paths": "docs/records/instruction-reviews/2026-12-05-l4-review-orchestrator.md, docs/records/instruction-reviews/2026-12-05-l4-escape-analysis.md, docs/records/instruction-reviews/2026-12-05-l4-feedback-walkthrough.md, docs/records/instruction-reviews/2026-12-05-l4-defect-register.md",
+  "base commit": "cec530871ce7f739e9cff0b148bdf9e279ec7c21"
+ },
+ "prompt": "Tier: driver\n\nRe-check these guidance pages after a fix round: docs/playbooks/review-orchestrator.md, docs/playbooks/escape-analysis.md, docs/playbooks/feedback-walkthrough.md, docs/templates/defect-register.md\nTheir records: docs/records/instruction-reviews/2026-12-05-l4-review-orchestrator.md, docs/records/instruction-reviews/2026-12-05-l4-escape-analysis.md, docs/records/instruction-reviews/2026-12-05-l4-feedback-walkthrough.md, docs/records/instruction-reviews/2026-12-05-l4-defect-register.md\nYour working folder holds the pages as the author left them. The change, git diff cec530871ce7f739e9cff0b148bdf9e279ec7c21 with those pages, is in the file .dispatch/change.diff there.\nIn each record, write the section \"Re-check\" as docs/playbooks/instruction-review.md says under \"The record\": a verdict on each finding, then what a fix broke and what the first reading missed.\nEdit nothing else.\nReply with each record's path and its count of verdicts.\nEnd the reply with this line, and write nothing after it:\nRe-check complete",
+ "prompt_sha256": "dc1fc75a1a1b8fce744e2e2ea14fac70ffc201cd69bd237d7fdb3920854488e2",
+ "session": "aca4e567-d1a0-4f8f-8f42-2adb8bea686f",
+ "started": "2026-12-05T22:17:16Z",
+ "limit_seconds": 1800,
+ "ended": "2026-12-05T22:22:39Z",
+ "duration_seconds": 321.6,
+ "outcome": "closed",
+ "reply": "I fixed the link error the stop gate found. I can't run `python3 ws.py check` in this session because there's no shell, so the fix hasn't been checked; the next stop gate will run it again.\n\nThe problem was in my \"What the first reading missed\" item in the review-orchestrator record. It linked to `#the-finding-lifecycle`, which only works from inside the playbook. It now points to `../../playbooks/review-orchestrator.md#the-finding-lifecycle`, a section that exists in that playbook.\n\nThe check also printed a warning: `docs/playbooks/fix-a-bug.md` had no base commit to compare its eval record with. I haven't fixed it: it's about a page this session didn't touch, and it isn't an error.\n\nVerdict counts are unchanged:\n\n| Record | Verdicts |\n|---|---|\n| `docs/records/instruction-reviews/2026-12-05-l4-review-orchestrator.md` | 7 |\n| `docs/records/instruction-reviews/2026-12-05-l4-escape-analysis.md` | 1 |\n| `docs/records/instruction-reviews/2026-12-05-l4-feedback-walkthrough.md` | 3 |\n| `docs/records/instruction-reviews/2026-12-05-l4-defect-register.md` | 1 |\n\nRe-check complete",
+ "usage": {
+  "input_tokens": 44,
+  "cache_creation_input_tokens": 142382,
+  "cache_read_input_tokens": 2111462,
+  "output_tokens": 33040,
+  "output_tokens_details": {
+   "thinking_tokens": 19265
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 142382,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 437,
+    "cache_read_input_tokens": 147596,
+    "cache_creation_input_tokens": 459,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 459
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null,
+  "total_cost_usd": 2.2223243999999998
+ },
+ "transcript_sha256": "98b466c63bf8d020c7901c2f8bd12ab2a0bf133edcf6b8dd903a5ec2c76dfddd",
+ "writes": [
+  "docs/records/instruction-reviews/2026-12-05-l4-review-orchestrator.md",
+  "docs/records/instruction-reviews/2026-12-05-l4-escape-analysis.md",
+  "docs/records/instruction-reviews/2026-12-05-l4-feedback-walkthrough.md",
+  "docs/records/instruction-reviews/2026-12-05-l4-defect-register.md"
+ ],
+ "reported_model": "claude-opus-5-5",
+ "owner": {
+  "pid": 15325,
+  "host": "457220f46293"
+ }
+}

@@ -1,0 +1,81 @@
+{
+ "version": 1,
+ "template": "instruction-review",
+ "label": "instruction-review",
+ "branch": "m4/l7",
+ "tip": "3387c05612346e5718ef756b06afadc32c173b0a",
+ "base": null,
+ "repository": ".",
+ "worktree": "dispatch-3387c0561234-instruction-review-25376-3744",
+ "round": null,
+ "tier": "driver",
+ "model": "opus",
+ "effort": "high",
+ "tool": "claude-code",
+ "attempt": 1,
+ "counts": false,
+ "whole_branch": false,
+ "inputs": {
+  "pages": "docs/procedure-endings.md, docs/playbooks/handoff.md, docs/templates/fix-record.md, docs/templates/README.md, docs/playbooks/red-team-review.md",
+  "record paths": "docs/records/instruction-reviews/2026-12-05-l7-procedure-endings.md, docs/records/instruction-reviews/2026-12-05-l7-handoff.md, docs/records/instruction-reviews/2026-12-05-l7-fix-record.md, docs/records/instruction-reviews/2026-12-05-l7-templates-index.md, docs/records/instruction-reviews/2026-12-05-l7-red-team-review.md",
+  "base commit": "cec530871ce7f739e9cff0b148bdf9e279ec7c21",
+  "date": "2026-12-05"
+ },
+ "prompt": "Tier: driver\n\nRun an instruction review, as docs/playbooks/instruction-review.md says from its step 3 to the end of its section \"The record\", on these guidance pages: docs/procedure-endings.md, docs/playbooks/handoff.md, docs/templates/fix-record.md, docs/templates/README.md, docs/playbooks/red-team-review.md\nYour working folder holds them as the author left them. The change, git diff cec530871ce7f739e9cff0b148bdf9e279ec7c21 with those pages, is in the file .dispatch/change.diff there. Read each page beside the files loaded with it: AGENTS.md, INDEX.md and the pages they link to.\nWrite one record per page, at these paths in the same order: docs/records/instruction-reviews/2026-12-05-l7-procedure-endings.md, docs/records/instruction-reviews/2026-12-05-l7-handoff.md, docs/records/instruction-reviews/2026-12-05-l7-fix-record.md, docs/records/instruction-reviews/2026-12-05-l7-templates-index.md, docs/records/instruction-reviews/2026-12-05-l7-red-team-review.md. Use 2026-12-05 as each record's date.\nEdit nothing else.\nReply with each record's path and its count of findings per class.\nEnd the reply with this line, and write nothing after it:\nInstruction review complete",
+ "prompt_sha256": "60b549ab55967966888e2cd755da584441531676c37cb73e3f153b7a11e433b8",
+ "session": "2fd99289-2c3d-4533-8ad7-7ac103ae0780",
+ "started": "2026-12-05T21:39:07Z",
+ "limit_seconds": 1800,
+ "ended": "2026-12-05T21:46:37Z",
+ "duration_seconds": 448.8,
+ "outcome": "closed",
+ "reply": "I've written all five records, and every Disposition cell says `open`. There are 16 findings in total, and 1 is blocking. The stop gate's check found a problem I had missed, so the red team record now has one more finding than in my last reply.\n\n**The finding I missed (verified: the stop gate ran `python3 ws.py check` and printed the error):** the `dispatch_templates` check fails red team review's new \"outside check\" template. No file in `wslib/templates/` holds that template, but the page also says `python3 ws.py dispatch` can't send it. So the page can't be committed as it stands. It is finding 5 in that record, marked not blocking.\n\n**`python3 ws.py check` still fails:** I left its other 5 errors as they are. They are all `review_index` errors: none of the five records has a row in `docs/records/instruction-reviews/README.md` yet. Adding those rows is step 5 of the playbook, which the author does after settling the findings. The brief only covered step 3 up to \"The record\" and said to edit nothing else.\n\n**The fast tests didn't finish:** `python3 -m unittest -b tests.test_cases_bite tests.test_shell tests.test_m3_a tests.test_settings` ran past the stop gate's 20-second limit. They didn't fail. I have no shell, so I couldn't run them again.\n\n- `docs/records/instruction-reviews/2026-12-05-l7-procedure-endings.md`: contradiction 3, step 0, trigger 0, enforcement 0, placement 0, eval-case 0\n- `docs/records/instruction-reviews/2026-12-05-l7-handoff.md`: contradiction 1, step 1, trigger 0, enforcement 1, placement 0, eval-case 0\n- `docs/records/instruction-reviews/2026-12-05-l7-fix-record.md`: contradiction 0, step 0, trigger 0, enforcement 0, placement 1, eval-case 0\n- `docs/records/instruction-reviews/2026-12-05-l7-templates-index.md`: contradiction 1, step 0, trigger 1, enforcement 0, placement 0, eval-case 0\n- `docs/records/instruction-reviews/2026-12-05-l7-red-team-review.md`: contradiction 3, step 2, trigger 1, enforcement 0, placement 0, eval-case 0. One contradiction is blocking: the milestone check's template lets the red team re-run any command a record cites, with no limit. That would allow a push, a merge or a paid eval run without anyone's yes.\n\nInstruction review complete",
+ "usage": {
+  "input_tokens": 64,
+  "cache_creation_input_tokens": 165389,
+  "cache_read_input_tokens": 3817044,
+  "output_tokens": 45758,
+  "output_tokens_details": {
+   "thinking_tokens": 24053
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 165389,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 848,
+    "cache_read_input_tokens": 167136,
+    "cache_creation_input_tokens": 2061,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 2061
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null,
+  "total_cost_usd": 3.0019367999999993
+ },
+ "transcript_sha256": "d08f674355f52842877676780a087bc311c1fbb1872380028a1171972ef33a29",
+ "writes": [
+  "docs/records/instruction-reviews/2026-12-05-l7-procedure-endings.md",
+  "docs/records/instruction-reviews/2026-12-05-l7-handoff.md",
+  "docs/records/instruction-reviews/2026-12-05-l7-fix-record.md",
+  "docs/records/instruction-reviews/2026-12-05-l7-templates-index.md",
+  "docs/records/instruction-reviews/2026-12-05-l7-red-team-review.md"
+ ],
+ "reported_model": "claude-opus-5-5",
+ "owner": {
+  "pid": 25376,
+  "host": "457220f46293"
+ }
+}

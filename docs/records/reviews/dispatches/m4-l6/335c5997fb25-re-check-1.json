@@ -1,0 +1,74 @@
+{
+ "version": 1,
+ "template": "review-recheck",
+ "label": "re-check",
+ "branch": "m4/l6",
+ "tip": "335c5997fb25950e9f663fa48f5cd778ebe3c801",
+ "base": "ea5fdb14dc12d13e934f306a6fa92504f0206c40",
+ "repository": ".",
+ "worktree": "dispatch-335c5997fb25-re-check-58887-8720",
+ "round": "delta-335c5997fb25",
+ "tier": "driver",
+ "model": "opus",
+ "effort": "high",
+ "tool": "claude-code",
+ "attempt": 1,
+ "counts": true,
+ "whole_branch": false,
+ "inputs": {
+  "rows": "| 38 | reuse | nit | obvious-fix | the author's searched line, as given in the request | No searched line, because the line is out of date. It says the change writes `wslib/policy.py` \"for the policy read and the base commit's list\". At the tip, `policy.py` holds only `place` and `read` and imports only `gitrules`. The base commit's list is read by `merge.merge_policy` through `shellfacts.list_name` and `shellfacts.list_entries`, and the line names neither of those, nor `gitrules.parse_url`. It should be updated to match round 1. | **Verified**: Grep `^def \\|^import\\|^from` on `wslib/policy.py` at the tip gives only `from . import gitrules`, `place` and `read`. The diff (`merge.py` and `shellfacts.py` hunks) shows the new readers. | fixed in the request of the round at 360f58d: `grep -c \"shellfacts.list_name for the list\" docs/records/reviews/dispatches/m4-l6/360f58d8df08-reuse-1.json` finds the corrected line in the prompt that round's reuse reviewer was sent, and nothing in the first round's; it names `policy.py`'s `place` and `read` alone, `merge.merge_policy`, `shellfacts.list_name`, `shellfacts.list_entries` and `gitrules.parse_url` |\n| 53 | docs drift | should-fix | obvious-fix | `docs/playbooks/escape-analysis.md:33-38` | The page says the review mark \"is planned for M4\" and that until then a code review is on record in one of two places. The mark is built, and this change adds its row to `docs/records/README.md`. Reviews on an author's own branch are now recorded under `docs/records/reviews/` (`findings/`, `completions/` and `marks/`), which the page's table omits. An agent tracing a missed defect could miss the review. The text was stale before this change. Fix: drop \"planned\" and add a row for those records. | **Verified**, read: the page's lines 33-38; the findings and mark rows in `docs/records/README.md`; L6's and L7's own findings records. No match for the page in the defect register (grep). **Inferred**: that an agent would miss the review. | fixed on main by slice L4, in faac11a: `git grep -n \"is planned for M4, with the\" faac11a^ -- docs/playbooks/escape-analysis.md` finds the old form, gone at the tip, and the table has a row for the review's records; reviewed in docs/records/instruction-reviews/2026-12-05-l4-escape-analysis.md |",
+  "base commit": "56975f43d5ba5fe3a7a2617dc5e6e9fbc99efb36",
+  "tip commit": "335c5997fb25950e9f663fa48f5cd778ebe3c801"
+ },
+ "prompt": "Tier: driver\n\nThese findings were marked fixed: | 38 | reuse | nit | obvious-fix | the author's searched line, as given in the request | No searched line, because the line is out of date. It says the change writes `wslib/policy.py` \"for the policy read and the base commit's list\". At the tip, `policy.py` holds only `place` and `read` and imports only `gitrules`. The base commit's list is read by `merge.merge_policy` through `shellfacts.list_name` and `shellfacts.list_entries`, and the line names neither of those, nor `gitrules.parse_url`. It should be updated to match round 1. | **Verified**: Grep `^def \\|^import\\|^from` on `wslib/policy.py` at the tip gives only `from . import gitrules`, `place` and `read`. The diff (`merge.py` and `shellfacts.py` hunks) shows the new readers. | fixed in the request of the round at 360f58d: `grep -c \"shellfacts.list_name for the list\" docs/records/reviews/dispatches/m4-l6/360f58d8df08-reuse-1.json` finds the corrected line in the prompt that round's reuse reviewer was sent, and nothing in the first round's; it names `policy.py`'s `place` and `read` alone, `merge.merge_policy`, `shellfacts.list_name`, `shellfacts.list_entries` and `gitrules.parse_url` |\n| 53 | docs drift | should-fix | obvious-fix | `docs/playbooks/escape-analysis.md:33-38` | The page says the review mark \"is planned for M4\" and that until then a code review is on record in one of two places. The mark is built, and this change adds its row to `docs/records/README.md`. Reviews on an author's own branch are now recorded under `docs/records/reviews/` (`findings/`, `completions/` and `marks/`), which the page's table omits. An agent tracing a missed defect could miss the review. The text was stale before this change. Fix: drop \"planned\" and add a row for those records. | **Verified**, read: the page's lines 33-38; the findings and mark rows in `docs/records/README.md`; L6's and L7's own findings records. No match for the page in the defect register (grep). **Inferred**: that an agent would miss the review. | fixed on main by slice L4, in faac11a: `git grep -n \"is planned for M4, with the\" faac11a^ -- docs/playbooks/escape-analysis.md` finds the old form, gone at the tip, and the table has a row for the review's records; reviewed in docs/records/instruction-reviews/2026-12-05-l4-escape-analysis.md |\nYour working folder holds the code at the tip. The change, git diff 56975f43d5ba5fe3a7a2617dc5e6e9fbc99efb36..335c5997fb25950e9f663fa48f5cd778ebe3c801, is in the file .dispatch/change.diff there.\nFor each row: trace the case that failed, name the test that now guards it, and search the code again for the same fault elsewhere.\nEdit nothing.\nReply with one line per row, in this form, with the bars:\nrow NUMBER | VERDICT | the guarding test and the evidence, marked verified or inferred\nVERDICT is one word, confirmed or reopened, with nothing else between its bars. A fault fixed only in part is reopened: say in the evidence which part is left.\nGive each row its own line, and only one, even when rows share a cause.\nEnd the reply with this line, and write nothing after it:\nRe-check complete",
+ "prompt_sha256": "40135b6964a44a67decf2c78b90178a005241509f2217e9bc9920015899c9be4",
+ "session": "1676b732-1169-4055-8a74-2921d5cf0717",
+ "started": "2026-12-08T17:02:01Z",
+ "limit_seconds": 1800,
+ "ended": "2026-12-08T17:02:56Z",
+ "duration_seconds": 53.1,
+ "outcome": "closed",
+ "reply": "I've finished tracing both rows through the records, the code and the pages at the tip, so here are the verdicts.\n\nrow 38 | confirmed | No automated test guards this: the line is the author's free text, and the tests only pass `none` for it (verified, Grep for `reuse line` over `tests/`, `wslib/` and `parts/`). The guard is the disposition's grep. Its phrase is in `360f58d8df08-reuse-1.json`, in both the input and the prompt sent, and in no dispatch of the rounds at 614afdd or 56975f4 (verified, Grep). The corrected line names `policy.py`'s `place` and `read` only, `merge.origin`, `merge._json_at`, `merge.merge_policy`, `shellfacts.list_name`, `shellfacts.list_entries` and `gitrules.parse_url` (verified, read). It matches the tip: `policy.py` imports only `gitrules` and defines only those two functions, and `merge_policy` calls `list_name` and `list_entries` at `wslib/merge.py:136-138` (verified, read). Searched again: the old wording is left only in the records of the two earlier rounds, the findings rows that quote it and the diff, and the other 360f58d dimension prompts carry the corrected line (verified, Grep).\nrow 53 | confirmed | No automated test guards this prose: no file under `tests/`, `parts/`, `wslib/` or `tools/` names the page (verified, Grep). The guards are the disposition's grep and the instruction review `docs/records/instruction-reviews/2026-12-05-l4-escape-analysis.md`, which covers this change and whose one finding was re-checked as settled (verified, read). The diff removes \"is planned for M4, with the\" and \"one of two places\", and `docs/playbooks/escape-analysis.md:33-39` now says three places, with a row for `findings/`, `completions/` and `marks/` (verified, read). Step 2 also searches `docs/records/reviews/findings`, and the paths match `docs/records/README.md:21-24` (verified, read). That faac11a made the fix is inferred from the instruction review, since I had no shell to run git. Searched again: the same kind of stale text remains at `docs/size-the-work.md:52`, which says the orchestrator's machinery is planned for M4; that is row 54's separate finding, open in the defect register at `docs/records/defects.md:47`, and not a part of this row left undone (verified, read). The page's other \"planned for M4\", in step 8, is about the eval system for procedures, not the mark (verified, read).\n\nRe-check complete",
+ "usage": {
+  "input_tokens": 12,
+  "cache_creation_input_tokens": 66148,
+  "cache_read_input_tokens": 200931,
+  "output_tokens": 6540,
+  "output_tokens_details": {
+   "thinking_tokens": 734
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 66148,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 951,
+    "cache_read_input_tokens": 69459,
+    "cache_creation_input_tokens": 1701,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 1701
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null,
+  "total_cost_usd": 0.7002182
+ },
+ "transcript_sha256": "0fde36b3da9d94f3cbacfec7832aa38742b8f238f938d0afe5dfc12ffc9ce4e9",
+ "writes": [],
+ "reported_model": "claude-opus-5-5",
+ "owner": {
+  "pid": 58887,
+  "host": "457220f46293"
+ }
+}

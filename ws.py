@@ -24,6 +24,7 @@
     python3 ws.py review status              # the tip's review status, and the branch's review sessions against its cap
     python3 ws.py review mark                # write the review mark for the reviewed commit, or say why not
     python3 ws.py review gate --base B --head H   # a pull request's review gate, as CI, ready and merge run it
+    python3 ws.py defects check              # each deferred finding names an open row of the defect register
     python3 ws.py ready NUMBER               # publish a draft pull request once its head passes the review gate
     python3 ws.py teach-back                 # a person explains the change at HEAD; a fresh session grades it
     python3 ws.py with-secrets NAME -- PROGRAM ...   # run PROGRAM with NAME from the secrets file, in its environment only

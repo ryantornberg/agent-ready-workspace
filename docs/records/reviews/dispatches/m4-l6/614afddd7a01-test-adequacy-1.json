@@ -1,0 +1,79 @@
+{
+ "version": 1,
+ "template": "review-dimension",
+ "label": "test adequacy",
+ "branch": "m4/l6",
+ "tip": "614afddd7a01fce9c12a48b05cf6e225bc750d8a",
+ "base": "cec530871ce7f739e9cff0b148bdf9e279ec7c21",
+ "repository": ".",
+ "worktree": "dispatch-614afddd7a01-test-adequacy-5748-7392",
+ "round": "full-614afddd7a01",
+ "tier": "driver",
+ "model": "opus",
+ "effort": "high",
+ "tool": "claude-code",
+ "attempt": 1,
+ "counts": true,
+ "whole_branch": false,
+ "inputs": {
+  "dimension": "test adequacy",
+  "guide": "the sections \"A bug fix: the red-green proof\" and \"Writing a good test\" of docs/playbooks/test-first.md, read as what to check, not steps to run",
+  "base commit": "cec530871ce7f739e9cff0b148bdf9e279ec7c21",
+  "tip commit": "614afddd7a01fce9c12a48b05cf6e225bc750d8a",
+  "request text": "### L6: Merge policy\n\n- **`merge_policy` in the `review_gate` part's manifest entry** maps a repository, named as the outward-write list names it, to `agent` or `person`.\n- **`agent`:** agents publish and merge after CI passes, and teach-back runs at plan approval only.\n- **`person`:** an agent opens drafts, and may publish one only with a passed teach-back mark at the head commit; `ws.py ready` refuses without it. `review_gate`, which sees an agent's command line, refuses an agent's `ws.py merge` there; a person's `ws.py merge` from a terminal passes, since no hook runs there. A person or human reviewers merge.\n- **No entry means `person`.** This repository's entry is `agent`, as the maintainer has allowed since M1. The kit seeds none, so an adopted instance starts as `person`.\n- **The policy never widens where agents may write.** `outward_write` still decides that.\n\nSuccess criteria:\n\n44. In this repository, not in an instance, every repository the tracked list `outward-repos.json` names has a `merge_policy` entry, though only this repository's entry acts in M4, and no entry names a repository from the list kept outside the repository, and a repository with none reads as `person`. An instance the kit makes has no entry. (V2)\n45. In a `person` repository, a recorded run shows an agent's `ws.py ready` refused without a passed teach-back mark at the head commit, and allowed with it. An agent's `ws.py merge` is refused there. In every repository, an agent's `gh pr ready`, `gh pr merge 5`, `gh pr merge 5 --merge` and `gh api -X PUT .../pulls/5/merge` are refused. (V1)",
+  "plan": "docs/plans/m4-fail-closed-guards-review-loop-and-evals.md",
+  "path": "other",
+  "reuse line": "Reuse: searched symbols.py for repository, git_environment, not_a_person, run_from_base, starter, ws_arguments, parse_url and listed, and grep over wslib/ and parts/ for origin, outward-repos and merge_policy; found merge.repository, merge.git_environment, review.not_a_person, mark.run_from_base, wscalls.starter and wscalls.ws_arguments, and the runner's repositories fact; using all of them, splitting review_gate._own_command into _ws, _here and _command so the merge refusal shares them, and writing wslib/policy.py for the policy read and the base commit's list, which nothing did."
+ },
+ "prompt": "Tier: driver\n\nReview one dimension of a change: test adequacy.\nUse the sections \"A bug fix: the red-green proof\" and \"Writing a good test\" of docs/playbooks/test-first.md, read as what to check, not steps to run where one is named; otherwise judge the change for test adequacy alone.\nYour working folder holds the code at the tip. The change, git diff cec530871ce7f739e9cff0b148bdf9e279ec7c21..614afddd7a01fce9c12a48b05cf6e225bc750d8a, is in the file .dispatch/change.diff there.\nThe request it answers, word for word: ### L6: Merge policy\n\n- **`merge_policy` in the `review_gate` part's manifest entry** maps a repository, named as the outward-write list names it, to `agent` or `person`.\n- **`agent`:** agents publish and merge after CI passes, and teach-back runs at plan approval only.\n- **`person`:** an agent opens drafts, and may publish one only with a passed teach-back mark at the head commit; `ws.py ready` refuses without it. `review_gate`, which sees an agent's command line, refuses an agent's `ws.py merge` there; a person's `ws.py merge` from a terminal passes, since no hook runs there. A person or human reviewers merge.\n- **No entry means `person`.** This repository's entry is `agent`, as the maintainer has allowed since M1. The kit seeds none, so an adopted instance starts as `person`.\n- **The policy never widens where agents may write.** `outward_write` still decides that.\n\nSuccess criteria:\n\n44. In this repository, not in an instance, every repository the tracked list `outward-repos.json` names has a `merge_policy` entry, though only this repository's entry acts in M4, and no entry names a repository from the list kept outside the repository, and a repository with none reads as `person`. An instance the kit makes has no entry. (V2)\n45. In a `person` repository, a recorded run shows an agent's `ws.py ready` refused without a passed teach-back mark at the head commit, and allowed with it. An agent's `ws.py merge` is refused there. In every repository, an agent's `gh pr ready`, `gh pr merge 5`, `gh pr merge 5 --merge` and `gh api -X PUT .../pulls/5/merge` are refused. (V1)\nThe plan: docs/plans/m4-fail-closed-guards-review-loop-and-evals.md\nThe path: other\nThe author's reuse line: Reuse: searched symbols.py for repository, git_environment, not_a_person, run_from_base, starter, ws_arguments, parse_url and listed, and grep over wslib/ and parts/ for origin, outward-repos and merge_policy; found merge.repository, merge.git_environment, review.not_a_person, mark.run_from_base, wscalls.starter and wscalls.ws_arguments, and the runner's repositories fact; using all of them, splitting review_gate._own_command into _ws, _here and _command so the merge refusal shares them, and writing wslib/policy.py for the policy read and the base commit's list, which nothing did.\nCheck each finding against the code at the tip before you report it, and mark its evidence verified or inferred.\nLabel each finding obvious-fix or decision, and blocker, should-fix or nit.\nEdit nothing.\nReply with a table | # | Severity | Kind | Where | Finding | Evidence |, one numbered row per finding. Put any other note before the closing lines.\nEnd the reply with these closing lines, each on a line of its own, where N is the number of rows in your table; for the architecture dimension only, put your guide's two lines, Invariants checked: and Big picture:, between these two. Write nothing after the last line.\nFindings: N\nDimension complete: test adequacy",
+ "prompt_sha256": "7665b445fb7a1a71c56d24ba2273a97218e2ae157e25b2113016df9a79326f71",
+ "session": "e66ac5ae-56b5-4a13-80a9-f4ee77fa6f0d",
+ "started": "2026-12-06T05:42:16Z",
+ "limit_seconds": 1800,
+ "ended": "2026-12-06T05:44:16Z",
+ "duration_seconds": 118.6,
+ "outcome": "closed",
+ "reply": "I found no blockers and no should-fix items in test adequacy. The tests pin each behaviour criteria 44 and 45 name: the policy read, the hook's refusal of `ws.py merge`, `ws.py ready` and `ws.py merge` checking for themselves, the kit's empty entry, and the recorded run. The six findings below are all nits about small branches no test reaches.\n\n- **Red-green:** this is a feature, not a bug fix, so the red-green proof doesn't strictly apply. Even so, the new hook cases would fail on the code before the change. For example, \"ws.py merge where the policy is person is refused\" would pass under the old `_own_command` rule (inferred).\n- **Criterion 45's \"allowed with it\" step** uses a stand-in teach-back mark given to the gate in-process, because slice L5 hasn't landed. The record and the test's docstring both say so, which fits the plan (verified, `tests/test_review_gate_run.py:2163-2171` in the diff).\n- **Real wiring is covered:** the recorded run sends the hook and `ws.py ready` through the real runner and the base engine's `review gate --ready`. That covers the runner's new flag, the new `origin` value the runner hands the hook, and the manifest entry reaching the hook (inferred from `tests/test_review_gate_run.py` `MergePolicyRun` and the record's \"ws.py merge, agent\" exit 0).\n- **Not run:** I had no shell in this session, so I didn't run the test suite. Every \"verified\" below means I read the code at the tip or a grep returned it, not that a test ran.\n\n| # | Severity | Kind | Where | Finding | Evidence |\n|---|---|---|---|---|---|\n| 1 | nit | obvious-fix | `tests/test_merge_policy.py:258-263` (`test_a_base_engine_with_no_merge_policy_says_a_person_publishes`); `wslib/merge.py` `review_gate` | The \"base engine has no `--ready`\" branch is tested only against hand-written argparse text, never against a real engine from before L6. This change's own `ws.py ready` will take exactly that branch, because its base (`cec5308`) doesn't have the flag. A test that runs `run_from_base` against a base commit from before L6 would pin the text the branch matches on. | **Verified:** the stand-in output is a literal string in the test, and `wslib/runner.py:1253` uses plain `parse_args`. **Inferred:** that the real message contains `unrecognized arguments: --ready`, and that this PR's base doesn't have the flag. |\n| 2 | nit | obvious-fix | `wslib/review.py:458-461` (`--from-base` path) | No test covers how `ws.py review gate --from-base` passes `--ready` on. The only `--from-base` calls in the tests leave out `--ready`. | **Verified:** grep for `--ready\\|from.base` in `tests/*.py` finds `--from-base` only at `tests/test_review_gate_run.py:193,206`, both without `--ready`. |\n| 3 | nit | obvious-fix | `wslib/policy.py` `at_commit` | `at_commit` falls back to `person` in two untested cases: when the manifest at the commit can't be read, and when the `outward_write` entry's `list` names a file other than the default. Every scratch manifest uses `outward-repos.json`, so a bug in the lookup of the `list` name would still pass the tests. | **Verified:** grep finds no test naming `at_commit` or the \"cannot be read, so this repository reads as person\" message, and `workspace.json:181` sets `\"list\": \"outward-repos.json\"`, the same as the fallback. |\n| 4 | nit | obvious-fix | `tests/test_merge_policy.py:1829`; `parts/review_gate.cases.json` L6 cases | No test checks that the outward-write list matches the origin when the list entry's case differs from the origin's. `place()` lowercases the `listed` entries in `ReadTests`, and every hook case uses lowercase `o/r`. The real `repositories` fact keeps the list's case, so the match through `gitrules.listed` that commit 614afdd switched to has no mixed-case test at the policy level. The behaviour is correct today. | **Verified:** `wslib/policy.py` `place` lowercases through `_key`. `wslib/shellfacts.py:635-636` keeps `owner` and `path` as written, and `wslib/gitrules.py:657-658` lowercases both sides. |\n| 5 | nit | decision | `tests/test_merge_policy.py:1877-1883` (`test_no_entry_names_a_repository_of_the_list_kept_outside_the_repository`) | Criterion 44's private-list clause skips wherever that list is missing, which includes CI, so CI never checks it directly. It is covered there only indirectly: the tracked-list test implies it unless one repository is on both lists. Either accept that and say so in the test, or add a check that the two lists don't overlap. | **Verified:** the `skipTest` happens when `shellfacts.private_list()` isn't a file. `wslib/shellfacts.py:607` puts the default under `~/.config`. **Inferred:** CI machines don't have that file. |\n| 6 | nit | decision | `parts/review_gate.py` `_merges` vs `wslib/policy.py` `at_commit` | The hook and the command read different lists. The hook's `repositories` fact includes the private list's entries, while `at_commit` reads only the tracked list at the base commit. So for a repository on the private list only, with an `agent` entry, the hook would let `ws.py merge` through and the command would refuse it. That fails closed, but no test pins either side, so the gap between the two readers is unrecorded. | **Verified:** `wslib/shellfacts.py:653-659` adds the private entries to the fact, and `at_commit` calls `listed_in(_json_at(root, commit, ...))` on the tracked file only. **Inferred:** the hook-allows, command-refuses outcome. |\n\nFindings: 6\nDimension complete: test adequacy",
+ "usage": {
+  "input_tokens": 34,
+  "cache_creation_input_tokens": 64782,
+  "cache_read_input_tokens": 772456,
+  "output_tokens": 12116,
+  "output_tokens_details": {
+   "thinking_tokens": 6912
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 64782,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 3651,
+    "cache_read_input_tokens": 69607,
+    "cache_creation_input_tokens": 264,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 264
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null,
+  "total_cost_usd": 0.9152032
+ },
+ "transcript_sha256": "e79c5fab58fa4315df4c2d0ccb06885c0e524ea0c378c9fb0883fc9c05ce6ba8",
+ "writes": [],
+ "reported_model": "claude-opus-5-5",
+ "owner": {
+  "pid": 5748,
+  "host": "457220f46293"
+ }
+}

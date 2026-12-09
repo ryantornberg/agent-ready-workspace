@@ -7,12 +7,14 @@ it; `ws.py review collect`, `review mark`, `review status` and `review gate`; an
 code in-process with gh's answers made up, since a gh call would reach GitHub. Reviewers' transcripts are the ones
 L2's tests build from recorded rows (tests/test_review_collect.py), written under a scratch home folder.
 
-tests/records/review-gate-run.json (criterion 40) and tests/records/review-mark-forgery.json (criterion 38) hold
-what each step printed and how it exited, with the scratch folder and commit ids redacted. The replay runs each
+tests/records/review-gate-run.json (criterion 40), tests/records/review-mark-forgery.json (criterion 38) and
+tests/records/merge-policy-run.json (criterion 45, M4 slice L6) hold what each step printed and how it exited, with
+the scratch folder and commit ids redacted. The replay runs each
 scenario again and checks every step against its record. Set WS_RECORD_RUNS=1 to write the records again.
 
 Run: python3 -m unittest tests.test_review_gate_run -b
 """
+import io
 import json
 import os
 import pathlib
@@ -27,7 +29,10 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
 from wslib import merge  # noqa: E402
+from wslib import review as reviews  # noqa: E402
+from wslib import teachback  # noqa: E402
 from tests.test_review_collect import NONE, REPLY, Collecting  # noqa: E402
+from tests.test_teach_back import COVERED, Grader  # noqa: E402
 
 RECORDS = ROOT / "tests" / "records"
 GIT_VARIABLES = ("GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE", "GIT_OBJECT_DIRECTORY", "GIT_PREFIX",
@@ -44,6 +49,7 @@ class Scenario(Collecting):
     """A scratch copy of this repository on main, a bare remote, and the branch m4/demo with an engine change."""
 
     BRANCH = "m4/demo"
+    POLICY = {"github.com/o/r": "agent"}    # the scratch's merge policy: agents publish and merge, as here (L6)
 
     def setUp(self):       # not Collecting's: the scratch here is a copy of this repository, not a small workspace
         folder = tempfile.TemporaryDirectory()
@@ -55,6 +61,7 @@ class Scenario(Collecting):
             target.parent.mkdir(parents=True, exist_ok=True)
             shutil.copy2(ROOT / name, target)
         self.write("outward-repos.json", json.dumps({"repositories": ["github.com/o/r"]}) + "\n")
+        self.set_policy(self.POLICY)
         for path in (self.root / "docs/records/reviews").glob("*"):
             shutil.rmtree(path)
         self.git("init", "-q", "-b", "main")
@@ -72,6 +79,12 @@ class Scenario(Collecting):
         self.tip = self.head()
         self.git("push", "-q", "--no-verify", "-u", "origin", self.BRANCH)
         self.steps = []
+
+    def set_policy(self, found):
+        """Write the review_gate entry's merge_policy into the working copy's manifest."""
+        manifest = json.loads((self.root / "workspace.json").read_text(encoding="utf-8"))
+        next(p for p in manifest["parts"] if p.get("use") == "review_gate")["merge_policy"] = found
+        self.write("workspace.json", json.dumps(manifest, indent=2) + "\n")
 
     def commit(self, name, text):
         self.write(name, text)
@@ -260,6 +273,106 @@ class ForgeryRun(Scenario):
         self.assertIn("Status: reviewed", out)
         self.replay("review-mark-forgery.json", "Criterion 38 of the M4 plan, run on a scratch copy of this repository "
                     "at slice L3. Exits: 2 is a hook's refusal.")
+
+
+class Terminal(io.StringIO):
+    def isatty(self):
+        return True
+
+
+class MergePolicyRun(Scenario):
+    """Criterion 45: in a person repository, an agent's ws.py ready waits for a passed teach-back mark at the head and
+    its ws.py merge is refused; in every repository, an agent's gh pr ready and gh pr merge are refused."""
+
+    POLICY = {}          # no entry for github.com/o/r, so it reads as person
+    gh = GateRun.gh
+
+    def from_a(self, stdin, environ):
+        """The gate, as a caller with this standard input and environment runs it."""
+        return lambda root, base, head, **kw: merge.review_gate(root, base, head, stdin=stdin,
+                                                                 **dict(kw, environ=environ))
+
+    def teach_back(self):
+        """A person's teach-back at the head, graded by a stand-in agent tool; commit and push its records."""
+        tool = Grader(tempfile.mkdtemp(dir=self.scratch), self.home, COVERED)
+        lines, said = ["It adds a comment.", "."], []
+        code = teachback.run(self.root, ask=lambda prompt="": lines.pop(0), adapter=tool, out=said.append)
+        self.note("ws.py teach-back, a stand-in person and grader", code, said[-1])
+        self.assertEqual(code, 0, said)
+        self.git("add", "--", "docs/records/reviews")
+        self.git("commit", "-q", "--no-verify", "-m", "docs: the teach-back")
+        self.git("push", "-q", "--no-verify", "origin", self.BRANCH)
+
+    def test_the_recorded_merge_policy_run(self):
+        self.review(REPLY)
+        self.mark()
+        said = []
+        code = merge.ready(self.root, 5, call=self.gh(True), say=said.append)
+        self.note("ws.py ready, person, no teach-back mark", code, "\n".join(said))
+        self.assertEqual(code, 1, said)
+        self.assertIn("merge policy is person", "\n".join(said))
+        self.assertIn("teach-back", "\n".join(said))
+        self.teach_back()
+        said = []
+        code = merge.ready(self.root, 5, call=self.gh(True), say=said.append)
+        self.note("ws.py ready, person, a passed teach-back mark", code, "\n".join(said))
+        self.assertEqual(code, 0, said)
+        code, out = self.hook("ws.py merge, person", "python3 ws.py merge 5")
+        self.assertEqual(code, 2, out)
+        self.assertIn("merge policy is person", out)
+        said = []
+        code = merge.merge(self.root, 5, call=self.gh(False), say=said.append,
+                           gate=self.from_a(io.StringIO(), dict(os.environ, CLAUDECODE="1")))
+        self.note("ws.py merge's own check, person, in an agent's session", code, "\n".join(said))
+        self.assertEqual(code, 1, said)
+        self.assertIn("from a terminal", "\n".join(said))
+        base = self.git("rev-parse", "main").strip()
+        person = {key: value for key, value in os.environ.items() if key not in reviews.AGENT_MARKERS}
+        refused = self.from_a(Terminal(), person)(self.root, base, self.head(), merging=True)
+        self.note("ws.py merge's own check and the gate, person, at a terminal", 1 if refused else 0,
+                  "\n".join(refused) or "passes: a person merges")
+        self.assertEqual(refused, [])
+        for policy in ("person", "agent"):
+            if policy == "agent":
+                self.set_policy({"github.com/o/r": "agent"})
+                code, out = self.hook("ws.py merge, agent", "python3 ws.py merge 5")
+                self.assertEqual(code, 0, out)
+            for command in ("gh pr ready 5", "gh pr merge 5", "gh pr merge 5 --merge",
+                            "gh api -X PUT repos/o/r/pulls/5/merge -f merge_method=merge"):
+                code, out = self.hook(f"{command.split(' -f')[0]}, {policy}", command)
+                self.assertEqual(code, 2, out)
+        self.replay("merge-policy-run.json", "Criterion 45 of the M4 plan, run on a scratch copy of this repository "
+                    "at slice L6, whose origin reads as github.com/o/r and pushes to a local bare repository, with no "
+                    "merge_policy entry for it, so it reads as person; the last steps set it to agent in the working "
+                    "copy's manifest, which the hook reads. Run again at slice L5: the teach-back mark is one that "
+                    "ws.py teach-back wrote, with a list of lines in the person's place and a stand-in agent tool in "
+                    "the grader's, and the base's engine reads it. Exits: 2 is a hook's refusal, 1 a command's.")
+
+
+class BaseEngineTests(Scenario):
+    """M4 slice L6, review round 1: `--ready` through a real base engine, not a stand-in, in a `person` scratch."""
+
+    POLICY = {}
+
+    def test_the_base_s_engine_asks_a_person_repository_for_the_teach_back(self):
+        code, out = self.step("gate from base", ["review", "gate", "--base", self.base, "--head", self.tip,
+                                                 "--publishing", "--ready", "--from-base"])
+        self.assertEqual(code, 1, out)
+        self.assertIn("merge policy is person", out)
+        self.assertIn("teach-back", out)
+
+    def test_a_base_engine_from_before_l6_says_a_person_publishes(self):
+        self.git("checkout", "-q", "main")
+        runner = (self.root / "wslib/runner.py").read_text(encoding="utf-8")
+        start = runner.index('    gate.add_argument("--ready"')
+        end = runner.index("\n", runner.index('"the head also needs a passed teach-back mark")'))
+        self.commit("wslib/runner.py", runner[:start] + runner[end + 1:])
+        base = self.head()
+        self.git("checkout", "-q", self.BRANCH)
+        refused = merge.review_gate(self.root, base, self.tip, ready=True)
+        self.assertEqual(len(refused), 1, refused)
+        self.assertIn("no merge policy", refused[0])
+        self.assertIn("a person publishes", refused[0])
 
 
 if __name__ == "__main__":

@@ -1,0 +1,79 @@
+{
+ "version": 1,
+ "template": "advisory-dimension",
+ "label": "docs drift",
+ "branch": "m4/l7",
+ "tip": "6fc80707490a0076d616a8b798d7ae2cd219b0c4",
+ "base": "cec530871ce7f739e9cff0b148bdf9e279ec7c21",
+ "repository": ".",
+ "worktree": "dispatch-6fc80707490a-docs-drift-28197-7488",
+ "round": "full-6fc80707490a",
+ "tier": "worker",
+ "model": "opus",
+ "effort": "medium",
+ "tool": "claude-code",
+ "attempt": 1,
+ "counts": true,
+ "whole_branch": false,
+ "inputs": {
+  "dimension": "docs drift",
+  "guide": "steps 1 and 5 of docs/playbooks/impact-analysis.md, step 1 on the change named here and step 5 for the pages likely stale; skip its step 7 offer and its step 8 return, and put any offer in your reply",
+  "base commit": "cec530871ce7f739e9cff0b148bdf9e279ec7c21",
+  "tip commit": "6fc80707490a0076d616a8b798d7ae2cd219b0c4",
+  "request text": "### L7: Small pieces\n\n- **`lifecycle_map`,** a check with cases. It fails a playbook or how-to with no row on the [lifecycle map](../lifecycle-map.md), and a row that links an archived page.\n- **Red team review's second form** (the red team's finding 10): what a red team is sent for a milestone's outside check, that it may re-run the commands the record cites, and that it writes its record and commits nothing. The page stays thin, and gains no method.\n- **Handoff's keep mode** (Q35): where a tracked copy of a note lives, and the rule that a path on the author's machine is flagged.\n- **One rule for a review's record** (Q41): a record about a branch is committed on that branch and reaches main with its pull request. [Procedure endings](../procedure-endings.md) states it once, and the three known defects M3's review records list are fixed against it.\n\nSuccess criteria:\n\n46. `lifecycle_map` fails a playbook or how-to with no row on the map, and a row that links an archived page. (V2)\n47. Red team review states its form for a milestone's outside check. Handoff states keep mode. Procedure endings states where a review's record is committed. Each edit names its instruction review. (V2)",
+  "plan": "docs/plans/m4-fail-closed-guards-review-loop-and-evals.md",
+  "path": "other",
+  "reuse line": "Reuse: searched wslib/ and parts/ for a markdown table reader, a person check and a findings-row reader; reused collect.cells, collect.read_findings, collect.grades, review.not_a_person and mark.TRACKER_KEY; wslib/defects.py is new, since nothing read the defect register."
+ },
+ "prompt": "Tier: worker\n\nReview one advisory dimension of a change: docs drift.\nUse steps 1 and 5 of docs/playbooks/impact-analysis.md, step 1 on the change named here and step 5 for the pages likely stale; skip its step 7 offer and its step 8 return, and put any offer in your reply.\nYour working folder holds the code at the tip. The change, git diff cec530871ce7f739e9cff0b148bdf9e279ec7c21..6fc80707490a0076d616a8b798d7ae2cd219b0c4, is in the file .dispatch/change.diff there.\nThe request it answers, word for word: ### L7: Small pieces\n\n- **`lifecycle_map`,** a check with cases. It fails a playbook or how-to with no row on the [lifecycle map](../lifecycle-map.md), and a row that links an archived page.\n- **Red team review's second form** (the red team's finding 10): what a red team is sent for a milestone's outside check, that it may re-run the commands the record cites, and that it writes its record and commits nothing. The page stays thin, and gains no method.\n- **Handoff's keep mode** (Q35): where a tracked copy of a note lives, and the rule that a path on the author's machine is flagged.\n- **One rule for a review's record** (Q41): a record about a branch is committed on that branch and reaches main with its pull request. [Procedure endings](../procedure-endings.md) states it once, and the three known defects M3's review records list are fixed against it.\n\nSuccess criteria:\n\n46. `lifecycle_map` fails a playbook or how-to with no row on the map, and a row that links an archived page. (V2)\n47. Red team review states its form for a milestone's outside check. Handoff states keep mode. Procedure endings states where a review's record is committed. Each edit names its instruction review. (V2)\nThe plan: docs/plans/m4-fail-closed-guards-review-loop-and-evals.md\nThe path: other\nThe author's reuse line: Reuse: searched wslib/ and parts/ for a markdown table reader, a person check and a findings-row reader; reused collect.cells, collect.read_findings, collect.grades, review.not_a_person and mark.TRACKER_KEY; wslib/defects.py is new, since nothing read the defect register.\nCheck each finding against the code at the tip before you report it, and mark its evidence verified or inferred.\nYour findings are advisory: label each obvious-fix or decision, and should-fix or nit, never blocker.\nEdit nothing.\nReply with a table | # | Severity | Kind | Where | Finding | Evidence |, one numbered row per finding. Put any other note before the closing lines.\nEnd the reply with these closing lines, each on a line of its own, where N is the number of rows in your table; for the reuse dimension only, put your guide's line Reuse: searched between these two. Write nothing after the last line.\nFindings: N\nDimension complete: docs drift",
+ "prompt_sha256": "320c39cab850ea6ae8ea038fb15e6b6d43459efbfa76843657842879ba2d5ef5",
+ "session": "a613e486-9c98-48f5-aac7-92ae0636608b",
+ "started": "2026-12-05T22:50:39Z",
+ "limit_seconds": 1800,
+ "ended": "2026-12-05T22:51:57Z",
+ "duration_seconds": 73.8,
+ "outcome": "closed",
+ "reply": "I checked the docs that name what this change touches. Five pages are still stale, and two of them are in `INDEX.md`. I used step 1 (list the paths and names) and step 5 (search the pages for them) of the impact analysis. I left out hits under `docs/records/`, `docs/plans/`, `docs/milestones/` and in the question log, as step 5 says.\n\n**What step 1 found (verified, from `.dispatch/change.diff`):**\n- **Paths:** 31 files. They include `parts/lifecycle_map.py`, its cases, `wslib/templates/red-team-milestone.txt`, `workspace.json`, `tests/test_dispatch.py`, and 11 guidance pages with their instruction-review records.\n- **New names:** the `lifecycle_map` check and its `map` setting; the `red-team-milestone` template; keep mode's folder `docs/records/handoffs/`; and the anchors `#a-milestones-outside-check`, `#the-outside-checks-template`, `#a-kept-note` and `#a-record-about-a-branch`.\n\n**Already up to date:**\n- **`lifecycle_map`:** the README, `extend-the-workspace`, `maintain-the-workspace`, `parts`, `lifecycle-map` and `how-tos` pages all describe the check correctly.\n- **Keep mode:** no page outside the records and plans still says it waits for M4. `docs/templates/README.md` and `docs/records/README.md` both name `docs/records/handoffs/`.\n\n| # | Severity | Kind | Where | Finding | Evidence |\n|---|---|---|---|---|---|\n| 1 | should-fix | obvious-fix | `docs/playbooks/review-orchestrator.md:269` | \"The template files\" lists every file in `wslib/templates/` but leaves out the new `red-team-milestone`. It also says `python3 ws.py dispatch TEMPLATE` sends each one. Red team review's new \"What it may run\" bullet says the opposite for this file: dispatch gives no shell, so it cannot send it. Add the file to the list and say it is printed for a helper with a shell, not dispatched. | **Verified:** I read line 269, `wslib/templates/red-team-milestone.txt`, and the new section in `docs/playbooks/red-team-review.md`. |\n| 2 | nit | obvious-fix | `docs/glossary.md:36` | The glossary still defines a red team only as the critic of \"a finished hand-off plan or requirements document before anyone builds from it\". It leaves out the new second use, a milestone's outside check before sign-off. | **Verified:** I read line 36. Red team review's new purpose line now covers \"a milestone before sign-off\". |\n| 3 | nit | obvious-fix | `docs/reading-paths.md:52` | The role path still describes red team review only as having \"a finished plan or spec attacked\". It is accurate but incomplete now that the page has a second form. | **Verified:** I read line 52. **Inferred:** whether a role reader needs the milestone use here. |\n| 4 | nit | obvious-fix | `docs/templates/milestone-record.md:47` | In the \"Outside checks\" table, the \"Fresh-session red team\" row has `<triage table>` as its evidence and does not link the new form. The second form says the triage goes in the red team record's Disposition column, so the evidence should be that record's path, with a link to `red-team-review.md#a-milestones-outside-check`. | **Verified:** I read line 47 and the \"What it writes\" bullet of the new section. |\n| 5 | nit | decision | `INDEX.md:152` and `INDEX.md:43` | The \"Add a page\" chain lists `docs/layout.md`, `INDEX.md` and `README.md` but not `docs/lifecycle-map.md`, which the new check now requires a playbook or how-to to be linked from. So the chain reminder does not show the map when a page is added. The red team alias row, \"a critic attacks a plan\", does not cover a milestone outside check. `INDEX.md` is a file the eval covers. The L7 instruction reviews already queue both edits for slice Z. | **Verified:** I read both rows and the queue notes in `2026-12-05-l7-extend-the-workspace.md` and `2026-12-05-l7-red-team-review.md` (finding 6). |\n\n**Other notes:**\n- The red team review wrapper (`plugin/skills/red-team-review/SKILL.md`) also does not mention the milestone check. I did not list it as a finding because instruction-review finding 6 already declined that change with a reason: the plan's closing names the page, so no free request needs to route there.\n- `docs/layout.md` \"Archiving a page\" does not mention the lifecycle map. It still says to \"fix every link to it\", which covers the map's row, so it is not stale.\n- I can draft the four one-line fixes for findings 1 to 4 as a pages-only change if you want. Finding 5 waits for slice Z's eval run.\n\nFindings: 5\nDimension complete: docs drift",
+ "usage": {
+  "input_tokens": 28,
+  "cache_creation_input_tokens": 67585,
+  "cache_read_input_tokens": 711439,
+  "output_tokens": 7582,
+  "output_tokens_details": {
+   "thinking_tokens": 2365
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 67585,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 1739,
+    "cache_read_input_tokens": 72113,
+    "cache_creation_input_tokens": 561,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 561
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null,
+  "total_cost_usd": 0.8347198
+ },
+ "transcript_sha256": "56464baaa87d0bfd8ebbe9eb7ac99eea294df7456478dd73fa7204b92939440f",
+ "writes": [],
+ "reported_model": "claude-opus-5-5",
+ "owner": {
+  "pid": 28197,
+  "host": "457220f46293"
+ }
+}

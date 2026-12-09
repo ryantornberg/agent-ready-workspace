@@ -1,0 +1,477 @@
+{
+ "version": 1,
+ "branch": "m4/l6",
+ "tip": "335c5997fb25950e9f663fa48f5cd778ebe3c801",
+ "base": "ea5fdb14dc12d13e934f306a6fa92504f0206c40",
+ "range": "56975f43d5ba5fe3a7a2617dc5e6e9fbc99efb36..335c5997fb25950e9f663fa48f5cd778ebe3c801",
+ "patch_id": "a1672cd7a85f00aefb5c41a84dce80a87d3f571c",
+ "collected": "2026-12-08T17:04:06Z",
+ "complete": true,
+ "not_complete": [],
+ "sessions": {
+  "started": 8,
+  "retried": 0,
+  "not_complete": 0,
+  "branch_used": 30,
+  "cap": 32
+ },
+ "whole_branch_pass": "whole-branch",
+ "dimensions": [
+  {
+   "label": "architecture",
+   "template": "review-dimension",
+   "complete": true,
+   "why_not": null,
+   "findings": 2,
+   "rows": [
+    64,
+    65
+   ],
+   "inputs": {
+    "dimension": "architecture",
+    "guide": "step 4 of docs/playbooks/architecture-review.md",
+    "base commit": "56975f43d5ba5fe3a7a2617dc5e6e9fbc99efb36",
+    "tip commit": "335c5997fb25950e9f663fa48f5cd778ebe3c801",
+    "request text": "### L6: Merge policy\n\n- **`merge_policy` in the `review_gate` part's manifest entry** maps a repository, named as the outward-write list names it, to `agent` or `person`.\n- **`agent`:** agents publish and merge after CI passes, and teach-back runs at plan approval only.\n- **`person`:** an agent opens drafts, and may publish one only with a passed teach-back mark at the head commit; `ws.py ready` refuses without it. `review_gate`, which sees an agent's command line, refuses an agent's `ws.py merge` there; a person's `ws.py merge` from a terminal passes, since no hook runs there. A person or human reviewers merge.\n- **No entry means `person`.** This repository's entry is `agent`, as the maintainer has allowed since M1. The kit seeds none, so an adopted instance starts as `person`.\n- **The policy never widens where agents may write.** `outward_write` still decides that.\n\nSuccess criteria:\n\n44. In this repository, not in an instance, every repository the tracked list `outward-repos.json` names has a `merge_policy` entry, though only this repository's entry acts in M4, and no entry names a repository from the list kept outside the repository, and a repository with none reads as `person`. An instance the kit makes has no entry. (V2)\n45. In a `person` repository, a recorded run shows an agent's `ws.py ready` refused without a passed teach-back mark at the head commit, and allowed with it. An agent's `ws.py merge` is refused there. In every repository, an agent's `gh pr ready`, `gh pr merge 5`, `gh pr merge 5 --merge` and `gh api -X PUT .../pulls/5/merge` are refused. (V1)",
+    "plan": "docs/plans/m4-fail-closed-guards-review-loop-and-evals.md",
+    "path": "other",
+    "reuse line": "Reuse: searched symbols.py for repository, git_environment, not_a_person, run_from_base, starter, ws_arguments, parse_url, listed, list_name and list_entries, and grep over wslib/ and parts/ for origin, outward-repos, \"list\" and merge_policy; found merge.repository, merge.git_environment, review.not_a_person, review._config, mark.run_from_base, wscalls.starter and wscalls.ws_arguments, gitrules.parse_url and gitrules.listed, and the runner's repositories fact; using all of them, splitting review_gate._own_command into _ws, _here and _command so the merge refusal shares them, splitting shellfacts.list_entries out of _read_list, and writing wslib/policy.py, place and read only, and merge.origin, merge._json_at and merge.merge_policy for the policy at a commit, with shellfacts.list_name for the list's file, which nothing did."
+   },
+   "attempts": [
+    {
+     "record": "docs/records/reviews/dispatches/m4-l6/335c5997fb25-architecture-1.json",
+     "attempt": 1,
+     "outcome": "closed",
+     "tier": "driver",
+     "session": "7635231d-ae56-4214-980a-1e9bd5f10c83",
+     "accepted": true,
+     "complete": true,
+     "why_not": null,
+     "inputs": {
+      "dimension": "architecture",
+      "guide": "step 4 of docs/playbooks/architecture-review.md",
+      "base commit": "56975f43d5ba5fe3a7a2617dc5e6e9fbc99efb36",
+      "tip commit": "335c5997fb25950e9f663fa48f5cd778ebe3c801",
+      "request text": "### L6: Merge policy\n\n- **`merge_policy` in the `review_gate` part's manifest entry** maps a repository, named as the outward-write list names it, to `agent` or `person`.\n- **`agent`:** agents publish and merge after CI passes, and teach-back runs at plan approval only.\n- **`person`:** an agent opens drafts, and may publish one only with a passed teach-back mark at the head commit; `ws.py ready` refuses without it. `review_gate`, which sees an agent's command line, refuses an agent's `ws.py merge` there; a person's `ws.py merge` from a terminal passes, since no hook runs there. A person or human reviewers merge.\n- **No entry means `person`.** This repository's entry is `agent`, as the maintainer has allowed since M1. The kit seeds none, so an adopted instance starts as `person`.\n- **The policy never widens where agents may write.** `outward_write` still decides that.\n\nSuccess criteria:\n\n44. In this repository, not in an instance, every repository the tracked list `outward-repos.json` names has a `merge_policy` entry, though only this repository's entry acts in M4, and no entry names a repository from the list kept outside the repository, and a repository with none reads as `person`. An instance the kit makes has no entry. (V2)\n45. In a `person` repository, a recorded run shows an agent's `ws.py ready` refused without a passed teach-back mark at the head commit, and allowed with it. An agent's `ws.py merge` is refused there. In every repository, an agent's `gh pr ready`, `gh pr merge 5`, `gh pr merge 5 --merge` and `gh api -X PUT .../pulls/5/merge` are refused. (V1)",
+      "plan": "docs/plans/m4-fail-closed-guards-review-loop-and-evals.md",
+      "path": "other",
+      "reuse line": "Reuse: searched symbols.py for repository, git_environment, not_a_person, run_from_base, starter, ws_arguments, parse_url, listed, list_name and list_entries, and grep over wslib/ and parts/ for origin, outward-repos, \"list\" and merge_policy; found merge.repository, merge.git_environment, review.not_a_person, review._config, mark.run_from_base, wscalls.starter and wscalls.ws_arguments, gitrules.parse_url and gitrules.listed, and the runner's repositories fact; using all of them, splitting review_gate._own_command into _ws, _here and _command so the merge refusal shares them, splitting shellfacts.list_entries out of _read_list, and writing wslib/policy.py, place and read only, and merge.origin, merge._json_at and merge.merge_policy for the policy at a commit, with shellfacts.list_name for the list's file, which nothing did."
+     }
+    }
+   ]
+  },
+  {
+   "label": "code",
+   "template": "review-dimension",
+   "complete": true,
+   "why_not": null,
+   "findings": 2,
+   "rows": [
+    66,
+    67
+   ],
+   "inputs": {
+    "dimension": "code",
+    "guide": "none",
+    "base commit": "56975f43d5ba5fe3a7a2617dc5e6e9fbc99efb36",
+    "tip commit": "335c5997fb25950e9f663fa48f5cd778ebe3c801",
+    "request text": "### L6: Merge policy\n\n- **`merge_policy` in the `review_gate` part's manifest entry** maps a repository, named as the outward-write list names it, to `agent` or `person`.\n- **`agent`:** agents publish and merge after CI passes, and teach-back runs at plan approval only.\n- **`person`:** an agent opens drafts, and may publish one only with a passed teach-back mark at the head commit; `ws.py ready` refuses without it. `review_gate`, which sees an agent's command line, refuses an agent's `ws.py merge` there; a person's `ws.py merge` from a terminal passes, since no hook runs there. A person or human reviewers merge.\n- **No entry means `person`.** This repository's entry is `agent`, as the maintainer has allowed since M1. The kit seeds none, so an adopted instance starts as `person`.\n- **The policy never widens where agents may write.** `outward_write` still decides that.\n\nSuccess criteria:\n\n44. In this repository, not in an instance, every repository the tracked list `outward-repos.json` names has a `merge_policy` entry, though only this repository's entry acts in M4, and no entry names a repository from the list kept outside the repository, and a repository with none reads as `person`. An instance the kit makes has no entry. (V2)\n45. In a `person` repository, a recorded run shows an agent's `ws.py ready` refused without a passed teach-back mark at the head commit, and allowed with it. An agent's `ws.py merge` is refused there. In every repository, an agent's `gh pr ready`, `gh pr merge 5`, `gh pr merge 5 --merge` and `gh api -X PUT .../pulls/5/merge` are refused. (V1)",
+    "plan": "docs/plans/m4-fail-closed-guards-review-loop-and-evals.md",
+    "path": "other",
+    "reuse line": "Reuse: searched symbols.py for repository, git_environment, not_a_person, run_from_base, starter, ws_arguments, parse_url, listed, list_name and list_entries, and grep over wslib/ and parts/ for origin, outward-repos, \"list\" and merge_policy; found merge.repository, merge.git_environment, review.not_a_person, review._config, mark.run_from_base, wscalls.starter and wscalls.ws_arguments, gitrules.parse_url and gitrules.listed, and the runner's repositories fact; using all of them, splitting review_gate._own_command into _ws, _here and _command so the merge refusal shares them, splitting shellfacts.list_entries out of _read_list, and writing wslib/policy.py, place and read only, and merge.origin, merge._json_at and merge.merge_policy for the policy at a commit, with shellfacts.list_name for the list's file, which nothing did."
+   },
+   "attempts": [
+    {
+     "record": "docs/records/reviews/dispatches/m4-l6/335c5997fb25-code-1.json",
+     "attempt": 1,
+     "outcome": "closed",
+     "tier": "driver",
+     "session": "6c4eaa88-bfa6-49ff-b11a-184165f5cda3",
+     "accepted": true,
+     "complete": true,
+     "why_not": null,
+     "inputs": {
+      "dimension": "code",
+      "guide": "none",
+      "base commit": "56975f43d5ba5fe3a7a2617dc5e6e9fbc99efb36",
+      "tip commit": "335c5997fb25950e9f663fa48f5cd778ebe3c801",
+      "request text": "### L6: Merge policy\n\n- **`merge_policy` in the `review_gate` part's manifest entry** maps a repository, named as the outward-write list names it, to `agent` or `person`.\n- **`agent`:** agents publish and merge after CI passes, and teach-back runs at plan approval only.\n- **`person`:** an agent opens drafts, and may publish one only with a passed teach-back mark at the head commit; `ws.py ready` refuses without it. `review_gate`, which sees an agent's command line, refuses an agent's `ws.py merge` there; a person's `ws.py merge` from a terminal passes, since no hook runs there. A person or human reviewers merge.\n- **No entry means `person`.** This repository's entry is `agent`, as the maintainer has allowed since M1. The kit seeds none, so an adopted instance starts as `person`.\n- **The policy never widens where agents may write.** `outward_write` still decides that.\n\nSuccess criteria:\n\n44. In this repository, not in an instance, every repository the tracked list `outward-repos.json` names has a `merge_policy` entry, though only this repository's entry acts in M4, and no entry names a repository from the list kept outside the repository, and a repository with none reads as `person`. An instance the kit makes has no entry. (V2)\n45. In a `person` repository, a recorded run shows an agent's `ws.py ready` refused without a passed teach-back mark at the head commit, and allowed with it. An agent's `ws.py merge` is refused there. In every repository, an agent's `gh pr ready`, `gh pr merge 5`, `gh pr merge 5 --merge` and `gh api -X PUT .../pulls/5/merge` are refused. (V1)",
+      "plan": "docs/plans/m4-fail-closed-guards-review-loop-and-evals.md",
+      "path": "other",
+      "reuse line": "Reuse: searched symbols.py for repository, git_environment, not_a_person, run_from_base, starter, ws_arguments, parse_url, listed, list_name and list_entries, and grep over wslib/ and parts/ for origin, outward-repos, \"list\" and merge_policy; found merge.repository, merge.git_environment, review.not_a_person, review._config, mark.run_from_base, wscalls.starter and wscalls.ws_arguments, gitrules.parse_url and gitrules.listed, and the runner's repositories fact; using all of them, splitting review_gate._own_command into _ws, _here and _command so the merge refusal shares them, splitting shellfacts.list_entries out of _read_list, and writing wslib/policy.py, place and read only, and merge.origin, merge._json_at and merge.merge_policy for the policy at a commit, with shellfacts.list_name for the list's file, which nothing did."
+     }
+    }
+   ]
+  },
+  {
+   "label": "docs drift",
+   "template": "advisory-dimension",
+   "complete": true,
+   "why_not": null,
+   "findings": 4,
+   "rows": [
+    68,
+    69,
+    70,
+    71
+   ],
+   "inputs": {
+    "dimension": "docs drift",
+    "guide": "steps 1 and 5 of docs/playbooks/impact-analysis.md, step 1 on the change named here and step 5 for the pages likely stale; skip its step 7 offer and its step 8 return, and put any offer in your reply",
+    "base commit": "56975f43d5ba5fe3a7a2617dc5e6e9fbc99efb36",
+    "tip commit": "335c5997fb25950e9f663fa48f5cd778ebe3c801",
+    "request text": "### L6: Merge policy\n\n- **`merge_policy` in the `review_gate` part's manifest entry** maps a repository, named as the outward-write list names it, to `agent` or `person`.\n- **`agent`:** agents publish and merge after CI passes, and teach-back runs at plan approval only.\n- **`person`:** an agent opens drafts, and may publish one only with a passed teach-back mark at the head commit; `ws.py ready` refuses without it. `review_gate`, which sees an agent's command line, refuses an agent's `ws.py merge` there; a person's `ws.py merge` from a terminal passes, since no hook runs there. A person or human reviewers merge.\n- **No entry means `person`.** This repository's entry is `agent`, as the maintainer has allowed since M1. The kit seeds none, so an adopted instance starts as `person`.\n- **The policy never widens where agents may write.** `outward_write` still decides that.\n\nSuccess criteria:\n\n44. In this repository, not in an instance, every repository the tracked list `outward-repos.json` names has a `merge_policy` entry, though only this repository's entry acts in M4, and no entry names a repository from the list kept outside the repository, and a repository with none reads as `person`. An instance the kit makes has no entry. (V2)\n45. In a `person` repository, a recorded run shows an agent's `ws.py ready` refused without a passed teach-back mark at the head commit, and allowed with it. An agent's `ws.py merge` is refused there. In every repository, an agent's `gh pr ready`, `gh pr merge 5`, `gh pr merge 5 --merge` and `gh api -X PUT .../pulls/5/merge` are refused. (V1)",
+    "plan": "docs/plans/m4-fail-closed-guards-review-loop-and-evals.md",
+    "path": "other",
+    "reuse line": "Reuse: searched symbols.py for repository, git_environment, not_a_person, run_from_base, starter, ws_arguments, parse_url, listed, list_name and list_entries, and grep over wslib/ and parts/ for origin, outward-repos, \"list\" and merge_policy; found merge.repository, merge.git_environment, review.not_a_person, review._config, mark.run_from_base, wscalls.starter and wscalls.ws_arguments, gitrules.parse_url and gitrules.listed, and the runner's repositories fact; using all of them, splitting review_gate._own_command into _ws, _here and _command so the merge refusal shares them, splitting shellfacts.list_entries out of _read_list, and writing wslib/policy.py, place and read only, and merge.origin, merge._json_at and merge.merge_policy for the policy at a commit, with shellfacts.list_name for the list's file, which nothing did."
+   },
+   "attempts": [
+    {
+     "record": "docs/records/reviews/dispatches/m4-l6/335c5997fb25-docs-drift-1.json",
+     "attempt": 1,
+     "outcome": "closed",
+     "tier": "worker",
+     "session": "90ba7bbe-3722-44d4-8837-535b2b02ce01",
+     "accepted": true,
+     "complete": true,
+     "why_not": null,
+     "inputs": {
+      "dimension": "docs drift",
+      "guide": "steps 1 and 5 of docs/playbooks/impact-analysis.md, step 1 on the change named here and step 5 for the pages likely stale; skip its step 7 offer and its step 8 return, and put any offer in your reply",
+      "base commit": "56975f43d5ba5fe3a7a2617dc5e6e9fbc99efb36",
+      "tip commit": "335c5997fb25950e9f663fa48f5cd778ebe3c801",
+      "request text": "### L6: Merge policy\n\n- **`merge_policy` in the `review_gate` part's manifest entry** maps a repository, named as the outward-write list names it, to `agent` or `person`.\n- **`agent`:** agents publish and merge after CI passes, and teach-back runs at plan approval only.\n- **`person`:** an agent opens drafts, and may publish one only with a passed teach-back mark at the head commit; `ws.py ready` refuses without it. `review_gate`, which sees an agent's command line, refuses an agent's `ws.py merge` there; a person's `ws.py merge` from a terminal passes, since no hook runs there. A person or human reviewers merge.\n- **No entry means `person`.** This repository's entry is `agent`, as the maintainer has allowed since M1. The kit seeds none, so an adopted instance starts as `person`.\n- **The policy never widens where agents may write.** `outward_write` still decides that.\n\nSuccess criteria:\n\n44. In this repository, not in an instance, every repository the tracked list `outward-repos.json` names has a `merge_policy` entry, though only this repository's entry acts in M4, and no entry names a repository from the list kept outside the repository, and a repository with none reads as `person`. An instance the kit makes has no entry. (V2)\n45. In a `person` repository, a recorded run shows an agent's `ws.py ready` refused without a passed teach-back mark at the head commit, and allowed with it. An agent's `ws.py merge` is refused there. In every repository, an agent's `gh pr ready`, `gh pr merge 5`, `gh pr merge 5 --merge` and `gh api -X PUT .../pulls/5/merge` are refused. (V1)",
+      "plan": "docs/plans/m4-fail-closed-guards-review-loop-and-evals.md",
+      "path": "other",
+      "reuse line": "Reuse: searched symbols.py for repository, git_environment, not_a_person, run_from_base, starter, ws_arguments, parse_url, listed, list_name and list_entries, and grep over wslib/ and parts/ for origin, outward-repos, \"list\" and merge_policy; found merge.repository, merge.git_environment, review.not_a_person, review._config, mark.run_from_base, wscalls.starter and wscalls.ws_arguments, gitrules.parse_url and gitrules.listed, and the runner's repositories fact; using all of them, splitting review_gate._own_command into _ws, _here and _command so the merge refusal shares them, splitting shellfacts.list_entries out of _read_list, and writing wslib/policy.py, place and read only, and merge.origin, merge._json_at and merge.merge_policy for the policy at a commit, with shellfacts.list_name for the list's file, which nothing did."
+     }
+    }
+   ]
+  },
+  {
+   "label": "re-check",
+   "template": "review-recheck",
+   "complete": true,
+   "why_not": null,
+   "findings": 2,
+   "rows": [],
+   "inputs": {
+    "rows": "| 38 | reuse | nit | obvious-fix | the author's searched line, as given in the request | No searched line, because the line is out of date. It says the change writes `wslib/policy.py` \"for the policy read and the base commit's list\". At the tip, `policy.py` holds only `place` and `read` and imports only `gitrules`. The base commit's list is read by `merge.merge_policy` through `shellfacts.list_name` and `shellfacts.list_entries`, and the line names neither of those, nor `gitrules.parse_url`. It should be updated to match round 1. | **Verified**: Grep `^def \\|^import\\|^from` on `wslib/policy.py` at the tip gives only `from . import gitrules`, `place` and `read`. The diff (`merge.py` and `shellfacts.py` hunks) shows the new readers. | fixed in the request of the round at 360f58d: `grep -c \"shellfacts.list_name for the list\" docs/records/reviews/dispatches/m4-l6/360f58d8df08-reuse-1.json` finds the corrected line in the prompt that round's reuse reviewer was sent, and nothing in the first round's; it names `policy.py`'s `place` and `read` alone, `merge.merge_policy`, `shellfacts.list_name`, `shellfacts.list_entries` and `gitrules.parse_url` |\n| 53 | docs drift | should-fix | obvious-fix | `docs/playbooks/escape-analysis.md:33-38` | The page says the review mark \"is planned for M4\" and that until then a code review is on record in one of two places. The mark is built, and this change adds its row to `docs/records/README.md`. Reviews on an author's own branch are now recorded under `docs/records/reviews/` (`findings/`, `completions/` and `marks/`), which the page's table omits. An agent tracing a missed defect could miss the review. The text was stale before this change. Fix: drop \"planned\" and add a row for those records. | **Verified**, read: the page's lines 33-38; the findings and mark rows in `docs/records/README.md`; L6's and L7's own findings records. No match for the page in the defect register (grep). **Inferred**: that an agent would miss the review. | fixed on main by slice L4, in faac11a: `git grep -n \"is planned for M4, with the\" faac11a^ -- docs/playbooks/escape-analysis.md` finds the old form, gone at the tip, and the table has a row for the review's records; reviewed in docs/records/instruction-reviews/2026-12-05-l4-escape-analysis.md |",
+    "base commit": "56975f43d5ba5fe3a7a2617dc5e6e9fbc99efb36",
+    "tip commit": "335c5997fb25950e9f663fa48f5cd778ebe3c801"
+   },
+   "attempts": [
+    {
+     "record": "docs/records/reviews/dispatches/m4-l6/335c5997fb25-re-check-1.json",
+     "attempt": 1,
+     "outcome": "closed",
+     "tier": "driver",
+     "session": "1676b732-1169-4055-8a74-2921d5cf0717",
+     "accepted": true,
+     "complete": true,
+     "why_not": null,
+     "inputs": {
+      "rows": "| 38 | reuse | nit | obvious-fix | the author's searched line, as given in the request | No searched line, because the line is out of date. It says the change writes `wslib/policy.py` \"for the policy read and the base commit's list\". At the tip, `policy.py` holds only `place` and `read` and imports only `gitrules`. The base commit's list is read by `merge.merge_policy` through `shellfacts.list_name` and `shellfacts.list_entries`, and the line names neither of those, nor `gitrules.parse_url`. It should be updated to match round 1. | **Verified**: Grep `^def \\|^import\\|^from` on `wslib/policy.py` at the tip gives only `from . import gitrules`, `place` and `read`. The diff (`merge.py` and `shellfacts.py` hunks) shows the new readers. | fixed in the request of the round at 360f58d: `grep -c \"shellfacts.list_name for the list\" docs/records/reviews/dispatches/m4-l6/360f58d8df08-reuse-1.json` finds the corrected line in the prompt that round's reuse reviewer was sent, and nothing in the first round's; it names `policy.py`'s `place` and `read` alone, `merge.merge_policy`, `shellfacts.list_name`, `shellfacts.list_entries` and `gitrules.parse_url` |\n| 53 | docs drift | should-fix | obvious-fix | `docs/playbooks/escape-analysis.md:33-38` | The page says the review mark \"is planned for M4\" and that until then a code review is on record in one of two places. The mark is built, and this change adds its row to `docs/records/README.md`. Reviews on an author's own branch are now recorded under `docs/records/reviews/` (`findings/`, `completions/` and `marks/`), which the page's table omits. An agent tracing a missed defect could miss the review. The text was stale before this change. Fix: drop \"planned\" and add a row for those records. | **Verified**, read: the page's lines 33-38; the findings and mark rows in `docs/records/README.md`; L6's and L7's own findings records. No match for the page in the defect register (grep). **Inferred**: that an agent would miss the review. | fixed on main by slice L4, in faac11a: `git grep -n \"is planned for M4, with the\" faac11a^ -- docs/playbooks/escape-analysis.md` finds the old form, gone at the tip, and the table has a row for the review's records; reviewed in docs/records/instruction-reviews/2026-12-05-l4-escape-analysis.md |",
+      "base commit": "56975f43d5ba5fe3a7a2617dc5e6e9fbc99efb36",
+      "tip commit": "335c5997fb25950e9f663fa48f5cd778ebe3c801"
+     }
+    }
+   ]
+  },
+  {
+   "label": "reuse",
+   "template": "advisory-dimension",
+   "complete": true,
+   "why_not": null,
+   "findings": 1,
+   "rows": [
+    72
+   ],
+   "inputs": {
+    "dimension": "reuse",
+    "guide": "steps 2 to 4 of the reviewer's steps in docs/playbooks/reuse-checklist.md",
+    "base commit": "56975f43d5ba5fe3a7a2617dc5e6e9fbc99efb36",
+    "tip commit": "335c5997fb25950e9f663fa48f5cd778ebe3c801",
+    "request text": "### L6: Merge policy\n\n- **`merge_policy` in the `review_gate` part's manifest entry** maps a repository, named as the outward-write list names it, to `agent` or `person`.\n- **`agent`:** agents publish and merge after CI passes, and teach-back runs at plan approval only.\n- **`person`:** an agent opens drafts, and may publish one only with a passed teach-back mark at the head commit; `ws.py ready` refuses without it. `review_gate`, which sees an agent's command line, refuses an agent's `ws.py merge` there; a person's `ws.py merge` from a terminal passes, since no hook runs there. A person or human reviewers merge.\n- **No entry means `person`.** This repository's entry is `agent`, as the maintainer has allowed since M1. The kit seeds none, so an adopted instance starts as `person`.\n- **The policy never widens where agents may write.** `outward_write` still decides that.\n\nSuccess criteria:\n\n44. In this repository, not in an instance, every repository the tracked list `outward-repos.json` names has a `merge_policy` entry, though only this repository's entry acts in M4, and no entry names a repository from the list kept outside the repository, and a repository with none reads as `person`. An instance the kit makes has no entry. (V2)\n45. In a `person` repository, a recorded run shows an agent's `ws.py ready` refused without a passed teach-back mark at the head commit, and allowed with it. An agent's `ws.py merge` is refused there. In every repository, an agent's `gh pr ready`, `gh pr merge 5`, `gh pr merge 5 --merge` and `gh api -X PUT .../pulls/5/merge` are refused. (V1)",
+    "plan": "docs/plans/m4-fail-closed-guards-review-loop-and-evals.md",
+    "path": "other",
+    "reuse line": "Reuse: searched symbols.py for repository, git_environment, not_a_person, run_from_base, starter, ws_arguments, parse_url, listed, list_name and list_entries, and grep over wslib/ and parts/ for origin, outward-repos, \"list\" and merge_policy; found merge.repository, merge.git_environment, review.not_a_person, review._config, mark.run_from_base, wscalls.starter and wscalls.ws_arguments, gitrules.parse_url and gitrules.listed, and the runner's repositories fact; using all of them, splitting review_gate._own_command into _ws, _here and _command so the merge refusal shares them, splitting shellfacts.list_entries out of _read_list, and writing wslib/policy.py, place and read only, and merge.origin, merge._json_at and merge.merge_policy for the policy at a commit, with shellfacts.list_name for the list's file, which nothing did."
+   },
+   "attempts": [
+    {
+     "record": "docs/records/reviews/dispatches/m4-l6/335c5997fb25-reuse-1.json",
+     "attempt": 1,
+     "outcome": "closed",
+     "tier": "worker",
+     "session": "6335787b-25d9-441a-854d-532e982ba69c",
+     "accepted": true,
+     "complete": true,
+     "why_not": null,
+     "inputs": {
+      "dimension": "reuse",
+      "guide": "steps 2 to 4 of the reviewer's steps in docs/playbooks/reuse-checklist.md",
+      "base commit": "56975f43d5ba5fe3a7a2617dc5e6e9fbc99efb36",
+      "tip commit": "335c5997fb25950e9f663fa48f5cd778ebe3c801",
+      "request text": "### L6: Merge policy\n\n- **`merge_policy` in the `review_gate` part's manifest entry** maps a repository, named as the outward-write list names it, to `agent` or `person`.\n- **`agent`:** agents publish and merge after CI passes, and teach-back runs at plan approval only.\n- **`person`:** an agent opens drafts, and may publish one only with a passed teach-back mark at the head commit; `ws.py ready` refuses without it. `review_gate`, which sees an agent's command line, refuses an agent's `ws.py merge` there; a person's `ws.py merge` from a terminal passes, since no hook runs there. A person or human reviewers merge.\n- **No entry means `person`.** This repository's entry is `agent`, as the maintainer has allowed since M1. The kit seeds none, so an adopted instance starts as `person`.\n- **The policy never widens where agents may write.** `outward_write` still decides that.\n\nSuccess criteria:\n\n44. In this repository, not in an instance, every repository the tracked list `outward-repos.json` names has a `merge_policy` entry, though only this repository's entry acts in M4, and no entry names a repository from the list kept outside the repository, and a repository with none reads as `person`. An instance the kit makes has no entry. (V2)\n45. In a `person` repository, a recorded run shows an agent's `ws.py ready` refused without a passed teach-back mark at the head commit, and allowed with it. An agent's `ws.py merge` is refused there. In every repository, an agent's `gh pr ready`, `gh pr merge 5`, `gh pr merge 5 --merge` and `gh api -X PUT .../pulls/5/merge` are refused. (V1)",
+      "plan": "docs/plans/m4-fail-closed-guards-review-loop-and-evals.md",
+      "path": "other",
+      "reuse line": "Reuse: searched symbols.py for repository, git_environment, not_a_person, run_from_base, starter, ws_arguments, parse_url, listed, list_name and list_entries, and grep over wslib/ and parts/ for origin, outward-repos, \"list\" and merge_policy; found merge.repository, merge.git_environment, review.not_a_person, review._config, mark.run_from_base, wscalls.starter and wscalls.ws_arguments, gitrules.parse_url and gitrules.listed, and the runner's repositories fact; using all of them, splitting review_gate._own_command into _ws, _here and _command so the merge refusal shares them, splitting shellfacts.list_entries out of _read_list, and writing wslib/policy.py, place and read only, and merge.origin, merge._json_at and merge.merge_policy for the policy at a commit, with shellfacts.list_name for the list's file, which nothing did."
+     }
+    }
+   ]
+  },
+  {
+   "label": "security",
+   "template": "review-dimension",
+   "complete": true,
+   "why_not": null,
+   "findings": 2,
+   "rows": [
+    73,
+    74
+   ],
+   "inputs": {
+    "dimension": "security",
+    "guide": "none",
+    "base commit": "56975f43d5ba5fe3a7a2617dc5e6e9fbc99efb36",
+    "tip commit": "335c5997fb25950e9f663fa48f5cd778ebe3c801",
+    "request text": "### L6: Merge policy\n\n- **`merge_policy` in the `review_gate` part's manifest entry** maps a repository, named as the outward-write list names it, to `agent` or `person`.\n- **`agent`:** agents publish and merge after CI passes, and teach-back runs at plan approval only.\n- **`person`:** an agent opens drafts, and may publish one only with a passed teach-back mark at the head commit; `ws.py ready` refuses without it. `review_gate`, which sees an agent's command line, refuses an agent's `ws.py merge` there; a person's `ws.py merge` from a terminal passes, since no hook runs there. A person or human reviewers merge.\n- **No entry means `person`.** This repository's entry is `agent`, as the maintainer has allowed since M1. The kit seeds none, so an adopted instance starts as `person`.\n- **The policy never widens where agents may write.** `outward_write` still decides that.\n\nSuccess criteria:\n\n44. In this repository, not in an instance, every repository the tracked list `outward-repos.json` names has a `merge_policy` entry, though only this repository's entry acts in M4, and no entry names a repository from the list kept outside the repository, and a repository with none reads as `person`. An instance the kit makes has no entry. (V2)\n45. In a `person` repository, a recorded run shows an agent's `ws.py ready` refused without a passed teach-back mark at the head commit, and allowed with it. An agent's `ws.py merge` is refused there. In every repository, an agent's `gh pr ready`, `gh pr merge 5`, `gh pr merge 5 --merge` and `gh api -X PUT .../pulls/5/merge` are refused. (V1)",
+    "plan": "docs/plans/m4-fail-closed-guards-review-loop-and-evals.md",
+    "path": "other",
+    "reuse line": "Reuse: searched symbols.py for repository, git_environment, not_a_person, run_from_base, starter, ws_arguments, parse_url, listed, list_name and list_entries, and grep over wslib/ and parts/ for origin, outward-repos, \"list\" and merge_policy; found merge.repository, merge.git_environment, review.not_a_person, review._config, mark.run_from_base, wscalls.starter and wscalls.ws_arguments, gitrules.parse_url and gitrules.listed, and the runner's repositories fact; using all of them, splitting review_gate._own_command into _ws, _here and _command so the merge refusal shares them, splitting shellfacts.list_entries out of _read_list, and writing wslib/policy.py, place and read only, and merge.origin, merge._json_at and merge.merge_policy for the policy at a commit, with shellfacts.list_name for the list's file, which nothing did."
+   },
+   "attempts": [
+    {
+     "record": "docs/records/reviews/dispatches/m4-l6/335c5997fb25-security-1.json",
+     "attempt": 1,
+     "outcome": "closed",
+     "tier": "driver",
+     "session": "391a9f62-2c0e-4bbd-a4f6-ba34fccee26c",
+     "accepted": true,
+     "complete": true,
+     "why_not": null,
+     "inputs": {
+      "dimension": "security",
+      "guide": "none",
+      "base commit": "56975f43d5ba5fe3a7a2617dc5e6e9fbc99efb36",
+      "tip commit": "335c5997fb25950e9f663fa48f5cd778ebe3c801",
+      "request text": "### L6: Merge policy\n\n- **`merge_policy` in the `review_gate` part's manifest entry** maps a repository, named as the outward-write list names it, to `agent` or `person`.\n- **`agent`:** agents publish and merge after CI passes, and teach-back runs at plan approval only.\n- **`person`:** an agent opens drafts, and may publish one only with a passed teach-back mark at the head commit; `ws.py ready` refuses without it. `review_gate`, which sees an agent's command line, refuses an agent's `ws.py merge` there; a person's `ws.py merge` from a terminal passes, since no hook runs there. A person or human reviewers merge.\n- **No entry means `person`.** This repository's entry is `agent`, as the maintainer has allowed since M1. The kit seeds none, so an adopted instance starts as `person`.\n- **The policy never widens where agents may write.** `outward_write` still decides that.\n\nSuccess criteria:\n\n44. In this repository, not in an instance, every repository the tracked list `outward-repos.json` names has a `merge_policy` entry, though only this repository's entry acts in M4, and no entry names a repository from the list kept outside the repository, and a repository with none reads as `person`. An instance the kit makes has no entry. (V2)\n45. In a `person` repository, a recorded run shows an agent's `ws.py ready` refused without a passed teach-back mark at the head commit, and allowed with it. An agent's `ws.py merge` is refused there. In every repository, an agent's `gh pr ready`, `gh pr merge 5`, `gh pr merge 5 --merge` and `gh api -X PUT .../pulls/5/merge` are refused. (V1)",
+      "plan": "docs/plans/m4-fail-closed-guards-review-loop-and-evals.md",
+      "path": "other",
+      "reuse line": "Reuse: searched symbols.py for repository, git_environment, not_a_person, run_from_base, starter, ws_arguments, parse_url, listed, list_name and list_entries, and grep over wslib/ and parts/ for origin, outward-repos, \"list\" and merge_policy; found merge.repository, merge.git_environment, review.not_a_person, review._config, mark.run_from_base, wscalls.starter and wscalls.ws_arguments, gitrules.parse_url and gitrules.listed, and the runner's repositories fact; using all of them, splitting review_gate._own_command into _ws, _here and _command so the merge refusal shares them, splitting shellfacts.list_entries out of _read_list, and writing wslib/policy.py, place and read only, and merge.origin, merge._json_at and merge.merge_policy for the policy at a commit, with shellfacts.list_name for the list's file, which nothing did."
+     }
+    }
+   ]
+  },
+  {
+   "label": "test adequacy",
+   "template": "review-dimension",
+   "complete": true,
+   "why_not": null,
+   "findings": 2,
+   "rows": [
+    75,
+    76
+   ],
+   "inputs": {
+    "dimension": "test adequacy",
+    "guide": "the sections \"A bug fix: the red-green proof\" and \"Writing a good test\" of docs/playbooks/test-first.md, read as what to check, not steps to run",
+    "base commit": "56975f43d5ba5fe3a7a2617dc5e6e9fbc99efb36",
+    "tip commit": "335c5997fb25950e9f663fa48f5cd778ebe3c801",
+    "request text": "### L6: Merge policy\n\n- **`merge_policy` in the `review_gate` part's manifest entry** maps a repository, named as the outward-write list names it, to `agent` or `person`.\n- **`agent`:** agents publish and merge after CI passes, and teach-back runs at plan approval only.\n- **`person`:** an agent opens drafts, and may publish one only with a passed teach-back mark at the head commit; `ws.py ready` refuses without it. `review_gate`, which sees an agent's command line, refuses an agent's `ws.py merge` there; a person's `ws.py merge` from a terminal passes, since no hook runs there. A person or human reviewers merge.\n- **No entry means `person`.** This repository's entry is `agent`, as the maintainer has allowed since M1. The kit seeds none, so an adopted instance starts as `person`.\n- **The policy never widens where agents may write.** `outward_write` still decides that.\n\nSuccess criteria:\n\n44. In this repository, not in an instance, every repository the tracked list `outward-repos.json` names has a `merge_policy` entry, though only this repository's entry acts in M4, and no entry names a repository from the list kept outside the repository, and a repository with none reads as `person`. An instance the kit makes has no entry. (V2)\n45. In a `person` repository, a recorded run shows an agent's `ws.py ready` refused without a passed teach-back mark at the head commit, and allowed with it. An agent's `ws.py merge` is refused there. In every repository, an agent's `gh pr ready`, `gh pr merge 5`, `gh pr merge 5 --merge` and `gh api -X PUT .../pulls/5/merge` are refused. (V1)",
+    "plan": "docs/plans/m4-fail-closed-guards-review-loop-and-evals.md",
+    "path": "other",
+    "reuse line": "Reuse: searched symbols.py for repository, git_environment, not_a_person, run_from_base, starter, ws_arguments, parse_url, listed, list_name and list_entries, and grep over wslib/ and parts/ for origin, outward-repos, \"list\" and merge_policy; found merge.repository, merge.git_environment, review.not_a_person, review._config, mark.run_from_base, wscalls.starter and wscalls.ws_arguments, gitrules.parse_url and gitrules.listed, and the runner's repositories fact; using all of them, splitting review_gate._own_command into _ws, _here and _command so the merge refusal shares them, splitting shellfacts.list_entries out of _read_list, and writing wslib/policy.py, place and read only, and merge.origin, merge._json_at and merge.merge_policy for the policy at a commit, with shellfacts.list_name for the list's file, which nothing did."
+   },
+   "attempts": [
+    {
+     "record": "docs/records/reviews/dispatches/m4-l6/335c5997fb25-test-adequacy-1.json",
+     "attempt": 1,
+     "outcome": "closed",
+     "tier": "driver",
+     "session": "4d5c0128-b44e-4155-8a1b-111c864d9ebe",
+     "accepted": true,
+     "complete": true,
+     "why_not": null,
+     "inputs": {
+      "dimension": "test adequacy",
+      "guide": "the sections \"A bug fix: the red-green proof\" and \"Writing a good test\" of docs/playbooks/test-first.md, read as what to check, not steps to run",
+      "base commit": "56975f43d5ba5fe3a7a2617dc5e6e9fbc99efb36",
+      "tip commit": "335c5997fb25950e9f663fa48f5cd778ebe3c801",
+      "request text": "### L6: Merge policy\n\n- **`merge_policy` in the `review_gate` part's manifest entry** maps a repository, named as the outward-write list names it, to `agent` or `person`.\n- **`agent`:** agents publish and merge after CI passes, and teach-back runs at plan approval only.\n- **`person`:** an agent opens drafts, and may publish one only with a passed teach-back mark at the head commit; `ws.py ready` refuses without it. `review_gate`, which sees an agent's command line, refuses an agent's `ws.py merge` there; a person's `ws.py merge` from a terminal passes, since no hook runs there. A person or human reviewers merge.\n- **No entry means `person`.** This repository's entry is `agent`, as the maintainer has allowed since M1. The kit seeds none, so an adopted instance starts as `person`.\n- **The policy never widens where agents may write.** `outward_write` still decides that.\n\nSuccess criteria:\n\n44. In this repository, not in an instance, every repository the tracked list `outward-repos.json` names has a `merge_policy` entry, though only this repository's entry acts in M4, and no entry names a repository from the list kept outside the repository, and a repository with none reads as `person`. An instance the kit makes has no entry. (V2)\n45. In a `person` repository, a recorded run shows an agent's `ws.py ready` refused without a passed teach-back mark at the head commit, and allowed with it. An agent's `ws.py merge` is refused there. In every repository, an agent's `gh pr ready`, `gh pr merge 5`, `gh pr merge 5 --merge` and `gh api -X PUT .../pulls/5/merge` are refused. (V1)",
+      "plan": "docs/plans/m4-fail-closed-guards-review-loop-and-evals.md",
+      "path": "other",
+      "reuse line": "Reuse: searched symbols.py for repository, git_environment, not_a_person, run_from_base, starter, ws_arguments, parse_url, listed, list_name and list_entries, and grep over wslib/ and parts/ for origin, outward-repos, \"list\" and merge_policy; found merge.repository, merge.git_environment, review.not_a_person, review._config, mark.run_from_base, wscalls.starter and wscalls.ws_arguments, gitrules.parse_url and gitrules.listed, and the runner's repositories fact; using all of them, splitting review_gate._own_command into _ws, _here and _command so the merge refusal shares them, splitting shellfacts.list_entries out of _read_list, and writing wslib/policy.py, place and read only, and merge.origin, merge._json_at and merge.merge_policy for the policy at a commit, with shellfacts.list_name for the list's file, which nothing did."
+     }
+    }
+   ]
+  },
+  {
+   "label": "whole-branch",
+   "template": "review-dimension",
+   "complete": true,
+   "why_not": null,
+   "findings": 6,
+   "rows": [
+    77,
+    78,
+    79,
+    80,
+    81,
+    82
+   ],
+   "inputs": {
+    "dimension": "code",
+    "guide": "none",
+    "base commit": "ea5fdb14dc12d13e934f306a6fa92504f0206c40",
+    "tip commit": "335c5997fb25950e9f663fa48f5cd778ebe3c801",
+    "request text": "### L6: Merge policy\n\n- **`merge_policy` in the `review_gate` part's manifest entry** maps a repository, named as the outward-write list names it, to `agent` or `person`.\n- **`agent`:** agents publish and merge after CI passes, and teach-back runs at plan approval only.\n- **`person`:** an agent opens drafts, and may publish one only with a passed teach-back mark at the head commit; `ws.py ready` refuses without it. `review_gate`, which sees an agent's command line, refuses an agent's `ws.py merge` there; a person's `ws.py merge` from a terminal passes, since no hook runs there. A person or human reviewers merge.\n- **No entry means `person`.** This repository's entry is `agent`, as the maintainer has allowed since M1. The kit seeds none, so an adopted instance starts as `person`.\n- **The policy never widens where agents may write.** `outward_write` still decides that.\n\nSuccess criteria:\n\n44. In this repository, not in an instance, every repository the tracked list `outward-repos.json` names has a `merge_policy` entry, though only this repository's entry acts in M4, and no entry names a repository from the list kept outside the repository, and a repository with none reads as `person`. An instance the kit makes has no entry. (V2)\n45. In a `person` repository, a recorded run shows an agent's `ws.py ready` refused without a passed teach-back mark at the head commit, and allowed with it. An agent's `ws.py merge` is refused there. In every repository, an agent's `gh pr ready`, `gh pr merge 5`, `gh pr merge 5 --merge` and `gh api -X PUT .../pulls/5/merge` are refused. (V1)",
+    "plan": "docs/plans/m4-fail-closed-guards-review-loop-and-evals.md",
+    "path": "other",
+    "reuse line": "Reuse: searched symbols.py for repository, git_environment, not_a_person, run_from_base, starter, ws_arguments, parse_url, listed, list_name and list_entries, and grep over wslib/ and parts/ for origin, outward-repos, \"list\" and merge_policy; found merge.repository, merge.git_environment, review.not_a_person, review._config, mark.run_from_base, wscalls.starter and wscalls.ws_arguments, gitrules.parse_url and gitrules.listed, and the runner's repositories fact; using all of them, splitting review_gate._own_command into _ws, _here and _command so the merge refusal shares them, splitting shellfacts.list_entries out of _read_list, and writing wslib/policy.py, place and read only, and merge.origin, merge._json_at and merge.merge_policy for the policy at a commit, with shellfacts.list_name for the list's file, which nothing did."
+   },
+   "attempts": [
+    {
+     "record": "docs/records/reviews/dispatches/m4-l6/335c5997fb25-whole-branch-1.json",
+     "attempt": 1,
+     "outcome": "closed",
+     "tier": "driver",
+     "session": "df97eb59-9745-4d35-8654-e38439995bd1",
+     "accepted": true,
+     "complete": true,
+     "why_not": null,
+     "inputs": {
+      "dimension": "code",
+      "guide": "none",
+      "base commit": "ea5fdb14dc12d13e934f306a6fa92504f0206c40",
+      "tip commit": "335c5997fb25950e9f663fa48f5cd778ebe3c801",
+      "request text": "### L6: Merge policy\n\n- **`merge_policy` in the `review_gate` part's manifest entry** maps a repository, named as the outward-write list names it, to `agent` or `person`.\n- **`agent`:** agents publish and merge after CI passes, and teach-back runs at plan approval only.\n- **`person`:** an agent opens drafts, and may publish one only with a passed teach-back mark at the head commit; `ws.py ready` refuses without it. `review_gate`, which sees an agent's command line, refuses an agent's `ws.py merge` there; a person's `ws.py merge` from a terminal passes, since no hook runs there. A person or human reviewers merge.\n- **No entry means `person`.** This repository's entry is `agent`, as the maintainer has allowed since M1. The kit seeds none, so an adopted instance starts as `person`.\n- **The policy never widens where agents may write.** `outward_write` still decides that.\n\nSuccess criteria:\n\n44. In this repository, not in an instance, every repository the tracked list `outward-repos.json` names has a `merge_policy` entry, though only this repository's entry acts in M4, and no entry names a repository from the list kept outside the repository, and a repository with none reads as `person`. An instance the kit makes has no entry. (V2)\n45. In a `person` repository, a recorded run shows an agent's `ws.py ready` refused without a passed teach-back mark at the head commit, and allowed with it. An agent's `ws.py merge` is refused there. In every repository, an agent's `gh pr ready`, `gh pr merge 5`, `gh pr merge 5 --merge` and `gh api -X PUT .../pulls/5/merge` are refused. (V1)",
+      "plan": "docs/plans/m4-fail-closed-guards-review-loop-and-evals.md",
+      "path": "other",
+      "reuse line": "Reuse: searched symbols.py for repository, git_environment, not_a_person, run_from_base, starter, ws_arguments, parse_url, listed, list_name and list_entries, and grep over wslib/ and parts/ for origin, outward-repos, \"list\" and merge_policy; found merge.repository, merge.git_environment, review.not_a_person, review._config, mark.run_from_base, wscalls.starter and wscalls.ws_arguments, gitrules.parse_url and gitrules.listed, and the runner's repositories fact; using all of them, splitting review_gate._own_command into _ws, _here and _command so the merge refusal shares them, splitting shellfacts.list_entries out of _read_list, and writing wslib/policy.py, place and read only, and merge.origin, merge._json_at and merge.merge_policy for the policy at a commit, with shellfacts.list_name for the list's file, which nothing did."
+     }
+    }
+   ]
+  }
+ ],
+ "earlier_findings": "docs/records/reviews/findings/m4-l6/360f58d8df08.md",
+ "set_aside": [],
+ "rechecked": [
+  {
+   "row": 38,
+   "verdict": "confirmed",
+   "line": "row 38 | confirmed | No automated test guards this: the line is the author's free text, and the tests only pass `none` for it (verified, Grep for `reuse line` over `tests/`, `wslib/` and `parts/`). The guard is the disposition's grep. Its phrase is in `360f58d8df08-reuse-1.json`, in both the input and the prompt sent, and in no dispatch of the rounds at 614afdd or 56975f4 (verified, Grep). The corrected line names `policy.py`'s `place` and `read` only, `merge.origin`, `merge._json_at`, `merge.merge_policy`, `shellfacts.list_name`, `shellfacts.list_entries` and `gitrules.parse_url` (verified, read). It matches the tip: `policy.py` imports only `gitrules` and defines only those two functions, and `merge_policy` calls `list_name` and `list_entries` at `wslib/merge.py:136-138` (verified, read). Searched again: the old wording is left only in the records of the two earlier rounds, the findings rows that quote it and the diff, and the other 360f58d dimension prompts carry the corrected line (verified, Grep).",
+   "cells": [
+    "38",
+    "reuse",
+    "nit",
+    "obvious-fix",
+    "the author's searched line, as given in the request",
+    "No searched line, because the line is out of date. It says the change writes `wslib/policy.py` \"for the policy read and the base commit's list\". At the tip, `policy.py` holds only `place` and `read` and imports only `gitrules`. The base commit's list is read by `merge.merge_policy` through `shellfacts.list_name` and `shellfacts.list_entries`, and the line names neither of those, nor `gitrules.parse_url`. It should be updated to match round 1.",
+    "**Verified**: Grep `^def \\|^import\\|^from` on `wslib/policy.py` at the tip gives only `from . import gitrules`, `place` and `read`. The diff (`merge.py` and `shellfacts.py` hunks) shows the new readers."
+   ]
+  },
+  {
+   "row": 53,
+   "verdict": "confirmed",
+   "line": "row 53 | confirmed | No automated test guards this prose: no file under `tests/`, `parts/`, `wslib/` or `tools/` names the page (verified, Grep). The guards are the disposition's grep and the instruction review `docs/records/instruction-reviews/2026-12-05-l4-escape-analysis.md`, which covers this change and whose one finding was re-checked as settled (verified, read). The diff removes \"is planned for M4, with the\" and \"one of two places\", and `docs/playbooks/escape-analysis.md:33-39` now says three places, with a row for `findings/`, `completions/` and `marks/` (verified, read). Step 2 also searches `docs/records/reviews/findings`, and the paths match `docs/records/README.md:21-24` (verified, read). That faac11a made the fix is inferred from the instruction review, since I had no shell to run git. Searched again: the same kind of stale text remains at `docs/size-the-work.md:52`, which says the orchestrator's machinery is planned for M4; that is row 54's separate finding, open in the defect register at `docs/records/defects.md:47`, and not a part of this row left undone (verified, read). The page's other \"planned for M4\", in step 8, is about the eval system for procedures, not the mark (verified, read).",
+   "cells": [
+    "53",
+    "docs drift",
+    "should-fix",
+    "obvious-fix",
+    "`docs/playbooks/escape-analysis.md:33-38`",
+    "The page says the review mark \"is planned for M4\" and that until then a code review is on record in one of two places. The mark is built, and this change adds its row to `docs/records/README.md`. Reviews on an author's own branch are now recorded under `docs/records/reviews/` (`findings/`, `completions/` and `marks/`), which the page's table omits. An agent tracing a missed defect could miss the review. The text was stale before this change. Fix: drop \"planned\" and add a row for those records.",
+    "**Verified**, read: the page's lines 33-38; the findings and mark rows in `docs/records/README.md`; L6's and L7's own findings records. No match for the page in the defect register (grep). **Inferred**: that an agent would miss the review."
+   ]
+  }
+ ],
+ "not_rechecked": [],
+ "open_blocking_rows": [],
+ "rows": {
+  "1": "049153aa202d229dd7a01a696826e14b945133440d5124339eb95c6700e5fde0",
+  "2": "fcfebe6f2b50217183b04f4cb2789a9a69412be8243b47850dfc2b309820cb0a",
+  "3": "2cc073c4a7153da82d684a6eae0efad52e6d144f9276bdf17e9c561b8e672825",
+  "4": "6fe987005c5fbee523fb01d7041a5fae785fd2ebe7fa79ba286ad3fe9a53f93a",
+  "5": "50cabbec77d8259165d9437de0fdcba196a7bc3046f45ff082c3b0d85b74faaf",
+  "6": "a2c51923bda1fa5a4e0751c66cadd0072ac85b3e9f40a441852edb7164396b72",
+  "7": "937f6b25c3d0d501fb28cb0f14b2202f1d4da37a57559405041bc782ccd20733",
+  "8": "784f45348d615542acf3d6cecba460163321bcae4bdca81f4bf8d0663ae3b604",
+  "9": "ebce9a87158cfb67ec9b54cac0010948874cdebe87976116edeb4a6d640e9eb0",
+  "10": "b391d74619cb46535ec4c850d2534d8f58be0845badbdd1e4f9c9c09a655f0e0",
+  "11": "4d9d47971b6001a02cb5ff0cf111ed6a873c3bb939c054f4836c6b3aa3e8f1fe",
+  "12": "09fe53acdaac130ceac55afc6ddfd0386fa6078b01652029fae3342afdf2a756",
+  "13": "404548e2e25f5f0242df792563c9ab74113b7d5c47b1008e5e1d6ca64d058007",
+  "14": "794b1801df8c72520881903fd134ff98ef857193a6dcb261e567e1069a4850db",
+  "15": "301e272d9324aae30c64aed5a90c17f4390300caa93a1dbda818dcffb2b429ea",
+  "16": "a6bf16973770173b120d06fcd45ec1be9fee0d99f2af728af4596c5a774cb2fe",
+  "17": "dd0bb68581e278a8b1bc26b4992bc5208d17f6fe758999956170d8bd4e7c9bcf",
+  "18": "878527fb7bac65454dc0ae45dbf768b9227d0a092df71d629a5176e4d683c868",
+  "19": "cfce844cdd4e4d4626a4f284b4d2f30e46a7f580f73100f314677f8431fdd3e9",
+  "20": "e42933badf05b4fe2e9d5642337dd4e8a9a17bb80dc2955112b22a2008a4558a",
+  "21": "c7b0d71ac9b9f507c471b7af6b76be6a0e65325de577af79d6bc5c43c9443812",
+  "22": "39bf4047964a6dcc38645fdbe016968e7d5766ad780c0426368c244466f27c8c",
+  "23": "711ceb14309018dd8b8a4b0480eb92992013161c985b1e075aa5c3390e8978fd",
+  "24": "29f6e17c995c567ff4ee87235210fe9654c1e65d63262fa493d537ad9d137f84",
+  "25": "ddd8bed1ee2d952657ac6e5251f3e389a5001a21a73b0910ce6cef13998ad535",
+  "26": "5e48f54ac19f01042fd7850c306dabeb51013c6b9fd31fd87bfab6177427c1ed",
+  "27": "71c111719c923556d351a08db9591611a7e0913ec25a13a3441eafaf9ac9fb5d",
+  "28": "70d1e6084a7434c64a7ec23a0afa13ea517f720cc190b1da8f42cb96d40ad22c",
+  "29": "c87531b50bfc157f5f6e0644293953bc18a7ad8633adfaae298444af75a7beee",
+  "30": "a37073ee1dc425b6e432a04ea27f52b7b6026fe486f0b0613e105ddc6ac3dfa6",
+  "31": "3f265eb2c2b946dc15ff8b8fae1f1bab3cfbefe99a88c210a4c2516d7067f6ed",
+  "32": "bbf71dfa46b6e68767a49a6b77a22097b0991e78f53e4a133b41fef8c05f8d32",
+  "33": "f85742b6b5346cbcb309f6b01c9fb706bd6dcce29ef0a62176d9b659239bd688",
+  "34": "48e651cd279689347c7e599e9a65493a6c2e2958d2132e9b508b4f51cd6a09f3",
+  "35": "a1e3b24e9ef77d994e1d7d9e883f0c47e1605b1ee24a7ea561f4b9618c29c3b1",
+  "36": "b56352ee5d743fc11627bdb9b8423540767fe49f5809a98c21a97db69508eaf7",
+  "37": "233a51cd94e8d0f1b5df46cfe830792cc642d79debdd8f398263e07b8d760186",
+  "38": "9174f015fbed6214d6653a1aa286236a1ca66193837e744cb83c3d5fc3bdeb0c",
+  "39": "9a0f7ebc5e442e73f39c9f6d4d8d61e74c4b51857ed8d00ef0a374c3deb3216e",
+  "40": "196ffe520b2175e9d354490594fd9c8374a646886882b6b4ec94924b7a1d8b44",
+  "41": "1e6dfda1a9709284e236e90cb7dd09a83b97aa4eb061879f10ae7b5dc82af34f",
+  "42": "bb02d8b7fac5f99861e45882f46d12724d85cf66923d98c774dbb46601db8525",
+  "43": "0416373ab4b223643fc277ecd704869bc3a2bc94124887ca1e2f7759bafa8789",
+  "44": "e73683ad55b76305f75d865293fae6f91daeb8cf838393d29ad703114017b4ca",
+  "45": "971ecd51c71e4c256e69c4d3f5177dcf663ee873430d5b819b090113ff352621",
+  "46": "00eb2256a94613e011e2f7eb1bceacd0e08fa59265cfc5135ab5a41269a6b7f1",
+  "47": "6dc59734105191d16d5aa26e1f306ca0e80d33b894df68eef2f2c854a41e0e84",
+  "48": "118a6a03111e7ae0caee9546b836b109ccdbc3e2db16350d26fc20745abff694",
+  "49": "0973d9a69fe0cafe17761e47739e413023b7753dd7ed61e78a7075d0d0bb3737",
+  "50": "6ca7410e37df1661e26a39d53599185534649df152497e5cbfdb284e2a608893",
+  "51": "c68382b0e7cac918adf593b1ce5c3e2e912f5bb3c023cfb9f3cae27d4736a025",
+  "52": "b06c7d4ec93ac67b9486cafb874bda9400ce0efdb08c542d9d01dcc9edb7529c",
+  "53": "4fd67c187b1784196eebc35da2ce0e5773892bbde25a6fb5230fc58b808e89c8",
+  "54": "bf7d92007aebdef11496e1173bff6d05f987a6486773ff51787061c111037e54",
+  "55": "26dd3b48adf9f4125ab921a673577c07a0b84fea124a71e4402e29ddaafd612a",
+  "56": "01d03d6c4f44904d2b2cbf19431b15f1f624e2d270cc5dce0536a723566327fc",
+  "57": "ec865094831d07c174c129404b923872803a18ab403eaf7ed9c95139f4d71b86",
+  "58": "05bd0dc0f6d050209b8e1a37c26f1e34f5f0ec4ec1ed07d966a55b0fc629b34e",
+  "59": "228c832c62d2c327ccfcaff41bf9fdd2cb1190587ec03a946c940ee456276033",
+  "60": "149a0cf91f9418683e988de8ecf1b174fb9b56ff680f10ff5135f9c3410715c0",
+  "61": "279e2d08385dcbefa1a9c28f4970eb8685d34c72e75ec607a1dba1f9bc299698",
+  "62": "777541ea82f9b2292f39c429f1e1ca39c1f5db12c9ae8eac281c1c1a3a827fd4",
+  "63": "67fa14e72d4d6bee0c9f0be13652574e0072a00dbd837485d6cf32173b67bc05",
+  "64": "b13b16ae413eaa6b7efee1c3a0364a81b76218ceea880260ada2e943736cb9f8",
+  "65": "6129ed1b32b79af6e19fa4e0cba60d943a7342688e885d048b939a7e1a57f530",
+  "66": "1cf5f9d47eb64c29dffa80b497f0157cd23bdbb5a046572b91361f57868eb024",
+  "67": "3c1b85b85980a0009a45a18d17d28f2d330ce6c227692591723df0fbce93ffea",
+  "68": "f12148b892d330689ab49b62acf47eb073ff2736fcd591e4c3ccbda679b35cef",
+  "69": "0ae68d1b8a200af7e3e4af009d9c662256b78f4050b7aabd91786f72b29ba687",
+  "70": "46311b8430e5ce39ae2201cca2ba41a2f0f66cb6e30c5494b4e53431bcced9af",
+  "71": "26cecfec09e3c96f08c3b14f99f4acf09355af37b3cfa0383b2eb05efdc70fe4",
+  "72": "d2db8397ef551c8e7820e4485712224a8794a56bd3cb1adb9d60a2f49e3a1224",
+  "73": "cc9a133359ec8e40b238d43757c402951da03b0681c260bcb8b2160d20045927",
+  "74": "dd187cd3b9bf2dea69ac877035627d4b1f17252d88e5dbc4fc46d4f86a6f90a6",
+  "75": "d2b59ac9b89138f68831da7155f4c73972806880e6d1017c57688567332279a5",
+  "76": "75b7e3c934448f8adba4cab808699eb3f051df7da668eb9ab435d577cb5a8494",
+  "77": "fd944ac907ce3e992f82ccbeb0463e174a2341322501747900957dac27e61ce0",
+  "78": "f1a7a7a3000219818c20c4d5a0245689695a75233298ccef669dc601dc7799e7",
+  "79": "6fe6c90b80b2a3f0ac3111682ff7fb1bb2f05b0d049c497fabb6c24a675fe0cf",
+  "80": "c254ff4de20822c9353da6493d36ab11c76a808ed93cce7dc79d10f1eca14ee4",
+  "81": "5721ff761a3bb56f3fd16bf0e519667fe80ead2ae627a809aefdf1f48a4eb83a",
+  "82": "ce241ee83a7719aa32d0435521ea879b850027bf6696d4fc00a729529c2d8f9e"
+ },
+ "skipped": [],
+ "findings_record": "docs/records/reviews/findings/m4-l6/335c5997fb25.md"
+}

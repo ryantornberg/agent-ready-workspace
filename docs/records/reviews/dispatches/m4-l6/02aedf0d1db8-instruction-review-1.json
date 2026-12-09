@@ -1,0 +1,81 @@
+{
+ "version": 1,
+ "template": "instruction-review",
+ "label": "instruction-review",
+ "branch": "m4/l6",
+ "tip": "02aedf0d1db8c0b37e94da6788c02050bf6c2f28",
+ "base": null,
+ "repository": ".",
+ "worktree": "dispatch-02aedf0d1db8-instruction-review-24422-3744",
+ "round": null,
+ "tier": "driver",
+ "model": "opus",
+ "effort": "high",
+ "tool": "claude-code",
+ "attempt": 1,
+ "counts": false,
+ "whole_branch": false,
+ "inputs": {
+  "pages": "README.md, docs/changing-the-machinery.md, docs/decisions/0004-the-hook-contract.md, docs/decisions/0023-the-merge-policy.md, docs/parts.md",
+  "record paths": "docs/records/instruction-reviews/2026-12-07-l6r2-readme.md, docs/records/instruction-reviews/2026-12-07-l6r2-changing-the-machinery.md, docs/records/instruction-reviews/2026-12-07-l6r2-0004-the-hook-contract.md, docs/records/instruction-reviews/2026-12-07-l6r2-0023-the-merge-policy.md, docs/records/instruction-reviews/2026-12-07-l6r2-parts.md",
+  "base commit": "02aedf0d1db8c0b37e94da6788c02050bf6c2f28",
+  "date": "2026-12-07"
+ },
+ "prompt": "Tier: driver\n\nRun an instruction review, as docs/playbooks/instruction-review.md says from its step 3 to the end of its section \"The record\", on these guidance pages: README.md, docs/changing-the-machinery.md, docs/decisions/0004-the-hook-contract.md, docs/decisions/0023-the-merge-policy.md, docs/parts.md\nYour working folder holds them as the author left them. The change, git diff 02aedf0d1db8c0b37e94da6788c02050bf6c2f28 with those pages, is in the file .dispatch/change.diff there. Read each page beside the files loaded with it: AGENTS.md, INDEX.md and the pages they link to.\nWrite one record per page, at these paths in the same order: docs/records/instruction-reviews/2026-12-07-l6r2-readme.md, docs/records/instruction-reviews/2026-12-07-l6r2-changing-the-machinery.md, docs/records/instruction-reviews/2026-12-07-l6r2-0004-the-hook-contract.md, docs/records/instruction-reviews/2026-12-07-l6r2-0023-the-merge-policy.md, docs/records/instruction-reviews/2026-12-07-l6r2-parts.md. Use 2026-12-07 as each record's date.\nEdit nothing else.\nReply with each record's path and its count of findings per class.\nEnd the reply with this line, and write nothing after it:\nInstruction review complete",
+ "prompt_sha256": "ffad62abb86aced2a8fdef8c855dcd783ab06f08fc0525d31379776ff2552bf8",
+ "session": "373b808b-5232-4491-a889-9f6af55a4708",
+ "started": "2026-12-07T13:29:37Z",
+ "limit_seconds": 1800,
+ "ended": "2026-12-07T13:32:58Z",
+ "duration_seconds": 200.3,
+ "outcome": "closed",
+ "reply": "The five records are written, but `python3 ws.py check` still fails and I'm leaving it that way. All 5 errors are `review_index` saying the new records have no row in `docs/records/instruction-reviews/README.md`. Adding those rows is the author's step 5 in the playbook, and my brief says to edit nothing but the records. The author should add one row per record, using the classes below, before committing.\n\nThere are 6 findings, none blocking:\n\n| Record | Findings per class |\n|---|---|\n| `docs/records/instruction-reviews/2026-12-07-l6r2-readme.md` | 1 contradiction, 1 enforcement |\n| `docs/records/instruction-reviews/2026-12-07-l6r2-changing-the-machinery.md` | none |\n| `docs/records/instruction-reviews/2026-12-07-l6r2-0004-the-hook-contract.md` | none |\n| `docs/records/instruction-reviews/2026-12-07-l6r2-0023-the-merge-policy.md` | 3 contradiction |\n| `docs/records/instruction-reviews/2026-12-07-l6r2-parts.md` | 1 contradiction |\n\n- **Verified:** the 5 errors and their cause, from the stop gate's output. I have no shell, so I did not run the check myself.\n- **Inferred:** adding the five rows clears all 5 errors. The gate's output was cut off at the start, but every error it counts is shown.\n\nInstruction review complete",
+ "usage": {
+  "input_tokens": 20,
+  "cache_creation_input_tokens": 221547,
+  "cache_read_input_tokens": 1247091,
+  "output_tokens": 22443,
+  "output_tokens_details": {
+   "thinking_tokens": 7038
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 221547,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 533,
+    "cache_read_input_tokens": 222551,
+    "cache_creation_input_tokens": 2803,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 2803
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null,
+  "total_cost_usd": 2.4707341999999994
+ },
+ "transcript_sha256": "46b3ef132ed64f95b0fefebd0e4b2e971e4d8771ac95d135ec14c21614c61709",
+ "writes": [
+  "docs/records/instruction-reviews/2026-12-07-l6r2-readme.md",
+  "docs/records/instruction-reviews/2026-12-07-l6r2-changing-the-machinery.md",
+  "docs/records/instruction-reviews/2026-12-07-l6r2-0004-the-hook-contract.md",
+  "docs/records/instruction-reviews/2026-12-07-l6r2-0023-the-merge-policy.md",
+  "docs/records/instruction-reviews/2026-12-07-l6r2-parts.md"
+ ],
+ "reported_model": "claude-opus-5-5",
+ "owner": {
+  "pid": 24422,
+  "host": "457220f46293"
+ }
+}

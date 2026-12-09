@@ -1,7 +1,9 @@
 name: ci
 on:
+  # Every pushed branch runs the three systems, so they pass before a review starts and a CI fix rarely follows a
+  # review mark; the review gate below runs on pull requests only (M4 slice L3).
   push:
-    branches: [main]
+    branches: ["**"]
   pull_request:
   schedule:
     - cron: "17 6 * * 1"   # weekly, Monday 06:17 UTC: catches what changes with no commit, such as a new runner image
@@ -10,8 +12,19 @@ on:
 permissions:
   contents: read
 
+# A newer push to a branch cancels that branch's push run still going, since its commit is no longer the tip. A pull
+# request's run, which ws.py merge reads, a push to main, whose run reports on commits already landed, and the weekly
+# run each get a group of their own, so nothing cancels them (finding 6 of m4/l3-ci's review).
+concurrency:
+  group: ${{ github.event_name == 'push' && github.ref != 'refs/heads/main' && format('push-{0}', github.ref) || format('run-{0}', github.run_id) }}
+  cancel-in-progress: true
+
 jobs:
   check:
+    # A pull request's run keeps the names the branch rule requires, "check (OS, PYTHON)"; a push or weekly run on the
+    # same commit names its jobs "check on EVENT (OS, PYTHON)", so its green jobs cannot stand in for a pull request
+    # run whose review gate failed (rows 13 and 32 of m4/l3-ci's review).
+    name: ${{ github.event_name == 'pull_request' && format('check ({0}, {1})', matrix.os, matrix.python) || format('check on {0} ({1}, {2})', github.event_name, matrix.os, matrix.python) }}
     strategy:
       fail-fast: false
       matrix:
@@ -34,6 +47,56 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: ${{ matrix.python }}
+      # The review gate and the base's grade.py run first, before any step runs the pull request's own code: such a
+      # step could change what a later step runs, through $GITHUB_PATH, $GITHUB_ENV or the checkout's .git, so a
+      # judge placed after one would be the pull request's to steer (finding 8 of m4/l3-ci's review). Both run with
+      # ws.py and wslib/ as the base commit holds them, unpacked outside the checkout, so a pull request cannot weaken
+      # the judges that judge it. Each judge's current folder is the runner's temporary one, outside the checkout: on
+      # Windows a program Python starts by name is looked for in the current folder before the path, so a git.exe
+      # committed at the top could run in git's place (row 23 of the same review). A failure here skips the steps below;
+      # the branch's push run has run them.
+      - if: github.event_name == 'pull_request'
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+        run: |
+          engine="$(cd "$RUNNER_TEMP" && pwd)/base-engine"
+          mkdir -p "$engine"
+          git archive --format=tar -o "$engine/engine.tar" "$BASE" ws.py wslib
+          (cd "$engine" && tar -xf engine.tar)
+      # The review gate (M4 slice L3): when a pull request's range changes a machinery path or code under src/, its
+      # head, not the merge with main, must read reviewed, with a review mark whose fingerprint matches; a range of
+      # pages alone needs none. See docs/playbooks/review-orchestrator.md#the-mark.
+      - if: github.event_name == 'pull_request'
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        working-directory: ${{ runner.temp }}
+        run: |
+          engine="$(cd "$RUNNER_TEMP" && pwd)/base-engine"
+          bash "$engine/wslib/launch.sh" ws.py --root "$GITHUB_WORKSPACE" review gate --base "$BASE" --head "$HEAD_SHA"
+      # A change to evals/grade.py is judged by the base's copy too (Q117), so a grading change cannot certify itself.
+      # The base engine's wslib/base_grade.py reads grade.py as the base commit holds it and re-grades the runs the
+      # base already holds, by content, under any name; a run recorded since the base is left to the re-grade step
+      # below, which runs this tree's grade.py over every run. It loads the hooks the cases name from this tree, with
+      # the tree's wslib/ and any module they import that the standard library does not hold, as grading must, so a
+      # pull request that changes those can still steer this step; the gate above holds such a change to a mark. It
+      # runs only when the pull request itself changed grade.py: the merge base with the base, not the base's tip.
+      - if: github.event_name == 'pull_request'
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        working-directory: ${{ runner.temp }}
+        run: |
+          if git -C "$GITHUB_WORKSPACE" diff --quiet "$BASE...$HEAD_SHA" -- evals/grade.py; then
+            echo "evals/grade.py is the base's own, so the re-grade step judges it"
+            exit 0
+          fi
+          engine="$(cd "$RUNNER_TEMP" && pwd)/base-engine"
+          if [ ! -f "$engine/wslib/base_grade.py" ]; then
+            echo "the base commit's engine has no wslib/base_grade.py, so nothing the pull request cannot change judges its evals/grade.py; a person merges it" >&2
+            exit 1
+          fi
+          bash "$engine/wslib/launch.sh" "$engine/wslib/base_grade.py" "$GITHUB_WORKSPACE" "$BASE"
       - run: bash wslib/launch.sh -m unittest discover -b tests
       - run: bash wslib/launch.sh ws.py selftest
       # Every hook event, called through the launcher as the agent tools call it, and timed against its budget.
@@ -43,8 +106,10 @@ jobs:
       # Every line every commit in HEAD's history added, scanned for credentials (docs/commits.md). A finding the base
       # branch's history already has may be tolerated by baselines/secret_scan.history.json; one this change brings may not.
       - run: bash wslib/launch.sh ws.py check --history --changed-from "${{ github.event.pull_request.base.sha || github.event.before }}"
-      # Every commit of a pull request, and of a push to main, against the checks that read a commit message: its
-      # subject, and the instruction-review trailer a guidance page needs (docs/playbooks/instruction-review.md).
+      # Every commit of a pull request, and of a push, against the checks that read a commit message: its subject, and
+      # the instruction-review trailer a guidance page needs (docs/playbooks/instruction-review.md). A branch's first
+      # push names no earlier commit, and a force-push names an old tip the branch no longer holds, so the engine
+      # judges either from the merge base with main (M4 slice L3).
       # On main this can only report after the push; the pre-push hook is what stops one before it lands.
       - if: github.event_name != 'schedule'
         run: bash wslib/launch.sh ws.py check --commits "${{ github.event.pull_request.base.sha || github.event.before }}..${{ github.event.pull_request.head.sha || github.sha }}"

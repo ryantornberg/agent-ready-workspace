@@ -20,6 +20,8 @@ What this folder holds: records of work that happened, kept as evidence. For any
 | Dispatch record | `reviews/dispatches/<branch>/` | `<tip>-<label>-<attempt>.json`, one per session, written by `python3 ws.py dispatch`, by a review round, and by a person's `python3 ws.py teach-back` | [The round](../playbooks/review-orchestrator.md#the-round) |
 | Completion record | `reviews/completions/<branch>/` | `<tip>.json`, one per reviewed commit, written by `python3 ws.py review collect` | [Collecting](../playbooks/review-orchestrator.md#collecting) |
 | Findings record | `reviews/findings/<branch>/` | `<tip>.md`, one per reviewed commit, written by `python3 ws.py review collect` | [Collecting](../playbooks/review-orchestrator.md#collecting) |
+| Kept handoff note | `handoffs/` | `<YYYY-MM-DD>-<topic>.md`, one per note, written only when the person asks for keep mode | [Handoff, "A kept note"](../playbooks/handoff.md#a-kept-note) |
+| Review mark | `reviews/marks/<branch>/` | `<tip>.json`, one per marked commit, written by `python3 ws.py review mark` | [The mark](../playbooks/review-orchestrator.md#the-mark) |
 | Teach-back mark | `reviews/marks/<branch>/` | `<tip>-teach-back.json`, one per explained commit, written by a person's `python3 ws.py teach-back` | [Teach-back, "The mark"](../playbooks/teach-back.md#the-mark) |
 | Regression run report set | `regression-runs/` | `<YYYY-MM-DD>-<run-id>/`, one folder per run | [Regression run report template](../templates/regression-report.md) |
 | Regression candidates ledger | `regression-candidates.md` | one file | [Regression candidates ledger template](../templates/regression-candidates.md) |

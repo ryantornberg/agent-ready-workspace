@@ -1,0 +1,79 @@
+{
+ "version": 1,
+ "template": "advisory-dimension",
+ "label": "reuse",
+ "branch": "m4/l4",
+ "tip": "c035272df1004cab0924ed0869229fce2a167124",
+ "base": "3ba004bc2f3974cf05f00ea37ed6c469893c8949",
+ "repository": ".",
+ "worktree": "dispatch-c035272df100-reuse-83532-6096",
+ "round": "delta-c035272df100",
+ "tier": "worker",
+ "model": "opus",
+ "effort": "medium",
+ "tool": "claude-code",
+ "attempt": 1,
+ "counts": true,
+ "whole_branch": false,
+ "inputs": {
+  "dimension": "reuse",
+  "guide": "steps 2 to 4 of the reviewer's steps in docs/playbooks/reuse-checklist.md",
+  "base commit": "c7cd9ec8f0e4d895754894f4c914c14aba4a090c",
+  "tip commit": "c035272df1004cab0924ed0869229fce2a167124",
+  "request text": "### L4: The finding lifecycle\n\nThe rules go on [the review orchestrator's page](../playbooks/review-orchestrator.md), each tagged with what enforces it.\n\n- **Verify before fixing.** The author checks a finding against the code before acting on it.\n- **\"Fixed\" names the check that fails without the fix.** A row marked fixed with no check named stops the mark.\n- **A decline names where the defect now lives,** and a decline rests on a search of the whole code, not a part of it. A deferred row names an open row of the [defect register](../records/defects.md).\n- **A direction rule replaces a round count.** Rounds go on while each round's findings are fewer or narrower than the last. A round that widens the change stops for the person.\n- **At most five nits are reported to the person,** and the rest are given as a count. Each reviewer's reply and the findings record keep every row, so L2's count and L3's row check hold. The template draws a written line between a finding that blocks and one that does not.\n- **The cross-check.** `python3 ws.py defects check` fails a deferred finding whose register row is closed or missing. Until M8 it reads the register's file only.\n\n41. The mark writer refuses a row marked fixed that names no check, and a declined row that names no home. `ws.py defects check` fails a deferred finding whose register row is closed or missing. (V1)\n42. A recorded review with more than five nits reports five and a count to the person, while its findings record keeps every row. (V1)\n\nChanged by the maintainer on 2026-12-07 (Q133): In L4, a tracker key is no longer a home for a declined finding, except for the security and architecture declines \"L3\" allows.\n\nAllowed by the maintainer on 2026-12-07 (Q147), as one exception to the frozen scope: L4 also fixes `_judge_recheck` in `wslib/collect.py`, which looked for \"confirmed\" and \"reopened\" anywhere in a row's line. It reads the verdict right after the row number, and still refuses a line that gives both as its verdict.",
+  "plan": "docs/plans/m4-fail-closed-guards-review-loop-and-evals.md",
+  "path": "other",
+  "reuse line": "Reuse: searched wslib/ and parts/ for a markdown table reader, a person check and a findings-row reader; reused collect.cells, collect.read_findings, collect.grades, review.not_a_person and mark.TRACKER_KEY; wslib/defects.py is new, since nothing read the defect register. This fix round: searched wslib/ and parts/ for a manifest parts reader, a reader of the paths a commit holds, a disposition reader, the \", reopened\" suffix and a walk over carried records; reused parts.used_names, mark.Source.files, defects.plain, collect.grades and collect.reopened_as; moved the mark's walk into collect.carried and the suffix into collect.dimension_of; mark.held is new and adds the folders above each file Source.files lists. The collector fix (Q147): searched wslib/ and parts/ for a reader of a reply line's verdict; none but _judge_recheck, which keeps collect.VERDICT and collect.recheck_rows; collect._verdict is new."
+ },
+ "prompt": "Tier: worker\n\nReview one advisory dimension of a change: reuse.\nUse steps 2 to 4 of the reviewer's steps in docs/playbooks/reuse-checklist.md.\nYour working folder holds the code at the tip. The change, git diff c7cd9ec8f0e4d895754894f4c914c14aba4a090c..c035272df1004cab0924ed0869229fce2a167124, is in the file .dispatch/change.diff there.\nThe request it answers, word for word: ### L4: The finding lifecycle\n\nThe rules go on [the review orchestrator's page](../playbooks/review-orchestrator.md), each tagged with what enforces it.\n\n- **Verify before fixing.** The author checks a finding against the code before acting on it.\n- **\"Fixed\" names the check that fails without the fix.** A row marked fixed with no check named stops the mark.\n- **A decline names where the defect now lives,** and a decline rests on a search of the whole code, not a part of it. A deferred row names an open row of the [defect register](../records/defects.md).\n- **A direction rule replaces a round count.** Rounds go on while each round's findings are fewer or narrower than the last. A round that widens the change stops for the person.\n- **At most five nits are reported to the person,** and the rest are given as a count. Each reviewer's reply and the findings record keep every row, so L2's count and L3's row check hold. The template draws a written line between a finding that blocks and one that does not.\n- **The cross-check.** `python3 ws.py defects check` fails a deferred finding whose register row is closed or missing. Until M8 it reads the register's file only.\n\n41. The mark writer refuses a row marked fixed that names no check, and a declined row that names no home. `ws.py defects check` fails a deferred finding whose register row is closed or missing. (V1)\n42. A recorded review with more than five nits reports five and a count to the person, while its findings record keeps every row. (V1)\n\nChanged by the maintainer on 2026-12-07 (Q133): In L4, a tracker key is no longer a home for a declined finding, except for the security and architecture declines \"L3\" allows.\n\nAllowed by the maintainer on 2026-12-07 (Q147), as one exception to the frozen scope: L4 also fixes `_judge_recheck` in `wslib/collect.py`, which looked for \"confirmed\" and \"reopened\" anywhere in a row's line. It reads the verdict right after the row number, and still refuses a line that gives both as its verdict.\nThe plan: docs/plans/m4-fail-closed-guards-review-loop-and-evals.md\nThe path: other\nThe author's reuse line: Reuse: searched wslib/ and parts/ for a markdown table reader, a person check and a findings-row reader; reused collect.cells, collect.read_findings, collect.grades, review.not_a_person and mark.TRACKER_KEY; wslib/defects.py is new, since nothing read the defect register. This fix round: searched wslib/ and parts/ for a manifest parts reader, a reader of the paths a commit holds, a disposition reader, the \", reopened\" suffix and a walk over carried records; reused parts.used_names, mark.Source.files, defects.plain, collect.grades and collect.reopened_as; moved the mark's walk into collect.carried and the suffix into collect.dimension_of; mark.held is new and adds the folders above each file Source.files lists. The collector fix (Q147): searched wslib/ and parts/ for a reader of a reply line's verdict; none but _judge_recheck, which keeps collect.VERDICT and collect.recheck_rows; collect._verdict is new.\nCheck each finding against the code at the tip before you report it, and mark its evidence verified or inferred.\nYour findings are advisory: label each obvious-fix or decision, and should-fix or nit, never blocker.\nList every finding, nits too. The person is shown five nits and a count of the rest, so put your most useful nits first.\nEdit nothing.\nReply with a table | # | Severity | Kind | Where | Finding | Evidence |, one numbered row per finding. Put any other note before the closing lines.\nEnd the reply with these closing lines, each on a line of its own, where N is the number of rows in your table; for the reuse dimension only, put your guide's line Reuse: searched between these two. Write nothing after the last line.\nFindings: N\nDimension complete: reuse",
+ "prompt_sha256": "c8ecceacde14212f07e62139af3dee848c66a035f3dc844eb34700a78421eb18",
+ "session": "bcf90234-453d-4783-9437-6d98b497c7b4",
+ "started": "2026-12-08T13:07:05Z",
+ "limit_seconds": 1800,
+ "ended": "2026-12-08T13:08:21Z",
+ "duration_seconds": 74.8,
+ "outcome": "closed",
+ "reply": "I checked this round's L4 code (`dimension_of`, `carried`, `held`, `_ticket_shown`, `_verdict`, and the calls to `used_names` and `plain`). The author's line matches the code, and its moves removed the duplicates that earlier rounds reported.\n\n- **Merged code:** rows 1 and 2 are in code that looks to have come from main through the merge (inferred from the records of `m4/l3-ci`). The author's line doesn't cover that code, and I did not count that as a missing line.\n- **Not reported again:** I left out matches already declined on record:\n  - `lifecycle_map.kind_of` against `wrappers.fields`, and `PROCEDURES` (`m4/l7`, rows 14 and 15)\n  - `newest_record` against `mark._rev`, and the 12-hex record name (`m4/l4`, rows 46 and 48)\n- **Not run:** this session has no shell, so \"verified\" below means I read the code or searched it with Grep.\n\n| # | Severity | Kind | Where | Finding | Evidence |\n|---|---|---|---|---|---|\n| 1 | should-fix | decision | `wslib/base_grade.py:46-198` (`_git`, `_parsed`, `held`, `judged`, `base_copy`, `judge`) | Copy and tweak: this file repeats the base pass in `evals/grade.py`: `_git`, `_parsed`, `new_since`, `judged_by_base`, `base_copy` and `regrade_with_base`. The rules already differ. `new_since` compares a transcript with the base's file at the same path, while `held` compares its content with every base transcript. So a renamed or moved run is new to `grade.py` but not to `base_grade.py`. The docstring gives a reason not to import: the judge must not run the pull request's code. That explains a separate file, but not why `grade.py` keeps its own weaker pass. The person decides whether to keep both, or to retire or align `grade.py`'s pass in a change of its own. | Verified, read: `evals/grade.py:218-337` against `wslib/base_grade.py`; `grade.py:417` still calls `regrade_with_base`, and `.github/workflows/ci.yml:99` runs `base_grade.py`. Inferred: the two answers for a renamed run, traced and not run. |\n| 2 | nit | obvious-fix | `wslib/runner.py:337-346`, the nested `git` in `first_push_base` | Missed helper: the nested function is one more `subprocess.run([\"git\", \"-C\", ...])` wrapper built on `gitcall.environment()`. `gitcall.ok` already answers the `--is-ancestor` test, and `gitcall.run` returns output or None for the `merge-base` and `rev-parse` calls. `runner.py` already uses `gitcall`, and has its own `_git_text` at line 178. Use `gitcall.ok(...) is True` and `(gitcall.run(...) or \"\").strip()`. The one difference is `gitcall`'s 10-second default limit, which a `timeout` argument can raise. | Verified, read: `wslib/gitcall.py:24-44`, `wslib/runner.py:178-184` and `:337-346`. Inferred: the results are the same apart from the time limit; not run. |\n| 3 | nit | decision | `wslib/collect.py:60-63`, `VERDICT`, `GIVEN`, `JOINED` | Scattered value: the verdict words `(confirmed\\|reopened)` are now written by hand in three patterns, two of them new. `_judge_recheck` filters lines with `VERDICT`, then `_verdict` reads them with the other two, so a word added to only one would be found and then refused. `JOINING` is already a shared fragment, and a `WORDS` fragment beside it would do the same for the verdicts. | Verified: a Grep of `wslib/` for `confirmed\\\\\\|reopened` finds 3 lines, `collect.py:60`, `:62` and `:63`; `_judge_recheck` and `_verdict` read in the diff. |\n\nFindings: 3\nReuse: searched names, key verbs and literals, sibling files and shared helpers in wslib/, parts/ and evals/ with Grep, and the earlier findings records and defect register; 3 findings, 2 of them debt.\nDimension complete: reuse",
+ "usage": {
+  "input_tokens": 18,
+  "cache_creation_input_tokens": 113372,
+  "cache_read_input_tokens": 522752,
+  "output_tokens": 9046,
+  "output_tokens_details": {
+   "thinking_tokens": 1142
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 113372,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 1706,
+    "cache_read_input_tokens": 116600,
+    "cache_creation_input_tokens": 1784,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 1784
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null,
+  "total_cost_usd": 1.1925184000000002
+ },
+ "transcript_sha256": "6b3af87c09fdca30edf88efab4651bfe8cae8efe06cf71e479d30ee6e769a66f",
+ "writes": [],
+ "reported_model": "claude-opus-5-5",
+ "owner": {
+  "pid": 83532,
+  "host": "457220f46293"
+ }
+}

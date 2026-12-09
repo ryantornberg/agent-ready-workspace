@@ -440,7 +440,7 @@ def command(root, args):
         from . import collect as collects
         completion = collects.collect(root, base=args.base, tip=args.tip, branch=args.branch,
                                       carry=getattr(args, "carry", None))
-        collects.report(completion)
+        collects.report(completion, root=root)
         return 0 if completion["complete"] else 1
     if args.review_command == "status":
         return status(root, args.branch, getattr(args, "tip", None))
@@ -450,18 +450,16 @@ def command(root, args):
             marks.write(root, tip=args.tip)
             return 0
         if args.review_command == "accept":
-            refused = not_a_person(sys.stdin, os.environ, "accepts a rebased mark")
-            if refused:
-                raise ReviewError(refused)
-            marks.accept(root)
+            marks.accept(root)          # it refuses an agent's session itself (M4 slice L4)
             return 0
         if args.from_base:
             code, output = marks.run_from_base(root, args.base, ["review", "gate", "--base", args.base,
                                                                  "--head", args.head]
-                                               + (["--publishing"] if args.publishing else []))
+                                               + (["--publishing"] if args.publishing else [])
+                                               + (["--ready"] if args.ready else []))
             print(output)
             return code
-        code, lines = marks.gate(root, args.base, args.head, publishing=args.publishing)
+        code, lines = marks.gate(root, args.base, args.head, publishing=args.publishing, ready=args.ready)
         for line in lines:
             print(line)
         print("The review gate passes." if code == 0 else "The review gate refuses.")

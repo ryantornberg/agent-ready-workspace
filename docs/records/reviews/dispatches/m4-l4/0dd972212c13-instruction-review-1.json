@@ -1,0 +1,80 @@
+{
+ "version": 1,
+ "template": "instruction-review",
+ "label": "instruction-review",
+ "branch": "m4/l4",
+ "tip": "0dd972212c1325e89c85f6ff758ac682686ee211",
+ "base": null,
+ "repository": ".",
+ "worktree": "dispatch-0dd972212c13-instruction-review-92409-3744",
+ "round": null,
+ "tier": "driver",
+ "model": "opus",
+ "effort": "high",
+ "tool": "claude-code",
+ "attempt": 1,
+ "counts": false,
+ "whole_branch": false,
+ "inputs": {
+  "pages": "docs/playbooks/review-orchestrator.md, docs/playbooks/escape-analysis.md, docs/playbooks/feedback-walkthrough.md, docs/templates/defect-register.md",
+  "record paths": "docs/records/instruction-reviews/2026-12-05-l4-review-orchestrator.md, docs/records/instruction-reviews/2026-12-05-l4-escape-analysis.md, docs/records/instruction-reviews/2026-12-05-l4-feedback-walkthrough.md, docs/records/instruction-reviews/2026-12-05-l4-defect-register.md",
+  "base commit": "cec530871ce7f739e9cff0b148bdf9e279ec7c21",
+  "date": "2026-12-05"
+ },
+ "prompt": "Tier: driver\n\nRun an instruction review, as docs/playbooks/instruction-review.md says from its step 3 to the end of its section \"The record\", on these guidance pages: docs/playbooks/review-orchestrator.md, docs/playbooks/escape-analysis.md, docs/playbooks/feedback-walkthrough.md, docs/templates/defect-register.md\nYour working folder holds them as the author left them. The change, git diff cec530871ce7f739e9cff0b148bdf9e279ec7c21 with those pages, is in the file .dispatch/change.diff there. Read each page beside the files loaded with it: AGENTS.md, INDEX.md and the pages they link to.\nWrite one record per page, at these paths in the same order: docs/records/instruction-reviews/2026-12-05-l4-review-orchestrator.md, docs/records/instruction-reviews/2026-12-05-l4-escape-analysis.md, docs/records/instruction-reviews/2026-12-05-l4-feedback-walkthrough.md, docs/records/instruction-reviews/2026-12-05-l4-defect-register.md. Use 2026-12-05 as each record's date.\nEdit nothing else.\nReply with each record's path and its count of findings per class.\nEnd the reply with this line, and write nothing after it:\nInstruction review complete",
+ "prompt_sha256": "cc362a37b8b90ab599c1921a19892efc953c9dfaa9fc6134b65adf962e8890a6",
+ "session": "8d992e22-6ba4-4e39-830c-aefc433f6be5",
+ "started": "2026-12-05T22:05:08Z",
+ "limit_seconds": 1800,
+ "ended": "2026-12-05T22:11:13Z",
+ "duration_seconds": 364.5,
+ "outcome": "closed",
+ "reply": "The stop gate's `python3 ws.py check` failed with 6 errors, and I'm leaving them as they are. Neither kind is mine to fix in this review.\n\n- **Four `review_index` errors:** none of the four records has a row in `docs/records/instruction-reviews/README.md` yet. Adding those rows is step 5 of the instruction review, the author's job after settling the findings. My brief stops at \"The record\" and says to edit nothing else.\n- **Two `dispatch_templates` errors:** these are blocking finding 1 on the review orchestrator. The page prints lines the two template files don't have. The author fixes the page or the files. I can now mark this finding **verified**, because the check shows the difference in both templates at line 12. I updated finding 1 to say so, and that was the only change to the records.\n\nThe counts per record are the same as in my last reply:\n\n- `docs/records/instruction-reviews/2026-12-05-l4-review-orchestrator.md`: 7 findings, 1 blocking.\n  - contradiction 4\n  - step 1\n  - trigger 1\n  - enforcement 1\n  - placement 0\n  - eval-case 0\n- `docs/records/instruction-reviews/2026-12-05-l4-escape-analysis.md`: 1 finding, none blocking.\n  - step 1\n  - contradiction 0\n  - trigger 0\n  - enforcement 0\n  - placement 0\n  - eval-case 0\n- `docs/records/instruction-reviews/2026-12-05-l4-feedback-walkthrough.md`: 3 findings, none blocking.\n  - contradiction 2\n  - step 1\n  - trigger 0\n  - enforcement 0\n  - placement 0\n  - eval-case 0\n- `docs/records/instruction-reviews/2026-12-05-l4-defect-register.md`: 1 finding, none blocking.\n  - step 1\n  - contradiction 0\n  - trigger 0\n  - enforcement 0\n  - placement 0\n  - eval-case 0\n\nInstruction review complete",
+ "usage": {
+  "input_tokens": 54,
+  "cache_creation_input_tokens": 146680,
+  "cache_read_input_tokens": 2839294,
+  "output_tokens": 38014,
+  "output_tokens_details": {
+   "thinking_tokens": 22189
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 146680,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 669,
+    "cache_read_input_tokens": 151747,
+    "cache_creation_input_tokens": 606,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 606
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null,
+  "total_cost_usd": 2.5017948000000003
+ },
+ "transcript_sha256": "e30922d1a4c9a429ae311994136c88efb92788beb45542c6f5a015193c9bd926",
+ "writes": [
+  "docs/records/instruction-reviews/2026-12-05-l4-review-orchestrator.md",
+  "docs/records/instruction-reviews/2026-12-05-l4-escape-analysis.md",
+  "docs/records/instruction-reviews/2026-12-05-l4-feedback-walkthrough.md",
+  "docs/records/instruction-reviews/2026-12-05-l4-defect-register.md"
+ ],
+ "reported_model": "claude-opus-5-5",
+ "owner": {
+  "pid": 92409,
+  "host": "457220f46293"
+ }
+}
