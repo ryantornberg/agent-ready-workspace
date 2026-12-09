@@ -302,7 +302,8 @@ def _writes_evidence(call, event):
             if what:
                 return (f"{write.get('path')} is {what}. Only ws.py dispatch, ws.py review collect, ws.py review "
                         f"mark and a person's own commands write the records, and the agent tool its transcripts, so "
-                        f"a review is judged on what its reviewers wrote. Write a finding's disposition with the edit tool. See {PAGE}")
+                        f"a review is judged on what its reviewers wrote. Write a finding's disposition with the edit "
+                        f"tool. See {PAGE}")
     for piece, _ in gitrules.named(call):
         for where in _placed(piece, event, call):
             what = evidence(where)
