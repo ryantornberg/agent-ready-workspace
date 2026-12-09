@@ -539,3 +539,8 @@ A class is counted from a record's findings, leaving out a finding the author de
 | [2026-12-09-m4f2-0004-the-hook-contract.md](2026-12-09-m4f2-0004-the-hook-contract.md) | `docs/decisions/0004-the-hook-contract.md` | enforcement |
 | [2026-12-09-m4f2-0023-the-merge-policy.md](2026-12-09-m4f2-0023-the-merge-policy.md) | `docs/decisions/0023-the-merge-policy.md` | placement |
 | [2026-12-09-m4f2-teach-back.md](2026-12-09-m4f2-teach-back.md) | `docs/playbooks/teach-back.md` | step |
+| [2026-12-09-m4f3-readme.md](2026-12-09-m4f3-readme.md) | `README.md` | none |
+| [2026-12-09-m4f3-0023-the-merge-policy.md](2026-12-09-m4f3-0023-the-merge-policy.md) | `docs/decisions/0023-the-merge-policy.md` | none |
+| [2026-12-09-m4f3-0004-the-hook-contract.md](2026-12-09-m4f3-0004-the-hook-contract.md) | `docs/decisions/0004-the-hook-contract.md` | none |
+| [2026-12-09-m4f3-review-orchestrator.md](2026-12-09-m4f3-review-orchestrator.md) | `docs/playbooks/review-orchestrator.md` | none |
+| [2026-12-09-m4f3-0024-teach-back.md](2026-12-09-m4f3-0024-teach-back.md) | `docs/decisions/0024-teach-back.md` | contradiction |
