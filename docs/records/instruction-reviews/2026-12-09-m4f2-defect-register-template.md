@@ -30,3 +30,15 @@ Read beside it: `AGENTS.md`, `INDEX.md`, `docs/playbooks/review-orchestrator.md`
 - trigger: the purpose line, the **In short** line and the headings are unchanged. Verified, read in the diff.
 - placement: the rule's home is the review orchestrator. Here it is one sentence with a link, on the page an author reads when they defer to a row. The page's review date, 2026-11-22, is within the 180 days `stale_pages` allows in `workspace.json`. Verified, read.
 - eval-case: the page is a template that asks no new behavior of an agent beyond what the playbook it links already asks. Verified, read.
+
+## Re-check
+
+A fresh session's reading after the fix round. It read the page as the author left it, the diff against fdd4873 in `.dispatch/change.diff`, and `wslib/mark.py` (`deferred_without_basis` and the part of `refusals` that calls it). It read files with its read and search tools only, and ran no command, test or check.
+
+| # | Verdict | Evidence |
+|---|---|---|
+| 1 | Confirmed fixed. | The bullet now says "`python3 ws.py review mark` refuses a deferral without it; `python3 ws.py defects check` does not judge the basis." That matches the code: `deferred_without_basis` is called from `refusals` in `wslib/mark.py`, and `check` in `wslib/defects.py` reports only deferrals with no open register row, as the first reading found. Verified, read. |
+
+**What a fix broke:** nothing found. The bullet now names `python3 ws.py defects check` in two sentences in a row, the first to say what it does not judge and the second to say what it fails. That reads as a repeat but says nothing false, and "Filling it in" still names `defects check` for the other direction of reconciling only, which stays true. Not blocking. Verified, read.
+
+**What the first reading missed:** nothing found. Not blocking. Verified, read.

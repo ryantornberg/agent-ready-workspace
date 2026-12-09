@@ -36,3 +36,16 @@ Read beside it: `AGENTS.md`, `INDEX.md`, `docs/code-review.md`, `docs/templates/
 - enforcement: the changed table row says `review mark` refuses a deferral with no basis, and `defects check` does not. That matches `check` in `wslib/defects.py`, which reports only missing or closed rows, and `deferred_without_basis`, which only `refusals` calls. The deferred-row bullet's "neither the ticket's quote nor a person's acceptance" matches `deferred_without_basis`, which strips the quoted Where cell through `defects.unquoted` before `_basis_missing` reads the disposition. Verified, read.
 - placement: the three changes sit in the table row and the bullets that already owned their topics, and link "The mark" and "The finding lifecycle" rather than restating them. Verified, read.
 - eval-case: the page is marked `proof: unproven`, `prove-by: M6`. Its review date, 2026-11-30, is within the 180 days `stale_pages` allows. Verified, read.
+
+## Re-check
+
+A fresh session's reading after the fix round. It read the page as the author left it ("The mark", "The finding lifecycle", the **In short** line), the diff against fdd4873 in `.dispatch/change.diff`, and `wslib/mark.py` (`BASIS_DIMENSIONS`, `_basis_missing`, `declined_without_basis`, `deferred_without_basis`, `declined_without_home`, and the part of `refusals` that calls them). It read files with its read and search tools only, and ran no command, test or check.
+
+| # | Verdict | Evidence |
+|---|---|---|
+| 1 | Confirmed fixed. | The bullet in "The mark" now says "For a security or architecture finding the ticket is then where the defect lives; an acceptance, and any other declined blocker, also names a path or a register row". That matches `declined_without_home`, which takes a shown ticket as a home only when the row's dimension is in `BASIS_DIMENSIONS`, and the bullet above it, "A tracker key is such a place only for a security or architecture finding". Verified, read. |
+| 2 | Confirmed fixed. | The lifecycle's decline row now says "A declined security or architecture finding, whatever its severity, and a declined blocker of any dimension, from any round, also needs that ticket or an acceptance ...; a blocker of another dimension still names a path or a register row." That matches `refusals`: the marked round's blockers go through `declined_without_basis(row, every_dimension=True)`, and every other row through `declined_without_basis(row, earlier_blocker)`. Verified, read. |
+
+**What a fix broke:** nothing found. The two fixed passages now say the same thing, and both agree with the deferral row beside the decline row and with the deferred-row bullet in "The mark". Not blocking. Verified, read.
+
+**What the first reading missed:** nothing found. Not blocking. Verified, read.

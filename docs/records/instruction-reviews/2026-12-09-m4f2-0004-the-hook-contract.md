@@ -35,3 +35,19 @@ Read beside it: `AGENTS.md`, `INDEX.md`, `docs/layout.md` (on amending a frozen 
 - trigger: the **In short** line names neither `wscalls` nor `person_only`'s reading, so the amendment changes nothing it sums up, and the decision record template does not ask for an edit to it. Verified, read.
 - placement: the change is a dated "Amended" paragraph, as layout and the decision record template ask of a frozen record. The table row's in-place edit carries "(amended 2026-12-09)", as earlier rows in this table carry theirs. It does not name who, as the template's form for an amendment inside an item asks, but the dated paragraph below does. Verified, read.
 - eval-case: a decision record asks no behavior of an agent on its own, and carries no proof mark. Verified, read.
+
+## Re-check
+
+A fresh session's reading after the fix round. It read the page, the diff against fdd4873 in `.dispatch/change.diff`, `wslib/wscalls.py` as it stands (`starter`, `RUNNER_VALUES`, the module's docstring) and the three new cases in `parts/review_gate.cases.json`. It read files with its read and search tools only, and ran no command, test or check.
+
+| # | Verdict | Evidence |
+|---|---|---|
+| 1 | Confirmed fixed. The page is unchanged; the code now makes its sentence hold for the spellings the finding named. | `starter` now returns None for any word that starts with `-` and is neither `-c`, `-m`, one of `RUNNER_VALUES` nor a single letter, so `-OX` and `--rcfile` give no narrow reading and `_own_command` exempts nothing. The cases "ws.py after a combined short option, naming a record, ..." and "ws.py after a long option that may take it as its value, ..." expect a refusal, and "the review's own command after python3 -u still passes" expects a pass. Verified, read: `starter` and the three cases. Inferred: that the cases pass, since none was run. A search of the pages and parts for a `python3` with a long or combined option before `ws.py` found only the new case, so no page tells an agent to write a spelling the fix now refuses. Verified, searched. |
+
+**What a fix broke:** nothing found. The change narrows only the exempting reading, so it can only refuse more lines. The broad reading, `starters` and `readings`, is unchanged. Not blocking. Verified, read.
+
+**What the first reading missed:**
+
+- Not blocking. The sentence "never the reverse" still has exceptions the fix does not reach: a single-letter option that takes the next word as its value, other than `-c`, `-m` and those in `RUNNER_VALUES`, is passed over as a flag. Python 2's `-Q`, as in `python2 -Q ws.py review mark`, and ksh93's `-R`, as in `ksh -R ws.py review mark`, would take `ws.py` as the option's value and run a file named `review`, while the narrow reading takes `ws.py` as the script; `RUNNERS` matches both `python2` and `ksh`. As with the first finding, running such a file needs a script the agent wrote, a limit the README already names, so nothing new gets past. Add those options to `RUNNER_VALUES`, or soften "never the reverse". Verified, read: `starter`, `RUNNERS` and `RUNNER_VALUES`. Inferred: how Python 2 and ksh93 parse those options, since nothing was run.
+
+Author's dispositions after the re-check, 2026-12-09: fixed, the amendment and the `wslib/wscalls.py` docstring no longer say "never the reverse"; each names the single-letter option the walk does not know, such as Python 2's `-Q`, and the agent's own file it needs, which the README names as a way round every guard. No further re-check.

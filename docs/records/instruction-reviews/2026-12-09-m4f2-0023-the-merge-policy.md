@@ -30,3 +30,15 @@ Read beside it: `AGENTS.md`, `INDEX.md`, `docs/layout.md` (on amending a frozen 
 - trigger: the **In short** line sums up who publishes and merges, not how the hook reads a line. The clause changes nothing it covers. Verified, read.
 - enforcement: the clause names behavior that the case "a merge word xargs supplies to ws.py in a person repository is refused" holds. Verified, read. Inferred: that the case passes, since none was run.
 - eval-case: a decision record asks no behavior of an agent on its own, and carries no proof mark. Verified, read.
+
+## Re-check
+
+A fresh session's reading after the fix round. It read the page as the author left it, the diff against fdd4873 in `.dispatch/change.diff`, and decision 0004's dated paragraph of 2026-12-09. It read files with its read and search tools only, and ran no command, test or check.
+
+| # | Verdict | Evidence |
+|---|---|---|
+| 1 | Confirmed fixed. | The bullet "The hook reads one repository" now reads "as from a variable or the words `xargs` supplies (amended 2026-12-09 by the follow-up to M4 slice L5), is judged as `merge`". That carries the date and who, the form the decision record template asks of an amendment inside an item, and matches the "Amended 2026-12-08 by M4 slice L5's builder" marks elsewhere in "Decision". Verified, read. |
+
+**What a fix broke:** nothing found. The parenthesis sits inside the sentence it dates, and the sentence still says a command word the hook cannot read is judged as `merge`. Not blocking. Verified, read.
+
+**What the first reading missed:** nothing found. The amended bullet still agrees with "What it gave up", whose amendment of 2026-12-09 says the words xargs supplies count as computed, and with decision 0004's paragraph of the same date. Not blocking. Verified, read.

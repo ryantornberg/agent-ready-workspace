@@ -30,3 +30,15 @@ Read beside it: `AGENTS.md`, `INDEX.md`, and `docs/procedure-endings.md` (the pu
 - enforcement: the new "never" is tagged `prose`, which states truly that no hook or check holds it. Step 6's comparison of `git log --format=%H origin/main..HEAD` with the marks' file names is the agent's own check. Verified, read.
 - placement: the rule is a table row that points to step 6 for how. It does not restate procedure endings' push table. Verified, read.
 - eval-case: the page is marked `proof: unproven`, `prove-by: M6`. Verified, read.
+
+## Re-check
+
+A fresh session's reading after the fix round. It read the page as the author left it, steps 1 and 6 and the rules table in particular, and the diff against fdd4873 in `.dispatch/change.diff`. It read files with its read and search tools only, and ran no command, test or check.
+
+| # | Verdict | Evidence |
+|---|---|---|
+| 1 | Confirmed fixed. | Step 6 now reads: "merge `origin/main` and push, which keeps the marked commit, and which the agent may carry out; or rebase, push, and run the teach-back again at the new commit, which the person does from their own terminal." The agent is left only the choice it may act on, and the rule row "An agent never rebases or cherry-picks a commit a teach-back mark names" agrees with it. Verified, read. |
+
+**What a fix broke:** nothing found. The person's choice to rebase now also says where they do it. That agrees with step 1, "after a rebase, the person runs the teach-back again", and with step 3, which already runs the command in the person's own terminal. Step 6's push still follows procedure endings for who pushes. Not blocking. Verified, read.
+
+**What the first reading missed:** nothing found. Not blocking. Verified, read.
