@@ -11,8 +11,8 @@ with the answer. It holds names and rules only, imports only `re` and the engine
   option's value, read alike. The words a runner such as xargs supplies when the command runs count as one more
   word computed then.
 - To exempt, read narrowly (`read(call)`): ws.py only as the program or the runner's first operand, its
-  options walked, and nothing after `-c`, `-m` or an option the walk cannot place. A wrong answer there refuses a line it might have passed, never
-  the reverse.
+  options walked, and nothing after `-c`, `-m` or an option the walk cannot place. A wrong answer there refuses a
+  line it might have passed, never the reverse.
 
 The option walk had been the refusals' reading too, and each review found a spelling it misread: a shortened or
 computed `--root`, then Python's `-O` taken for bash's, then a command word xargs supplies (M4 slice L6, review rows
