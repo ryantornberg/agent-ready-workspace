@@ -42,6 +42,7 @@ The builder chose the rest:
 - **The default branch must be called `main`.** The command takes the change from `origin/main`, or the clone's own `main`. With neither, it stops and writes no mark. In a `person` repository with no `main`, a person publishes on GitHub.
 - **It covers the workspace's own repository only.** A pull request in a repository pinned under `src/` has no teach-back of its own; the plan behind it can.
 - **The tool does not judge size.** The person says whether the change passes the gate.
+- **A marked commit must keep its id.** A rebase or a cherry-pick gives a commit a new id, and main would then hold a mark of a commit it does not have. So a plan's commit on main is pushed before its teach-back, a branch whose plan holds a mark merges main rather than rebasing, and an agent never moves a marked commit: teach-back's step 6 and procedure endings' "When main has moved" say how. The person may still rebase one; they then run the teach-back again at the new commit, and the old mark stays as the record of the commit that is gone. Amended 2026-12-09 by the follow-up to M4 slice L5.
 - **It costs one or two driver-tier sessions a try.** They count toward a milestone's review sessions, not toward a pull request's cap.
 
 ## Options rejected

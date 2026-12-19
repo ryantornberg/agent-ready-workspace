@@ -1,0 +1,79 @@
+{
+ "version": 1,
+ "template": "advisory-dimension",
+ "label": "docs drift",
+ "branch": "m4/followup",
+ "tip": "7dd1afc2ff83d128e2f874b317fc2def2448de4a",
+ "base": "0724164a54bf3738d1f2c6a27a993c68d87cc9ef",
+ "repository": ".",
+ "worktree": "dispatch-7dd1afc2ff83-docs-drift-78697-1584",
+ "round": "delta-7dd1afc2ff83",
+ "tier": "worker",
+ "model": "opus",
+ "effort": "medium",
+ "tool": "claude-code",
+ "attempt": 1,
+ "counts": true,
+ "whole_branch": false,
+ "inputs": {
+  "dimension": "docs drift",
+  "guide": "steps 1 and 5 of docs/playbooks/impact-analysis.md, step 1 on the change named here and step 5 for the pages likely stale; skip its step 7 offer and its step 8 return, and put any offer in your reply",
+  "base commit": "494c1d8eb62469b382ed2c5d185b7e1b2a296902",
+  "tip commit": "7dd1afc2ff83d128e2f874b317fc2def2448de4a",
+  "request text": "M4's follow-up pull request: the should-fix findings that slices L4, L6 and L5 deferred to \"the follow-up pull request after L5\". Scope, exactly the rows in docs/records/defects.md whose owner is this follow-up:\n- L4: the re-check line that can be skipped (row 123; proposed fix in its register row); `ws.py defects check` after an amend (106, 108, 130) and after a rename (131); tests 125 and 126; the `collect` overwrite (re-collecting an earlier tip after a template change rewrites a good record as not complete) and its page warning (112), with the coordinator's option A as recorded in its row; the plan entries' re-check (107); round 3's row 86 (a deferred security finding or earlier-round blocker needs no sign-off).\n- L6: row 68 (CI described as if a team's copy had it); rows 69 and 64, applying the maintainer's decision Q155: an agent may merge an engine change (`ws.py`, `wslib/`) only from a working copy on main; the three pages, changing the machinery, git-host operations and the review orchestrator, gain the README's exception (Q155 does not say who publishes one; do not invent a rule); rows 74 and 78 (spellings of `ws.py` the hooks miss): this is the third failure of that rule, so under round rule 3 redesign it or cut it.\n- L5: row 74 (teach-back page: push a plan's commit before the teach-back; settle `docs/playbooks/teach-back.md` steps 1 and 6 and `docs/procedure-endings.md` \"When main has moved\").\n- The fast-test timing test `test_the_named_fast_tests_exist_and_finish_well_inside_the_gate`, which failed macOS 3.9 CI on three pull requests from a fixed 10-second wall-clock bound. Make it robust to a slow runner without dropping what it guards.\nScope is frozen to these rows. Anything else found goes to the register, not the diff.",
+  "plan": "docs/plans/m4-fail-closed-guards-review-loop-and-evals.md",
+  "path": "other",
+  "reuse line": "Reuse: searched wslib/ and parts/ for an existing record lookup, a deferral or decline basis check, a reader of a ws.py call and a re-check line reader; found collect.previous with _found and old_names, mark.declined_without_basis with ACCEPTED and _ticket_shown, defects.quoted, and wscalls.starter and ws_arguments; using all of them, adding mark.deferred_without_basis beside the decline check, wscalls.read for the two hooks' one reading, and an at_tip option to collect.previous in place of defects' own lookup, which it removes."
+ },
+ "prompt": "Tier: worker\n\nReview one advisory dimension of a change: docs drift.\nUse steps 1 and 5 of docs/playbooks/impact-analysis.md, step 1 on the change named here and step 5 for the pages likely stale; skip its step 7 offer and its step 8 return, and put any offer in your reply.\nYour working folder holds the code at the tip. The change, git diff 494c1d8eb62469b382ed2c5d185b7e1b2a296902..7dd1afc2ff83d128e2f874b317fc2def2448de4a, is in the file .dispatch/change.diff there.\nThe request it answers, word for word: M4's follow-up pull request: the should-fix findings that slices L4, L6 and L5 deferred to \"the follow-up pull request after L5\". Scope, exactly the rows in docs/records/defects.md whose owner is this follow-up:\n- L4: the re-check line that can be skipped (row 123; proposed fix in its register row); `ws.py defects check` after an amend (106, 108, 130) and after a rename (131); tests 125 and 126; the `collect` overwrite (re-collecting an earlier tip after a template change rewrites a good record as not complete) and its page warning (112), with the coordinator's option A as recorded in its row; the plan entries' re-check (107); round 3's row 86 (a deferred security finding or earlier-round blocker needs no sign-off).\n- L6: row 68 (CI described as if a team's copy had it); rows 69 and 64, applying the maintainer's decision Q155: an agent may merge an engine change (`ws.py`, `wslib/`) only from a working copy on main; the three pages, changing the machinery, git-host operations and the review orchestrator, gain the README's exception (Q155 does not say who publishes one; do not invent a rule); rows 74 and 78 (spellings of `ws.py` the hooks miss): this is the third failure of that rule, so under round rule 3 redesign it or cut it.\n- L5: row 74 (teach-back page: push a plan's commit before the teach-back; settle `docs/playbooks/teach-back.md` steps 1 and 6 and `docs/procedure-endings.md` \"When main has moved\").\n- The fast-test timing test `test_the_named_fast_tests_exist_and_finish_well_inside_the_gate`, which failed macOS 3.9 CI on three pull requests from a fixed 10-second wall-clock bound. Make it robust to a slow runner without dropping what it guards.\nScope is frozen to these rows. Anything else found goes to the register, not the diff.\nThe plan: docs/plans/m4-fail-closed-guards-review-loop-and-evals.md\nThe path: other\nThe author's reuse line: Reuse: searched wslib/ and parts/ for an existing record lookup, a deferral or decline basis check, a reader of a ws.py call and a re-check line reader; found collect.previous with _found and old_names, mark.declined_without_basis with ACCEPTED and _ticket_shown, defects.quoted, and wscalls.starter and ws_arguments; using all of them, adding mark.deferred_without_basis beside the decline check, wscalls.read for the two hooks' one reading, and an at_tip option to collect.previous in place of defects' own lookup, which it removes.\nCheck each finding against the code at the tip before you report it, and mark its evidence verified or inferred.\nYour findings are advisory: label each obvious-fix or decision, and should-fix or nit, never blocker.\nList every finding, nits too. The person is shown five nits and a count of the rest, so put your most useful nits first.\nEdit nothing.\nReply with a table | # | Severity | Kind | Where | Finding | Evidence |, one numbered row per finding. Put any other note before the closing lines.\nEnd the reply with these closing lines, each on a line of its own, where N is the number of rows in your table; for the reuse dimension only, put your guide's line Reuse: searched between these two. Write nothing after the last line.\nFindings: N\nDimension complete: docs drift",
+ "prompt_sha256": "f42e45614bb63bf1966f9b36532601425371b51bd1edf7391b6d50240a705f21",
+ "session": "f13e5898-8c3e-46df-9f08-b85da4491cb8",
+ "started": "2026-12-17T17:51:21Z",
+ "limit_seconds": 1800,
+ "ended": "2026-12-17T17:54:01Z",
+ "duration_seconds": 159.0,
+ "outcome": "closed",
+ "reply": "I found 3 docs-drift findings. Two are should-fix, both about how `review_gate` decides whether a `ws.py` belongs to this repository. They rest on reading the code, not on running the hook.\n\n| # | Severity | Kind | Where | Finding | Evidence |\n|---|---|---|---|---|---|\n| 1 | should-fix | decision | `README.md:10` (the limits bullet \"Some spellings of an agent's `ws.py merge` get past the merge policy's hook\") and `docs/decisions/0023-the-merge-policy.md:40` (the 2026-12-09 amendment) | The change rewrote both lists of spellings that still get past the hook. Neither list names another repository's `ws.py` run directly as the program, such as `/elsewhere/ws.py merge 5` or `../other/ws.py merge 5` run from this repository's top. The parser reports the program by its base name only, so `_here` would place `ws.py` in the current folder, find this repository's top there, and judge the merge by this repository's policy. The two pages say only `start.py`'s spelling, a computed path and a `ws.py` supplied by xargs get past. The code is outside this pull request's scope, so the code fix belongs in the register. The pages should name this spelling as a way past. | **Verified** by reading: `wslib/shell.py:2704` sets `name = first.text.rsplit(\"/\", 1)[-1]` and the ordinary paths call `emit(name)` (`:3143`, `:3154`). `wscalls._words` (`wslib/wscalls.py:116`) takes `call[\"program\"]`. `_here` (`parts/review_gate.py:158`) places `words[at]` from the folder the call runs in. The case at `parts/review_gate.cases.json:2509` passes `/w/ws/ws.py review status`. No case holds `/elsewhere/ws.py merge 5`. **Verified**: the author's declined disposition in `docs/records/instruction-reviews/2026-12-09-m4f3-readme.md` says the parser gives a program \"by its name alone\". **Inferred**: what the hook answers for that line. Not run. |\n| 2 | should-fix | decision | `docs/parts.md:354` (the `review_gate` row) and the `review_gate` row of `docs/decisions/0004-the-hook-contract.md` | Both pages say the review's own commands are exempt when run \"with `ws.py` or a launcher at the top of a working copy\", \"as the program\". By the same base-name reporting, `wslib/launch.sh` run as the program is placed as `<cwd>/launch.sh`. That never equals `<top>/wslib/launch.sh`. So `wslib/launch.sh ws.py review collect …` would lose the exemption, and `wslib/launch.sh merge 5` would be refused even where the policy is `agent`. The pages overstate the exemption for the launcher spelling. The fix is either to say that a launcher counts only when a Python or a shell runs it, or to place the launcher's full path. | **Verified** by reading: `_own_top` (`parts/review_gate.py:144`) matches `{top}/wslib/launch.sh`; `_here` places the base name (see row 1). Every case where this repository's own launcher passes runs it through `bash` (`cases.json:749`, `:1973`). No case runs it as the program and passes. **Inferred**: the hook's answer. Not run. |\n| 3 | nit | obvious-fix | `docs/decisions/0023-the-merge-policy.md:40`, the 2026-12-09 amendment | The amendment gives one reason the launcher given another repository's `ws.py` is refused: \"which the hook now reads too\". That reason fits only a launcher that a Python or a shell runs. The author's own disposition says the program spelling is refused for another reason: `launch.sh` cannot be placed at the top at all. The outcome is right, but the reason covers only one of the two spellings. | **Verified** by reading: the amendment text in the diff, and the declined disposition in `2026-12-09-m4f3-0023-the-merge-policy.md`, finding 1. |\n\n**Things I checked and found nothing stale (verified, read):**\n- No page outside the records, plans and milestones names `RUNNER_VALUES`, `at_tip`, `_allowed`, `REFERENCE_SECONDS` or the `-Q` example.\n- The README, `docs/parts.md` and decision 0004 agree with the new `-i` stop and with the `py -3` version option being passed over.\n- The new bullet in decision 0024 agrees with teach-back's steps 1 and 6 and with procedure endings' \"When main has moved\".\n- The new sentence in the review orchestrator agrees with \"Collecting\" at line 165.\n- The `stop_gate` row in `docs/parts.md` (18 seconds) agrees with `wslib/gate.py:16`.\n- No live page states the old fixed 10-second bound. The only mention is in the M3 plan, which step 5 leaves out.\n- The review orchestrator's review date, 2026-11-30, is within the 180 days the `page_kinds` check allows.\n\n**Left out by the playbook's rules:** step 5 excludes `docs/records/` and `docs/plans/`. So I didn't count the register row for the launcher's script argument (`docs/records/defects.md`), which still reads \"Open: accepted … as a named limit\" though its launcher half is now refused.\n\n**Offer:** I can draft a new register row for each of rows 1 and 2, and the limits wording for the README, decision 0023, `docs/parts.md` and decision 0004. The scope is frozen, so all of that would go to the register rather than this diff.\n\nFindings: 3\nDimension complete: docs drift",
+ "usage": {
+  "input_tokens": 82,
+  "cache_creation_input_tokens": 86274,
+  "cache_read_input_tokens": 2735577,
+  "output_tokens": 16632,
+  "output_tokens_details": {
+   "thinking_tokens": 5724
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 86274,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 3367,
+    "cache_read_input_tokens": 90939,
+    "cache_creation_input_tokens": 592,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 592
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null,
+  "total_cost_usd": 1.5702754
+ },
+ "transcript_sha256": "f2eed69a4265ff2347dee5bb90e49bf784959e9a5c9f44c5e2ec6e6e7338a7fc",
+ "writes": [],
+ "reported_model": "claude-opus-5-5",
+ "owner": {
+  "pid": 78697,
+  "host": "457220f46293"
+ }
+}

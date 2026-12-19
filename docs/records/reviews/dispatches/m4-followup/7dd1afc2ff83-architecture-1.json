@@ -1,0 +1,79 @@
+{
+ "version": 1,
+ "template": "review-dimension",
+ "label": "architecture",
+ "branch": "m4/followup",
+ "tip": "7dd1afc2ff83d128e2f874b317fc2def2448de4a",
+ "base": "0724164a54bf3738d1f2c6a27a993c68d87cc9ef",
+ "repository": ".",
+ "worktree": "dispatch-7dd1afc2ff83-architecture-78697-5216",
+ "round": "delta-7dd1afc2ff83",
+ "tier": "driver",
+ "model": "opus",
+ "effort": "high",
+ "tool": "claude-code",
+ "attempt": 1,
+ "counts": true,
+ "whole_branch": false,
+ "inputs": {
+  "dimension": "architecture",
+  "guide": "step 4 of docs/playbooks/architecture-review.md",
+  "base commit": "494c1d8eb62469b382ed2c5d185b7e1b2a296902",
+  "tip commit": "7dd1afc2ff83d128e2f874b317fc2def2448de4a",
+  "request text": "M4's follow-up pull request: the should-fix findings that slices L4, L6 and L5 deferred to \"the follow-up pull request after L5\". Scope, exactly the rows in docs/records/defects.md whose owner is this follow-up:\n- L4: the re-check line that can be skipped (row 123; proposed fix in its register row); `ws.py defects check` after an amend (106, 108, 130) and after a rename (131); tests 125 and 126; the `collect` overwrite (re-collecting an earlier tip after a template change rewrites a good record as not complete) and its page warning (112), with the coordinator's option A as recorded in its row; the plan entries' re-check (107); round 3's row 86 (a deferred security finding or earlier-round blocker needs no sign-off).\n- L6: row 68 (CI described as if a team's copy had it); rows 69 and 64, applying the maintainer's decision Q155: an agent may merge an engine change (`ws.py`, `wslib/`) only from a working copy on main; the three pages, changing the machinery, git-host operations and the review orchestrator, gain the README's exception (Q155 does not say who publishes one; do not invent a rule); rows 74 and 78 (spellings of `ws.py` the hooks miss): this is the third failure of that rule, so under round rule 3 redesign it or cut it.\n- L5: row 74 (teach-back page: push a plan's commit before the teach-back; settle `docs/playbooks/teach-back.md` steps 1 and 6 and `docs/procedure-endings.md` \"When main has moved\").\n- The fast-test timing test `test_the_named_fast_tests_exist_and_finish_well_inside_the_gate`, which failed macOS 3.9 CI on three pull requests from a fixed 10-second wall-clock bound. Make it robust to a slow runner without dropping what it guards.\nScope is frozen to these rows. Anything else found goes to the register, not the diff.",
+  "plan": "docs/plans/m4-fail-closed-guards-review-loop-and-evals.md",
+  "path": "other",
+  "reuse line": "Reuse: searched wslib/ and parts/ for an existing record lookup, a deferral or decline basis check, a reader of a ws.py call and a re-check line reader; found collect.previous with _found and old_names, mark.declined_without_basis with ACCEPTED and _ticket_shown, defects.quoted, and wscalls.starter and ws_arguments; using all of them, adding mark.deferred_without_basis beside the decline check, wscalls.read for the two hooks' one reading, and an at_tip option to collect.previous in place of defects' own lookup, which it removes."
+ },
+ "prompt": "Tier: driver\n\nReview one dimension of a change: architecture.\nUse step 4 of docs/playbooks/architecture-review.md where one is named; otherwise judge the change for architecture alone.\nYour working folder holds the code at the tip. The change, git diff 494c1d8eb62469b382ed2c5d185b7e1b2a296902..7dd1afc2ff83d128e2f874b317fc2def2448de4a, is in the file .dispatch/change.diff there.\nThe request it answers, word for word: M4's follow-up pull request: the should-fix findings that slices L4, L6 and L5 deferred to \"the follow-up pull request after L5\". Scope, exactly the rows in docs/records/defects.md whose owner is this follow-up:\n- L4: the re-check line that can be skipped (row 123; proposed fix in its register row); `ws.py defects check` after an amend (106, 108, 130) and after a rename (131); tests 125 and 126; the `collect` overwrite (re-collecting an earlier tip after a template change rewrites a good record as not complete) and its page warning (112), with the coordinator's option A as recorded in its row; the plan entries' re-check (107); round 3's row 86 (a deferred security finding or earlier-round blocker needs no sign-off).\n- L6: row 68 (CI described as if a team's copy had it); rows 69 and 64, applying the maintainer's decision Q155: an agent may merge an engine change (`ws.py`, `wslib/`) only from a working copy on main; the three pages, changing the machinery, git-host operations and the review orchestrator, gain the README's exception (Q155 does not say who publishes one; do not invent a rule); rows 74 and 78 (spellings of `ws.py` the hooks miss): this is the third failure of that rule, so under round rule 3 redesign it or cut it.\n- L5: row 74 (teach-back page: push a plan's commit before the teach-back; settle `docs/playbooks/teach-back.md` steps 1 and 6 and `docs/procedure-endings.md` \"When main has moved\").\n- The fast-test timing test `test_the_named_fast_tests_exist_and_finish_well_inside_the_gate`, which failed macOS 3.9 CI on three pull requests from a fixed 10-second wall-clock bound. Make it robust to a slow runner without dropping what it guards.\nScope is frozen to these rows. Anything else found goes to the register, not the diff.\nThe plan: docs/plans/m4-fail-closed-guards-review-loop-and-evals.md\nThe path: other\nThe author's reuse line: Reuse: searched wslib/ and parts/ for an existing record lookup, a deferral or decline basis check, a reader of a ws.py call and a re-check line reader; found collect.previous with _found and old_names, mark.declined_without_basis with ACCEPTED and _ticket_shown, defects.quoted, and wscalls.starter and ws_arguments; using all of them, adding mark.deferred_without_basis beside the decline check, wscalls.read for the two hooks' one reading, and an at_tip option to collect.previous in place of defects' own lookup, which it removes.\nCheck each finding against the code at the tip before you report it, and mark its evidence verified or inferred.\nLabel each finding obvious-fix or decision, and blocker, should-fix or nit.\nA finding blocks when the change must not merge with it: wrong behavior, a broken test, guard or rule, a security hole, or a page the change made false. Label it blocker. A fault that can merge and be fixed later is should-fix, and polish or taste is nit; neither blocks.\nList every finding, nits too. The person is shown five nits and a count of the rest, so put your most useful nits first.\nEdit nothing.\nReply with a table | # | Severity | Kind | Where | Finding | Evidence |, one numbered row per finding. Put any other note before the closing lines.\nEnd the reply with these closing lines, each on a line of its own, where N is the number of rows in your table; for the architecture dimension only, put your guide's two lines, Invariants checked: and Big picture:, between these two. Write nothing after the last line.\nFindings: N\nDimension complete: architecture",
+ "prompt_sha256": "ddb4a434f9c291bf22abcbb9457213bc92865c7b42cff2637b6cbfb864acc34b",
+ "session": "e0028af7-32df-4fbc-bf69-5ae055508bb1",
+ "started": "2026-12-17T17:51:21Z",
+ "limit_seconds": 1800,
+ "ended": "2026-12-17T17:54:38Z",
+ "duration_seconds": 194.6,
+ "outcome": "closed",
+ "reply": "I found two should-fix gaps and one nit. Neither should-fix is caused by this round's diff, but this round's pages, a new case and two declined findings rest on the first one. The scope is frozen, so both belong in the defect register, not the diff. I edited nothing and ran nothing. Each finding comes from reading the files at the tip.\n\nTwo things I checked and am not reporting:\n- **`bash -s` against the narrow reading.** `-s` makes a shell read its script from standard input. The walk would pass over it, but the parser's own `_shell` already treats piped text as unresolved and reads a heredoc as commands (`wslib/shell.py:3122`, `:3152-3157`). Verified, read.\n- **Row 51's deferral to a later slice.** The maintainer decided it (Q161), and it is consistent with decision 0021. Verified, read.\n\n| # | Severity | Kind | Where | Finding | Evidence |\n|---|---|---|---|---|---|\n| 1 | should-fix | decision | `parts/review_gate.py` `_here` (147-161), `_merge` (221); `wslib/shell.py` `dispatch` (2704, 2849); the new case \"the launcher as the program, given a ws.py outside this repository's working copies, is refused…\"; the README limits bullet \"Some spellings of an agent's `ws.py merge`…\"; the declines of instruction-review rows m4f3-readme #1 and m4f3-0023 #1 | Traces to decision 0023's \"The hook reads one repository\" and to the restated problem. When `ws.py` or a launcher is the program itself, the parser keeps only its base name, so `_here` places `cwd/ws.py` or `cwd/launch.sh`, never the file that runs. Two consequences. (a) `/tmp/evil/ws.py merge 5`, run as the program from the top of the repository, gets placed at `/w/ws/ws.py` and is judged by this repository's policy, so it passes where the policy is `agent`. Decision 0023 says it should read as `person`. The README's list of spellings that get past does not name it. (b) This repository's own `wslib/launch.sh merge 5` gets placed at `/w/ws/launch.sh` and is refused under either policy. So the new case passes for a reason that would refuse any launcher run as the program, and the two declines rest on that same mechanism, not on \"the hook now reads `/elsewhere/ws.py` too\". The README's rewritten sentence \"`review_gate` places the launcher a line runs\" is false for that spelling. This is the same class rows 74/78 asked to redesign. The redesign fixed the option grammar, but this cause is still reachable. The fault itself is older than this change, so it goes to the register: name the spelling in the README's limits, and add a passing case for `wslib/launch.sh merge 5` under `agent` so the refusal case means something. | Verified, read: `dispatch` sets `name = first.text.rsplit(\"/\", 1)[-1]` and calls `emit(name)`, and `_dict` stores that as `\"program\"`. `wscalls._words` uses `call[\"program\"]` as `words[0]`, and `_here` places `words[at]`. The new case expects a refusal under `agent`, which only a base-name placement explains. Inferred: that `/tmp/evil/ws.py merge 5` passes the hook and `wslib/launch.sh merge 5` is refused under `agent`. Neither was run. |\n| 2 | should-fix | decision | `wslib/shell.py`, `_with_secrets` (2919-2931) | Traces to the restated problem. Several readers share one cause, and only two of them were redesigned. The parser keeps a third reader of the same thing, \"which word a Python or a shell runs as ws.py\", with the old option walk. It still skips only Python's `-X`/`-W` values and never a shell's `-O`/`-o` value. So in `bash -O extglob wslib/launch.sh with-secrets K -- PROG`, the walk takes `extglob` for the script, `_with_secrets` returns None, and `PROG` is never sent through `dispatch` for any guard to judge. `_shell` then treats `wslib/launch.sh` as an out-of-reach script. That is the shell `-O` misreading rows 74/78 named, still alive in `secrets_shell`'s path. It is outside the frozen scope, so it goes to the register. The fix would read through `wscalls` (`readings` to refuse) instead of a walk of its own. | Verified, read: `_with_secrets` lines 2925-2931, the caller at 2722-2733, `_shell` lines 3114-3116 and 3143. Inferred: that `PROG` goes unjudged at run time, and that `ws.py with-secrets`'s own check still refuses the programs it lists. Not run. |\n| 3 | nit | obvious-fix | `README.md`, the limits bullet \"Some spellings of an agent's `ws.py merge`…\" | The bullet still says \"A review found three more\" and \"The maintainer accepted the three on 2026-12-07\", but it now says one of the three (the launcher given another `ws.py`) is refused since the redesign. A reader cannot tell which spellings are still accepted limits. Say \"accepted the three…; one has since been closed\". | Verified, read: diff line 10. |\n\nFindings: 3\nInvariants checked: 1 not touched; decision records read: 0004, 0016, 0021, 0022, 0023 (finding 1), 0024\nBig picture: The hooks guess which `ws.py` a shell line will run from words the parser has already cut down, so each round finds another way the guess and what actually runs come apart. Alternative: have the parser keep the program word's full path beside its base name (a `program_path` field in `_dict`), have `_here` place that, and route `_with_secrets` through `wscalls`. That removes finding 1's mis-placement and finding 2's third walk. It costs one parser field and re-recording the cases that depend on it. Users would see this repository's own `wslib/launch.sh merge` pass, and an outside `ws.py` run as the program refused.\nDimension complete: architecture",
+ "usage": {
+  "input_tokens": 52,
+  "cache_creation_input_tokens": 115651,
+  "cache_read_input_tokens": 2399900,
+  "output_tokens": 20250,
+  "output_tokens_details": {
+   "thinking_tokens": 12449
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 115651,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 2993,
+    "cache_read_input_tokens": 120617,
+    "cache_creation_input_tokens": 291,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 291
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null,
+  "total_cost_usd": 1.810396
+ },
+ "transcript_sha256": "d5d331737be09672a3bca0537f98971503ecdcd9ee1a3d2aff95cfcb5b86c6f2",
+ "writes": [],
+ "reported_model": "claude-opus-5-5",
+ "owner": {
+  "pid": 78697,
+  "host": "457220f46293"
+ }
+}

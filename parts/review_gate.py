@@ -144,18 +144,6 @@ def _own_top(path, tops, windows=False):
     return any(path in (f"{top}/ws.py", f"{top}/wslib/launch.sh", f"{top}/wslib/start.py") for top in tops)
 
 
-def _ws(call):
-    """(the call's words, its program first; the index of ws.py or its launcher; the index where ws.py's own
-    arguments start; the indexes of the words computed when the command runs, as from a variable) when the call runs
-    ws.py, read as `person_only` reads it (wslib/wscalls.py); else None."""
-    words = [call.get("program") or ""] + list(call.get("args") or [])
-    at = wscalls.starter(words)
-    first = wscalls.ws_arguments(words, at) if at is not None else None
-    if first is None:
-        return None
-    return words, at, first, {index + 1 for index in call.get("dynamic_args") or ()}
-
-
 def _here(call, event, words, at):
     """True when the ws.py or the launcher at words[at] is at the top of a working copy of this repository. It is
     placed from the call's folder, or, when the parser could not follow a cd, from every folder `_bases` gives, and
@@ -201,8 +189,9 @@ def _command(words, first, computed=()):
 
 def _own_command(call, event):
     """True when the call runs one of the review's own commands with ws.py, `wslib/launch.sh` or `wslib/start.py`
-    at the top of a working copy of this repository."""
-    found = _ws(call)
+    at the top of a working copy of this repository. It reads the call narrowly, since it exempts: ws.py only as the
+    program or the runner's first operand (wslib/wscalls.py)."""
+    found = wscalls.read(call)
     if found is None or not _here(call, event, found[0], found[1]):
         return False
     rest = _command(found[0], found[2], found[3])
@@ -213,11 +202,17 @@ def _merges(call, event, config):
     """Why an agent's `ws.py merge` is refused here, or None. It passes only when the merge policy names this
     repository's origin `agent`, the outward-write list names it, and the ws.py is this repository's. A command word
     computed when the command runs may be merge, so it is judged as one. A person's merge from a terminal runs no
-    hook (M4 slice L6, wslib/policy.py)."""
-    found = _ws(call)
-    if found is None:
-        return None
-    words, at, first, computed = found
+    hook (M4 slice L6, wslib/policy.py). Each word that may start ws.py is read, as `person_only` reads them
+    (wslib/wscalls.py)."""
+    for words, at, first, computed in wscalls.readings(call):
+        why = _merge(call, event, config, words, at, first, computed)
+        if why:
+            return why
+    return None
+
+
+def _merge(call, event, config, words, at, first, computed):
+    """Why one reading of the call, as `wscalls.readings` gives it, is an agent's merge refused here, or None."""
     command = _command(words, first, computed)[:1]
     if command not in (["merge"], [None]):
         return None
