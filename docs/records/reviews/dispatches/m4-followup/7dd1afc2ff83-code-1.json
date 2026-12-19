@@ -1,0 +1,79 @@
+{
+ "version": 1,
+ "template": "review-dimension",
+ "label": "code",
+ "branch": "m4/followup",
+ "tip": "7dd1afc2ff83d128e2f874b317fc2def2448de4a",
+ "base": "0724164a54bf3738d1f2c6a27a993c68d87cc9ef",
+ "repository": ".",
+ "worktree": "dispatch-7dd1afc2ff83-code-78697-2480",
+ "round": "delta-7dd1afc2ff83",
+ "tier": "driver",
+ "model": "opus",
+ "effort": "high",
+ "tool": "claude-code",
+ "attempt": 1,
+ "counts": true,
+ "whole_branch": false,
+ "inputs": {
+  "dimension": "code",
+  "guide": "none",
+  "base commit": "494c1d8eb62469b382ed2c5d185b7e1b2a296902",
+  "tip commit": "7dd1afc2ff83d128e2f874b317fc2def2448de4a",
+  "request text": "M4's follow-up pull request: the should-fix findings that slices L4, L6 and L5 deferred to \"the follow-up pull request after L5\". Scope, exactly the rows in docs/records/defects.md whose owner is this follow-up:\n- L4: the re-check line that can be skipped (row 123; proposed fix in its register row); `ws.py defects check` after an amend (106, 108, 130) and after a rename (131); tests 125 and 126; the `collect` overwrite (re-collecting an earlier tip after a template change rewrites a good record as not complete) and its page warning (112), with the coordinator's option A as recorded in its row; the plan entries' re-check (107); round 3's row 86 (a deferred security finding or earlier-round blocker needs no sign-off).\n- L6: row 68 (CI described as if a team's copy had it); rows 69 and 64, applying the maintainer's decision Q155: an agent may merge an engine change (`ws.py`, `wslib/`) only from a working copy on main; the three pages, changing the machinery, git-host operations and the review orchestrator, gain the README's exception (Q155 does not say who publishes one; do not invent a rule); rows 74 and 78 (spellings of `ws.py` the hooks miss): this is the third failure of that rule, so under round rule 3 redesign it or cut it.\n- L5: row 74 (teach-back page: push a plan's commit before the teach-back; settle `docs/playbooks/teach-back.md` steps 1 and 6 and `docs/procedure-endings.md` \"When main has moved\").\n- The fast-test timing test `test_the_named_fast_tests_exist_and_finish_well_inside_the_gate`, which failed macOS 3.9 CI on three pull requests from a fixed 10-second wall-clock bound. Make it robust to a slow runner without dropping what it guards.\nScope is frozen to these rows. Anything else found goes to the register, not the diff.",
+  "plan": "docs/plans/m4-fail-closed-guards-review-loop-and-evals.md",
+  "path": "other",
+  "reuse line": "Reuse: searched wslib/ and parts/ for an existing record lookup, a deferral or decline basis check, a reader of a ws.py call and a re-check line reader; found collect.previous with _found and old_names, mark.declined_without_basis with ACCEPTED and _ticket_shown, defects.quoted, and wscalls.starter and ws_arguments; using all of them, adding mark.deferred_without_basis beside the decline check, wscalls.read for the two hooks' one reading, and an at_tip option to collect.previous in place of defects' own lookup, which it removes."
+ },
+ "prompt": "Tier: driver\n\nReview one dimension of a change: code.\nUse none where one is named; otherwise judge the change for code alone.\nYour working folder holds the code at the tip. The change, git diff 494c1d8eb62469b382ed2c5d185b7e1b2a296902..7dd1afc2ff83d128e2f874b317fc2def2448de4a, is in the file .dispatch/change.diff there.\nThe request it answers, word for word: M4's follow-up pull request: the should-fix findings that slices L4, L6 and L5 deferred to \"the follow-up pull request after L5\". Scope, exactly the rows in docs/records/defects.md whose owner is this follow-up:\n- L4: the re-check line that can be skipped (row 123; proposed fix in its register row); `ws.py defects check` after an amend (106, 108, 130) and after a rename (131); tests 125 and 126; the `collect` overwrite (re-collecting an earlier tip after a template change rewrites a good record as not complete) and its page warning (112), with the coordinator's option A as recorded in its row; the plan entries' re-check (107); round 3's row 86 (a deferred security finding or earlier-round blocker needs no sign-off).\n- L6: row 68 (CI described as if a team's copy had it); rows 69 and 64, applying the maintainer's decision Q155: an agent may merge an engine change (`ws.py`, `wslib/`) only from a working copy on main; the three pages, changing the machinery, git-host operations and the review orchestrator, gain the README's exception (Q155 does not say who publishes one; do not invent a rule); rows 74 and 78 (spellings of `ws.py` the hooks miss): this is the third failure of that rule, so under round rule 3 redesign it or cut it.\n- L5: row 74 (teach-back page: push a plan's commit before the teach-back; settle `docs/playbooks/teach-back.md` steps 1 and 6 and `docs/procedure-endings.md` \"When main has moved\").\n- The fast-test timing test `test_the_named_fast_tests_exist_and_finish_well_inside_the_gate`, which failed macOS 3.9 CI on three pull requests from a fixed 10-second wall-clock bound. Make it robust to a slow runner without dropping what it guards.\nScope is frozen to these rows. Anything else found goes to the register, not the diff.\nThe plan: docs/plans/m4-fail-closed-guards-review-loop-and-evals.md\nThe path: other\nThe author's reuse line: Reuse: searched wslib/ and parts/ for an existing record lookup, a deferral or decline basis check, a reader of a ws.py call and a re-check line reader; found collect.previous with _found and old_names, mark.declined_without_basis with ACCEPTED and _ticket_shown, defects.quoted, and wscalls.starter and ws_arguments; using all of them, adding mark.deferred_without_basis beside the decline check, wscalls.read for the two hooks' one reading, and an at_tip option to collect.previous in place of defects' own lookup, which it removes.\nCheck each finding against the code at the tip before you report it, and mark its evidence verified or inferred.\nLabel each finding obvious-fix or decision, and blocker, should-fix or nit.\nA finding blocks when the change must not merge with it: wrong behavior, a broken test, guard or rule, a security hole, or a page the change made false. Label it blocker. A fault that can merge and be fixed later is should-fix, and polish or taste is nit; neither blocks.\nList every finding, nits too. The person is shown five nits and a count of the rest, so put your most useful nits first.\nEdit nothing.\nReply with a table | # | Severity | Kind | Where | Finding | Evidence |, one numbered row per finding. Put any other note before the closing lines.\nEnd the reply with these closing lines, each on a line of its own, where N is the number of rows in your table; for the architecture dimension only, put your guide's two lines, Invariants checked: and Big picture:, between these two. Write nothing after the last line.\nFindings: N\nDimension complete: code",
+ "prompt_sha256": "ba9011dc6c6f41230ba431b6779880a4f057d338dd4b6d3259a0acc2d40249ea",
+ "session": "016fe943-e8f0-464a-b45d-0ce5eadc6d27",
+ "started": "2026-12-17T17:51:21Z",
+ "limit_seconds": 1800,
+ "ended": "2026-12-17T17:54:20Z",
+ "duration_seconds": 178.3,
+ "outcome": "closed",
+ "reply": "I found two should-fix gaps and five nits. Nothing blocks the merge, and I edited nothing. Three earlier round-2 fixes check out at the tip: the leading-zero row number (row 45), the longest-first cell removal (row 44) and the duplicate `continue` in `_found` (row 48). Everything else in the change that I read also traced correctly.\n\nRows 1 and 2 are the same kind of fault as round 2's row 43, which was should-fix. The narrow reading wrongly exempts a line that names a record when a shell option changes what runs. In both cases the agent still has to write the script that does the writing, which the README's limits already name.\n\n| # | Severity | Kind | Where | Finding | Evidence |\n|---|---|---|---|---|---|\n| 1 | should-fix | obvious-fix | `wslib/wscalls.py:41`, `:81-89`; `parts/review_gate.py:190-198`, `:305` | **A shell's `-s` is not a stop, so the record exemption is granted to a shell reading its script from standard input.** `STOPS[\"shell\"]` is `(\"c\", \"i\")`. `-s` passes as a single-letter flag, so `bash -s ws.py review collect --carry docs/records/reviews/findings/…` counts as the review's own command. But bash runs standard input, and `ws.py review collect --carry …` are just its positional parameters. The comment on line 41 says the stops cover \"standard input after the script\", but a shell's flag for that is `-s`, not `-i`: `bash -i script` still runs the script. The workspace's shell parser already knows `-s` means standard input (`wslib/shell.py:3122`). **Fix:** add `\"s\"` to the shell stops, and a `review_gate` case that refuses it. | **Verified, read:** line 41's tuple; line 85 lets `-s` through and line 89 returns the index of `ws.py`. `_own_command` then exempts at `review_gate.py:305`. `shell.py:3122` sets `reads_stdin` for `-s`. **Inferred, not run:** the hook passing this exact line at run time. Also inferred: when the parser reads standard input's text, it judges it separately only for here-docs and `<<<` input. It does not read piped text or a file sent in with `<` (`shell.py:3152-3166`). |\n| 2 | should-fix | obvious-fix | `wslib/wscalls.py:40` (`VALUES[\"shell\"]`) | **This is the mirror of row 43 for zsh.** The shell list treats `-O` as taking a value for every shell, but only bash's `-O` does. In zsh, `-O` is the single-letter flag for CORRECT_ALL. So `zsh -O x.sh ws.py review collect --carry <record>` skips `x.sh` as if it were `-O`'s value and exempts `ws.py`, while zsh runs `x.sh`. The module docstring (lines 15-16) says an exemption can only go wrong through a value-taking option the walk does not know. This case is the reverse. **Fix:** give `-O` with a value to bash alone, and treat `-O` as an option the walk cannot place for the other shells. | **Verified, read:** `RUNNERS` includes `zsh`, `_gate` gives it `\"shell\"`, and line 83 skips the next word after `-O`. **Inferred:** zsh's `-O` takes no value; that comes from the zsh manual's single-letter options, and I could not run zsh here. The exemption for this line is also inferred, not run. |\n| 3 | nit | obvious-fix | `tests/test_review_collect.py:664-675` | **The round-2 row 69 fix does not fix what row 69 describes.** `addCleanup` runs once, after the whole test, not after each subTest. If the first subTest fails, line 675 is skipped and the loop carries on. The second subTest then runs with `review-recheck.txt` still edited, which is the masking row 69 named. The cleanup also restores a file in a per-test temporary folder that is deleted right afterwards, so it has no effect. **Fix:** restore the template in a `try/finally` inside each subTest. | **Verified, read:** `self.root` is a temporary folder made in `setUp` with its own `addCleanup(folder.cleanup)` (`tests/test_dispatch.py:111-116`), and `Collecting` inherits it (`test_review_collect.py:31`, `:85`). **Inferred:** how it behaves when the first subTest fails; not run. |\n| 4 | nit | obvious-fix | `wslib/wscalls.py:13-16` | The module docstring still says the narrow reading reads \"nothing after `-c`, `-m` or an option the walk cannot place\". It does not mention `-i` or the `py` version option, which `starter`'s own docstring now names. Its claim that an exemption fails only through an unknown value-taking option is also false given rows 1 and 2. | **Verified, read:** lines 13-16 against lines 41-42 and 67-71. |\n| 5 | nit | obvious-fix | `wslib/wscalls.py:81`, `:86` | `any(c in STOPS[kind] for c in word[1:2])` loops over a string of at most one character. `word[1:2] in STOPS[kind]` says the same thing. Line 86 calls `program_name(words[0])` again, though `_gate` has already computed it. | **Verified, read.** |\n| 6 | nit | obvious-fix | `tests/test_after_edit_and_stop.py:371-372` | `assertFalse(10.2 < _allowed(...))` and `assertTrue(10.2 < ...)` fail with only \"True is not false\". `assertGreaterEqual(10.2, …)` and `assertLess(10.2, …)` would print both numbers, which matters for a test about a slow runner's bound. | **Verified, read.** |\n| 7 | nit | obvious-fix | `wslib/wscalls.py:40` (`VALUES[\"python\"]`) | `-Q` is a Python 2 option. Python 3 rejects it as unknown and exits, so it is a dead entry that implies support the walk does not need. The diff also dropped the docstring's note about it. | **Verified, read:** line 40, and the removed docstring text in the diff. **Inferred:** Python 3 rejects `-Q`; not run. |\n\nFindings: 7\nDimension complete: code",
+ "usage": {
+  "input_tokens": 40,
+  "cache_creation_input_tokens": 76352,
+  "cache_read_input_tokens": 1001822,
+  "output_tokens": 18330,
+  "output_tokens_details": {
+   "thinking_tokens": 12320
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 76352,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 6067,
+    "cache_read_input_tokens": 81144,
+    "cache_creation_input_tokens": 465,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 465
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null,
+  "total_cost_usd": 1.1779403999999998
+ },
+ "transcript_sha256": "cdfa9947ffcdd82d5e80cf8605743771a6b3ded574c454a1936d49a93937dc1a",
+ "writes": [],
+ "reported_model": "claude-opus-5-5",
+ "owner": {
+  "pid": 78697,
+  "host": "457220f46293"
+ }
+}
