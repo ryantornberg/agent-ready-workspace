@@ -1,0 +1,79 @@
+{
+ "version": 1,
+ "template": "review-dimension",
+ "label": "architecture",
+ "branch": "m4/followup",
+ "tip": "775f896c66e397b28d773b63061178f9e5d87f43",
+ "base": "0724164a54bf3738d1f2c6a27a993c68d87cc9ef",
+ "repository": ".",
+ "worktree": "dispatch-775f896c66e3-architecture-10438-5440",
+ "round": "full-775f896c66e3",
+ "tier": "driver",
+ "model": "opus",
+ "effort": "high",
+ "tool": "claude-code",
+ "attempt": 1,
+ "counts": true,
+ "whole_branch": false,
+ "inputs": {
+  "dimension": "architecture",
+  "guide": "step 4 of docs/playbooks/architecture-review.md",
+  "base commit": "0724164a54bf3738d1f2c6a27a993c68d87cc9ef",
+  "tip commit": "775f896c66e397b28d773b63061178f9e5d87f43",
+  "request text": "M4's follow-up pull request: the should-fix findings that slices L4, L6 and L5 deferred to \"the follow-up pull request after L5\". Scope, exactly the rows in docs/records/defects.md whose owner is this follow-up:\n- L4: the re-check line that can be skipped (row 123; proposed fix in its register row); `ws.py defects check` after an amend (106, 108, 130) and after a rename (131); tests 125 and 126; the `collect` overwrite (re-collecting an earlier tip after a template change rewrites a good record as not complete) and its page warning (112), with the coordinator's option A as recorded in its row; the plan entries' re-check (107); round 3's row 86 (a deferred security finding or earlier-round blocker needs no sign-off).\n- L6: row 68 (CI described as if a team's copy had it); rows 69 and 64, applying the maintainer's decision Q155: an agent may merge an engine change (`ws.py`, `wslib/`) only from a working copy on main; the three pages, changing the machinery, git-host operations and the review orchestrator, gain the README's exception (Q155 does not say who publishes one; do not invent a rule); rows 74 and 78 (spellings of `ws.py` the hooks miss): this is the third failure of that rule, so under round rule 3 redesign it or cut it.\n- L5: row 74 (teach-back page: push a plan's commit before the teach-back; settle `docs/playbooks/teach-back.md` steps 1 and 6 and `docs/procedure-endings.md` \"When main has moved\").\n- The fast-test timing test `test_the_named_fast_tests_exist_and_finish_well_inside_the_gate`, which failed macOS 3.9 CI on three pull requests from a fixed 10-second wall-clock bound. Make it robust to a slow runner without dropping what it guards.\nScope is frozen to these rows. Anything else found goes to the register, not the diff.",
+  "plan": "docs/plans/m4-fail-closed-guards-review-loop-and-evals.md",
+  "path": "other",
+  "reuse line": "Reuse: searched wslib/ and parts/ for an existing record lookup, a deferral or decline basis check, a reader of a ws.py call and a re-check line reader; found collect.previous with _found and old_names, mark.declined_without_basis with ACCEPTED and _ticket_shown, defects.quoted, and wscalls.starter and ws_arguments; using all of them, adding mark.deferred_without_basis beside the decline check, wscalls.read for the two hooks' one reading, and an at_tip option to collect.previous in place of defects' own lookup, which it removes."
+ },
+ "prompt": "Tier: driver\n\nReview one dimension of a change: architecture.\nUse step 4 of docs/playbooks/architecture-review.md where one is named; otherwise judge the change for architecture alone.\nYour working folder holds the code at the tip. The change, git diff 0724164a54bf3738d1f2c6a27a993c68d87cc9ef..775f896c66e397b28d773b63061178f9e5d87f43, is in the file .dispatch/change.diff there.\nThe request it answers, word for word: M4's follow-up pull request: the should-fix findings that slices L4, L6 and L5 deferred to \"the follow-up pull request after L5\". Scope, exactly the rows in docs/records/defects.md whose owner is this follow-up:\n- L4: the re-check line that can be skipped (row 123; proposed fix in its register row); `ws.py defects check` after an amend (106, 108, 130) and after a rename (131); tests 125 and 126; the `collect` overwrite (re-collecting an earlier tip after a template change rewrites a good record as not complete) and its page warning (112), with the coordinator's option A as recorded in its row; the plan entries' re-check (107); round 3's row 86 (a deferred security finding or earlier-round blocker needs no sign-off).\n- L6: row 68 (CI described as if a team's copy had it); rows 69 and 64, applying the maintainer's decision Q155: an agent may merge an engine change (`ws.py`, `wslib/`) only from a working copy on main; the three pages, changing the machinery, git-host operations and the review orchestrator, gain the README's exception (Q155 does not say who publishes one; do not invent a rule); rows 74 and 78 (spellings of `ws.py` the hooks miss): this is the third failure of that rule, so under round rule 3 redesign it or cut it.\n- L5: row 74 (teach-back page: push a plan's commit before the teach-back; settle `docs/playbooks/teach-back.md` steps 1 and 6 and `docs/procedure-endings.md` \"When main has moved\").\n- The fast-test timing test `test_the_named_fast_tests_exist_and_finish_well_inside_the_gate`, which failed macOS 3.9 CI on three pull requests from a fixed 10-second wall-clock bound. Make it robust to a slow runner without dropping what it guards.\nScope is frozen to these rows. Anything else found goes to the register, not the diff.\nThe plan: docs/plans/m4-fail-closed-guards-review-loop-and-evals.md\nThe path: other\nThe author's reuse line: Reuse: searched wslib/ and parts/ for an existing record lookup, a deferral or decline basis check, a reader of a ws.py call and a re-check line reader; found collect.previous with _found and old_names, mark.declined_without_basis with ACCEPTED and _ticket_shown, defects.quoted, and wscalls.starter and ws_arguments; using all of them, adding mark.deferred_without_basis beside the decline check, wscalls.read for the two hooks' one reading, and an at_tip option to collect.previous in place of defects' own lookup, which it removes.\nCheck each finding against the code at the tip before you report it, and mark its evidence verified or inferred.\nLabel each finding obvious-fix or decision, and blocker, should-fix or nit.\nA finding blocks when the change must not merge with it: wrong behavior, a broken test, guard or rule, a security hole, or a page the change made false. Label it blocker. A fault that can merge and be fixed later is should-fix, and polish or taste is nit; neither blocks.\nList every finding, nits too. The person is shown five nits and a count of the rest, so put your most useful nits first.\nEdit nothing.\nReply with a table | # | Severity | Kind | Where | Finding | Evidence |, one numbered row per finding. Put any other note before the closing lines.\nEnd the reply with these closing lines, each on a line of its own, where N is the number of rows in your table; for the architecture dimension only, put your guide's two lines, Invariants checked: and Big picture:, between these two. Write nothing after the last line.\nFindings: N\nDimension complete: architecture",
+ "prompt_sha256": "a7a11912c94622f80ef94900d36974d00863829a756a1cf24b75c497efc9c2c2",
+ "session": "1d46b92f-432e-43e6-95f0-5bb46edb440b",
+ "started": "2026-12-09T15:32:55Z",
+ "limit_seconds": 1800,
+ "ended": "2026-12-09T15:37:23Z",
+ "duration_seconds": 266.2,
+ "outcome": "closed",
+ "reply": "I reviewed the architecture of the change only. The pages themselves are left to the instruction review. I had no shell, so every result below comes from reading the code at the tip, and the evidence says where an outcome is inferred.\n\n| # | Severity | Kind | Where | Finding | Evidence |\n|---|---|---|---|---|---|\n| 1 | should-fix | obvious-fix | `wslib/wscalls.py`, `starter` in broad mode (lines 41–43); used by `parts/person_only.py` `decide` and `parts/review_gate.py` `_merges` | Traces to decision 0022 and the restated problem. The broad reading uses only the first word whose name is `ws.py`, `launch.sh` or `start.py`. If an option's value is spelled `ws.py`, it hides the real script. `python3 -X ws.py ws.py review cap 40` now passes `person_only`, because the person-only words are read starting at `ws.py`. `python3 -X ws.py /elsewhere/ws.py merge 5` passes `review_gate`'s merge rule, because the command word becomes `/elsewhere/ws.py`. The old strict walk, which skips `-X` and its value, refused both. Under the plan's rule for things a slice causes, a line refused at the base that passes at the tip is a regression. It also makes the new module docstring false: \"no option can hide the script\". Fix: in broad mode, judge every word that names a starter and refuse if any reading refuses. | Verified, read: `starter` returns the first match from `enumerate(words[1:])` when `strict` is false. The old walk had `-X` in `RUNNER_VALUES`, so it skipped the value. `_computed_command` and `_person_only` in `parts/person_only.py`. `_command` and `_merges` in `parts/review_gate.py`. Inferred: both lines pass at the tip. I traced them by reading and did not run them. |\n| 2 | nit | obvious-fix | `tests/test_after_edit_and_stop.py`, `test_the_named_fast_tests_exist_and_finish_well_inside_the_gate` | Traces to decision 0004 (the stop gate's 20 seconds). The allowance is `min(GATE_SECONDS, FAST_TESTS_SECONDS * slower)`. So on a runner at least twice as slow as the reference, the fast tests may take almost the whole 20 seconds and the test still passes. On that machine the gate would leave the check no time. The comment (\"never the whole gate\") and the test's name (\"well inside the gate\") say otherwise. Capping below the gate, for example at `GATE_SECONDS - FAST_TESTS_SECONDS / 2`, would keep the guard. Separately, the reference is the fastest of three short runs while the suite is timed once. A runner that is slow only during the suite run is not caught, so the fix covers a runner that is slow all the time, which is the case that failed. | Verified, read: lines 355–360 and the constants under the class. `parts/stop_gate.py` refuses the stop on `timed-out`. Inferred: how it behaves on a runner that is slow only at times. Not run. |\n| 3 | nit | decision | `parts/person_only.py`, `_computed_command`; README limits, the `person_only` bullet | Traces to decision 0022 (a word that decides what runs must be literal). Only the command word, or review's own second word, is judged for being literal. A word xargs supplies after `ledger` is not, so `echo --close \\| xargs python3 ws.py ledger` passes, though xargs may supply `--close`. The same is true of `ledger \"$X\"`, which was true before this change and is deliberate so that `ledger --add $F` can pass. The README bullet, now rewritten, names the command word xargs supplies and does not say that this option escapes. The command's own terminal check still stops it. Either refuse a runtime-supplied word after `ledger`, or name the gap in the README. | Verified, read: `_computed_command` returns None after the first command word other than `review`. `_person_only` needs a literal `--close`. Inferred: the line passes. Not run. |\n\nI found nothing in this diff that breaks decision 0021: `mark.refusals` is called only from `review mark`'s `write`, so the new deferral check does not change marks already written. Decision 0023's amendment says plainly that the pages are the only guard on the merge of an engine change from main.\n\nFindings: 3\nInvariants checked: 1 not touched; decision records read: 0004 holds but see finding 2, 0021 holds, 0022 fails (findings 1 and 3), 0023 holds, 0024 holds\nBig picture: Several readers in the review loop read open-world or redid a lookup another module owns, so input outside the shape they expected passed without a word: the hooks' reading of a `ws.py` line, the re-check reader, and `defects check`'s search for its record. The change moves each to one closed reading or one shared lookup, which is the right layer. Alternative: `ws.py merge` could run its whole merge from the base commit's engine, not only the gate. `run_from_base` already unpacks that engine. This would remove the rule that only prose enforces, that an agent merges an engine change only from a working copy on main (Q155), and the extra detached worktree. The cost is one more unpack per merge, and the first pull request whose base lacks this still needs the rule. The agent would see that it can merge from its branch's worktree.\nDimension complete: architecture",
+ "usage": {
+  "input_tokens": 58,
+  "cache_creation_input_tokens": 144247,
+  "cache_read_input_tokens": 2947195,
+  "output_tokens": 27499,
+  "output_tokens_details": {
+   "thinking_tokens": 19935
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 144247,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 2770,
+    "cache_read_input_tokens": 146880,
+    "cache_creation_input_tokens": 2456,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 2456
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null,
+  "total_cost_usd": 2.2936270000000007
+ },
+ "transcript_sha256": "f196fc8d51f090235b001ce778968971456ca11f93331885fd4871ff5461933a",
+ "writes": [],
+ "reported_model": "claude-opus-5-5",
+ "owner": {
+  "pid": 10438,
+  "host": "457220f46293"
+ }
+}

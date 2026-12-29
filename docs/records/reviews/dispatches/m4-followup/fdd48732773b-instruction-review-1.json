@@ -1,0 +1,83 @@
+{
+ "version": 1,
+ "template": "instruction-review",
+ "label": "instruction-review",
+ "branch": "m4/followup",
+ "tip": "fdd48732773bfaae3ce1b6f2c66f2319f1c28245",
+ "base": null,
+ "repository": ".",
+ "worktree": "dispatch-fdd48732773b-instruction-review-29082-3744",
+ "round": null,
+ "tier": "driver",
+ "model": "opus",
+ "effort": "high",
+ "tool": "claude-code",
+ "attempt": 1,
+ "counts": false,
+ "whole_branch": false,
+ "inputs": {
+  "pages": "README.md, docs/code-review.md, docs/templates/defect-register.md, docs/playbooks/review-orchestrator.md, docs/decisions/0004-the-hook-contract.md, docs/decisions/0023-the-merge-policy.md, docs/playbooks/teach-back.md",
+  "record paths": "docs/records/instruction-reviews/2026-12-09-m4f2-readme.md, docs/records/instruction-reviews/2026-12-09-m4f2-code-review.md, docs/records/instruction-reviews/2026-12-09-m4f2-defect-register-template.md, docs/records/instruction-reviews/2026-12-09-m4f2-review-orchestrator.md, docs/records/instruction-reviews/2026-12-09-m4f2-0004-the-hook-contract.md, docs/records/instruction-reviews/2026-12-09-m4f2-0023-the-merge-policy.md, docs/records/instruction-reviews/2026-12-09-m4f2-teach-back.md",
+  "base commit": "fdd48732773bfaae3ce1b6f2c66f2319f1c28245",
+  "date": "2026-12-09"
+ },
+ "prompt": "Tier: driver\n\nRun an instruction review, as docs/playbooks/instruction-review.md says from its step 3 to the end of its section \"The record\", on these guidance pages: README.md, docs/code-review.md, docs/templates/defect-register.md, docs/playbooks/review-orchestrator.md, docs/decisions/0004-the-hook-contract.md, docs/decisions/0023-the-merge-policy.md, docs/playbooks/teach-back.md\nYour working folder holds them as the author left them. The change, git diff fdd48732773bfaae3ce1b6f2c66f2319f1c28245 with those pages, is in the file .dispatch/change.diff there. Read each page beside the files loaded with it: AGENTS.md, INDEX.md and the pages they link to.\nWrite one record per page, at these paths in the same order: docs/records/instruction-reviews/2026-12-09-m4f2-readme.md, docs/records/instruction-reviews/2026-12-09-m4f2-code-review.md, docs/records/instruction-reviews/2026-12-09-m4f2-defect-register-template.md, docs/records/instruction-reviews/2026-12-09-m4f2-review-orchestrator.md, docs/records/instruction-reviews/2026-12-09-m4f2-0004-the-hook-contract.md, docs/records/instruction-reviews/2026-12-09-m4f2-0023-the-merge-policy.md, docs/records/instruction-reviews/2026-12-09-m4f2-teach-back.md. Use 2026-12-09 as each record's date.\nEdit nothing else.\nReply with each record's path and its count of findings per class.\nEnd the reply with this line, and write nothing after it:\nInstruction review complete",
+ "prompt_sha256": "99e65e0af7fa93702a36b662191dd2b5758d514247f20dae58bb3d573f5eb30a",
+ "session": "bc3fc834-727f-4ceb-ba12-cbf1f4971d7c",
+ "started": "2026-12-09T15:48:43Z",
+ "limit_seconds": 1800,
+ "ended": "2026-12-09T15:54:48Z",
+ "duration_seconds": 363.9,
+ "outcome": "closed",
+ "reply": "`python3 ws.py check` still fails, and I've left it failing on purpose. The `review_index` check wants a row for each of the seven new records in `docs/records/instruction-reviews/README.md`. The brief said to edit nothing but the seven records, and the playbook puts indexing at step 5, which belongs to the author, not the reviewer. The author adds the seven rows while settling the findings, and the check should then pass. Nothing else in the check failed.\n\nI wrote the seven records, one per page. They hold 5 findings, and 1 is blocking.\n\n| Record | Findings per class |\n|---|---|\n| `docs/records/instruction-reviews/2026-12-09-m4f2-readme.md` | none |\n| `docs/records/instruction-reviews/2026-12-09-m4f2-code-review.md` | none |\n| `docs/records/instruction-reviews/2026-12-09-m4f2-defect-register-template.md` | 1 enforcement (not blocking) |\n| `docs/records/instruction-reviews/2026-12-09-m4f2-review-orchestrator.md` | 1 contradiction (blocking), 1 step (not blocking) |\n| `docs/records/instruction-reviews/2026-12-09-m4f2-0004-the-hook-contract.md` | 1 enforcement (not blocking) |\n| `docs/records/instruction-reviews/2026-12-09-m4f2-0023-the-merge-policy.md` | 1 placement (not blocking) |\n| `docs/records/instruction-reviews/2026-12-09-m4f2-teach-back.md` | 1 step (not blocking) |\n\nInstruction review complete",
+ "usage": {
+  "input_tokens": 68,
+  "cache_creation_input_tokens": 144993,
+  "cache_read_input_tokens": 3308198,
+  "output_tokens": 40126,
+  "output_tokens_details": {
+   "thinking_tokens": 20608
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 144993,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 602,
+    "cache_read_input_tokens": 147785,
+    "cache_creation_input_tokens": 2921,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 2921
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null,
+  "total_cost_usd": 2.6243756000000005
+ },
+ "transcript_sha256": "8e74716024f41947799852f828c84a1089ae0e6bea58bd8c24a4560ae2b4289b",
+ "writes": [
+  "docs/records/instruction-reviews/2026-12-09-m4f2-readme.md",
+  "docs/records/instruction-reviews/2026-12-09-m4f2-code-review.md",
+  "docs/records/instruction-reviews/2026-12-09-m4f2-defect-register-template.md",
+  "docs/records/instruction-reviews/2026-12-09-m4f2-review-orchestrator.md",
+  "docs/records/instruction-reviews/2026-12-09-m4f2-0004-the-hook-contract.md",
+  "docs/records/instruction-reviews/2026-12-09-m4f2-0023-the-merge-policy.md",
+  "docs/records/instruction-reviews/2026-12-09-m4f2-teach-back.md"
+ ],
+ "reported_model": "claude-opus-5-5",
+ "owner": {
+  "pid": 29082,
+  "host": "457220f46293"
+ }
+}

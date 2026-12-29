@@ -5,8 +5,9 @@ outward-write list names it (HOST/OWNER/NAME), to `agent` or `person`:
 
 - `agent`: agents publish with `ws.py ready` and merge with `ws.py merge` once CI passes;
 - `person`: an agent opens drafts. `ws.py ready` publishes one only with a passed teach-back mark at its head commit
-  (wslib/mark.py, `teach_back`), and an agent's `ws.py merge` is refused, by the `review_gate` hook before the
-  command and by the command itself when it does not run at a person's terminal. A person merges.
+  (wslib/mark.py, `teach_back`), and only into the default branch (wslib/merge.py, `other_base`). An agent's `ws.py
+  merge` is refused, by the `review_gate` hook before the command and by the command itself when it does not run at a
+  person's terminal. A person merges.
 
 A repository with no entry, or one whose entry is neither word, reads as `person`, so an instance the kit makes,
 which the kit seeds with no entry, starts as `person`. The policy never widens where agents may write: an `agent`

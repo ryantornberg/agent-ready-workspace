@@ -653,6 +653,44 @@ class RoundsTests(Collecting):
         self.assertEqual(again.count("confirmed by the re-check"), 1)
 
 
+    def test_collecting_a_complete_tip_again_as_not_complete_writes_nothing(self):
+        """The defect register's row on a second collect at an earlier tip: after a template edit, the stored prompts
+        no longer match, and the complete review's records were rewritten as not complete, its reopened rows lost."""
+        self.delta(recheck="row 1 | reopened | no test guards it, verified\nRe-check complete")
+        completion = self.collect()
+        self.assertTrue(completion["complete"], completion["not_complete"])
+        records = [self.root / completion["findings_record"], c.completion_path(self.root, "work", self.tip)]
+        before = [path.read_bytes() for path in records]
+        for name in ("review-recheck", "review-dimension"):      # the re-check's template, and a dimension's
+            with self.subTest(template=name):
+                template = self.root / f"wslib/templates/{name}.txt"
+                text = template.read_text(encoding="utf-8")
+                self.addCleanup(template.write_text, text, encoding="utf-8")
+                template.write_text(text.replace("Edit nothing.", "Edit nothing at all."), encoding="utf-8")
+                self.assertNotEqual(template.read_text(encoding="utf-8"), text)
+                with self.assertRaises(c.CollectError) as raised:
+                    self.collect()
+                self.assertIn("Nothing was written", str(raised.exception))
+                self.assertEqual([path.read_bytes() for path in records], before)
+                template.write_text(text, encoding="utf-8")
+
+    def test_collecting_a_tip_not_yet_complete_again_after_a_template_edit_rewrites_it(self):
+        """The other side of the refusal above: a tip whose records say not complete is collected again as before,
+        so a round can still be finished, as the review orchestrator's "Collecting" says."""
+        self.delta(recheck="row 1 | reopened | no test guards it, verified")      # no closing line: not complete
+        completion = self.collect()
+        self.assertFalse(completion["complete"])
+        record = c.completion_path(self.root, "work", self.tip)
+        record.write_text(record.read_text(encoding="utf-8").replace('"sessions"', '"edited": 1, "sessions"', 1),
+                          encoding="utf-8")
+        self.assertIn('"edited"', record.read_text(encoding="utf-8"))
+        template = self.root / "wslib/templates/review-recheck.txt"
+        template.write_text(template.read_text(encoding="utf-8").replace("Edit nothing.", "Edit nothing at all."),
+                            encoding="utf-8")
+        self.assertFalse(self.collect()["complete"])
+        self.assertNotIn('"edited"', record.read_text(encoding="utf-8"))      # written again
+
+
 class SettledRowsTests(RoundsTests):
     """B3: a row is settled by a disposition from a closed set, or by an earlier re-check the collector recorded,
     never by a disposition's other text."""
@@ -735,11 +773,14 @@ class SettledRowsTests(RoundsTests):
 
     ROW = {"rows": "| 23 | code | nit | obvious-fix | a.py | a fault | read | fixed: x |"}
 
-    def judged(self, *lines):
-        """The verdict a re-check of row 23 gives in these lines, or None when its reply is not complete."""
-        complete, why, rows = c.judge(d.load_template(ROOT, "review-recheck"), self.ROW,
-                                      "\n".join(lines + ("Re-check complete",)))
-        self.assertEqual(complete, why is None)
+    def judged(self, *lines, why=None):
+        """The verdict a re-check of row 23 gives in these lines, or None when its reply is not complete; why: words
+        the refusal must hold."""
+        complete, reason, rows = c.judge(d.load_template(ROOT, "review-recheck"), self.ROW,
+                                         "\n".join(lines + ("Re-check complete",)))
+        self.assertEqual(complete, reason is None)
+        if why is not None and not complete:
+            self.assertIn(why, reason)
         return rows[0][1] if complete else None
 
     def test_a_re_check_s_verdict_is_its_own_field_and_the_evidence_is_never_read_for_one(self):
@@ -786,6 +827,49 @@ class SettledRowsTests(RoundsTests):
             with self.subTest(second):
                 self.assertIsNone(self.judged(own, second))
                 self.assertIsNone(self.judged(second, own))
+
+    def test_any_other_line_with_a_bar_refuses_the_reply(self):
+        """The review of c7ee452, row 123: a line that names the row some other way was skipped, so a reopen beside a
+        confirmation went unread, even for a blocker."""
+        own = "row 23 | confirmed | test_x, verified"
+        for other in ("row 23 (the page) | reopened | still stale", "rows 23 and 24 | reopened | still stale",
+                      "row #23 | reopened | still stale", "Row 23, the page | reopened | still stale",
+                      "1) 23 | reopened | still stale", "row 2 | partly | the page", "a note: `git diff | wc -l`",
+                      "| Row | State | Evidence |"):
+            with self.subTest(other):
+                self.assertIsNone(self.judged(own, other, why="a line with a bar that is no row's line"))
+                self.assertIsNone(self.judged(other, own, why="a line with a bar that is no row's line"))
+        for harmless in ("row 2 | reopened | another row's line, in the form", "| Row | Verdict | Evidence |",
+                         "|---|---|---|", "a pipe written as \\| in a note"):
+            with self.subTest(harmless):
+                self.assertEqual(self.judged(own, harmless), "confirmed")
+
+    def test_a_sent_row_written_with_a_leading_zero_is_that_row(self):
+        """The follow-up's review, round 2, row 45: `row 023` passed as a line about another row."""
+        self.assertIsNone(self.judged("row 23 | confirmed | test_x, verified", "row 023 | reopened | still stale"))
+        self.assertEqual(self.judged("row 023 | confirmed | test_x, verified"), "confirmed")
+
+    def test_an_ordered_list_s_number_before_the_word_row_is_markdown(self):
+        for line in ("1. row 23 | confirmed | test_x, verified", "12) Row 23 | confirmed | test_x, verified"):
+            with self.subTest(line):
+                self.assertEqual(self.judged(line), "confirmed")
+
+    TWO = {"rows": "| 23 | code | nit | obvious-fix | a.py | a fault | read | fixed: x |\n"
+                   "| 24 | code | nit | obvious-fix | b.py | b fault | read | fixed: y |"}
+
+    def test_a_re_check_of_two_rows_judges_each(self):
+        """The review of c7ee452, row 125: a reader that stopped after the first row passed every test."""
+        template = d.load_template(ROOT, "review-recheck")
+
+        def judge(*lines):
+            complete, why, rows = c.judge(template, self.TWO, "\n".join(lines + ("Re-check complete",)))
+            return {number: verdict for number, verdict, _ in rows} if complete else why
+
+        both = judge("row 24 | reopened | b.py still fails, verified", "row 23 | confirmed | test_x, verified")
+        self.assertEqual(both, {"23": "confirmed", "24": "reopened"})
+        self.assertIn("row 24 one line", judge("row 23 | confirmed | test_x, verified"))
+        self.assertIn("row 24 one line", judge("row 23 | confirmed | test_x, verified", "row 24 | partly | b.py"))
+        self.assertIn("row 23 one line", judge("row 23 | fixed | test_x", "row 24 | confirmed | test_y, verified"))
 
     def test_a_line_that_counts_rows_is_no_row_s_line(self):
         own = "row 23 | confirmed | test_x, verified"

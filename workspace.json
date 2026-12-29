@@ -314,8 +314,13 @@
       "waiting": [
         {
           "page": "docs/playbooks/review-orchestrator.md",
-          "for": "M4",
-          "why": "it runs by hand today, as its page says; its wrapper waits for M4, which builds its dispatch, its completion reading, its findings manifest and its review mark, so that a plain review request is not routed to a procedure whose machinery is missing"
+          "for": "M6",
+          "why": "its commands are built and the page is unproven; its wrapper waits for M6, the milestone that proves it, so that a plain review request is not routed to a page no run has tested"
+        },
+        {
+          "page": "docs/playbooks/teach-back.md",
+          "for": "M6",
+          "why": "a person's command starts it, not an agent's; its wrapper waits for M6, the milestone that proves the page"
         },
         {
           "page": "docs/playbooks/tracker-operations.md",

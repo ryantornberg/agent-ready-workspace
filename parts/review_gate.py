@@ -25,8 +25,9 @@ the same gate from the base commit's engine (wslib/mark.py). Before a shell comm
   `~/.codex/sessions/**/rollout-*.jsonl`, not their folders, so the memory files beside them stay writable. Any
   write the shared parser reports, a command that names one of them unless its program only reads, as the git
   folder's readers' rule says (wslib/gitrules.py), and a git command that writes the working tree there, such as
-  `git rm`, `git mv`, `git checkout` or `git restore` of a path. Only `ws.py dispatch`, `ws.py review collect` and
-  `ws.py review mark` write the records, and the agent tool itself writes its transcripts;
+  `git rm`, `git mv`, `git checkout` or `git restore` of a path. Only `ws.py dispatch`, `ws.py review collect`,
+  `ws.py review mark`, and a person's `ws.py review cap`, `ws.py review accept` and `ws.py teach-back` write the
+  records, and the agent tool itself writes its transcripts;
 - `claude` with `--resume`, `-r`, `--continue`, `-c`, `--from-pr` or `--session-id`, and `codex` with a `resume`
   word, so a dispatched reviewer stays one turn (L2). It refuses them for any session: a dispatch record sits
   uncommitted in the working copy that ran the dispatch, which another working copy cannot read, and `--continue`
@@ -143,18 +144,6 @@ def _own_top(path, tops, windows=False):
     return any(path in (f"{top}/ws.py", f"{top}/wslib/launch.sh", f"{top}/wslib/start.py") for top in tops)
 
 
-def _ws(call):
-    """(the call's words, its program first; the index of ws.py or its launcher; the index where ws.py's own
-    arguments start; the indexes of the words computed when the command runs, as from a variable) when the call runs
-    ws.py, read as `person_only` reads it (wslib/wscalls.py); else None."""
-    words = [call.get("program") or ""] + list(call.get("args") or [])
-    at = wscalls.starter(words)
-    first = wscalls.ws_arguments(words, at) if at is not None else None
-    if first is None:
-        return None
-    return words, at, first, {index + 1 for index in call.get("dynamic_args") or ()}
-
-
 def _here(call, event, words, at):
     """True when the ws.py or the launcher at words[at] is at the top of a working copy of this repository. It is
     placed from the call's folder, or, when the parser could not follow a cd, from every folder `_bases` gives, and
@@ -200,8 +189,9 @@ def _command(words, first, computed=()):
 
 def _own_command(call, event):
     """True when the call runs one of the review's own commands with ws.py, `wslib/launch.sh` or `wslib/start.py`
-    at the top of a working copy of this repository."""
-    found = _ws(call)
+    at the top of a working copy of this repository. It reads the call narrowly, since it exempts: ws.py only as the
+    program or the runner's first operand (wslib/wscalls.py)."""
+    found = wscalls.read(call)
     if found is None or not _here(call, event, found[0], found[1]):
         return False
     rest = _command(found[0], found[2], found[3])
@@ -212,11 +202,17 @@ def _merges(call, event, config):
     """Why an agent's `ws.py merge` is refused here, or None. It passes only when the merge policy names this
     repository's origin `agent`, the outward-write list names it, and the ws.py is this repository's. A command word
     computed when the command runs may be merge, so it is judged as one. A person's merge from a terminal runs no
-    hook (M4 slice L6, wslib/policy.py)."""
-    found = _ws(call)
-    if found is None:
-        return None
-    words, at, first, computed = found
+    hook (M4 slice L6, wslib/policy.py). Each word that may start ws.py is read, as `person_only` reads them
+    (wslib/wscalls.py)."""
+    for words, at, first, computed in wscalls.readings(call):
+        why = _merge(call, event, config, words, at, first, computed)
+        if why:
+            return why
+    return None
+
+
+def _merge(call, event, config, words, at, first, computed):
+    """Why one reading of the call, as `wscalls.readings` gives it, is an agent's merge refused here, or None."""
     command = _command(words, first, computed)[:1]
     if command not in (["merge"], [None]):
         return None
@@ -299,9 +295,10 @@ def _writes_evidence(call, event):
         for where in placed:
             what = evidence(where)
             if what:
-                return (f"{write.get('path')} is {what}. Only ws.py dispatch, ws.py review collect and ws.py review "
-                        f"mark write the records, and the agent tool its transcripts, so a review is judged on what "
-                        f"its reviewers wrote. Write a finding's disposition with the edit tool. See {PAGE}")
+                return (f"{write.get('path')} is {what}. Only ws.py dispatch, ws.py review collect, ws.py review "
+                        f"mark and a person's own commands write the records, and the agent tool its transcripts, so "
+                        f"a review is judged on what its reviewers wrote. Write a finding's disposition with the edit "
+                        f"tool. See {PAGE}")
     for piece, _ in gitrules.named(call):
         for where in _placed(piece, event, call):
             what = evidence(where)

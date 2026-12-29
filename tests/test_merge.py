@@ -84,8 +84,8 @@ class FakeGh:
             "retarget 33": answer("retarget", made_up=True),
             "retarget 34": edited_made_up("retarget", lambda d: d.update(number=34, head={"ref": "m3/b3"})),
             "delete": answer("delete", made_up=True),
-            # Made up: the base and head commits the review gate reads (M4 slice L3); gh 2.96.0 lists both fields.
-            "oids": (0, json.dumps({"baseRefOid": BASE_OID, "headRefOid": HEAD}) + "\n", ""),
+            # Made up: the base and head commits the review gate reads (M4 slice L3); gh 2.96.0 lists each field.
+            "oids": (0, json.dumps({"baseRefName": "main", "baseRefOid": BASE_OID, "headRefOid": HEAD}) + "\n", ""),
         }
         self.answers.update(overrides)
         self.calls = []
@@ -151,6 +151,13 @@ class BuildTests(unittest.TestCase):
         self.assertEqual(merge.build_workflow_runs(REPO, HEAD), recorded["workflow_runs"]["call"])
         self.assertEqual(merge.build_workflow_runs(REPO, MERGE_COMMIT), recorded["workflow_runs_push"]["call"])
         self.assertEqual(merge.build_dependents(REPO, "m3/b1"), recorded["dependents"]["call"])
+
+    def test_the_default_branch_and_its_commit_are_read_from_recorded_answers(self):
+        recorded = RECORD["recorded"]
+        self.assertEqual(merge.build_repository(REPO), recorded["repository"]["call"])
+        self.assertEqual(merge.parse_default(answer("repository")), "main")
+        self.assertEqual(merge.build_branch_rule(REPO, "main"), recorded["branch_tip"]["call"])
+        self.assertEqual(merge.parse_tip(answer("branch_tip"), "main"), "db61276f895a27876aee350a3af12b25d7bcd515")
 
     def test_a_retarget_names_the_new_base_alone(self):
         self.assertEqual(merge.build_retarget(REPO, 33, "main"),

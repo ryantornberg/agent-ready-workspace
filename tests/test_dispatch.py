@@ -167,8 +167,8 @@ class TemplateTests(unittest.TestCase):
         names = d.template_names(ROOT)
         self.assertEqual(sorted(names), sorted(["review-dimension", "advisory-dimension", "review-recheck",
                                                 "architecture-review", "red-team", "red-team-milestone",
-                                                "instruction-review",
-                                                "instruction-recheck", "teach-back-grader"]))
+                                                "instruction-review", "instruction-recheck",
+                                                "teach-back-follow-up", "teach-back-grader"]))
         for name in names:
             with self.subTest(name):
                 template = d.load_template(ROOT, name)

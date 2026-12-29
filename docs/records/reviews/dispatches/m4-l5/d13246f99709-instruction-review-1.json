@@ -1,0 +1,86 @@
+{
+ "version": 1,
+ "template": "instruction-review",
+ "label": "instruction-review",
+ "branch": "m4/l5",
+ "tip": "d13246f997097b7f6b320ee6c231f1a2bbc93e65",
+ "base": null,
+ "repository": ".",
+ "worktree": "dispatch-d13246f99709-instruction-review-5425-3744",
+ "round": null,
+ "tier": "driver",
+ "model": "opus",
+ "effort": "high",
+ "tool": "claude-code",
+ "attempt": 1,
+ "counts": false,
+ "whole_branch": false,
+ "inputs": {
+  "pages": "docs/playbooks/teach-back.md, docs/decisions/0024-teach-back.md, README.md, docs/extend-the-workspace.md, docs/lifecycle-map.md, docs/parts.md, docs/playbooks/README.md, docs/playbooks/review-orchestrator.md, docs/size-the-work.md, docs/templates/hand-off-plan.md",
+  "record paths": "docs/records/instruction-reviews/2026-12-07-l5-teach-back.md, docs/records/instruction-reviews/2026-12-07-l5-0024-teach-back.md, docs/records/instruction-reviews/2026-12-07-l5-readme.md, docs/records/instruction-reviews/2026-12-07-l5-extend-the-workspace.md, docs/records/instruction-reviews/2026-12-07-l5-lifecycle-map.md, docs/records/instruction-reviews/2026-12-07-l5-parts.md, docs/records/instruction-reviews/2026-12-07-l5-playbooks-readme.md, docs/records/instruction-reviews/2026-12-07-l5-review-orchestrator.md, docs/records/instruction-reviews/2026-12-07-l5-size-the-work.md, docs/records/instruction-reviews/2026-12-07-l5-hand-off-plan.md",
+  "base commit": "d13246f997097b7f6b320ee6c231f1a2bbc93e65",
+  "date": "2026-12-07"
+ },
+ "prompt": "Tier: driver\n\nRun an instruction review, as docs/playbooks/instruction-review.md says from its step 3 to the end of its section \"The record\", on these guidance pages: docs/playbooks/teach-back.md, docs/decisions/0024-teach-back.md, README.md, docs/extend-the-workspace.md, docs/lifecycle-map.md, docs/parts.md, docs/playbooks/README.md, docs/playbooks/review-orchestrator.md, docs/size-the-work.md, docs/templates/hand-off-plan.md\nYour working folder holds them as the author left them. The change, git diff d13246f997097b7f6b320ee6c231f1a2bbc93e65 with those pages, is in the file .dispatch/change.diff there. Read each page beside the files loaded with it: AGENTS.md, INDEX.md and the pages they link to.\nWrite one record per page, at these paths in the same order: docs/records/instruction-reviews/2026-12-07-l5-teach-back.md, docs/records/instruction-reviews/2026-12-07-l5-0024-teach-back.md, docs/records/instruction-reviews/2026-12-07-l5-readme.md, docs/records/instruction-reviews/2026-12-07-l5-extend-the-workspace.md, docs/records/instruction-reviews/2026-12-07-l5-lifecycle-map.md, docs/records/instruction-reviews/2026-12-07-l5-parts.md, docs/records/instruction-reviews/2026-12-07-l5-playbooks-readme.md, docs/records/instruction-reviews/2026-12-07-l5-review-orchestrator.md, docs/records/instruction-reviews/2026-12-07-l5-size-the-work.md, docs/records/instruction-reviews/2026-12-07-l5-hand-off-plan.md. Use 2026-12-07 as each record's date.\nEdit nothing else.\nReply with each record's path and its count of findings per class.\nEnd the reply with this line, and write nothing after it:\nInstruction review complete",
+ "prompt_sha256": "a746e499dd89b421440e5e743c480be51000ad4f4394073034329bb57ec632bb",
+ "session": "36d53735-46bb-431c-9b08-7d5441ab37b9",
+ "started": "2026-12-07T14:14:21Z",
+ "limit_seconds": 1800,
+ "ended": "2026-12-07T14:20:22Z",
+ "duration_seconds": 332.3,
+ "outcome": "closed",
+ "reply": "The review is done: ten records, 19 findings, 2 of them blocking. `python3 ws.py check` still fails with 13 errors, and I'm leaving it that way because the brief lets me write only the ten records.\n\n| Record | Findings per class | Blocking |\n|---|---|---|\n| `docs/records/instruction-reviews/2026-12-07-l5-teach-back.md` | 3 contradiction, 3 step, 2 enforcement, 1 placement | 2 |\n| `docs/records/instruction-reviews/2026-12-07-l5-0024-teach-back.md` | 2 contradiction | 0 |\n| `docs/records/instruction-reviews/2026-12-07-l5-readme.md` | none | 0 |\n| `docs/records/instruction-reviews/2026-12-07-l5-extend-the-workspace.md` | 1 contradiction, 1 trigger | 0 |\n| `docs/records/instruction-reviews/2026-12-07-l5-lifecycle-map.md` | 1 contradiction, 1 trigger | 0 |\n| `docs/records/instruction-reviews/2026-12-07-l5-parts.md` | 1 contradiction | 0 |\n| `docs/records/instruction-reviews/2026-12-07-l5-playbooks-readme.md` | 1 contradiction | 0 |\n| `docs/records/instruction-reviews/2026-12-07-l5-review-orchestrator.md` | 1 trigger | 0 |\n| `docs/records/instruction-reviews/2026-12-07-l5-size-the-work.md` | 1 contradiction | 0 |\n| `docs/records/instruction-reviews/2026-12-07-l5-hand-off-plan.md` | none | 0 |\n\nBoth blocking findings are on `docs/playbooks/teach-back.md`, and I verified both by reading:\n- **Finding 1:** the page asks for a teach-back on pull requests in repositories pinned under `src/`, but the command can't read those changes.\n- **Finding 2:** step 6 follows procedure endings, which pushes nothing from a pull request's branch. The command itself says to push.\n\n**Why the check still fails** (the stop hook ran it, and its output was cut short):\n- **Records missing from the index:** the new records have no rows in `docs/records/instruction-reviews/README.md`. Adding them is the author's step 5 of the instruction review. The visible output names three; that all ten are affected is inferred.\n- **Templates with no `page:` line:** two `dispatch_templates` errors on `docs/playbooks/teach-back.md` (verified in the hook's output). They confirm finding 7 of that page's record, and the author fixes them in the two teach-back files in `wslib/templates/`.\n- **The remaining error:** probably the `wrappers` check, because teach-back has no waiting entry in `workspace.json` (inferred). That gap is finding 1 of the playbook catalog's record.\n\nInstruction review complete",
+ "usage": {
+  "input_tokens": 22,
+  "cache_creation_input_tokens": 270084,
+  "cache_read_input_tokens": 1539112,
+  "output_tokens": 39826,
+  "output_tokens_details": {
+   "thinking_tokens": 15242
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 270084,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 1078,
+    "cache_read_input_tokens": 272748,
+    "cache_creation_input_tokens": 2932,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 2932
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null,
+  "total_cost_usd": 3.2651023999999995
+ },
+ "transcript_sha256": "9fb4eb55567e64f86dc929509772c7de1ce4ebc435fad6883124d317f44d0806",
+ "writes": [
+  "docs/records/instruction-reviews/2026-12-07-l5-teach-back.md",
+  "docs/records/instruction-reviews/2026-12-07-l5-0024-teach-back.md",
+  "docs/records/instruction-reviews/2026-12-07-l5-readme.md",
+  "docs/records/instruction-reviews/2026-12-07-l5-extend-the-workspace.md",
+  "docs/records/instruction-reviews/2026-12-07-l5-lifecycle-map.md",
+  "docs/records/instruction-reviews/2026-12-07-l5-parts.md",
+  "docs/records/instruction-reviews/2026-12-07-l5-playbooks-readme.md",
+  "docs/records/instruction-reviews/2026-12-07-l5-review-orchestrator.md",
+  "docs/records/instruction-reviews/2026-12-07-l5-size-the-work.md",
+  "docs/records/instruction-reviews/2026-12-07-l5-hand-off-plan.md"
+ ],
+ "reported_model": "claude-opus-5-5",
+ "owner": {
+  "pid": 5425,
+  "host": "457220f46293"
+ }
+}

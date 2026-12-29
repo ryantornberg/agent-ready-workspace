@@ -26,6 +26,7 @@
     python3 ws.py review gate --base B --head H   # a pull request's review gate, as CI, ready and merge run it
     python3 ws.py defects check              # each deferred finding names an open row of the defect register
     python3 ws.py ready NUMBER               # publish a draft pull request once its head passes the review gate
+    python3 ws.py teach-back                 # a person explains the change at HEAD; a fresh session grades it
     python3 ws.py with-secrets NAME -- PROGRAM ...   # run PROGRAM with NAME from the secrets file, in its environment only
     python3 ws.py kit                        # the kit manifest: each file with its class and hash, and the proof states
     python3 ws.py adopt PATH                 # make an instance of this kit in PATH, an empty folder

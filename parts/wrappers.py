@@ -9,8 +9,8 @@ and sends agents to work they cannot finish. And a page struck or moved must not
 A core procedure is a page under docs/ whose kind is playbook or how-to and that has no `lane` key; a lane page
 counts too once it is marked proven, since a lane draft gets its wrapper in the milestone that proves it. Each
 core procedure has exactly one wrapper, named after its page's file, unless "waiting" lists it: a core page whose
-wrapper waits for the milestone that builds its machinery or providers, M4 or M8. A lane draft and a waiting page
-have no wrapper.
+wrapper waits for a later milestone, such as the one that proves it or builds its providers: any milestone not before
+the first one the manifest's "building" list names. A lane draft and a waiting page have no wrapper.
 
 Each wrapper has selection cases under "cases", in the format `claude plugin eval` reads: one folder per case
 holding `prompt.md` and `graders/*.md`. At least one case must fire the wrapper (a `tool_used` grader on the
@@ -22,18 +22,17 @@ The plugin is declared for Claude Code: `<plugin>/.claude-plugin/plugin.json` na
 lists it with the source `./<plugin>`, and the project settings enable `<plugin name>@<marketplace name>`.
 
 Config: "skills" (folder), "cases" (folder), "plugin" (folder), "marketplace" (file), "settings" (file),
-"waiting": [{"page", "for": "M4" or "M8", "why"}].
+"waiting": [{"page", "for": a milestone, such as "M6", "why"}].
 """
 import json
 import re
 
 from wslib import markdown
-from wslib.parts import finding
+from wslib.parts import MILESTONE, finding
 
 KIND = "check"
 PAGE = "docs/playbooks/README.md"
 PROCEDURES = ("playbook", "how-to")
-WAITS_FOR = ("M4", "M8")
 NAME = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
 PAGE_PATH = re.compile(r"`(docs/[^`\s]+\.md)`")
 MAX_DESCRIPTION = 1024           # the Agent Skills format's limit
@@ -99,6 +98,11 @@ def _wiring(snapshot, config):
     return found, plugin
 
 
+def _waits(milestone, first):
+    """True when a page may wait for this milestone: it is one, and not before the first one being built."""
+    return bool(MILESTONE.match(str(milestone))) and int(milestone[1:]) >= first
+
+
 def _draft(keys):
     """A lane draft: a lane page not yet marked proven."""
     return "lane" in keys and keys.get("proof") != "proven"
@@ -154,11 +158,13 @@ def run(snapshot, config):
     procedures = _procedures(snapshot)
 
     waiting = {}
+    manifest = _json(snapshot, "workspace.json") if snapshot.is_file("workspace.json") else None
+    first = min((int(name[1:]) for name in (manifest or {}).get("building", ())), default=1)
     for entry in config.get("waiting", []):
         page = entry.get("page") if isinstance(entry, dict) else None
-        if not page or entry.get("for") not in WAITS_FOR or not entry.get("why"):
-            found.append(finding("workspace.json", 1, f"a waiting entry needs a \"page\", \"for\" (one of "
-                                                      f"{', '.join(WAITS_FOR)}) and a \"why\": {entry!r}"))
+        if not page or not _waits(entry.get("for"), first) or not entry.get("why"):
+            found.append(finding("workspace.json", 1, f"a waiting entry needs a \"page\", \"for\", a milestone not "
+                                                      f"before those being built, and a \"why\": {entry!r}"))
         elif page not in procedures or _draft(procedures[page]):
             found.append(finding("workspace.json", 1, f"the waiting list names {page}, which is not a core "
                                                       f"procedure here; remove it from the list"))

@@ -1,0 +1,79 @@
+{
+ "version": 1,
+ "template": "advisory-dimension",
+ "label": "docs drift",
+ "branch": "m4/l5",
+ "tip": "f8b9f36c11a355f5463ff41be42dde88876c9f94",
+ "base": "cec530871ce7f739e9cff0b148bdf9e279ec7c21",
+ "repository": ".",
+ "worktree": "dispatch-f8b9f36c11a3-docs-drift-98963-2432",
+ "round": "full-f8b9f36c11a3",
+ "tier": "worker",
+ "model": "opus",
+ "effort": "medium",
+ "tool": "claude-code",
+ "attempt": 1,
+ "counts": true,
+ "whole_branch": false,
+ "inputs": {
+  "dimension": "docs drift",
+  "guide": "steps 1 and 5 of docs/playbooks/impact-analysis.md, step 1 on the change named here and step 5 for the pages likely stale; skip its step 7 offer and its step 8 return, and put any offer in your reply",
+  "base commit": "cec530871ce7f739e9cff0b148bdf9e279ec7c21",
+  "tip commit": "f8b9f36c11a355f5463ff41be42dde88876c9f94",
+  "request text": "### L5: Teach-back\n\n`docs/playbooks/teach-back.md`, a playbook, `proof: unproven`, `prove-by: M6`. L5's pull request widens the `wrappers` part's code and cases so a waiting entry may name any later milestone, then adds teach-back's entry for M6 and moves the review orchestrator's to M6, so the check passes with no wrapper. This lands before H3 reaches `parts.md`.\n\n- **What it is.** Before a person approves a plan, or publishes a pull request in a `person` repository, they explain it in their own words. A fresh session, sent the grader template through L1, grades the explanation against the plan or the diff, and against the plan's \"Decisions made without asking\". It asks follow-up questions only where the explanation had gaps.\n- **The mark.** The person runs `python3 ws.py teach-back` in a terminal, where no hook runs: it takes their explanation, dispatches the grader, and takes their answers to its follow-ups there, so neither passes through an agent's session. The answers go to a second dispatched session, whose typed placeholders hold the first session's questions and the person's answers, read from a file the command writes; both sessions are bound as L2 binds a reviewer's. `review_gate` refuses an agent's run of it. The mark records `passed` or `skipped` at that commit, beside the review mark, read from the grader's transcript, bound to its dispatch as L2 binds a reviewer's. A skip is given the same way, with its reason. The guards protect its store as L3 protects the review's. Committing the mark is a record-only commit, so the teach-back mark, like the review mark, still counts at the new head.\n- **It scales to size.** A change that passes [the size gate](../size-the-work.md#the-gate) gets one question, or a recorded skip with its reason.\n- **It checks the owner of the change, never its reviewers.**\n- **Fresh source.** Builders work from this description. Nobody building it opens the maintainer's private skill.\n\nSuccess criterion:\n\n43. Teach-back has a recorded run on one plan, the first awaiting approval after L5 merges, or a dated change entry to this plan if none comes first, and on one pull request, each with its mark at the commit, and one trivial change with a recorded skip. `ws.py teach-back` writes no mark with no dispatched grader's transcript behind it, and a grader with a follow-up passes through its second session. (V1)",
+  "plan": "docs/plans/m4-fail-closed-guards-review-loop-and-evals.md",
+  "path": "other",
+  "reuse line": "Reuse: searched wslib/ and parts/ for an existing transcript check, mark store, tip walk, person check, dispatch call and milestone pattern; found collect.verify and its table readers, mark.mark_path, mark.fingerprint, mark.walk and mark.Source, review.not_a_person, dispatch.dispatch and parts.MILESTONE; using all of them, and writing wslib/teachback.py for the judge of a grader's reply, the teach-back mark and the terminal's questions, which nothing did."
+ },
+ "prompt": "Tier: worker\n\nReview one advisory dimension of a change: docs drift.\nUse steps 1 and 5 of docs/playbooks/impact-analysis.md, step 1 on the change named here and step 5 for the pages likely stale; skip its step 7 offer and its step 8 return, and put any offer in your reply.\nYour working folder holds the code at the tip. The change, git diff cec530871ce7f739e9cff0b148bdf9e279ec7c21..f8b9f36c11a355f5463ff41be42dde88876c9f94, is in the file .dispatch/change.diff there.\nThe request it answers, word for word: ### L5: Teach-back\n\n`docs/playbooks/teach-back.md`, a playbook, `proof: unproven`, `prove-by: M6`. L5's pull request widens the `wrappers` part's code and cases so a waiting entry may name any later milestone, then adds teach-back's entry for M6 and moves the review orchestrator's to M6, so the check passes with no wrapper. This lands before H3 reaches `parts.md`.\n\n- **What it is.** Before a person approves a plan, or publishes a pull request in a `person` repository, they explain it in their own words. A fresh session, sent the grader template through L1, grades the explanation against the plan or the diff, and against the plan's \"Decisions made without asking\". It asks follow-up questions only where the explanation had gaps.\n- **The mark.** The person runs `python3 ws.py teach-back` in a terminal, where no hook runs: it takes their explanation, dispatches the grader, and takes their answers to its follow-ups there, so neither passes through an agent's session. The answers go to a second dispatched session, whose typed placeholders hold the first session's questions and the person's answers, read from a file the command writes; both sessions are bound as L2 binds a reviewer's. `review_gate` refuses an agent's run of it. The mark records `passed` or `skipped` at that commit, beside the review mark, read from the grader's transcript, bound to its dispatch as L2 binds a reviewer's. A skip is given the same way, with its reason. The guards protect its store as L3 protects the review's. Committing the mark is a record-only commit, so the teach-back mark, like the review mark, still counts at the new head.\n- **It scales to size.** A change that passes [the size gate](../size-the-work.md#the-gate) gets one question, or a recorded skip with its reason.\n- **It checks the owner of the change, never its reviewers.**\n- **Fresh source.** Builders work from this description. Nobody building it opens the maintainer's private skill.\n\nSuccess criterion:\n\n43. Teach-back has a recorded run on one plan, the first awaiting approval after L5 merges, or a dated change entry to this plan if none comes first, and on one pull request, each with its mark at the commit, and one trivial change with a recorded skip. `ws.py teach-back` writes no mark with no dispatched grader's transcript behind it, and a grader with a follow-up passes through its second session. (V1)\nThe plan: docs/plans/m4-fail-closed-guards-review-loop-and-evals.md\nThe path: other\nThe author's reuse line: Reuse: searched wslib/ and parts/ for an existing transcript check, mark store, tip walk, person check, dispatch call and milestone pattern; found collect.verify and its table readers, mark.mark_path, mark.fingerprint, mark.walk and mark.Source, review.not_a_person, dispatch.dispatch and parts.MILESTONE; using all of them, and writing wslib/teachback.py for the judge of a grader's reply, the teach-back mark and the terminal's questions, which nothing did.\nCheck each finding against the code at the tip before you report it, and mark its evidence verified or inferred.\nYour findings are advisory: label each obvious-fix or decision, and should-fix or nit, never blocker.\nEdit nothing.\nReply with a table | # | Severity | Kind | Where | Finding | Evidence |, one numbered row per finding. Put any other note before the closing lines.\nEnd the reply with these closing lines, each on a line of its own, where N is the number of rows in your table; for the reuse dimension only, put your guide's line Reuse: searched between these two. Write nothing after the last line.\nFindings: N\nDimension complete: docs drift",
+ "prompt_sha256": "8c4a9358d7b65bbc3144126702a5e4ffccb18449e17a6d867d78e0d92dccf3b7",
+ "session": "1ab91a3d-5778-4f08-a9be-868a0422c491",
+ "started": "2026-12-07T18:01:23Z",
+ "limit_seconds": 1800,
+ "ended": "2026-12-07T18:02:47Z",
+ "duration_seconds": 82.3,
+ "outcome": "closed",
+ "reply": "I took the paths and names from `.dispatch/change.diff`, then searched the `.md` pages and the kit's seed files for them. I left out records, plans, milestones and the question log. I had no shell, so \"verified\" means I read the text and the code at the tip; I ran no check.\n\n- **Pages already updated:** the README, `parts.md`, the playbook catalog, the hand-off plan template and the review orchestrator's template section match the code where they describe the new command, hook and waiting list.\n- **`aliases` check:** the change renames or deletes no name that `INDEX.md`'s search aliases or `AGENTS.md` holds.\n- **Not counted as a finding:** `INDEX.md` has no row for teach-back or decision 0024. The eval covers that file, and the plan's criterion 49 asks for a row for each new page. Earlier slices queued theirs for slice Z.\n- **Offer:** queue `INDEX.md` rows for `docs/playbooks/teach-back.md`, decision 0024, `ws.py teach-back` and `wslib/teachback.py` for slice Z. They wait for an eval run.\n- **Older drift, also not counted:** `docs/playbooks/escape-analysis.md:33` still says the review mark is planned for M4. The plan already assigns that to L4.\n\n| # | Severity | Kind | Where | Finding | Evidence |\n|---|---|---|---|---|---|\n| 1 | should-fix | decision | `kit/seed/evals-README.md:25` | The seed page tells an instance that \"the check's waiting list takes only the kit's own milestones, so a page of yours cannot wait there\". This change makes that false: the fixed `M4`, `M8` list is gone, and an instance's own page can now wait for any milestone. Either correct the sentence, or keep it as policy and say the check does not hold it. `docs/extend-the-workspace.md:58` now limits waiting to the kit's own pages by prose. | verified: `_waits` in `parts/wrappers.py:101-105` accepts any `M<n>` from the first one being built, with a default of 1. `kit/kit.json:15` seeds an instance with `\"building\": []`, and line 7 seeds this page as its `evals/README.md`. |\n| 2 | should-fix | obvious-fix | `docs/records/README.md:20-22` | The records map lists the dispatch, completion and findings records but has no row for `reviews/marks/<branch>/`. This change adds a second file type there, `<tip>-teach-back.json`. The review mark's row was already missing. Add a row for each, linking to its page's \"The mark\" section. The dispatch row also names only `python3 ws.py dispatch` as the writer, though `ws.py teach-back` now leaves such records too. | verified: the table has no marks row. `mark_path` and `_session` in `wslib/teachback.py` write the mark and start the dispatches. |\n| 3 | nit | obvious-fix | `docs/orchestration.md:79` | The list of recurring briefs ends at \"the teach-back grader\" and leaves out the new follow-up template. It also credits them all to `python3 ws.py dispatch`, while the review orchestrator's page now says only `python3 ws.py teach-back` sends teach-back's two. Name both, with that exception. | verified: `wslib/templates/teach-back-follow-up.txt` exists, and `docs/playbooks/review-orchestrator.md:269` states the exception. |\n| 4 | nit | obvious-fix | `parts/review_gate.py:22-23`, `parts/review_gate.py:225-226` | The docstring and the refusal text say only `ws.py dispatch`, `ws.py review collect` and `ws.py review mark` write the records. A person's `ws.py teach-back` now writes to the marks store too. The change corrected the same wording in `parts/review_records.py`, so the two guards now explain one store differently. Changing the text also means recording `tests/records/review-mark-forgery.json` again. | verified: both texts read at the tip, against `parts/review_records.py:55-56`. The need to record again is inferred from the refusal text stored in that file. |\n| 5 | nit | obvious-fix | `docs/size-the-work.md:83` | Step 2 of the feature ladder now asks the person to explain the plan back before approving it. The \"Slice\" row of \"The four phases\", on the same page, still goes from the red team review straight to approval. Add teach-back there, without making it a condition of approval, since a person may approve without one. | verified: lines 49 and 83 read together, with step 2 of `docs/playbooks/teach-back.md`. |\n| 6 | nit | obvious-fix | `docs/lifecycle-map.md:37` | The \"Review\" row still lists \"A review mark, and a gate that needs one before a pull request opens, in M4\" as work to come. Both exist, and this change's new mark sits beside that one. The drift is older than this change, but the change edits the rows on either side. | verified: `wslib/mark.py` and `parts/review_gate.py` exist, and `docs/playbooks/review-orchestrator.md:41` lists both as working today. |\n\nFindings: 6\nDimension complete: docs drift",
+ "usage": {
+  "input_tokens": 14,
+  "cache_creation_input_tokens": 138264,
+  "cache_read_input_tokens": 447998,
+  "output_tokens": 10075,
+  "output_tokens_details": {
+   "thinking_tokens": 1571
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 138264,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 1968,
+    "cache_read_input_tokens": 140211,
+    "cache_creation_input_tokens": 3065,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 3065
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null,
+  "total_cost_usd": 1.3972676
+ },
+ "transcript_sha256": "12273b16a96fe1f44ff629d3539effe638d34a5022975e9588149b990ac42524",
+ "writes": [],
+ "reported_model": "claude-opus-5-5",
+ "owner": {
+  "pid": 98963,
+  "host": "457220f46293"
+ }
+}

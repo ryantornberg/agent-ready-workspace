@@ -1,0 +1,79 @@
+{
+ "version": 1,
+ "template": "advisory-dimension",
+ "label": "reuse",
+ "branch": "m4/l5",
+ "tip": "458030bf1b4251f98ffaf52a513b7c0f399adc44",
+ "base": "db61276f895a27876aee350a3af12b25d7bcd515",
+ "repository": ".",
+ "worktree": "dispatch-458030bf1b42-reuse-56484-9872",
+ "round": "delta-458030bf1b42",
+ "tier": "worker",
+ "model": "opus",
+ "effort": "medium",
+ "tool": "claude-code",
+ "attempt": 1,
+ "counts": true,
+ "whole_branch": false,
+ "inputs": {
+  "dimension": "reuse",
+  "guide": "steps 2 to 4 of the reviewer's steps in docs/playbooks/reuse-checklist.md",
+  "base commit": "a347c226748cf429f421952d5c51027b199fbf68",
+  "tip commit": "458030bf1b4251f98ffaf52a513b7c0f399adc44",
+  "request text": "### L5: Teach-back\n\n`docs/playbooks/teach-back.md`, a playbook, `proof: unproven`, `prove-by: M6`. L5's pull request widens the `wrappers` part's code and cases so a waiting entry may name any later milestone, then adds teach-back's entry for M6 and moves the review orchestrator's to M6, so the check passes with no wrapper. This lands before H3 reaches `parts.md`.\n\n- **What it is.** Before a person approves a plan, or publishes a pull request in a `person` repository, they explain it in their own words. A fresh session, sent the grader template through L1, grades the explanation against the plan or the diff, and against the plan's \"Decisions made without asking\". It asks follow-up questions only where the explanation had gaps.\n- **The mark.** The person runs `python3 ws.py teach-back` in a terminal, where no hook runs: it takes their explanation, dispatches the grader, and takes their answers to its follow-ups there, so neither passes through an agent's session. The answers go to a second dispatched session, whose typed placeholders hold the first session's questions and the person's answers, read from a file the command writes; both sessions are bound as L2 binds a reviewer's. `review_gate` refuses an agent's run of it. The mark records `passed` or `skipped` at that commit, beside the review mark, read from the grader's transcript, bound to its dispatch as L2 binds a reviewer's. A skip is given the same way, with its reason. The guards protect its store as L3 protects the review's. Committing the mark is a record-only commit, so the teach-back mark, like the review mark, still counts at the new head.\n- **It scales to size.** A change that passes [the size gate](../size-the-work.md#the-gate) gets one question, or a recorded skip with its reason.\n- **It checks the owner of the change, never its reviewers.**\n- **Fresh source.** Builders work from this description. Nobody building it opens the maintainer's private skill.\n\nSuccess criterion:\n\n43. Teach-back has a recorded run on one plan, the first awaiting approval after L5 merges, or a dated change entry to this plan if none comes first, and on one pull request, each with its mark at the commit, and one trivial change with a recorded skip. `ws.py teach-back` writes no mark with no dispatched grader's transcript behind it, and a grader with a follow-up passes through its second session. (V1)\n\nFrom the plan's slice L6, which this range joins to L5:\n- **`person`:** an agent opens drafts, and may publish one only with a passed teach-back mark at the head commit; `ws.py ready` refuses without it. `review_gate`, which sees an agent's command line, refuses an agent's `ws.py merge` there; a person's `ws.py merge` from a terminal passes, since no hook runs there. A person or human reviewers merge.\n\nFrom the plan's \"Changes after approval\":\n- **2026-12-08, Q156, the maintainer.** L6 is marked as reviewed at `335c599`, with no further round and no code change. Round 4 found no blocker and four should-fix rows, against two the round before, so the round rules stopped it for the maintainer. All four go to the [defect register](../records/defects.md). L5 fixes the teach-back that a pull request based on another branch can skip. The follow-up pull request after L5 fixes the other three. For the spellings of `ws.py` the hooks miss, that fix is a redesign or a cut, under round rule 3.",
+  "plan": "docs/plans/m4-fail-closed-guards-review-loop-and-evals.md",
+  "path": "other",
+  "reuse line": "Reuse: searched wslib/ and parts/ for an existing transcript check, mark store, tip walk, person check, dispatch call and milestone pattern; found collect.verify and its table readers, mark.mark_path, mark.fingerprint, mark.walk and mark.Source, review.not_a_person, dispatch.dispatch and parts.MILESTONE; using all of them, and writing wslib/teachback.py for the judge of a grader's reply, the teach-back mark and the terminal's questions, which nothing did. For the policy of another base: searched wslib/merge.py, wslib/policy.py and wslib/mark.py for a reader of the default branch; found merge_policy, build_branch_rule, _json and mark._rev; using all of them, and writing build_repository, parse_default, parse_tip and other_base in wslib/merge.py, which nothing did."
+ },
+ "prompt": "Tier: worker\n\nReview one advisory dimension of a change: reuse.\nUse steps 2 to 4 of the reviewer's steps in docs/playbooks/reuse-checklist.md.\nYour working folder holds the code at the tip. The change, git diff a347c226748cf429f421952d5c51027b199fbf68..458030bf1b4251f98ffaf52a513b7c0f399adc44, is in the file .dispatch/change.diff there.\nThe request it answers, word for word: ### L5: Teach-back\n\n`docs/playbooks/teach-back.md`, a playbook, `proof: unproven`, `prove-by: M6`. L5's pull request widens the `wrappers` part's code and cases so a waiting entry may name any later milestone, then adds teach-back's entry for M6 and moves the review orchestrator's to M6, so the check passes with no wrapper. This lands before H3 reaches `parts.md`.\n\n- **What it is.** Before a person approves a plan, or publishes a pull request in a `person` repository, they explain it in their own words. A fresh session, sent the grader template through L1, grades the explanation against the plan or the diff, and against the plan's \"Decisions made without asking\". It asks follow-up questions only where the explanation had gaps.\n- **The mark.** The person runs `python3 ws.py teach-back` in a terminal, where no hook runs: it takes their explanation, dispatches the grader, and takes their answers to its follow-ups there, so neither passes through an agent's session. The answers go to a second dispatched session, whose typed placeholders hold the first session's questions and the person's answers, read from a file the command writes; both sessions are bound as L2 binds a reviewer's. `review_gate` refuses an agent's run of it. The mark records `passed` or `skipped` at that commit, beside the review mark, read from the grader's transcript, bound to its dispatch as L2 binds a reviewer's. A skip is given the same way, with its reason. The guards protect its store as L3 protects the review's. Committing the mark is a record-only commit, so the teach-back mark, like the review mark, still counts at the new head.\n- **It scales to size.** A change that passes [the size gate](../size-the-work.md#the-gate) gets one question, or a recorded skip with its reason.\n- **It checks the owner of the change, never its reviewers.**\n- **Fresh source.** Builders work from this description. Nobody building it opens the maintainer's private skill.\n\nSuccess criterion:\n\n43. Teach-back has a recorded run on one plan, the first awaiting approval after L5 merges, or a dated change entry to this plan if none comes first, and on one pull request, each with its mark at the commit, and one trivial change with a recorded skip. `ws.py teach-back` writes no mark with no dispatched grader's transcript behind it, and a grader with a follow-up passes through its second session. (V1)\n\nFrom the plan's slice L6, which this range joins to L5:\n- **`person`:** an agent opens drafts, and may publish one only with a passed teach-back mark at the head commit; `ws.py ready` refuses without it. `review_gate`, which sees an agent's command line, refuses an agent's `ws.py merge` there; a person's `ws.py merge` from a terminal passes, since no hook runs there. A person or human reviewers merge.\n\nFrom the plan's \"Changes after approval\":\n- **2026-12-08, Q156, the maintainer.** L6 is marked as reviewed at `335c599`, with no further round and no code change. Round 4 found no blocker and four should-fix rows, against two the round before, so the round rules stopped it for the maintainer. All four go to the [defect register](../records/defects.md). L5 fixes the teach-back that a pull request based on another branch can skip. The follow-up pull request after L5 fixes the other three. For the spellings of `ws.py` the hooks miss, that fix is a redesign or a cut, under round rule 3.\nThe plan: docs/plans/m4-fail-closed-guards-review-loop-and-evals.md\nThe path: other\nThe author's reuse line: Reuse: searched wslib/ and parts/ for an existing transcript check, mark store, tip walk, person check, dispatch call and milestone pattern; found collect.verify and its table readers, mark.mark_path, mark.fingerprint, mark.walk and mark.Source, review.not_a_person, dispatch.dispatch and parts.MILESTONE; using all of them, and writing wslib/teachback.py for the judge of a grader's reply, the teach-back mark and the terminal's questions, which nothing did. For the policy of another base: searched wslib/merge.py, wslib/policy.py and wslib/mark.py for a reader of the default branch; found merge_policy, build_branch_rule, _json and mark._rev; using all of them, and writing build_repository, parse_default, parse_tip and other_base in wslib/merge.py, which nothing did.\nCheck each finding against the code at the tip before you report it, and mark its evidence verified or inferred.\nYour findings are advisory: label each obvious-fix or decision, and should-fix or nit, never blocker.\nList every finding, nits too. The person is shown five nits and a count of the rest, so put your most useful nits first.\nEdit nothing.\nReply with a table | # | Severity | Kind | Where | Finding | Evidence |, one numbered row per finding. Put any other note before the closing lines.\nEnd the reply with these closing lines, each on a line of its own, where N is the number of rows in your table; for the reuse dimension only, put your guide's line Reuse: searched between these two. Write nothing after the last line.\nFindings: N\nDimension complete: reuse",
+ "prompt_sha256": "f6a9a2f8e323aa4267ec8d71f88854bdb3acbfa3b27904403e2fddee51e0aa90",
+ "session": "55c7112f-32e2-4467-b88a-dff3cd0f2133",
+ "started": "2026-12-09T02:53:40Z",
+ "limit_seconds": 1800,
+ "ended": "2026-12-09T02:54:22Z",
+ "duration_seconds": 39.3,
+ "outcome": "closed",
+ "reply": "I found one nit. The fixes for the last round's reuse rows hold at the tip: `parse_tip` calls `marks.SHA`, and `mark_path` and `status` share `SUFFIX`. A test was also added to tie `ENDS` to the templates. I read these and ran nothing.\n\nI left out two things:\n- **Older length checks:** the three `len(...) == 40` or `!= 40` checks in `wslib/merge.py` (lines 243, 374 and 602) could use `marks.SHA`. This range does not add them, so they belong to a separate refactor.\n- **The repeated \"this clone does not hold\" messages:** these were declined last round as row 50, and this range adds no fourth.\n\n| # | Severity | Kind | Where | Finding | Evidence |\n|---|---|---|---|---|---|\n| 1 | nit | decision | `wslib/teachback.py:274-277` (`run`) | Copy and tweak: `run` adds a third copy of the wrapper that renames `out` to `say` and defines a new `out` that prints through `_printable`. The other two are in `report` (`wslib/collect.py:877-880`) and `check` (`wslib/defects.py:129-132`). The only difference is that this one splits the text on newlines first, because `_printable` turns a newline into `?`. The defect register's open row on `wslib/defects.py` already names the first two copies as repeated code, but not this one. A helper in `wslib/collect.py` that takes `out` and returns the line-splitting version would serve all three, since single lines print the same through it. Recommendation: accept the copy here, add `teachback.run` to that register row, and extract the helper when the row is fixed. | verified: read all three definitions at the tip. Grep for `say = out` and `def out(` in `wslib/`, `parts/`, `tools/` and `evals/` finds these three places only. The register row is at `docs/records/defects.md:34`, and the diff adds only the `teachback.py` copy. |\n\nFindings: 1\nReuse: searched wslib/, parts/, tools/ and evals/ by Grep for the names and literals the diff adds (the printing wrapper, control-character filter, commit id pattern, mark suffix, base name check and end lines), and the sibling files of wslib/ by Glob; 1 findings, 1 of them debt.\nDimension complete: reuse",
+ "usage": {
+  "input_tokens": 14,
+  "cache_creation_input_tokens": 82416,
+  "cache_read_input_tokens": 252359,
+  "output_tokens": 4738,
+  "output_tokens_details": {
+   "thinking_tokens": 238
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 82416,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 851,
+    "cache_read_input_tokens": 83162,
+    "cache_creation_input_tokens": 4266,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 4266
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null,
+  "total_cost_usd": 0.8046158
+ },
+ "transcript_sha256": "26960b47febc19d806c90bfab68c3825db97ec5540c961d8a14d9eb6fab823ed",
+ "writes": [],
+ "reported_model": "claude-opus-5-5",
+ "owner": {
+  "pid": 56484,
+  "host": "457220f46293"
+ }
+}

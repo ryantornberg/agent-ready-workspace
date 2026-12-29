@@ -1,0 +1,88 @@
+{
+ "version": 1,
+ "template": "instruction-review",
+ "label": "instruction-review",
+ "branch": "m4/l5",
+ "tip": "f4390e21435e8ca3368e0b19c7fb09317112b225",
+ "base": null,
+ "repository": ".",
+ "worktree": "dispatch-f4390e21435e-instruction-review-36377-3744",
+ "round": null,
+ "tier": "driver",
+ "model": "opus",
+ "effort": "high",
+ "tool": "claude-code",
+ "attempt": 1,
+ "counts": false,
+ "whole_branch": false,
+ "inputs": {
+  "pages": "README.md, docs/adopt-the-workspace.md, docs/changing-the-machinery.md, docs/decisions/0023-the-merge-policy.md, docs/decisions/0024-teach-back.md, docs/extend-the-workspace.md, docs/lifecycle-map.md, docs/orchestration.md, docs/parts.md, docs/playbooks/README.md, docs/playbooks/review-orchestrator.md, docs/playbooks/teach-back.md",
+  "record paths": "docs/records/instruction-reviews/2026-12-08-l5-join-readme.md, docs/records/instruction-reviews/2026-12-08-l5-join-adopt-the-workspace.md, docs/records/instruction-reviews/2026-12-08-l5-join-changing-the-machinery.md, docs/records/instruction-reviews/2026-12-08-l5-join-0023-the-merge-policy.md, docs/records/instruction-reviews/2026-12-08-l5-join-0024-teach-back.md, docs/records/instruction-reviews/2026-12-08-l5-join-extend-the-workspace.md, docs/records/instruction-reviews/2026-12-08-l5-join-lifecycle-map.md, docs/records/instruction-reviews/2026-12-08-l5-join-orchestration.md, docs/records/instruction-reviews/2026-12-08-l5-join-parts.md, docs/records/instruction-reviews/2026-12-08-l5-join-playbooks-readme.md, docs/records/instruction-reviews/2026-12-08-l5-join-review-orchestrator.md, docs/records/instruction-reviews/2026-12-08-l5-join-teach-back.md",
+  "base commit": "db61276f895a27876aee350a3af12b25d7bcd515",
+  "date": "2026-12-08"
+ },
+ "prompt": "Tier: driver\n\nRun an instruction review, as docs/playbooks/instruction-review.md says from its step 3 to the end of its section \"The record\", on these guidance pages: README.md, docs/adopt-the-workspace.md, docs/changing-the-machinery.md, docs/decisions/0023-the-merge-policy.md, docs/decisions/0024-teach-back.md, docs/extend-the-workspace.md, docs/lifecycle-map.md, docs/orchestration.md, docs/parts.md, docs/playbooks/README.md, docs/playbooks/review-orchestrator.md, docs/playbooks/teach-back.md\nYour working folder holds them as the author left them. The change, git diff db61276f895a27876aee350a3af12b25d7bcd515 with those pages, is in the file .dispatch/change.diff there. Read each page beside the files loaded with it: AGENTS.md, INDEX.md and the pages they link to.\nWrite one record per page, at these paths in the same order: docs/records/instruction-reviews/2026-12-08-l5-join-readme.md, docs/records/instruction-reviews/2026-12-08-l5-join-adopt-the-workspace.md, docs/records/instruction-reviews/2026-12-08-l5-join-changing-the-machinery.md, docs/records/instruction-reviews/2026-12-08-l5-join-0023-the-merge-policy.md, docs/records/instruction-reviews/2026-12-08-l5-join-0024-teach-back.md, docs/records/instruction-reviews/2026-12-08-l5-join-extend-the-workspace.md, docs/records/instruction-reviews/2026-12-08-l5-join-lifecycle-map.md, docs/records/instruction-reviews/2026-12-08-l5-join-orchestration.md, docs/records/instruction-reviews/2026-12-08-l5-join-parts.md, docs/records/instruction-reviews/2026-12-08-l5-join-playbooks-readme.md, docs/records/instruction-reviews/2026-12-08-l5-join-review-orchestrator.md, docs/records/instruction-reviews/2026-12-08-l5-join-teach-back.md. Use 2026-12-08 as each record's date.\nEdit nothing else.\nReply with each record's path and its count of findings per class.\nEnd the reply with this line, and write nothing after it:\nInstruction review complete",
+ "prompt_sha256": "0126f4f7e2281f5bf79bc172e67b08368df13391bc7fdf3dbff9985650044126",
+ "session": "8438d82e-24d8-40f9-b75f-526cfc6ab4df",
+ "started": "2026-12-09T00:57:03Z",
+ "limit_seconds": 1800,
+ "ended": "2026-12-09T01:02:48Z",
+ "duration_seconds": 343.7,
+ "outcome": "closed",
+ "reply": "The 12 records are written, but `python3 ws.py check` still fails, and I'm leaving it that way. It reports 12 errors, and the ones I can see all say a new record has no row in `docs/records/instruction-reviews/README.md`. Adding those rows is the author's job (step 5 of the instruction review), and my brief is to edit nothing but the records. The dispatch also refuses a session that changes any other file, and then copies nothing back. The errors should clear once the author adds the 12 rows (inferred).\n\nI reviewed the pages at f4390e2 and made 6 findings, 2 of them blocking. **Verified** means I read it in the files; I had no shell, so I ran nothing myself.\n\n| Record, in `docs/records/instruction-reviews/` | Findings per class |\n|---|---|\n| `2026-12-08-l5-join-readme.md` | 1 contradiction |\n| `2026-12-08-l5-join-adopt-the-workspace.md` | none |\n| `2026-12-08-l5-join-changing-the-machinery.md` | none |\n| `2026-12-08-l5-join-0023-the-merge-policy.md` | 1 contradiction, 1 enforcement |\n| `2026-12-08-l5-join-0024-teach-back.md` | none |\n| `2026-12-08-l5-join-extend-the-workspace.md` | none |\n| `2026-12-08-l5-join-lifecycle-map.md` | none |\n| `2026-12-08-l5-join-orchestration.md` | none |\n| `2026-12-08-l5-join-parts.md` | none |\n| `2026-12-08-l5-join-playbooks-readme.md` | none |\n| `2026-12-08-l5-join-review-orchestrator.md` | none |\n| `2026-12-08-l5-join-teach-back.md` | 2 contradiction (both blocking), 1 step |\n\n**Blocking, both on `docs/playbooks/teach-back.md`, and both marked blocking in doubt:**\n- **Who publishes:** step 7 and \"The mark\" read as if a pass lets an agent publish. The contract and decision 0023 leave that to a person until slice Z. Verified; that an agent would read it that way is inferred.\n- **Who pushes:** step 6 has the agent push the pull request's branch, in the team workspaces where other pages say a person pushes. Verified.\n\n**Not blocking:**\n- **Teach-back, stacked pull requests:** a mark earned on a pull request based on another branch reads `none` at publish, and the page does not say so. The code is verified; the refusal is inferred.\n- **README limits:** the bullet saying Ctrl-C leaves a reviewer running is now false for a single dispatch. Verified; what `review round` does on Ctrl-C is inferred.\n- **Decision 0023, the base branch:** an agent can still avoid the teach-back by basing the pull request on a branch that names the repository `agent`. The plan gives that fix to this slice (Q156), and it is not in the code at f4390e2. Verified; the full route through GitHub is inferred.\n- **Decision 0023, its wording:** the change rewrites accepted text instead of only adding dated amendments. Verified.\n\nFor `docs/parts.md`, I read the changed rows and the rows around them, not the whole page; its record says so.\n\nInstruction review complete",
+ "usage": {
+  "input_tokens": 30,
+  "cache_creation_input_tokens": 343923,
+  "cache_read_input_tokens": 2745558,
+  "output_tokens": 40735,
+  "output_tokens_details": {
+   "thinking_tokens": 10862
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 343923,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 1178,
+    "cache_read_input_tokens": 344642,
+    "cache_creation_input_tokens": 3088,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 3088
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null,
+  "total_cost_usd": 4.1153156
+ },
+ "transcript_sha256": "3860b1d93169f2c0880a5481cd449380a3cd690d804fb4cb717b52ad87be5637",
+ "writes": [
+  "docs/records/instruction-reviews/2026-12-08-l5-join-readme.md",
+  "docs/records/instruction-reviews/2026-12-08-l5-join-adopt-the-workspace.md",
+  "docs/records/instruction-reviews/2026-12-08-l5-join-changing-the-machinery.md",
+  "docs/records/instruction-reviews/2026-12-08-l5-join-0023-the-merge-policy.md",
+  "docs/records/instruction-reviews/2026-12-08-l5-join-0024-teach-back.md",
+  "docs/records/instruction-reviews/2026-12-08-l5-join-extend-the-workspace.md",
+  "docs/records/instruction-reviews/2026-12-08-l5-join-lifecycle-map.md",
+  "docs/records/instruction-reviews/2026-12-08-l5-join-orchestration.md",
+  "docs/records/instruction-reviews/2026-12-08-l5-join-parts.md",
+  "docs/records/instruction-reviews/2026-12-08-l5-join-playbooks-readme.md",
+  "docs/records/instruction-reviews/2026-12-08-l5-join-review-orchestrator.md",
+  "docs/records/instruction-reviews/2026-12-08-l5-join-teach-back.md"
+ ],
+ "reported_model": "claude-opus-5-5",
+ "owner": {
+  "pid": 36377,
+  "host": "457220f46293"
+ }
+}

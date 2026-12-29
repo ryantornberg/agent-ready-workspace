@@ -1,0 +1,79 @@
+{
+ "version": 1,
+ "template": "advisory-dimension",
+ "label": "docs drift",
+ "branch": "m4/followup",
+ "tip": "775f896c66e397b28d773b63061178f9e5d87f43",
+ "base": "0724164a54bf3738d1f2c6a27a993c68d87cc9ef",
+ "repository": ".",
+ "worktree": "dispatch-775f896c66e3-docs-drift-10438-912",
+ "round": "full-775f896c66e3",
+ "tier": "worker",
+ "model": "opus",
+ "effort": "medium",
+ "tool": "claude-code",
+ "attempt": 1,
+ "counts": true,
+ "whole_branch": false,
+ "inputs": {
+  "dimension": "docs drift",
+  "guide": "steps 1 and 5 of docs/playbooks/impact-analysis.md, step 1 on the change named here and step 5 for the pages likely stale; skip its step 7 offer and its step 8 return, and put any offer in your reply",
+  "base commit": "0724164a54bf3738d1f2c6a27a993c68d87cc9ef",
+  "tip commit": "775f896c66e397b28d773b63061178f9e5d87f43",
+  "request text": "M4's follow-up pull request: the should-fix findings that slices L4, L6 and L5 deferred to \"the follow-up pull request after L5\". Scope, exactly the rows in docs/records/defects.md whose owner is this follow-up:\n- L4: the re-check line that can be skipped (row 123; proposed fix in its register row); `ws.py defects check` after an amend (106, 108, 130) and after a rename (131); tests 125 and 126; the `collect` overwrite (re-collecting an earlier tip after a template change rewrites a good record as not complete) and its page warning (112), with the coordinator's option A as recorded in its row; the plan entries' re-check (107); round 3's row 86 (a deferred security finding or earlier-round blocker needs no sign-off).\n- L6: row 68 (CI described as if a team's copy had it); rows 69 and 64, applying the maintainer's decision Q155: an agent may merge an engine change (`ws.py`, `wslib/`) only from a working copy on main; the three pages, changing the machinery, git-host operations and the review orchestrator, gain the README's exception (Q155 does not say who publishes one; do not invent a rule); rows 74 and 78 (spellings of `ws.py` the hooks miss): this is the third failure of that rule, so under round rule 3 redesign it or cut it.\n- L5: row 74 (teach-back page: push a plan's commit before the teach-back; settle `docs/playbooks/teach-back.md` steps 1 and 6 and `docs/procedure-endings.md` \"When main has moved\").\n- The fast-test timing test `test_the_named_fast_tests_exist_and_finish_well_inside_the_gate`, which failed macOS 3.9 CI on three pull requests from a fixed 10-second wall-clock bound. Make it robust to a slow runner without dropping what it guards.\nScope is frozen to these rows. Anything else found goes to the register, not the diff.",
+  "plan": "docs/plans/m4-fail-closed-guards-review-loop-and-evals.md",
+  "path": "other",
+  "reuse line": "Reuse: searched wslib/ and parts/ for an existing record lookup, a deferral or decline basis check, a reader of a ws.py call and a re-check line reader; found collect.previous with _found and old_names, mark.declined_without_basis with ACCEPTED and _ticket_shown, defects.quoted, and wscalls.starter and ws_arguments; using all of them, adding mark.deferred_without_basis beside the decline check, wscalls.read for the two hooks' one reading, and an at_tip option to collect.previous in place of defects' own lookup, which it removes."
+ },
+ "prompt": "Tier: worker\n\nReview one advisory dimension of a change: docs drift.\nUse steps 1 and 5 of docs/playbooks/impact-analysis.md, step 1 on the change named here and step 5 for the pages likely stale; skip its step 7 offer and its step 8 return, and put any offer in your reply.\nYour working folder holds the code at the tip. The change, git diff 0724164a54bf3738d1f2c6a27a993c68d87cc9ef..775f896c66e397b28d773b63061178f9e5d87f43, is in the file .dispatch/change.diff there.\nThe request it answers, word for word: M4's follow-up pull request: the should-fix findings that slices L4, L6 and L5 deferred to \"the follow-up pull request after L5\". Scope, exactly the rows in docs/records/defects.md whose owner is this follow-up:\n- L4: the re-check line that can be skipped (row 123; proposed fix in its register row); `ws.py defects check` after an amend (106, 108, 130) and after a rename (131); tests 125 and 126; the `collect` overwrite (re-collecting an earlier tip after a template change rewrites a good record as not complete) and its page warning (112), with the coordinator's option A as recorded in its row; the plan entries' re-check (107); round 3's row 86 (a deferred security finding or earlier-round blocker needs no sign-off).\n- L6: row 68 (CI described as if a team's copy had it); rows 69 and 64, applying the maintainer's decision Q155: an agent may merge an engine change (`ws.py`, `wslib/`) only from a working copy on main; the three pages, changing the machinery, git-host operations and the review orchestrator, gain the README's exception (Q155 does not say who publishes one; do not invent a rule); rows 74 and 78 (spellings of `ws.py` the hooks miss): this is the third failure of that rule, so under round rule 3 redesign it or cut it.\n- L5: row 74 (teach-back page: push a plan's commit before the teach-back; settle `docs/playbooks/teach-back.md` steps 1 and 6 and `docs/procedure-endings.md` \"When main has moved\").\n- The fast-test timing test `test_the_named_fast_tests_exist_and_finish_well_inside_the_gate`, which failed macOS 3.9 CI on three pull requests from a fixed 10-second wall-clock bound. Make it robust to a slow runner without dropping what it guards.\nScope is frozen to these rows. Anything else found goes to the register, not the diff.\nThe plan: docs/plans/m4-fail-closed-guards-review-loop-and-evals.md\nThe path: other\nThe author's reuse line: Reuse: searched wslib/ and parts/ for an existing record lookup, a deferral or decline basis check, a reader of a ws.py call and a re-check line reader; found collect.previous with _found and old_names, mark.declined_without_basis with ACCEPTED and _ticket_shown, defects.quoted, and wscalls.starter and ws_arguments; using all of them, adding mark.deferred_without_basis beside the decline check, wscalls.read for the two hooks' one reading, and an at_tip option to collect.previous in place of defects' own lookup, which it removes.\nCheck each finding against the code at the tip before you report it, and mark its evidence verified or inferred.\nYour findings are advisory: label each obvious-fix or decision, and should-fix or nit, never blocker.\nList every finding, nits too. The person is shown five nits and a count of the rest, so put your most useful nits first.\nEdit nothing.\nReply with a table | # | Severity | Kind | Where | Finding | Evidence |, one numbered row per finding. Put any other note before the closing lines.\nEnd the reply with these closing lines, each on a line of its own, where N is the number of rows in your table; for the reuse dimension only, put your guide's line Reuse: searched between these two. Write nothing after the last line.\nFindings: N\nDimension complete: docs drift",
+ "prompt_sha256": "5865fe3e42f4dc06971cbb1e4e2127c31365b6195ef23f327c0d9a69563a5927",
+ "session": "3ab75344-a76b-45f7-82fc-78bed9c535c5",
+ "started": "2026-12-09T15:32:55Z",
+ "limit_seconds": 1800,
+ "ended": "2026-12-09T15:35:33Z",
+ "duration_seconds": 156.2,
+ "outcome": "closed",
+ "reply": "I ran steps 1 and 5 against the change and the tip. I edited nothing.\n\n**Step 1, the targets.** 38 paths, taken from the `diff --git` lines of `.dispatch/change.diff` (verified). The pages it changes are the README, changing the machinery, decision 0023, parts, git-host operations, the review orchestrator, teach-back and procedure endings. It also changes records, `parts/person_only.py`, `parts/review_gate.py` and four `wslib/` modules. The names it adds or changes are `mark.deferred_without_basis`, `wscalls.read` (with `strict`), `collect.previous(..., at_tip=True)` and `defects.newest_record` (verified with grep in `wslib/`).\n\n**Step 5, the pages.** I left out hits under `docs/records/`, `docs/plans/` and `docs/milestones/`, as the step says. None of these names is in INDEX.md's search aliases or in AGENTS.md (verified: the grep for them hits only records and `docs/decisions/0004-the-hook-contract.md`). So no page the `aliases` check holds is stale.\n\nThese pages already agree with the change, so they are not in the table (verified, read): the engine exception in the README's limits (line 263), `docs/playbooks/git-host-operations.md:52,80`, `docs/playbooks/review-orchestrator.md:203` and `docs/procedure-endings.md:74,97`. The rows for `person_only` and `review_gate` in `docs/parts.md` also match how `wslib/wscalls.py` reads a call, broadly to refuse and narrowly to exempt.\n\n**Offer (step 7, put here as asked):** INDEX.md's cross-cutting chains have no row for \"who publishes and merges\". This change had to move six pages in step: changing the machinery, git-host operations, the gate section of the review orchestrator, decision 0023, the push table in procedure endings, and the README's limits. I could propose one chain row naming those six paths. INDEX.md is covered by the eval, so the row would wait for an eval run (inferred: only `INDEX.md:55` mentions git-host operations, and I did not read whether that line is a chain row).\n\n| # | Severity | Kind | Where | Finding | Evidence |\n|---|---|---|---|---|---|\n| 1 | should-fix | obvious-fix | `docs/code-review.md:35`, `:37` | This is the person's own page on settling findings. Step 3 says a deferral only quotes the register row's Where cell. Step 5's list of what the mark refuses ends with \"a deferral names no open register row\". Neither says that a deferred security or architecture finding, or a deferred blocker from an earlier round, now also needs a ticket quote or a person's initials and date. A person following this page gets a refusal the page does not explain. The page's `last-reviewed` is 2026-11-30, so editing it means a review of the whole page. | Verified: read lines 35 and 37. The refusal exists at `wslib/mark.py:647` and `:907`. |\n| 2 | nit | obvious-fix | `docs/templates/defect-register.md:17` | The template's \"when to add a row\" bullet tells an author how to defer, and its only example is a quote of a Where cell. It does not mention the basis rule for security, architecture or blocker findings. It also does not say that the tracker key a `filed` row holds is not that basis, which `review-orchestrator.md:187` now does say. | Verified: read line 17, and `review-orchestrator.md:187`. |\n| 3 | nit | obvious-fix | `docs/playbooks/review-orchestrator.md:45` | The table says `defects check` checks deferrals \"and `python3 ws.py review mark` refuses the same rows\". The mark now refuses more rows than that: a deferral missing its basis. `defects check` does not check the basis. | Verified: `wslib/defects.py:67-86` (`deferred_problem`) has no basis check; `mark.py:907` does. |\n| 4 | nit | obvious-fix | `docs/decisions/0004-the-hook-contract.md:147` | The decision says `review_gate` finds `ws.py` for its record exemption \"as `person_only` does\". Since the redesign, `person_only` reads broadly and `review_gate` reads strictly to exempt, so the two no longer read alike. A dated amendment would fix it. | Verified: `parts/person_only.py:112` calls `wscalls.read(call)`; `parts/review_gate.py:202` calls `_ws(call, strict=True)`; the `wslib/wscalls.py:10-11` docstring describes the split. |\n| 5 | nit | obvious-fix | `docs/decisions/0023-the-merge-policy.md:28` | The Decision bullet \"The hook reads one repository\" still says a command word the hook cannot read is one that comes \"from a variable\". The xargs case is only in the 2026-12-09 amendment at `:40`. The same page now gives two readings, while the `review_gate` row in `docs/parts.md` gives both cases in one place. | Verified: read lines 28 and 40, and the diff of parts.md. |\n| 6 | nit | obvious-fix | `docs/playbooks/teach-back.md:108-117` | Step 6 and `docs/procedure-endings.md:97` add a new rule: an agent never rebases or cherry-picks a commit a teach-back mark names. The page's Rules table has no row for it, though every other rule on the page has one. | Verified: read the Rules table; it has no such row. |\n| 7 | nit | obvious-fix | `README.md:95` (rules table) | The row says flatly that an agent publishes with `ws.py ready` and merges with `ws.py merge`. It names neither exception: workflow changes, and engine changes, which a person publishes and an agent merges only from main. The README's limits at line 263 carry the engine rule, but this row was not touched and reads as unconditional. This was already true before the change. | Verified: read line 95. Inferred: a reader takes the row alone as the rule. |\n| 8 | nit | decision | `AGENTS.md`, the \"Open a pull request as a draft\" rule | \"In this repository the maintainer lets agents do both\" has no exception for engine or workflow changes. The pages now say a person publishes an engine change and an agent merges it only from a working copy on main (Q155). The gap was there before this change. AGENTS.md is covered by the eval, so a fix needs an eval run: batch it, or leave it to the pages it routes to. | Verified: read the AGENTS.md rules table. Inferred: whether the contract should carry the exception is the person's call. |\n\nFindings: 8\nDimension complete: docs drift",
+ "usage": {
+  "input_tokens": 70,
+  "cache_creation_input_tokens": 80111,
+  "cache_read_input_tokens": 2160892,
+  "output_tokens": 16875,
+  "output_tokens_details": {
+   "thinking_tokens": 5145
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 80111,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 2257,
+    "cache_read_input_tokens": 84881,
+    "cache_creation_input_tokens": 319,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 319
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null,
+  "total_cost_usd": 1.4108464
+ },
+ "transcript_sha256": "b369ba12e36d87b807eeaa7ecaea34b8eb337fdeb69a01a409153128d7a39dc2",
+ "writes": [],
+ "reported_model": "claude-opus-5-5",
+ "owner": {
+  "pid": 10438,
+  "host": "457220f46293"
+ }
+}

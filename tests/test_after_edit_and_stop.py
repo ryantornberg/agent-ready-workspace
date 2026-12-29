@@ -349,10 +349,64 @@ class EngineTests(unittest.TestCase):
                 self.assertTrue((ROOT / (name.replace(".", "/") + ".py")).is_file(), name)
         started = time.monotonic()
         done = subprocess.run([sys.executable, "-m", "unittest", "-b", *entry["tests"]], cwd=ROOT, capture_output=True)
+        took = time.monotonic() - started
         self.assertEqual(done.returncode, 0, done.stderr.decode("utf-8", "replace")[-2000:])
-        if os.name != "nt":     # starting processes costs several times more there; hook_cases.py reports it only
-            self.assertLess(time.monotonic() - started, 10, "the fast tests leave the check too little of the 20 seconds")
+        if os.name != "nt" and took >= FAST_TESTS_SECONDS:     # Windows starts processes several times slower;
+            # hook_cases.py reports it only. Past half the gate's 20 seconds, the bound grows on a machine slower than
+            # the one it was set on, in proportion to a piece of work shaped like these tests, timed now; never past
+            # three quarters of the deadline that stops them, `gate.SECONDS`. A slow CI runner took 10.2 seconds
+            # where that machine takes 4 (macOS, Python 3.9, pull request 81, the first run).
+            reference = _reference_seconds()
+            allowed = _allowed(reference)
+            self.assertLess(took, allowed, f"the fast tests leave the check too little of the {gates.SECONDS} seconds: "
+                                           f"{took:.1f}s against {allowed:.1f}s on a machine "
+                                           f"{reference / REFERENCE_SECONDS:.1f} times as slow as the reference")
 
+    def test_the_bound_grows_with_the_machine_and_stops_short_of_the_deadline(self):
+        """The follow-up's review, round 2, rows 67 and 68: the bound runs only on a slow suite, so it is tested here
+        with set times. The 10.2 seconds pull request 81 took fails on a machine as fast as the reference, and
+        passes on one 1.3 times as slow; no machine gets past three quarters of the deadline."""
+        self.assertEqual(_allowed(REFERENCE_SECONDS * 0.5), FAST_TESTS_SECONDS)
+        self.assertEqual(_allowed(REFERENCE_SECONDS), FAST_TESTS_SECONDS)
+        self.assertFalse(10.2 < _allowed(REFERENCE_SECONDS))
+        self.assertTrue(10.2 < _allowed(REFERENCE_SECONDS * 1.3))
+        self.assertEqual(_allowed(REFERENCE_SECONDS * 3), gates.SECONDS * 0.75)
+
+    def test_the_reference_work_runs(self):
+        """The bound above reads it only on a slow run, so a fault in it would first show on a slow CI runner."""
+        self.assertGreater(_reference_seconds(), 0)
+
+
+FAST_TESTS_SECONDS = 10     # the fast tests' share of the gate's 20 seconds, on the reference machine
+REFERENCE_SECONDS = 0.10    # what `_reference_seconds` took there, macOS on Apple silicon, Python 3.9: 0.103 s in
+#                             each of five runs on 2026-12-09, when the fast tests took 3.9 s
+GIT = ("git", "-c", "user.name=t", "-c", "user.email=t@example.com", "-c", "commit.gpgsign=false",
+       "-c", "core.hooksPath=/dev/null")
+
+
+def _allowed(reference):
+    """The seconds the fast tests may take on a machine that took reference seconds at the reference work."""
+    return min(gates.SECONDS * 0.75, FAST_TESTS_SECONDS * max(1.0, reference / REFERENCE_SECONDS))
+
+
+def _reference_seconds():
+    """The middle of three timings of a piece of work shaped like the fast tests, which spend most of their time
+    starting processes and running git on small repositories: four new interpreters, then a repository made, a file
+    written and committed. It is timed right after the suite, so a runner slow only for a while is read then (the
+    follow-up's review, rows 2, 6 and 32)."""
+    times = []
+    for _ in range(3):
+        with tempfile.TemporaryDirectory() as folder:
+            started = time.monotonic()
+            for _ in range(4):
+                subprocess.run([sys.executable, "-c", "import json, re, pathlib, subprocess"], check=True,
+                               capture_output=True)
+            subprocess.run([*GIT, "init", "-q", folder], check=True, capture_output=True)
+            pathlib.Path(folder, "a.txt").write_text("a\n", encoding="utf-8")
+            subprocess.run([*GIT, "-C", folder, "add", "a.txt"], check=True, capture_output=True)
+            subprocess.run([*GIT, "-C", folder, "commit", "-q", "-m", "a"], check=True, capture_output=True)
+            times.append(time.monotonic() - started)
+    return sorted(times)[1]
 
 if __name__ == "__main__":
     unittest.main()

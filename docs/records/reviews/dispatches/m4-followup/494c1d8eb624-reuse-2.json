@@ -1,0 +1,79 @@
+{
+ "version": 1,
+ "template": "advisory-dimension",
+ "label": "reuse",
+ "branch": "m4/followup",
+ "tip": "494c1d8eb62469b382ed2c5d185b7e1b2a296902",
+ "base": "0724164a54bf3738d1f2c6a27a993c68d87cc9ef",
+ "repository": ".",
+ "worktree": "dispatch-494c1d8eb624-reuse-86755-2912",
+ "round": "full-494c1d8eb624",
+ "tier": "worker",
+ "model": "opus",
+ "effort": "medium",
+ "tool": "claude-code",
+ "attempt": 2,
+ "counts": true,
+ "whole_branch": false,
+ "inputs": {
+  "dimension": "reuse",
+  "guide": "steps 2 to 4 of the reviewer's steps in docs/playbooks/reuse-checklist.md",
+  "base commit": "0724164a54bf3738d1f2c6a27a993c68d87cc9ef",
+  "tip commit": "494c1d8eb62469b382ed2c5d185b7e1b2a296902",
+  "request text": "M4's follow-up pull request: the should-fix findings that slices L4, L6 and L5 deferred to \"the follow-up pull request after L5\". Scope, exactly the rows in docs/records/defects.md whose owner is this follow-up:\n- L4: the re-check line that can be skipped (row 123; proposed fix in its register row); `ws.py defects check` after an amend (106, 108, 130) and after a rename (131); tests 125 and 126; the `collect` overwrite (re-collecting an earlier tip after a template change rewrites a good record as not complete) and its page warning (112), with the coordinator's option A as recorded in its row; the plan entries' re-check (107); round 3's row 86 (a deferred security finding or earlier-round blocker needs no sign-off).\n- L6: row 68 (CI described as if a team's copy had it); rows 69 and 64, applying the maintainer's decision Q155: an agent may merge an engine change (`ws.py`, `wslib/`) only from a working copy on main; the three pages, changing the machinery, git-host operations and the review orchestrator, gain the README's exception (Q155 does not say who publishes one; do not invent a rule); rows 74 and 78 (spellings of `ws.py` the hooks miss): this is the third failure of that rule, so under round rule 3 redesign it or cut it.\n- L5: row 74 (teach-back page: push a plan's commit before the teach-back; settle `docs/playbooks/teach-back.md` steps 1 and 6 and `docs/procedure-endings.md` \"When main has moved\").\n- The fast-test timing test `test_the_named_fast_tests_exist_and_finish_well_inside_the_gate`, which failed macOS 3.9 CI on three pull requests from a fixed 10-second wall-clock bound. Make it robust to a slow runner without dropping what it guards.\nScope is frozen to these rows. Anything else found goes to the register, not the diff.",
+  "plan": "docs/plans/m4-fail-closed-guards-review-loop-and-evals.md",
+  "path": "other",
+  "reuse line": "Reuse: searched wslib/ and parts/ for an existing record lookup, a deferral or decline basis check, a reader of a ws.py call and a re-check line reader; found collect.previous with _found and old_names, mark.declined_without_basis with ACCEPTED and _ticket_shown, defects.quoted, and wscalls.starter and ws_arguments; using all of them, adding mark.deferred_without_basis beside the decline check, wscalls.read for the two hooks' one reading, and an at_tip option to collect.previous in place of defects' own lookup, which it removes."
+ },
+ "prompt": "Tier: worker\n\nReview one advisory dimension of a change: reuse.\nUse steps 2 to 4 of the reviewer's steps in docs/playbooks/reuse-checklist.md.\nYour working folder holds the code at the tip. The change, git diff 0724164a54bf3738d1f2c6a27a993c68d87cc9ef..494c1d8eb62469b382ed2c5d185b7e1b2a296902, is in the file .dispatch/change.diff there.\nThe request it answers, word for word: M4's follow-up pull request: the should-fix findings that slices L4, L6 and L5 deferred to \"the follow-up pull request after L5\". Scope, exactly the rows in docs/records/defects.md whose owner is this follow-up:\n- L4: the re-check line that can be skipped (row 123; proposed fix in its register row); `ws.py defects check` after an amend (106, 108, 130) and after a rename (131); tests 125 and 126; the `collect` overwrite (re-collecting an earlier tip after a template change rewrites a good record as not complete) and its page warning (112), with the coordinator's option A as recorded in its row; the plan entries' re-check (107); round 3's row 86 (a deferred security finding or earlier-round blocker needs no sign-off).\n- L6: row 68 (CI described as if a team's copy had it); rows 69 and 64, applying the maintainer's decision Q155: an agent may merge an engine change (`ws.py`, `wslib/`) only from a working copy on main; the three pages, changing the machinery, git-host operations and the review orchestrator, gain the README's exception (Q155 does not say who publishes one; do not invent a rule); rows 74 and 78 (spellings of `ws.py` the hooks miss): this is the third failure of that rule, so under round rule 3 redesign it or cut it.\n- L5: row 74 (teach-back page: push a plan's commit before the teach-back; settle `docs/playbooks/teach-back.md` steps 1 and 6 and `docs/procedure-endings.md` \"When main has moved\").\n- The fast-test timing test `test_the_named_fast_tests_exist_and_finish_well_inside_the_gate`, which failed macOS 3.9 CI on three pull requests from a fixed 10-second wall-clock bound. Make it robust to a slow runner without dropping what it guards.\nScope is frozen to these rows. Anything else found goes to the register, not the diff.\nThe plan: docs/plans/m4-fail-closed-guards-review-loop-and-evals.md\nThe path: other\nThe author's reuse line: Reuse: searched wslib/ and parts/ for an existing record lookup, a deferral or decline basis check, a reader of a ws.py call and a re-check line reader; found collect.previous with _found and old_names, mark.declined_without_basis with ACCEPTED and _ticket_shown, defects.quoted, and wscalls.starter and ws_arguments; using all of them, adding mark.deferred_without_basis beside the decline check, wscalls.read for the two hooks' one reading, and an at_tip option to collect.previous in place of defects' own lookup, which it removes.\nCheck each finding against the code at the tip before you report it, and mark its evidence verified or inferred.\nYour findings are advisory: label each obvious-fix or decision, and should-fix or nit, never blocker.\nList every finding, nits too. The person is shown five nits and a count of the rest, so put your most useful nits first.\nEdit nothing.\nReply with a table | # | Severity | Kind | Where | Finding | Evidence |, one numbered row per finding. Put any other note before the closing lines.\nEnd the reply with these closing lines, each on a line of its own, where N is the number of rows in your table; for the reuse dimension only, put your guide's line Reuse: searched between these two. Write nothing after the last line.\nFindings: N\nDimension complete: reuse",
+ "prompt_sha256": "cb1ce756833312e9ab2337905dcc5849137e0a28a80ed5f98b1831ce205838a2",
+ "session": "9437c647-f6db-4e03-a949-7e60d36503e8",
+ "started": "2026-12-09T16:28:50Z",
+ "limit_seconds": 1800,
+ "ended": "2026-12-09T16:30:09Z",
+ "duration_seconds": 78.5,
+ "outcome": "closed",
+ "reply": "I found 6 reuse findings, all nits; none is should-fix. The author's searched line holds up: every helper it names (`collect.previous`, `_found`, `old_names`, `ACCEPTED`, `_ticket_shown`, `defects.quoted`, `wscalls.starter`, `ws_arguments`) is called at the tip (verified, by Grep). The old copies are gone: `defects.branch_records`, `review_gate._ws` and `wscalls.script` have no remaining callers (verified, Grep returns nothing). The decline and deferral checks share one new `_basis_missing` instead of copying each other's body, so that is not copy-and-tweak (verified, `wslib/mark.py` around line 621). I found no rule page, decision record or plan prescription that the change goes around (inferred; I did not open each rule page under `docs/rules/`).\n\n| # | Severity | Kind | Where | Finding | Evidence |\n|---|---|---|---|---|---|\n| 1 | nit | decision | `wslib/defects.py:61` | Scattered value: the new `QUOTES` tuple (straight and curly double quotes) restates the pair that `defects.QUOTED` already spells out at line 23, in the same file. `mark.QUOTE` at `wslib/mark.py:82` spells it a third time. Giving the pair one home, with the two regexes built from `QUOTES`, would be a change of its own (tokenize-then-swap). | Verified: Grep for `\\u201c\\|\\u201d\\|“` across `wslib/`, `parts/` and `tools/` finds 3 definitions of the pair (defects.py:23, defects.py:61, mark.py:82), plus one character class at mark.py:680. |\n| 2 | nit | obvious-fix | `wslib/wscalls.py:43-46, 55-58` | Repeated logic: the new `starters` opens with the same two tests as `starter`: is the program a starter, and is the program a runner. Both functions now carry this gate. A small shared helper, or `starter` calling `starters`' gate, would keep the two readings from drifting apart. | Verified: Grep for `program_name(words[0])` in `wscalls.py` finds 4 lines, at 43, 45, 55 and 57, two in each function. |\n| 3 | nit | obvious-fix | `wslib/mark.py:905` | Repeated logic: the new `earlier_blocker` tests `rank.get(row[0], 0) >= collects.RANK[\"blocker\"]` once per row. The loop at line 889, a few lines earlier, already makes the same blocker test over the reported rows. Building the set of blocker rows once from `rank` would serve both loops. | Verified: mark.py:889 `rank.get(str(number), 0) < collects.RANK[\"blocker\"]` and mark.py:905 `rank.get(row[0], 0) >= collects.RANK[\"blocker\"]`. A third form of the test is at collect.py:590. |\n| 4 | nit | decision | `wslib/collect.py:212-214` | Repeated logic: the new `_recheck_header` spots a table header by looking for a named column (`verdict`). `finding_rows` does the same inline at collect.py:112 (`#` and `severity`). A shared helper such as `_header(fields, name)` could serve both. The two tests differ slightly: one requires `#` first, the other only no digit in the first cell. | Verified: Grep for `_plain(c) == \"` and `_plain(field) == \"` in `wslib/` finds exactly these 2 places. |\n| 5 | nit | decision | `wslib/collect.py:836-843` | Repeated logic: the new `_was_complete` tests a completion record for `tip == X and complete is True`. `mark.py:436` applies the same test, plus `whole_branch_pass`, to a completion record. Mark reads its copy from a commit through `source`, and collect reads a file, so only the test itself could be shared. | Verified that both tests exist (collect.py:843, mark.py:436). That sharing would be awkward because the two read from different sources is inferred. |\n| 6 | nit | decision | `wslib/collect.py:390, 443` | One-user abstraction: the new `at_tip` option on `_found` and `previous` has one caller, `defects.newest_record`, and I found no second one planned. This is the \"extend it where it stands\" route that checklist step 3 prescribes, and it deletes defects' own lookup, so I recommend keeping it. I record it only because the pattern's evidence is present. | Verified: Grep for `at_tip` in `*.py` finds one caller, `wslib/defects.py:112`. That the plan names no second caller is inferred: I did not read the whole plan. |\n\nOther notes:\n- The new `wscalls.read` also has one caller (`parts/review_gate.py:194`), verified. It moves review_gate's removed `_ws` into the shared module beside `readings` and adds the narrow-vs-broad split. Because it is a move rather than a new interface, I did not report it as a one-user abstraction (inferred judgement).\n- Test code and the `.cases.json` files are exempt from extraction under the checklist, and I did not search them for duplicates.\n\nFindings: 6\nReuse: searched symbol names, key verbs and literals with Grep across wslib/, parts/ and tools/, and sibling files in wslib/ and parts/ (INDEX.md's cross-cutting chains not run); 6 findings, 4 of them debt.\nDimension complete: reuse",
+ "usage": {
+  "input_tokens": 22,
+  "cache_creation_input_tokens": 30323,
+  "cache_read_input_tokens": 389063,
+  "output_tokens": 8562,
+  "output_tokens_details": {
+   "thinking_tokens": 3181
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 30323,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 1844,
+    "cache_read_input_tokens": 47567,
+    "cache_creation_input_tokens": 902,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 902
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null,
+  "total_cost_usd": 0.4917245999999999
+ },
+ "transcript_sha256": "82f30ee202a5ed2b8f6d2bb91860a9ad40e1f44bcd91f3f211f9dd8a2076de57",
+ "writes": [],
+ "reported_model": "claude-opus-5-5",
+ "owner": {
+  "pid": 86755,
+  "host": "457220f46293"
+ }
+}
