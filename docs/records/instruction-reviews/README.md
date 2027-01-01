@@ -485,6 +485,45 @@ A class is counted from a record's findings, leaving out a finding the author de
 | [2026-12-08-l4r3-architecture-review.md](2026-12-08-l4r3-architecture-review.md) | `docs/playbooks/architecture-review.md` | step |
 | [2026-12-08-l4r3-review-orchestrator.md](2026-12-08-l4r3-review-orchestrator.md) | `docs/playbooks/review-orchestrator.md` | step, enforcement |
 | [2026-12-08-l4r4-review-orchestrator.md](2026-12-08-l4r4-review-orchestrator.md) | `docs/playbooks/review-orchestrator.md` | contradiction |
+| [2026-12-07-h0b-agents.md](2026-12-07-h0b-agents.md) | `AGENTS.md` | contradiction, enforcement |
+| [2026-12-07-h0b-index.md](2026-12-07-h0b-index.md) | `INDEX.md` | trigger |
+| [2026-12-07-h0b-readme.md](2026-12-07-h0b-readme.md) | `README.md` | contradiction, enforcement |
+| [2026-12-07-h0b-evals-readme.md](2026-12-07-h0b-evals-readme.md) | `evals/README.md` | contradiction, step, enforcement |
+| [2026-12-07-h0b-kit-seed-evals-readme.md](2026-12-07-h0b-kit-seed-evals-readme.md) | `kit/seed/evals-README.md` | contradiction, step, trigger |
+| [2026-12-07-h0b-0006-what-proven-means.md](2026-12-07-h0b-0006-what-proven-means.md) | `docs/decisions/0006-what-proven-means.md` | contradiction, step, enforcement |
+| [2026-12-07-h0b-changing-the-machinery.md](2026-12-07-h0b-changing-the-machinery.md) | `docs/changing-the-machinery.md` | contradiction, step, trigger, enforcement |
+| [2026-12-07-h0b-parts.md](2026-12-07-h0b-parts.md) | `docs/parts.md` | contradiction, enforcement |
+| [2026-12-07-h0b-orchestration.md](2026-12-07-h0b-orchestration.md) | `docs/orchestration.md` | contradiction |
+| [2026-12-07-h0b-debugging.md](2026-12-07-h0b-debugging.md) | `docs/playbooks/debugging.md` | step |
+| [2026-12-07-h0b-red-team-review.md](2026-12-07-h0b-red-team-review.md) | `docs/playbooks/red-team-review.md` | enforcement |
+| [2026-12-07-h0b-size-the-work.md](2026-12-07-h0b-size-the-work.md) | `docs/size-the-work.md` | contradiction |
+| [2026-12-07-h0b-hand-off-plan.md](2026-12-07-h0b-hand-off-plan.md) | `docs/templates/hand-off-plan.md` | step |
+| [2026-12-07-h0b-milestone-record.md](2026-12-07-h0b-milestone-record.md) | `docs/templates/milestone-record.md` | step |
+| [2026-12-07-h0b-0014-three-tiers-bound-in-one-place.md](2026-12-07-h0b-0014-three-tiers-bound-in-one-place.md) | `docs/decisions/0014-three-tiers-bound-in-one-place.md` | step |
+| [2026-12-08-h0b-evals-readme.md](2026-12-08-h0b-evals-readme.md) | `evals/README.md` | enforcement |
+| [2026-12-08-h0b-0004-the-hook-contract.md](2026-12-08-h0b-0004-the-hook-contract.md) | `docs/decisions/0004-the-hook-contract.md` | contradiction |
+| [2026-12-08-h0b-glossary.md](2026-12-08-h0b-glossary.md) | `docs/glossary.md` | contradiction |
+| [2026-12-08-h0b-kit-seed-evals-readme.md](2026-12-08-h0b-kit-seed-evals-readme.md) | `kit/seed/evals-README.md` | none |
+| [2026-12-08-h0b-round2-evals-readme.md](2026-12-08-h0b-round2-evals-readme.md) | `evals/README.md` | contradiction, enforcement, step |
+| [2026-12-08-h0b-round2-kit-seed-evals-readme.md](2026-12-08-h0b-round2-kit-seed-evals-readme.md) | `kit/seed/evals-README.md` | step |
+| [2026-12-08-h0b-round2-parts.md](2026-12-08-h0b-round2-parts.md) | `docs/parts.md` | enforcement |
+| [2026-12-08-h0b-round3-evals-readme.md](2026-12-08-h0b-round3-evals-readme.md) | `evals/README.md` | enforcement, step |
+| [2026-12-08-h0b-join-readme.md](2026-12-08-h0b-join-readme.md) | `README.md` | contradiction, enforcement |
+| [2026-12-08-h0b-join-changing-the-machinery.md](2026-12-08-h0b-join-changing-the-machinery.md) | `docs/changing-the-machinery.md` | enforcement |
+| [2026-12-08-h0b-join-glossary.md](2026-12-08-h0b-join-glossary.md) | `docs/glossary.md` | none |
+| [2026-12-08-h0b-join-orchestration.md](2026-12-08-h0b-join-orchestration.md) | `docs/orchestration.md` | none |
+| [2026-12-08-h0b-join-parts.md](2026-12-08-h0b-join-parts.md) | `docs/parts.md` | none |
+| [2026-12-08-h0b-join-red-team-review.md](2026-12-08-h0b-join-red-team-review.md) | `docs/playbooks/red-team-review.md` | contradiction |
+| [2026-12-08-h0b-join-milestone-record.md](2026-12-08-h0b-join-milestone-record.md) | `docs/templates/milestone-record.md` | step |
+| [2026-12-08-h0b-join-evals-readme.md](2026-12-08-h0b-join-evals-readme.md) | `evals/README.md` | step, trigger |
+| [2026-12-08-h0b-interrupted-evals-readme.md](2026-12-08-h0b-interrupted-evals-readme.md) | `evals/README.md` | enforcement, step |
+| [2026-12-08-h0b-results-evals-readme.md](2026-12-08-h0b-results-evals-readme.md) | `evals/README.md` | contradiction, enforcement |
+| [2026-12-09-h1-join-readme.md](2026-12-09-h1-join-readme.md) | `README.md` | contradiction |
+| [2026-12-09-h1-join-changing-the-machinery.md](2026-12-09-h1-join-changing-the-machinery.md) | `docs/changing-the-machinery.md` | contradiction, enforcement, placement |
+| [2026-12-09-h1-join-0004.md](2026-12-09-h1-join-0004.md) | `docs/decisions/0004-the-hook-contract.md` | enforcement |
+| [2026-12-09-h1-join-parts.md](2026-12-09-h1-join-parts.md) | `docs/parts.md` | none |
+| [2026-12-09-h1-r3-evals-readme.md](2026-12-09-h1-r3-evals-readme.md) | `evals/README.md` | contradiction, step |
+| [2026-12-09-h1-r3-readme.md](2026-12-09-h1-r3-readme.md) | `README.md` | contradiction |
 | [2026-12-07-l5-teach-back.md](2026-12-07-l5-teach-back.md) | `docs/playbooks/teach-back.md` | contradiction, step, enforcement, placement |
 | [2026-12-07-l5-0024-teach-back.md](2026-12-07-l5-0024-teach-back.md) | `docs/decisions/0024-teach-back.md` | contradiction |
 | [2026-12-07-l5-readme.md](2026-12-07-l5-readme.md) | `README.md` | none |
@@ -544,3 +583,11 @@ A class is counted from a record's findings, leaving out a finding the author de
 | [2026-12-09-m4f3-0004-the-hook-contract.md](2026-12-09-m4f3-0004-the-hook-contract.md) | `docs/decisions/0004-the-hook-contract.md` | none |
 | [2026-12-09-m4f3-review-orchestrator.md](2026-12-09-m4f3-review-orchestrator.md) | `docs/playbooks/review-orchestrator.md` | none |
 | [2026-12-09-m4f3-0024-teach-back.md](2026-12-09-m4f3-0024-teach-back.md) | `docs/decisions/0024-teach-back.md` | contradiction |
+| [2026-12-29-h1-join2-readme.md](2026-12-29-h1-join2-readme.md) | `README.md` | contradiction |
+| [2026-12-29-h1-join2-changing-the-machinery.md](2026-12-29-h1-join2-changing-the-machinery.md) | `docs/changing-the-machinery.md` | none |
+| [2026-12-29-h1-join2-0004.md](2026-12-29-h1-join2-0004.md) | `docs/decisions/0004-the-hook-contract.md` | none |
+| [2026-12-29-h1-join2-orchestration.md](2026-12-29-h1-join2-orchestration.md) | `docs/orchestration.md` | contradiction |
+| [2026-12-29-h1-join2-parts.md](2026-12-29-h1-join2-parts.md) | `docs/parts.md` | none |
+| [2026-12-29-h1-join2-size-the-work.md](2026-12-29-h1-join2-size-the-work.md) | `docs/size-the-work.md` | none |
+| [2026-12-29-h1-join2-hand-off-plan.md](2026-12-29-h1-join2-hand-off-plan.md) | `docs/templates/hand-off-plan.md` | none |
+| [2026-12-29-h1-join2-kit-seed-evals-readme.md](2026-12-29-h1-join2-kit-seed-evals-readme.md) | `kit/seed/evals-README.md` | none |

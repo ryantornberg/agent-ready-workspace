@@ -1,0 +1,77 @@
+{
+ "version": 1,
+ "template": "instruction-review",
+ "label": "instruction-review",
+ "branch": "m4/h",
+ "tip": "6e93953d8c2e05f9178f55aff11286a8187495c6",
+ "base": null,
+ "repository": ".",
+ "worktree": "dispatch-6e93953d8c2e-instruction-review-5168-3744",
+ "round": null,
+ "tier": "driver",
+ "model": "opus",
+ "effort": "high",
+ "tool": "claude-code",
+ "attempt": 1,
+ "counts": false,
+ "whole_branch": false,
+ "inputs": {
+  "pages": "docs/decisions/0014-three-tiers-bound-in-one-place.md",
+  "record paths": "docs/records/instruction-reviews/2026-12-07-h0b-0014-three-tiers-bound-in-one-place.md",
+  "base commit": "cec530871ce7f739e9cff0b148bdf9e279ec7c21",
+  "date": "2026-12-07"
+ },
+ "prompt": "Tier: driver\n\nRun an instruction review, as docs/playbooks/instruction-review.md says from its step 3 to the end of its section \"The record\", on these guidance pages: docs/decisions/0014-three-tiers-bound-in-one-place.md\nYour working folder holds them as the author left them. The change, git diff cec530871ce7f739e9cff0b148bdf9e279ec7c21 with those pages, is in the file .dispatch/change.diff there. Read each page beside the files loaded with it: AGENTS.md, INDEX.md and the pages they link to.\nWrite one record per page, at these paths in the same order: docs/records/instruction-reviews/2026-12-07-h0b-0014-three-tiers-bound-in-one-place.md. Use 2026-12-07 as each record's date.\nEdit nothing else.\nReply with each record's path and its count of findings per class.\nEnd the reply with this line, and write nothing after it:\nInstruction review complete",
+ "prompt_sha256": "cd1837d5a09d95d035c75ebda758ab24eea533c12e32bf43cf64853deadcebf9",
+ "session": "b86fbee0-1615-4158-8fc4-087a84a13e6e",
+ "started": "2026-12-07T14:14:18Z",
+ "limit_seconds": 1800,
+ "ended": "2026-12-07T14:15:54Z",
+ "duration_seconds": 95.6,
+ "outcome": "closed",
+ "reply": "The review is finished, but `python3 ws.py check` still fails with 4 errors. I'm leaving all four, because fixing them is outside this review: I was told to edit nothing but the record.\n\n- **`review_index`, 1 error:** the new record has no row in `docs/records/instruction-reviews/README.md`. Adding it is the author's job, in step 5 of the playbook. The row to add:\n  `| [2026-12-07-h0b-0014-three-tiers-bound-in-one-place.md](2026-12-07-h0b-0014-three-tiers-bound-in-one-place.md) | docs/decisions/0014-three-tiers-bound-in-one-place.md | step |`, with the page path in backticks like the other rows.\n- **`eval_record`, 3 errors:** the recorded runs for `big-report`, `fix-a-bug` and `nightly-job` are out of date. My record didn't cause this. `evals/README.md` says M4's harness changes made them stale until the R3 recording replaces them in the same pull request. New runs need the maintainer's yes to a run count.\n\nThe hook's output doesn't list the broken link I reported. That fits the finding, since the link works here and would fail only in an instance made from the kit (inferred; I have no shell to test one).\n\n**Record:** `docs/records/instruction-reviews/2026-12-07-h0b-0014-three-tiers-bound-in-one-place.md`\n\n**Findings per class:** `step` 1 (blocking); `contradiction` 0, `trigger` 0, `enforcement` 0, `placement` 0, `eval-case` 0.\n\nInstruction review complete",
+ "usage": {
+  "input_tokens": 16,
+  "cache_creation_input_tokens": 111785,
+  "cache_read_input_tokens": 528944,
+  "output_tokens": 10069,
+  "output_tokens_details": {
+   "thinking_tokens": 1551
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 111785,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 538,
+    "cache_read_input_tokens": 115337,
+    "cache_creation_input_tokens": 2044,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 2044
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null,
+  "total_cost_usd": 1.2015128000000002
+ },
+ "transcript_sha256": "5d2d0a0b5bc2c61e23800e71c902086159286ba41cf60864ee786895ade80ffd",
+ "writes": [
+  "docs/records/instruction-reviews/2026-12-07-h0b-0014-three-tiers-bound-in-one-place.md"
+ ],
+ "reported_model": "claude-opus-5-5",
+ "owner": {
+  "pid": 5168,
+  "host": "457220f46293"
+ }
+}

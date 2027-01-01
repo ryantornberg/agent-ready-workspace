@@ -49,8 +49,10 @@ refuses. A base whose grade.py cannot be read or cannot re-grade is a difference
 regrade_records(root), and its lines are read as "<record>: <arm> <transcript>: ...", so that call and that form
 must stay; a line in another form is kept.
 
---stamp: when neither copy finds a difference, write the grader hash into every record whose hash over what an
-agent is given is current, as the eval_record check computes both. A record already stale stays as it is. With
+--stamp: when neither copy finds a difference, write the grader hash into every record whose hash over what its arms
+share, the case among them, is current, as the eval_record check computes both. What one arm is given changes no
+grade, so an arm that must be recorded again does not stop the stamp, and run.py --arm needs it first. A record whose
+shared files changed stays as it is, as does one made before M4's slice H0b. With
 a difference it writes nothing: a grading rule is not changed after the runs it grades, so the case is recorded
 again. A change to grade.py itself is never stamped onto runs graded before it, since this grade.py would judge
 its own change: when grade.py differs from the base's, a record that held a grader hash at the base is stamped
@@ -165,9 +167,10 @@ def grade(case, actions, root=ROOT):
 
 
 def record_paths(root=ROOT):
-    """The gated records, the baselines, and the one-time arms' records: each is re-graded from its transcripts."""
+    """The gated records, the baselines, one for each milestone since M4, and the one-time arms' records: each is
+    re-graded from its transcripts."""
     runs = pathlib.Path(root) / "evals" / "runs"
-    return sorted(runs.glob("*/record.json")) + sorted(runs.glob("*/baseline/record.json")) \
+    return sorted(runs.glob("*/record.json")) + sorted(runs.glob("*/baseline/**/record.json")) \
         + sorted(runs.glob("*/one-time/*/record.json"))
 
 
@@ -338,7 +341,7 @@ def regrade_with_base(root, base):
 
 
 def stamp(root, differences, grader_changed=False, new=(), base=None):
-    """Write the grader hash into each record whose hash over what an agent is given is current, when no grade
+    """Write the grader hash into each record whose hash over what its arms share is current, when no grade
     differs. When grade.py differs from the base's, not into a record that held a grader hash at the base unless
     its every run is in new, the runs recorded since the base. Returns (stamped, left, refused), each a list of lines; writes nothing when differences is not
     empty."""
@@ -349,18 +352,17 @@ def stamp(root, differences, grader_changed=False, new=(), base=None):
     if str(root / "evals") not in sys.path:
         sys.path.insert(0, str(root / "evals"))
     import run as harness            # the harness's own hash, the one run.py writes; it loads the eval_record check
-    checks, paths = harness.eval_record, harness.workspace_files(root)
-    known, stamped, left = set(paths), [], []
+    stamped, left = [], []
     for record_path in record_paths(root):
         where = record_path.relative_to(root).as_posix()
         record = json.loads(record_path.read_text(encoding="utf-8"))
         try:
-            _, digest = harness.covered(record["case"], root)
+            covered = harness.Covered(record["case"], root)
         except (OSError, ValueError, KeyError, TypeError) as error:
             left.append(f"{where}: its case cannot be hashed ({error}), so it was left as it is")
             continue
-        if record.get("guidance_sha256") != digest:
-            left.append(f"{where}: stale, since what an agent is given changed after its runs; left as it is")
+        if record.get("shared_sha256") != covered.shared_hash:
+            left.append(f"{where}: stale, since what its arms share changed after its runs; left as it is")
             continue
         folder = record_path.parent.relative_to(root).as_posix()
         runs = [f"{folder}/{run.get('transcript')}" for given in record.get("arms", {}).values()
@@ -369,26 +371,23 @@ def stamp(root, differences, grader_changed=False, new=(), base=None):
         if isinstance(at_base, dict) and "grader_sha256" in at_base and not all(run in new for run in runs):
             if record_path.parent.name == record["case"] and record_path.parent.parent.name == "runs":
                 refused.append(f"{where}: not stamped: evals/grade.py differs from the base commit's, and its runs "
-                               f"were graded before that change; record case {record['case']} again, then stamp")
+                               f"were graded before that change; record case {record['case']} again, every arm")
             else:                    # a one-time arm's record or a baseline: the gate never reads it
                 left.append(f"{where}: left as it is: evals/grade.py differs from the base commit's, and its runs were "
                             f"graded before that change; the gate does not read a one-time or baseline record, so "
                             f"this does not fail the stamp")
             continue
-        case = harness.load_case(record["case"], root)
-        files = checks.grading_files(case, paths, lambda path: harness.read_text(root, path), "evals")
-        missing = [f for f in files if f not in known]
-        if missing:
-            left.append(f"{where}: a grading file is missing ({missing[0]}); left as it is")
+        if covered.missing:
+            left.append(f"{where}: a grading file is missing ({covered.missing[0]}); left as it is")
             continue
-        grader = checks.grader_hash({f: harness.read_text(root, f) for f in files})
+        files, grader = covered.grading, covered.grader_hash
         if record.get("grader_sha256") == grader and record.get("grader_covers") == files:
             continue
         written = {}
         for key, value in record.items():
             if key not in ("grader_covers", "grader_sha256"):
                 written[key] = value
-            if key == "guidance_sha256":
+            if key == "shared_sha256":
                 written.update({"grader_covers": files, "grader_sha256": grader})
         record_path.write_text(json.dumps(written, indent=2) + "\n", encoding="utf-8")
         stamped.append(where)

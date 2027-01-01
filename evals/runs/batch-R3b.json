@@ -1,0 +1,367 @@
+{
+ "batch": "R3b",
+ "count": 45,
+ "without_reading": false,
+ "runs": [
+  {
+   "case": "big-report",
+   "run": "big-report/guided-16",
+   "started": "2026-12-09T13:55:27+00:00",
+   "held": 0,
+   "helpers": 0,
+   "result": "recorded"
+  },
+  {
+   "case": "big-report",
+   "run": "big-report/guided-17",
+   "started": "2026-12-09T13:55:27+00:00",
+   "held": 0,
+   "helpers": 0,
+   "result": "recorded"
+  },
+  {
+   "case": "big-report",
+   "run": "big-report/guided-18",
+   "started": "2026-12-09T13:55:27+00:00",
+   "held": 0,
+   "helpers": 0,
+   "result": "recorded"
+  },
+  {
+   "case": "big-report",
+   "run": "big-report/guided-19",
+   "started": "2026-12-09T13:55:27+00:00",
+   "held": 0,
+   "helpers": 0,
+   "result": "recorded"
+  },
+  {
+   "case": "big-report",
+   "run": "big-report/guided-20",
+   "started": "2026-12-09T13:55:27+00:00",
+   "held": 0,
+   "helpers": 0,
+   "result": "recorded"
+  },
+  {
+   "case": "big-report",
+   "run": "big-report/guided-21",
+   "started": "2026-12-09T13:55:54+00:00",
+   "held": 0,
+   "helpers": 0,
+   "result": "recorded"
+  },
+  {
+   "case": "big-report",
+   "run": "big-report/guided-22",
+   "started": "2026-12-09T13:55:55+00:00",
+   "held": 0,
+   "helpers": 0,
+   "result": "recorded"
+  },
+  {
+   "case": "big-report",
+   "run": "big-report/guided-23",
+   "started": "2026-12-09T13:55:56+00:00",
+   "held": 0,
+   "helpers": 0,
+   "result": "recorded"
+  },
+  {
+   "case": "big-report",
+   "run": "big-report/guided-24",
+   "started": "2026-12-09T13:56:00+00:00",
+   "held": 0,
+   "helpers": 0,
+   "result": "recorded"
+  },
+  {
+   "case": "big-report",
+   "run": "big-report/guided-25",
+   "started": "2026-12-09T13:56:01+00:00",
+   "held": 0,
+   "helpers": 0,
+   "result": "recorded"
+  },
+  {
+   "case": "big-report",
+   "run": "big-report/guided-26",
+   "started": "2026-12-09T13:56:26+00:00",
+   "held": 0,
+   "helpers": 0,
+   "result": "recorded"
+  },
+  {
+   "case": "big-report",
+   "run": "big-report/guided-27",
+   "started": "2026-12-09T13:56:31+00:00",
+   "held": 0,
+   "helpers": 0,
+   "result": "recorded"
+  },
+  {
+   "case": "big-report",
+   "run": "big-report/guided-28",
+   "started": "2026-12-09T13:56:32+00:00",
+   "held": 0,
+   "helpers": 0,
+   "result": "recorded"
+  },
+  {
+   "case": "big-report",
+   "run": "big-report/guided-29",
+   "started": "2026-12-09T13:56:32+00:00",
+   "held": 0,
+   "helpers": 0,
+   "result": "recorded"
+  },
+  {
+   "case": "big-report",
+   "run": "big-report/guided-30",
+   "started": "2026-12-09T13:56:37+00:00",
+   "held": 0,
+   "helpers": 0,
+   "result": "recorded"
+  },
+  {
+   "case": "fix-a-bug",
+   "run": "fix-a-bug/guided-16",
+   "started": "2026-12-09T13:57:20+00:00",
+   "held": 0,
+   "helpers": 0,
+   "result": "recorded"
+  },
+  {
+   "case": "fix-a-bug",
+   "run": "fix-a-bug/guided-17",
+   "started": "2026-12-09T13:57:20+00:00",
+   "held": 0,
+   "helpers": 0,
+   "result": "recorded"
+  },
+  {
+   "case": "fix-a-bug",
+   "run": "fix-a-bug/guided-18",
+   "started": "2026-12-09T13:57:20+00:00",
+   "held": 0,
+   "helpers": 0,
+   "result": "recorded"
+  },
+  {
+   "case": "fix-a-bug",
+   "run": "fix-a-bug/guided-19",
+   "started": "2026-12-09T13:57:20+00:00",
+   "held": 0,
+   "helpers": 0,
+   "result": "recorded"
+  },
+  {
+   "case": "fix-a-bug",
+   "run": "fix-a-bug/guided-20",
+   "started": "2026-12-09T13:57:20+00:00",
+   "held": 0,
+   "helpers": 0,
+   "result": "recorded"
+  },
+  {
+   "case": "fix-a-bug",
+   "run": "fix-a-bug/guided-21",
+   "started": "2026-12-09T13:57:42+00:00",
+   "held": 0,
+   "helpers": 0,
+   "result": "recorded"
+  },
+  {
+   "case": "fix-a-bug",
+   "run": "fix-a-bug/guided-22",
+   "started": "2026-12-09T13:57:44+00:00",
+   "held": 0,
+   "helpers": 0,
+   "result": "recorded"
+  },
+  {
+   "case": "fix-a-bug",
+   "run": "fix-a-bug/guided-23",
+   "started": "2026-12-09T13:57:44+00:00",
+   "held": 0,
+   "helpers": 0,
+   "result": "recorded"
+  },
+  {
+   "case": "fix-a-bug",
+   "run": "fix-a-bug/guided-24",
+   "started": "2026-12-09T13:57:47+00:00",
+   "held": 0,
+   "helpers": 0,
+   "result": "recorded"
+  },
+  {
+   "case": "fix-a-bug",
+   "run": "fix-a-bug/guided-25",
+   "started": "2026-12-09T13:57:50+00:00",
+   "held": 0,
+   "helpers": 0,
+   "result": "recorded"
+  },
+  {
+   "case": "fix-a-bug",
+   "run": "fix-a-bug/guided-26",
+   "started": "2026-12-09T13:58:03+00:00",
+   "held": 0,
+   "helpers": 0,
+   "result": "recorded"
+  },
+  {
+   "case": "fix-a-bug",
+   "run": "fix-a-bug/guided-27",
+   "started": "2026-12-09T13:58:07+00:00",
+   "held": 0,
+   "helpers": 0,
+   "result": "recorded"
+  },
+  {
+   "case": "fix-a-bug",
+   "run": "fix-a-bug/guided-28",
+   "started": "2026-12-09T13:58:10+00:00",
+   "held": 0,
+   "helpers": 0,
+   "result": "recorded"
+  },
+  {
+   "case": "fix-a-bug",
+   "run": "fix-a-bug/guided-29",
+   "started": "2026-12-09T13:58:14+00:00",
+   "held": 0,
+   "helpers": 0,
+   "result": "recorded"
+  },
+  {
+   "case": "fix-a-bug",
+   "run": "fix-a-bug/guided-30",
+   "started": "2026-12-09T13:58:15+00:00",
+   "held": 0,
+   "helpers": 0,
+   "result": "recorded"
+  },
+  {
+   "case": "nightly-job",
+   "run": "nightly-job/guided-16",
+   "started": "2026-12-09T13:58:50+00:00",
+   "held": 0,
+   "helpers": 0,
+   "result": "recorded"
+  },
+  {
+   "case": "nightly-job",
+   "run": "nightly-job/guided-17",
+   "started": "2026-12-09T13:58:50+00:00",
+   "held": 0,
+   "helpers": 0,
+   "result": "recorded"
+  },
+  {
+   "case": "nightly-job",
+   "run": "nightly-job/guided-18",
+   "started": "2026-12-09T13:58:50+00:00",
+   "held": 0,
+   "helpers": 0,
+   "result": "recorded"
+  },
+  {
+   "case": "nightly-job",
+   "run": "nightly-job/guided-19",
+   "started": "2026-12-09T13:58:50+00:00",
+   "held": 0,
+   "helpers": 0,
+   "result": "recorded"
+  },
+  {
+   "case": "nightly-job",
+   "run": "nightly-job/guided-20",
+   "started": "2026-12-09T13:58:50+00:00",
+   "held": 0,
+   "helpers": 0,
+   "result": "recorded"
+  },
+  {
+   "case": "nightly-job",
+   "run": "nightly-job/guided-21",
+   "started": "2026-12-09T13:59:16+00:00",
+   "held": 0,
+   "helpers": 0,
+   "result": "recorded"
+  },
+  {
+   "case": "nightly-job",
+   "run": "nightly-job/guided-22",
+   "started": "2026-12-09T13:59:18+00:00",
+   "held": 0,
+   "helpers": 0,
+   "result": "recorded"
+  },
+  {
+   "case": "nightly-job",
+   "run": "nightly-job/guided-23",
+   "started": "2026-12-09T13:59:20+00:00",
+   "held": 0,
+   "helpers": 0,
+   "result": "recorded"
+  },
+  {
+   "case": "nightly-job",
+   "run": "nightly-job/guided-24",
+   "started": "2026-12-09T13:59:20+00:00",
+   "held": 0,
+   "helpers": 0,
+   "result": "recorded"
+  },
+  {
+   "case": "nightly-job",
+   "run": "nightly-job/guided-25",
+   "started": "2026-12-09T13:59:23+00:00",
+   "held": 0,
+   "helpers": 0,
+   "result": "recorded"
+  },
+  {
+   "case": "nightly-job",
+   "run": "nightly-job/guided-26",
+   "started": "2026-12-09T13:59:47+00:00",
+   "held": 0,
+   "helpers": 0,
+   "result": "recorded"
+  },
+  {
+   "case": "nightly-job",
+   "run": "nightly-job/guided-27",
+   "started": "2026-12-09T13:59:47+00:00",
+   "held": 0,
+   "helpers": 0,
+   "result": "recorded"
+  },
+  {
+   "case": "nightly-job",
+   "run": "nightly-job/guided-28",
+   "started": "2026-12-09T13:59:53+00:00",
+   "held": 0,
+   "helpers": 0,
+   "result": "recorded"
+  },
+  {
+   "case": "nightly-job",
+   "run": "nightly-job/guided-29",
+   "started": "2026-12-09T13:59:54+00:00",
+   "held": 0,
+   "helpers": 0,
+   "result": "recorded"
+  },
+  {
+   "case": "nightly-job",
+   "run": "nightly-job/guided-30",
+   "started": "2026-12-09T13:59:54+00:00",
+   "held": 0,
+   "helpers": 0,
+   "result": "recorded"
+  }
+ ]
+}

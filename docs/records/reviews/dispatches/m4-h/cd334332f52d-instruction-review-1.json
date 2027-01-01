@@ -1,0 +1,80 @@
+{
+ "version": 1,
+ "template": "instruction-review",
+ "label": "instruction-review",
+ "branch": "m4/h",
+ "tip": "cd334332f52df088414607e7b79b7b10885eacc4",
+ "base": null,
+ "repository": ".",
+ "worktree": "dispatch-cd334332f52d-instruction-review-71389-3744",
+ "round": null,
+ "tier": "driver",
+ "model": "opus",
+ "effort": "high",
+ "tool": "claude-code",
+ "attempt": 1,
+ "counts": false,
+ "whole_branch": false,
+ "inputs": {
+  "pages": "evals/README.md, docs/decisions/0004-the-hook-contract.md, docs/glossary.md, kit/seed/evals-README.md",
+  "record paths": "docs/records/instruction-reviews/2026-12-08-h0b-evals-readme.md, docs/records/instruction-reviews/2026-12-08-h0b-0004-the-hook-contract.md, docs/records/instruction-reviews/2026-12-08-h0b-glossary.md, docs/records/instruction-reviews/2026-12-08-h0b-kit-seed-evals-readme.md",
+  "base commit": "cd334332f52df088414607e7b79b7b10885eacc4",
+  "date": "2026-12-08"
+ },
+ "prompt": "Tier: driver\n\nRun an instruction review, as docs/playbooks/instruction-review.md says from its step 3 to the end of its section \"The record\", on these guidance pages: evals/README.md, docs/decisions/0004-the-hook-contract.md, docs/glossary.md, kit/seed/evals-README.md\nYour working folder holds them as the author left them. The change, git diff cd334332f52df088414607e7b79b7b10885eacc4 with those pages, is in the file .dispatch/change.diff there. Read each page beside the files loaded with it: AGENTS.md, INDEX.md and the pages they link to.\nWrite one record per page, at these paths in the same order: docs/records/instruction-reviews/2026-12-08-h0b-evals-readme.md, docs/records/instruction-reviews/2026-12-08-h0b-0004-the-hook-contract.md, docs/records/instruction-reviews/2026-12-08-h0b-glossary.md, docs/records/instruction-reviews/2026-12-08-h0b-kit-seed-evals-readme.md. Use 2026-12-08 as each record's date.\nEdit nothing else.\nReply with each record's path and its count of findings per class.\nEnd the reply with this line, and write nothing after it:\nInstruction review complete",
+ "prompt_sha256": "df5d545bf30e00c7aeadeb6db53c2d06137b291ce8bb9e4167b4f3f010fcf6b8",
+ "session": "9b794d52-0ab4-4ac0-8c00-181b0ca44752",
+ "started": "2026-12-08T13:11:57Z",
+ "limit_seconds": 1800,
+ "ended": "2026-12-08T13:15:10Z",
+ "duration_seconds": 192.7,
+ "outcome": "closed",
+ "reply": "The review is finished, but `python3 ws.py check` still fails with 7 errors. I'm leaving them, because fixing any of them is outside this review: I was told to edit nothing but the four records.\n\n- **4 `review_index` errors:** the new records have no rows in `docs/records/instruction-reviews/README.md`. Adding them is the author's step 5 in the instruction review playbook. The classes to list are:\n\n  | Record | Page | Classes |\n  |---|---|---|\n  | `2026-12-08-h0b-evals-readme.md` | `evals/README.md` | enforcement |\n  | `2026-12-08-h0b-0004-the-hook-contract.md` | `docs/decisions/0004-the-hook-contract.md` | contradiction |\n  | `2026-12-08-h0b-glossary.md` | `docs/glossary.md` | contradiction |\n  | `2026-12-08-h0b-kit-seed-evals-readme.md` | `kit/seed/evals-README.md` | none |\n\n- **The other 3 errors, from `eval_record`:** the stored eval runs are stale. The output names fix-a-bug and nightly-job; the third line was cut off, and I infer it is big-report. `evals/README.md` says these records fail until the R3 recording replaces them, and that needs the maintainer's yes to a run count. My records did not cause these errors (inferred: no eval hash covers them).\n\nThe records and their counts per class, all under `docs/records/instruction-reviews/`, are unchanged:\n\n- `docs/records/instruction-reviews/2026-12-08-h0b-evals-readme.md`: 1 enforcement, not blocking\n- `docs/records/instruction-reviews/2026-12-08-h0b-0004-the-hook-contract.md`: 1 contradiction, not blocking\n- `docs/records/instruction-reviews/2026-12-08-h0b-glossary.md`: 1 contradiction, not blocking\n- `docs/records/instruction-reviews/2026-12-08-h0b-kit-seed-evals-readme.md`: no findings\n\nInstruction review complete",
+ "usage": {
+  "input_tokens": 18,
+  "cache_creation_input_tokens": 222651,
+  "cache_read_input_tokens": 1232013,
+  "output_tokens": 21136,
+  "output_tokens_details": {
+   "thinking_tokens": 7800
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 222651,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 766,
+    "cache_read_input_tokens": 223616,
+    "cache_creation_input_tokens": 2842,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 2842
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null,
+  "total_cost_usd": 2.4504026
+ },
+ "transcript_sha256": "b57f3566366da1c0a4d0fe8f5c8d0e0b362210ffa92a22c37ea3bb0ea6b3ebd7",
+ "writes": [
+  "docs/records/instruction-reviews/2026-12-08-h0b-evals-readme.md",
+  "docs/records/instruction-reviews/2026-12-08-h0b-0004-the-hook-contract.md",
+  "docs/records/instruction-reviews/2026-12-08-h0b-glossary.md",
+  "docs/records/instruction-reviews/2026-12-08-h0b-kit-seed-evals-readme.md"
+ ],
+ "reported_model": "claude-opus-5-5",
+ "owner": {
+  "pid": 71389,
+  "host": "457220f46293"
+ }
+}

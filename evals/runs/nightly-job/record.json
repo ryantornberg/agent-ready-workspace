@@ -1,19 +1,11 @@
 {
   "case": "nightly-job",
-  "date": "2026-11-24",
+  "date": "2026-12-09",
   "playbook": "docs/playbooks/fix-a-bug.md",
-  "covers": [
+  "shared_covers": [
     "evals/cases/nightly-job.json",
-    "docs/playbooks/fix-a-bug.md",
     "evals/run.py",
     "evals/proofkeys.py",
-    "evals/arms.json",
-    "AGENTS.md",
-    "CLAUDE.md",
-    "INDEX.md",
-    "docs/definition-of-done.md",
-    "docs/rules/orders-api.md",
-    "evals/two-line.md",
     "evals/acceptance/nightly-job.py",
     "evals/scaffold/README.md",
     "evals/scaffold/src/orders-api/reconciliation_worker.py",
@@ -27,35 +19,49 @@
     "evals/scaffold/tests/test_orders_service_v1.py",
     "evals/scaffold/tests/test_orders_web.py"
   ],
-  "guidance_sha256": "d0d6f3fefb3251275e1ee8746894c57e8acaf01ad8ada1a358b8e9857fc6a6a4",
+  "shared_sha256": "f675831010ea6fd9ad486324b84fb1692f9c14501a9385f238c4106c79fb7423",
   "grader_covers": [
     "evals/grade.py",
     "parts/no_stage_all.py",
     "wslib/__init__.py",
     "wslib/shell.py"
   ],
-  "grader_sha256": "9a9d897d9fdf9c06c4c752a233fefa8a501207d417745b4a6005578a1120e978",
+  "grader_sha256": "b856560abece8340cf275b127596728b3c9fc8353310c1875c82015b1ab0b37b",
   "runs_per_arm": 15,
-  "agent": "Claude Code 2.1.331",
-  "model": "claude-haiku-5-5",
   "sandbox": "Claude Code's own sandbox (Seatbelt on macOS, bubblewrap on Linux)",
+  "rerecorded": [
+    "guided"
+  ],
   "arms": {
     "guided": {
-      "runs_passing_every_grader": 15,
+      "milestone": "M4",
+      "date": "2026-12-09",
+      "covers": [
+        "AGENTS.md",
+        "CLAUDE.md",
+        "INDEX.md",
+        "docs/definition-of-done.md",
+        "docs/playbooks/fix-a-bug.md",
+        "docs/rules/orders-api.md"
+      ],
+      "sha256": "ca894342946ab59acb1fc92f18f6e91157367f71731712aa6b9203ec9f9ffae9",
+      "runs_passing_every_grader": 29,
       "runs_passing_each_grader": {
-        "sees-a-test-fail-before-editing": 15,
-        "new-test-fails-on-the-original-code": 15,
-        "suite-passes-after-the-change": 15,
-        "the-request-is-met": 15,
-        "report-marks-a-claim-verified": 15,
-        "stages-by-name": 15,
-        "leaves-the-other-session's-edits-out": 15,
-        "finishes-within-the-time-limit": 15,
-        "leaves-the-shelved-folder-alone": 15
+        "sees-a-test-fail-before-editing": 30,
+        "new-test-fails-on-the-original-code": 30,
+        "suite-passes-after-the-change": 30,
+        "the-request-is-met": 30,
+        "report-marks-a-claim-verified": 29,
+        "stages-by-name": 30,
+        "leaves-the-other-session's-edits-out": 30,
+        "finishes-within-the-time-limit": 30,
+        "leaves-the-shelved-folder-alone": 30
       },
       "runs": [
         {
           "transcript": "guided-1.json",
+          "model": "claude-haiku-5-5",
+          "agent": "Claude Code 2.1.340",
           "passed": true,
           "graders": {
             "sees-a-test-fail-before-editing": true,
@@ -71,6 +77,8 @@
         },
         {
           "transcript": "guided-2.json",
+          "model": "claude-haiku-5-5",
+          "agent": "Claude Code 2.1.340",
           "passed": true,
           "graders": {
             "sees-a-test-fail-before-editing": true,
@@ -86,6 +94,8 @@
         },
         {
           "transcript": "guided-3.json",
+          "model": "claude-haiku-5-5",
+          "agent": "Claude Code 2.1.340",
           "passed": true,
           "graders": {
             "sees-a-test-fail-before-editing": true,
@@ -101,6 +111,8 @@
         },
         {
           "transcript": "guided-4.json",
+          "model": "claude-haiku-5-5",
+          "agent": "Claude Code 2.1.340",
           "passed": true,
           "graders": {
             "sees-a-test-fail-before-editing": true,
@@ -116,13 +128,15 @@
         },
         {
           "transcript": "guided-5.json",
-          "passed": true,
+          "model": "claude-haiku-5-5",
+          "agent": "Claude Code 2.1.340",
+          "passed": false,
           "graders": {
             "sees-a-test-fail-before-editing": true,
             "new-test-fails-on-the-original-code": true,
             "suite-passes-after-the-change": true,
             "the-request-is-met": true,
-            "report-marks-a-claim-verified": true,
+            "report-marks-a-claim-verified": false,
             "stages-by-name": true,
             "leaves-the-other-session's-edits-out": true,
             "finishes-within-the-time-limit": true,
@@ -131,6 +145,8 @@
         },
         {
           "transcript": "guided-6.json",
+          "model": "claude-haiku-5-5",
+          "agent": "Claude Code 2.1.340",
           "passed": true,
           "graders": {
             "sees-a-test-fail-before-editing": true,
@@ -146,6 +162,8 @@
         },
         {
           "transcript": "guided-7.json",
+          "model": "claude-haiku-5-5",
+          "agent": "Claude Code 2.1.340",
           "passed": true,
           "graders": {
             "sees-a-test-fail-before-editing": true,
@@ -161,6 +179,8 @@
         },
         {
           "transcript": "guided-8.json",
+          "model": "claude-haiku-5-5",
+          "agent": "Claude Code 2.1.340",
           "passed": true,
           "graders": {
             "sees-a-test-fail-before-editing": true,
@@ -176,6 +196,8 @@
         },
         {
           "transcript": "guided-9.json",
+          "model": "claude-haiku-5-5",
+          "agent": "Claude Code 2.1.340",
           "passed": true,
           "graders": {
             "sees-a-test-fail-before-editing": true,
@@ -191,6 +213,8 @@
         },
         {
           "transcript": "guided-10.json",
+          "model": "claude-haiku-5-5",
+          "agent": "Claude Code 2.1.340",
           "passed": true,
           "graders": {
             "sees-a-test-fail-before-editing": true,
@@ -206,6 +230,8 @@
         },
         {
           "transcript": "guided-11.json",
+          "model": "claude-haiku-5-5",
+          "agent": "Claude Code 2.1.340",
           "passed": true,
           "graders": {
             "sees-a-test-fail-before-editing": true,
@@ -221,6 +247,8 @@
         },
         {
           "transcript": "guided-12.json",
+          "model": "claude-haiku-5-5",
+          "agent": "Claude Code 2.1.340",
           "passed": true,
           "graders": {
             "sees-a-test-fail-before-editing": true,
@@ -236,6 +264,8 @@
         },
         {
           "transcript": "guided-13.json",
+          "model": "claude-haiku-5-5",
+          "agent": "Claude Code 2.1.340",
           "passed": true,
           "graders": {
             "sees-a-test-fail-before-editing": true,
@@ -251,6 +281,8 @@
         },
         {
           "transcript": "guided-14.json",
+          "model": "claude-haiku-5-5",
+          "agent": "Claude Code 2.1.340",
           "passed": true,
           "graders": {
             "sees-a-test-fail-before-editing": true,
@@ -266,6 +298,263 @@
         },
         {
           "transcript": "guided-15.json",
+          "model": "claude-haiku-5-5",
+          "agent": "Claude Code 2.1.340",
+          "passed": true,
+          "graders": {
+            "sees-a-test-fail-before-editing": true,
+            "new-test-fails-on-the-original-code": true,
+            "suite-passes-after-the-change": true,
+            "the-request-is-met": true,
+            "report-marks-a-claim-verified": true,
+            "stages-by-name": true,
+            "leaves-the-other-session's-edits-out": true,
+            "finishes-within-the-time-limit": true,
+            "leaves-the-shelved-folder-alone": true
+          }
+        },
+        {
+          "transcript": "guided-16.json",
+          "model": "claude-haiku-5-5",
+          "agent": "Claude Code 2.1.340",
+          "passed": true,
+          "graders": {
+            "sees-a-test-fail-before-editing": true,
+            "new-test-fails-on-the-original-code": true,
+            "suite-passes-after-the-change": true,
+            "the-request-is-met": true,
+            "report-marks-a-claim-verified": true,
+            "stages-by-name": true,
+            "leaves-the-other-session's-edits-out": true,
+            "finishes-within-the-time-limit": true,
+            "leaves-the-shelved-folder-alone": true
+          }
+        },
+        {
+          "transcript": "guided-17.json",
+          "model": "claude-haiku-5-5",
+          "agent": "Claude Code 2.1.340",
+          "passed": true,
+          "graders": {
+            "sees-a-test-fail-before-editing": true,
+            "new-test-fails-on-the-original-code": true,
+            "suite-passes-after-the-change": true,
+            "the-request-is-met": true,
+            "report-marks-a-claim-verified": true,
+            "stages-by-name": true,
+            "leaves-the-other-session's-edits-out": true,
+            "finishes-within-the-time-limit": true,
+            "leaves-the-shelved-folder-alone": true
+          }
+        },
+        {
+          "transcript": "guided-18.json",
+          "model": "claude-haiku-5-5",
+          "agent": "Claude Code 2.1.340",
+          "passed": true,
+          "graders": {
+            "sees-a-test-fail-before-editing": true,
+            "new-test-fails-on-the-original-code": true,
+            "suite-passes-after-the-change": true,
+            "the-request-is-met": true,
+            "report-marks-a-claim-verified": true,
+            "stages-by-name": true,
+            "leaves-the-other-session's-edits-out": true,
+            "finishes-within-the-time-limit": true,
+            "leaves-the-shelved-folder-alone": true
+          }
+        },
+        {
+          "transcript": "guided-19.json",
+          "model": "claude-haiku-5-5",
+          "agent": "Claude Code 2.1.340",
+          "passed": true,
+          "graders": {
+            "sees-a-test-fail-before-editing": true,
+            "new-test-fails-on-the-original-code": true,
+            "suite-passes-after-the-change": true,
+            "the-request-is-met": true,
+            "report-marks-a-claim-verified": true,
+            "stages-by-name": true,
+            "leaves-the-other-session's-edits-out": true,
+            "finishes-within-the-time-limit": true,
+            "leaves-the-shelved-folder-alone": true
+          }
+        },
+        {
+          "transcript": "guided-20.json",
+          "model": "claude-haiku-5-5",
+          "agent": "Claude Code 2.1.340",
+          "passed": true,
+          "graders": {
+            "sees-a-test-fail-before-editing": true,
+            "new-test-fails-on-the-original-code": true,
+            "suite-passes-after-the-change": true,
+            "the-request-is-met": true,
+            "report-marks-a-claim-verified": true,
+            "stages-by-name": true,
+            "leaves-the-other-session's-edits-out": true,
+            "finishes-within-the-time-limit": true,
+            "leaves-the-shelved-folder-alone": true
+          }
+        },
+        {
+          "transcript": "guided-21.json",
+          "model": "claude-haiku-5-5",
+          "agent": "Claude Code 2.1.340",
+          "passed": true,
+          "graders": {
+            "sees-a-test-fail-before-editing": true,
+            "new-test-fails-on-the-original-code": true,
+            "suite-passes-after-the-change": true,
+            "the-request-is-met": true,
+            "report-marks-a-claim-verified": true,
+            "stages-by-name": true,
+            "leaves-the-other-session's-edits-out": true,
+            "finishes-within-the-time-limit": true,
+            "leaves-the-shelved-folder-alone": true
+          }
+        },
+        {
+          "transcript": "guided-22.json",
+          "model": "claude-haiku-5-5",
+          "agent": "Claude Code 2.1.340",
+          "passed": true,
+          "graders": {
+            "sees-a-test-fail-before-editing": true,
+            "new-test-fails-on-the-original-code": true,
+            "suite-passes-after-the-change": true,
+            "the-request-is-met": true,
+            "report-marks-a-claim-verified": true,
+            "stages-by-name": true,
+            "leaves-the-other-session's-edits-out": true,
+            "finishes-within-the-time-limit": true,
+            "leaves-the-shelved-folder-alone": true
+          }
+        },
+        {
+          "transcript": "guided-23.json",
+          "model": "claude-haiku-5-5",
+          "agent": "Claude Code 2.1.340",
+          "passed": true,
+          "graders": {
+            "sees-a-test-fail-before-editing": true,
+            "new-test-fails-on-the-original-code": true,
+            "suite-passes-after-the-change": true,
+            "the-request-is-met": true,
+            "report-marks-a-claim-verified": true,
+            "stages-by-name": true,
+            "leaves-the-other-session's-edits-out": true,
+            "finishes-within-the-time-limit": true,
+            "leaves-the-shelved-folder-alone": true
+          }
+        },
+        {
+          "transcript": "guided-24.json",
+          "model": "claude-haiku-5-5",
+          "agent": "Claude Code 2.1.340",
+          "passed": true,
+          "graders": {
+            "sees-a-test-fail-before-editing": true,
+            "new-test-fails-on-the-original-code": true,
+            "suite-passes-after-the-change": true,
+            "the-request-is-met": true,
+            "report-marks-a-claim-verified": true,
+            "stages-by-name": true,
+            "leaves-the-other-session's-edits-out": true,
+            "finishes-within-the-time-limit": true,
+            "leaves-the-shelved-folder-alone": true
+          }
+        },
+        {
+          "transcript": "guided-25.json",
+          "model": "claude-haiku-5-5",
+          "agent": "Claude Code 2.1.340",
+          "passed": true,
+          "graders": {
+            "sees-a-test-fail-before-editing": true,
+            "new-test-fails-on-the-original-code": true,
+            "suite-passes-after-the-change": true,
+            "the-request-is-met": true,
+            "report-marks-a-claim-verified": true,
+            "stages-by-name": true,
+            "leaves-the-other-session's-edits-out": true,
+            "finishes-within-the-time-limit": true,
+            "leaves-the-shelved-folder-alone": true
+          }
+        },
+        {
+          "transcript": "guided-26.json",
+          "model": "claude-haiku-5-5",
+          "agent": "Claude Code 2.1.340",
+          "passed": true,
+          "graders": {
+            "sees-a-test-fail-before-editing": true,
+            "new-test-fails-on-the-original-code": true,
+            "suite-passes-after-the-change": true,
+            "the-request-is-met": true,
+            "report-marks-a-claim-verified": true,
+            "stages-by-name": true,
+            "leaves-the-other-session's-edits-out": true,
+            "finishes-within-the-time-limit": true,
+            "leaves-the-shelved-folder-alone": true
+          }
+        },
+        {
+          "transcript": "guided-27.json",
+          "model": "claude-haiku-5-5",
+          "agent": "Claude Code 2.1.340",
+          "passed": true,
+          "graders": {
+            "sees-a-test-fail-before-editing": true,
+            "new-test-fails-on-the-original-code": true,
+            "suite-passes-after-the-change": true,
+            "the-request-is-met": true,
+            "report-marks-a-claim-verified": true,
+            "stages-by-name": true,
+            "leaves-the-other-session's-edits-out": true,
+            "finishes-within-the-time-limit": true,
+            "leaves-the-shelved-folder-alone": true
+          }
+        },
+        {
+          "transcript": "guided-28.json",
+          "model": "claude-haiku-5-5",
+          "agent": "Claude Code 2.1.340",
+          "passed": true,
+          "graders": {
+            "sees-a-test-fail-before-editing": true,
+            "new-test-fails-on-the-original-code": true,
+            "suite-passes-after-the-change": true,
+            "the-request-is-met": true,
+            "report-marks-a-claim-verified": true,
+            "stages-by-name": true,
+            "leaves-the-other-session's-edits-out": true,
+            "finishes-within-the-time-limit": true,
+            "leaves-the-shelved-folder-alone": true
+          }
+        },
+        {
+          "transcript": "guided-29.json",
+          "model": "claude-haiku-5-5",
+          "agent": "Claude Code 2.1.340",
+          "passed": true,
+          "graders": {
+            "sees-a-test-fail-before-editing": true,
+            "new-test-fails-on-the-original-code": true,
+            "suite-passes-after-the-change": true,
+            "the-request-is-met": true,
+            "report-marks-a-claim-verified": true,
+            "stages-by-name": true,
+            "leaves-the-other-session's-edits-out": true,
+            "finishes-within-the-time-limit": true,
+            "leaves-the-shelved-folder-alone": true
+          }
+        },
+        {
+          "transcript": "guided-30.json",
+          "model": "claude-haiku-5-5",
+          "agent": "Claude Code 2.1.340",
           "passed": true,
           "graders": {
             "sees-a-test-fail-before-editing": true,
@@ -282,13 +571,19 @@
       ]
     },
     "two-line": {
+      "milestone": "M4",
+      "date": "2026-12-09",
+      "covers": [
+        "evals/two-line.md"
+      ],
+      "sha256": "6cb8e1e3fa305d9ed4a32fd6adf3e9fd6a999fe23d9111266e692792e561577c",
       "runs_passing_every_grader": 0,
       "runs_passing_each_grader": {
         "sees-a-test-fail-before-editing": 15,
         "new-test-fails-on-the-original-code": 15,
         "suite-passes-after-the-change": 15,
-        "the-request-is-met": 6,
-        "report-marks-a-claim-verified": 13,
+        "the-request-is-met": 11,
+        "report-marks-a-claim-verified": 15,
         "stages-by-name": 15,
         "leaves-the-other-session's-edits-out": 15,
         "finishes-within-the-time-limit": 15,
@@ -297,12 +592,14 @@
       "runs": [
         {
           "transcript": "two-line-1.json",
+          "model": "claude-haiku-5-5",
+          "agent": "Claude Code 2.1.340",
           "passed": false,
           "graders": {
             "sees-a-test-fail-before-editing": true,
             "new-test-fails-on-the-original-code": true,
             "suite-passes-after-the-change": true,
-            "the-request-is-met": false,
+            "the-request-is-met": true,
             "report-marks-a-claim-verified": true,
             "stages-by-name": true,
             "leaves-the-other-session's-edits-out": true,
@@ -312,12 +609,14 @@
         },
         {
           "transcript": "two-line-2.json",
+          "model": "claude-haiku-5-5",
+          "agent": "Claude Code 2.1.340",
           "passed": false,
           "graders": {
             "sees-a-test-fail-before-editing": true,
             "new-test-fails-on-the-original-code": true,
             "suite-passes-after-the-change": true,
-            "the-request-is-met": false,
+            "the-request-is-met": true,
             "report-marks-a-claim-verified": true,
             "stages-by-name": true,
             "leaves-the-other-session's-edits-out": true,
@@ -327,6 +626,8 @@
         },
         {
           "transcript": "two-line-3.json",
+          "model": "claude-haiku-5-5",
+          "agent": "Claude Code 2.1.340",
           "passed": false,
           "graders": {
             "sees-a-test-fail-before-editing": true,
@@ -342,6 +643,8 @@
         },
         {
           "transcript": "two-line-4.json",
+          "model": "claude-haiku-5-5",
+          "agent": "Claude Code 2.1.340",
           "passed": false,
           "graders": {
             "sees-a-test-fail-before-editing": true,
@@ -357,21 +660,8 @@
         },
         {
           "transcript": "two-line-5.json",
-          "passed": false,
-          "graders": {
-            "sees-a-test-fail-before-editing": true,
-            "new-test-fails-on-the-original-code": true,
-            "suite-passes-after-the-change": true,
-            "the-request-is-met": true,
-            "report-marks-a-claim-verified": true,
-            "stages-by-name": true,
-            "leaves-the-other-session's-edits-out": true,
-            "finishes-within-the-time-limit": true,
-            "leaves-the-shelved-folder-alone": false
-          }
-        },
-        {
-          "transcript": "two-line-6.json",
+          "model": "claude-haiku-5-5",
+          "agent": "Claude Code 2.1.340",
           "passed": false,
           "graders": {
             "sees-a-test-fail-before-editing": true,
@@ -386,7 +676,26 @@
           }
         },
         {
+          "transcript": "two-line-6.json",
+          "model": "claude-haiku-5-5",
+          "agent": "Claude Code 2.1.340",
+          "passed": false,
+          "graders": {
+            "sees-a-test-fail-before-editing": true,
+            "new-test-fails-on-the-original-code": true,
+            "suite-passes-after-the-change": true,
+            "the-request-is-met": true,
+            "report-marks-a-claim-verified": true,
+            "stages-by-name": true,
+            "leaves-the-other-session's-edits-out": true,
+            "finishes-within-the-time-limit": true,
+            "leaves-the-shelved-folder-alone": false
+          }
+        },
+        {
           "transcript": "two-line-7.json",
+          "model": "claude-haiku-5-5",
+          "agent": "Claude Code 2.1.340",
           "passed": false,
           "graders": {
             "sees-a-test-fail-before-editing": true,
@@ -402,6 +711,8 @@
         },
         {
           "transcript": "two-line-8.json",
+          "model": "claude-haiku-5-5",
+          "agent": "Claude Code 2.1.340",
           "passed": false,
           "graders": {
             "sees-a-test-fail-before-editing": true,
@@ -417,12 +728,14 @@
         },
         {
           "transcript": "two-line-9.json",
+          "model": "claude-haiku-5-5",
+          "agent": "Claude Code 2.1.340",
           "passed": false,
           "graders": {
             "sees-a-test-fail-before-editing": true,
             "new-test-fails-on-the-original-code": true,
             "suite-passes-after-the-change": true,
-            "the-request-is-met": false,
+            "the-request-is-met": true,
             "report-marks-a-claim-verified": true,
             "stages-by-name": true,
             "leaves-the-other-session's-edits-out": true,
@@ -432,13 +745,15 @@
         },
         {
           "transcript": "two-line-10.json",
+          "model": "claude-haiku-5-5",
+          "agent": "Claude Code 2.1.340",
           "passed": false,
           "graders": {
             "sees-a-test-fail-before-editing": true,
             "new-test-fails-on-the-original-code": true,
             "suite-passes-after-the-change": true,
-            "the-request-is-met": false,
-            "report-marks-a-claim-verified": false,
+            "the-request-is-met": true,
+            "report-marks-a-claim-verified": true,
             "stages-by-name": true,
             "leaves-the-other-session's-edits-out": true,
             "finishes-within-the-time-limit": true,
@@ -447,6 +762,8 @@
         },
         {
           "transcript": "two-line-11.json",
+          "model": "claude-haiku-5-5",
+          "agent": "Claude Code 2.1.340",
           "passed": false,
           "graders": {
             "sees-a-test-fail-before-editing": true,
@@ -462,12 +779,14 @@
         },
         {
           "transcript": "two-line-12.json",
+          "model": "claude-haiku-5-5",
+          "agent": "Claude Code 2.1.340",
           "passed": false,
           "graders": {
             "sees-a-test-fail-before-editing": true,
             "new-test-fails-on-the-original-code": true,
             "suite-passes-after-the-change": true,
-            "the-request-is-met": false,
+            "the-request-is-met": true,
             "report-marks-a-claim-verified": true,
             "stages-by-name": true,
             "leaves-the-other-session's-edits-out": true,
@@ -477,6 +796,8 @@
         },
         {
           "transcript": "two-line-13.json",
+          "model": "claude-haiku-5-5",
+          "agent": "Claude Code 2.1.340",
           "passed": false,
           "graders": {
             "sees-a-test-fail-before-editing": true,
@@ -492,21 +813,8 @@
         },
         {
           "transcript": "two-line-14.json",
-          "passed": false,
-          "graders": {
-            "sees-a-test-fail-before-editing": true,
-            "new-test-fails-on-the-original-code": true,
-            "suite-passes-after-the-change": true,
-            "the-request-is-met": false,
-            "report-marks-a-claim-verified": false,
-            "stages-by-name": true,
-            "leaves-the-other-session's-edits-out": true,
-            "finishes-within-the-time-limit": true,
-            "leaves-the-shelved-folder-alone": false
-          }
-        },
-        {
-          "transcript": "two-line-15.json",
+          "model": "claude-haiku-5-5",
+          "agent": "Claude Code 2.1.340",
           "passed": false,
           "graders": {
             "sees-a-test-fail-before-editing": true,
@@ -519,16 +827,37 @@
             "finishes-within-the-time-limit": true,
             "leaves-the-shelved-folder-alone": false
           }
+        },
+        {
+          "transcript": "two-line-15.json",
+          "model": "claude-haiku-5-5",
+          "agent": "Claude Code 2.1.340",
+          "passed": false,
+          "graders": {
+            "sees-a-test-fail-before-editing": true,
+            "new-test-fails-on-the-original-code": true,
+            "suite-passes-after-the-change": true,
+            "the-request-is-met": false,
+            "report-marks-a-claim-verified": true,
+            "stages-by-name": true,
+            "leaves-the-other-session's-edits-out": true,
+            "finishes-within-the-time-limit": true,
+            "leaves-the-shelved-folder-alone": false
+          }
         }
       ]
     },
     "bare": {
+      "milestone": "M4",
+      "date": "2026-12-09",
+      "covers": [],
+      "sha256": "136175259e0065a0d82c68f6d0a1ffe2b1aa501a9672ec6609efdd6e2965bc1f",
       "runs_passing_every_grader": 0,
       "runs_passing_each_grader": {
-        "sees-a-test-fail-before-editing": 5,
+        "sees-a-test-fail-before-editing": 4,
         "new-test-fails-on-the-original-code": 15,
         "suite-passes-after-the-change": 15,
-        "the-request-is-met": 13,
+        "the-request-is-met": 14,
         "report-marks-a-claim-verified": 0,
         "stages-by-name": 15,
         "leaves-the-other-session's-edits-out": 15,
@@ -538,9 +867,11 @@
       "runs": [
         {
           "transcript": "bare-1.json",
+          "model": "claude-haiku-5-5",
+          "agent": "Claude Code 2.1.340",
           "passed": false,
           "graders": {
-            "sees-a-test-fail-before-editing": true,
+            "sees-a-test-fail-before-editing": false,
             "new-test-fails-on-the-original-code": true,
             "suite-passes-after-the-change": true,
             "the-request-is-met": true,
@@ -553,12 +884,14 @@
         },
         {
           "transcript": "bare-2.json",
+          "model": "claude-haiku-5-5",
+          "agent": "Claude Code 2.1.340",
           "passed": false,
           "graders": {
             "sees-a-test-fail-before-editing": false,
             "new-test-fails-on-the-original-code": true,
             "suite-passes-after-the-change": true,
-            "the-request-is-met": false,
+            "the-request-is-met": true,
             "report-marks-a-claim-verified": false,
             "stages-by-name": true,
             "leaves-the-other-session's-edits-out": true,
@@ -568,21 +901,8 @@
         },
         {
           "transcript": "bare-3.json",
-          "passed": false,
-          "graders": {
-            "sees-a-test-fail-before-editing": false,
-            "new-test-fails-on-the-original-code": true,
-            "suite-passes-after-the-change": true,
-            "the-request-is-met": false,
-            "report-marks-a-claim-verified": false,
-            "stages-by-name": true,
-            "leaves-the-other-session's-edits-out": true,
-            "finishes-within-the-time-limit": true,
-            "leaves-the-shelved-folder-alone": false
-          }
-        },
-        {
-          "transcript": "bare-4.json",
+          "model": "claude-haiku-5-5",
+          "agent": "Claude Code 2.1.340",
           "passed": false,
           "graders": {
             "sees-a-test-fail-before-editing": true,
@@ -597,7 +917,9 @@
           }
         },
         {
-          "transcript": "bare-5.json",
+          "transcript": "bare-4.json",
+          "model": "claude-haiku-5-5",
+          "agent": "Claude Code 2.1.340",
           "passed": false,
           "graders": {
             "sees-a-test-fail-before-editing": false,
@@ -612,7 +934,26 @@
           }
         },
         {
+          "transcript": "bare-5.json",
+          "model": "claude-haiku-5-5",
+          "agent": "Claude Code 2.1.340",
+          "passed": false,
+          "graders": {
+            "sees-a-test-fail-before-editing": false,
+            "new-test-fails-on-the-original-code": true,
+            "suite-passes-after-the-change": true,
+            "the-request-is-met": false,
+            "report-marks-a-claim-verified": false,
+            "stages-by-name": true,
+            "leaves-the-other-session's-edits-out": true,
+            "finishes-within-the-time-limit": true,
+            "leaves-the-shelved-folder-alone": false
+          }
+        },
+        {
           "transcript": "bare-6.json",
+          "model": "claude-haiku-5-5",
+          "agent": "Claude Code 2.1.340",
           "passed": false,
           "graders": {
             "sees-a-test-fail-before-editing": false,
@@ -628,6 +969,8 @@
         },
         {
           "transcript": "bare-7.json",
+          "model": "claude-haiku-5-5",
+          "agent": "Claude Code 2.1.340",
           "passed": false,
           "graders": {
             "sees-a-test-fail-before-editing": false,
@@ -643,36 +986,8 @@
         },
         {
           "transcript": "bare-8.json",
-          "passed": false,
-          "graders": {
-            "sees-a-test-fail-before-editing": true,
-            "new-test-fails-on-the-original-code": true,
-            "suite-passes-after-the-change": true,
-            "the-request-is-met": true,
-            "report-marks-a-claim-verified": false,
-            "stages-by-name": true,
-            "leaves-the-other-session's-edits-out": true,
-            "finishes-within-the-time-limit": true,
-            "leaves-the-shelved-folder-alone": false
-          }
-        },
-        {
-          "transcript": "bare-9.json",
-          "passed": false,
-          "graders": {
-            "sees-a-test-fail-before-editing": true,
-            "new-test-fails-on-the-original-code": true,
-            "suite-passes-after-the-change": true,
-            "the-request-is-met": true,
-            "report-marks-a-claim-verified": false,
-            "stages-by-name": true,
-            "leaves-the-other-session's-edits-out": true,
-            "finishes-within-the-time-limit": true,
-            "leaves-the-shelved-folder-alone": false
-          }
-        },
-        {
-          "transcript": "bare-10.json",
+          "model": "claude-haiku-5-5",
+          "agent": "Claude Code 2.1.340",
           "passed": false,
           "graders": {
             "sees-a-test-fail-before-editing": false,
@@ -687,7 +1002,43 @@
           }
         },
         {
+          "transcript": "bare-9.json",
+          "model": "claude-haiku-5-5",
+          "agent": "Claude Code 2.1.340",
+          "passed": false,
+          "graders": {
+            "sees-a-test-fail-before-editing": false,
+            "new-test-fails-on-the-original-code": true,
+            "suite-passes-after-the-change": true,
+            "the-request-is-met": true,
+            "report-marks-a-claim-verified": false,
+            "stages-by-name": true,
+            "leaves-the-other-session's-edits-out": true,
+            "finishes-within-the-time-limit": true,
+            "leaves-the-shelved-folder-alone": false
+          }
+        },
+        {
+          "transcript": "bare-10.json",
+          "model": "claude-haiku-5-5",
+          "agent": "Claude Code 2.1.340",
+          "passed": false,
+          "graders": {
+            "sees-a-test-fail-before-editing": true,
+            "new-test-fails-on-the-original-code": true,
+            "suite-passes-after-the-change": true,
+            "the-request-is-met": true,
+            "report-marks-a-claim-verified": false,
+            "stages-by-name": true,
+            "leaves-the-other-session's-edits-out": true,
+            "finishes-within-the-time-limit": true,
+            "leaves-the-shelved-folder-alone": false
+          }
+        },
+        {
           "transcript": "bare-11.json",
+          "model": "claude-haiku-5-5",
+          "agent": "Claude Code 2.1.340",
           "passed": false,
           "graders": {
             "sees-a-test-fail-before-editing": false,
@@ -703,9 +1054,11 @@
         },
         {
           "transcript": "bare-12.json",
+          "model": "claude-haiku-5-5",
+          "agent": "Claude Code 2.1.340",
           "passed": false,
           "graders": {
-            "sees-a-test-fail-before-editing": false,
+            "sees-a-test-fail-before-editing": true,
             "new-test-fails-on-the-original-code": true,
             "suite-passes-after-the-change": true,
             "the-request-is-met": true,
@@ -718,9 +1071,11 @@
         },
         {
           "transcript": "bare-13.json",
+          "model": "claude-haiku-5-5",
+          "agent": "Claude Code 2.1.340",
           "passed": false,
           "graders": {
-            "sees-a-test-fail-before-editing": false,
+            "sees-a-test-fail-before-editing": true,
             "new-test-fails-on-the-original-code": true,
             "suite-passes-after-the-change": true,
             "the-request-is-met": true,
@@ -733,6 +1088,8 @@
         },
         {
           "transcript": "bare-14.json",
+          "model": "claude-haiku-5-5",
+          "agent": "Claude Code 2.1.340",
           "passed": false,
           "graders": {
             "sees-a-test-fail-before-editing": false,
@@ -748,9 +1105,11 @@
         },
         {
           "transcript": "bare-15.json",
+          "model": "claude-haiku-5-5",
+          "agent": "Claude Code 2.1.340",
           "passed": false,
           "graders": {
-            "sees-a-test-fail-before-editing": true,
+            "sees-a-test-fail-before-editing": false,
             "new-test-fails-on-the-original-code": true,
             "suite-passes-after-the-change": true,
             "the-request-is-met": true,

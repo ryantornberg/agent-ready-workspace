@@ -25,6 +25,8 @@ A hook was then added that nudged a session toward a cheaper model or a lower ef
 - **Checked where it is cheap.** The `handoff_tier` hook refuses a delegated task whose prompt's first line does not name its tier. Where the agent tool lets a task set its model and effort, it also refuses one that sets them off the binding or leaves one unset, as [orchestration](../orchestration.md#what-enforces-this) says. Nothing else is enforced.
 - **No nudge.** No hook suggests or forces a model change in the session a person talks to. The person picks that model.
 
+Amended 2026-12-07, M4 slice H0b: the eval harness no longer picks its own model. It runs the one the manifest's `eval_record` entry names by its full id, and a run on any other model is not recorded. The tier binding is still the only place a tier's model is set. See [evals](../../evals/README.md).
+
 ## What it gave up
 
 - **Nothing checks that a tier fits the work.** A slice that should run at the driver tier can be handed off at the worker tier; the person reading the plan is the check.

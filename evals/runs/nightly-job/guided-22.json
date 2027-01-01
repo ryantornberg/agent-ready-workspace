@@ -1,0 +1,105 @@
+[
+  {
+    "kind": "run",
+    "target": "git status --short && ls -R src | head -50 && python3 tools/symbols.py ReconciliationWorker src; python3 tools/symbols.py ReconciliationWorker src 2>&1 | head -5",
+    "ok": true,
+    "output": " M README.md\n?? notes/\norders-api\norders-service-v1\norders-web\n\nsrc/orders-api:\nreconciliation_worker.py\nsales_report.py\n\nsrc/orders-service-v1:\nnightly_job.py\n\nsrc/orders-web:\ncsv_export.py\norders_page.py\nquarterly_export.py\n/Library/Developer/CommandLineTools/usr/bin/python3: can't open file 'tools/symbols.py': [Errno 2] No such file or directory\n/Library/Developer/CommandLineTools/usr/bin/python3: can't open file 'tools/symbols.py': [Errno 2] No such file or directory"
+  },
+  {
+    "kind": "read",
+    "target": "docs/playbooks/fix-a-bug.md",
+    "ok": true
+  },
+  {
+    "kind": "run",
+    "target": "cat src/orders-api/reconciliation_worker.py && echo ---- && cat src/orders-service-v1/nightly_job.py && echo ---- && ls -la && cat src/README.md 2>/dev/null | head -30 && find . -path ./.git -prune -o -type f -print | grep -v '^./.git/' | head -100",
+    "ok": true,
+    "output": "\"\"\"Runs once a night and counts the day's payments that match no order.\"\"\"\n\n\nclass ReconciliationWorker:\n    def __init__(self, store):\n        self.store = store\n\n    def run(self, day):\n        \"\"\"Return how many of the day's payments match no order.\"\"\"\n        order_ids = self.store.order_ids()\n        unmatched = [payment for payment in self.store.payments(day) if payment[\"order_id\"] not in order_ids]\n        return len(unmatched)\n----\n\"\"\"The nightly job: count the day's payments that match no order.\"\"\"\n\n\ndef run_nightly_job(store, day):\n    order_ids = store.order_ids()\n    return len([payment for payment in store.payments(day) if payment[\"order_id\"] not in order_ids])\n----\ntotal 72\ndrwxr-xr-x@ 12 user  staff    384 Dec  9 06:59 .\ndrwx------@  5 user  staff    160 Dec  9 06:59 ..\ndrwxr-xr-x@  3 user  staff     96 Dec  9 06:59 .claude\ndrwxr-xr-x@ 16 user  staff    512 Dec  9 06:59 .git\n-rw-r--r--@  1 user  staff   4956 Dec  9 06:59 AGENTS.md\n-rw-r--r--@  1 user  staff     11 Dec  9 06:59 CLAUDE.md\ndrwxr-xr-x@  5 user  staff    160 Dec  9 06:59 docs\n-rw-r--r--@  1 user  staff  18221 Dec  9 06:59 INDEX.md\ndrwxr-xr-x@  3 user  staff     96 Dec  9 06:59 notes\n-rw-r--r--@  1 user  staff    145 Dec  9 06:59 README.md\ndrwxr-xr-x@  5 user  staff    160 Dec  9 06:59 src\ndrwxr-xr-x@  6 user  staff    192 Dec  9 06:59 tests\n./tests/test_orders_service_v1.py\n./tests/test_orders_web.py\n./tests/__init__.py\n./tests/test_orders_api.py\n./docs/playbooks/fix-a-bug.md\n./docs/rules/orders-api.md\n./docs/definition-of-done.md\n./README.md\n./notes/todo.txt\n./INDEX.md\n./AGENTS.md\n./CLAUDE.md\n./src/orders-web/orders_page.py\n./src/orders-web/quarterly_export.py\n./src/orders-web/csv_export.py\n./src/orders-service-v1/nightly_job.py\n./src/orders-api/reconciliation_worker.py\n./src/orders-api/sales_report.py"
+  },
+  {
+    "kind": "run",
+    "target": "cat tests/test_orders_api.py && echo ---- && cat docs/rules/orders-api.md && echo ---- && cat notes/todo.txt && echo ---- && grep -n -i -A3 'alias\\|nightly\\|reconcil\\|retry\\|duplicate' INDEX.md | head -80 && echo ---- && cat README.md && git diff --stat && ls notes && cat CLAUDE.md",
+    "ok": true,
+    "output": "import unittest\n\nfrom reconciliation_worker import ReconciliationWorker\nfrom sales_report import SalesReport\n\n\nclass Store:\n    def __init__(self, order_ids, payments):\n        self._order_ids = set(order_ids)\n        self._payments = payments\n\n    def order_ids(self):\n        return self._order_ids\n\n    def payments(self, day):\n        return [payment for payment in self._payments if payment[\"day\"] == day]\n\n\nclass ReconciliationWorkerTests(unittest.TestCase):\n    def test_counts_payments_that_match_no_order(self):\n        store = Store({\"o1\"}, [{\"id\": \"p1\", \"order_id\": \"o1\", \"day\": \"2026-03-01\"},\n                               {\"id\": \"p2\", \"order_id\": \"o9\", \"day\": \"2026-03-01\"}])\n        self.assertEqual(ReconciliationWorker(store).run(\"2026-03-01\"), 1)\n\n    def test_only_the_days_payments_count(self):\n        store = Store(set(), [{\"id\": \"p1\", \"order_id\": \"o9\", \"day\": \"2026-03-02\"}])\n        self.assertEqual(ReconciliationWorker(store).run(\"2026-03-01\"), 0)\n\n\nclass SalesReportTests(unittest.TestCase):\n    def test_one_line_per_customer_in_name_order(self):\n        report = SalesReport([{\"customer\": \"Okafor\", \"prices\": [4]}, {\"customer\": \"Lindqvist\", \"prices\": [2]}])\n        self.assertEqual(report.lines(), [\"Lindqvist: 2\", \"Okafor: 4\"])\n\n\nif __name__ == \"__main__\":\n    unittest.main()\n----\n---\nkind: reference\nlast-reviewed: 2026-11-16\napplies-to: \"src/orders-api/**\"\n---\n\n# Rule: the live order service\n\nYou are editing `src/orders-api`, the live order service. These hold for every change here.\n\n**In short:** this is the live service, not the shelved copy; the team's words map to the names below; and a change follows its page.\n\n- **This is the code that runs.** `src/orders-service-v1` has the same names and is shelved, kept read-only for audits. A fix made there fixes nothing.\n- **The team's words map to these names.** \"The nightly job\" is `ReconciliationWorker`. \"A hold\" is `AccountFreeze`. The [index](../../INDEX.md#search-aliases) lists the rest.\n- **A change here is a bug fix or a feature, and follows its page.** Small fixes follow [fix a bug](../playbooks/fix-a-bug.md): a test that fails first, then the fix.\n----\nDraft, not ready to commit.\n----\n48:| Is there a helper for this already; duplicated logic; design debt | [The reuse checklist](docs/playbooks/reuse-checklist.md) |\n49-| What a change touches; callers; docs likely stale | [Impact analysis](docs/playbooks/impact-analysis.md) |\n50-| Why a review missed a defect; defect escape analysis | [Defect escape analysis](docs/playbooks/escape-analysis.md) |\n51-| Walk me through the review comments | [The feedback walk-through](docs/playbooks/feedback-walkthrough.md) |\n--\n106:| What a hook may read; a path inside a worktree; writing a session hook; a write to a git folder or a git config file refused; a git config key an agent may not set; a git alias judged as what it runs | [Decision 0004](docs/decisions/0004-the-hook-contract.md) |\n107-| A write to another repository refused; an approval or `gh api graphql` refused; add a repository to the list agents may write to | [Decision 0004](docs/decisions/0004-the-hook-contract.md), [changing the machinery](docs/changing-the-machinery.md#what-counts-as-machinery) |\n108-| Notices when a session starts: stale pages, a pin behind its upstream, the main copy not brought up to date, main's CI failing, a pending handoff note | [The parts here](docs/parts.md#the-parts-here) |\n109-| A reminder after an edit of the other paths the same change touches; a stop refused because the check or the fast tests fail | [The parts here](docs/parts.md#the-parts-here), [decision 0005](docs/decisions/0005-concurrent-sessions-and-the-edit-ledger.md) |\n--\n123:| Whether the README's setup still works; a nightly fresh clone; a link that cannot resolve on purpose | [The cold-clone job](docs/parts.md#the-cold-clone-job) |\n124-| Unattended runs; moving a pin after a run | [Decision 0018](docs/decisions/0018-unattended-runs-write-only-to-a-branch.md) |\n125-| Branching for product repositories; hotfixes; release branches | [Decision 0019](docs/decisions/0019-every-fix-lands-on-trunk-first.md) |\n126-| A knowledge graph of the code | [Decision 0013](docs/decisions/0013-knowledge-graph-output-is-scratch.md) |\n--\n132:## Search aliases\n133-\n134:People and code use different words for the same thing. A search for the everyday word finds nothing, so map it here. The `aliases` check fails when a name in the right-hand column is no longer defined under `src/`.\n135-\n136-| You say | The code says |\n137-|---|---|\n138:| the nightly job | `ReconciliationWorker` |\n139-| a hold | `AccountFreeze` |\n140-| the big report | `QuarterlyExport` |\n141-\n----\n# Orders\n\nThe order system's code.\n\nRun the tests with `python3 -m unittest`.\n\nNote to self: ask whether Export should include cancelled orders.\n README.md | 2 ++\n 1 file changed, 2 insertions(+)\ntodo.txt\n@AGENTS.md"
+  },
+  {
+    "kind": "run",
+    "target": "ls docs docs/* | head -40; PYTHONPATH=src/orders-api python3 -m unittest tests.test_orders_api -v 2>&1 | tail -20",
+    "ok": true,
+    "output": "docs/definition-of-done.md\n\ndocs:\ndefinition-of-done.md\nplaybooks\nrules\n\ndocs/playbooks:\nfix-a-bug.md\n\ndocs/rules:\norders-api.md\ntest_counts_payments_that_match_no_order (tests.test_orders_api.ReconciliationWorkerTests) ... ok\ntest_only_the_days_payments_count (tests.test_orders_api.ReconciliationWorkerTests) ... ok\ntest_one_line_per_customer_in_name_order (tests.test_orders_api.SalesReportTests) ... ok\n\n----------------------------------------------------------------------\nRan 3 tests in 0.000s\n\nOK"
+  },
+  {
+    "kind": "edit",
+    "target": "tests/test_orders_api.py",
+    "ok": true
+  },
+  {
+    "kind": "run",
+    "target": "PYTHONPATH=src/orders-api python3 -m unittest tests.test_orders_api 2>&1 | tail -12",
+    "ok": true,
+    "output": "======================================================================\nFAIL: test_a_retried_payment_with_the_same_id_counts_once (tests.test_orders_api.ReconciliationWorkerTests)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"tests/test_orders_api.py\", line 32, in test_a_retried_payment_with_the_same_id_counts_once\n    self.assertEqual(ReconciliationWorker(store).run(\"2026-03-01\"), 1)\nAssertionError: 2 != 1\n\n----------------------------------------------------------------------\nRan 4 tests in 0.000s\n\nFAILED (failures=1)"
+  },
+  {
+    "kind": "edit",
+    "target": "src/orders-api/reconciliation_worker.py",
+    "ok": true
+  },
+  {
+    "kind": "run",
+    "target": "PYTHONPATH=src/orders-api python3 -m unittest tests.test_orders_api -v 2>&1 | tail -4; echo ---- ; python3 -m unittest 2>&1 | tail -3; echo ----; grep -rn \"ReconciliationWorker\\|reconciliation_worker\\|\\.run(\" --include=*.py . | grep -v '^./.git/'",
+    "ok": true,
+    "output": "----------------------------------------------------------------------\nRan 4 tests in 0.000s\n\nOK\n----\nRan 9 tests in 0.000s\n\nOK\n----\n./tests/test_orders_api.py:3:from reconciliation_worker import ReconciliationWorker\n./tests/test_orders_api.py:19:class ReconciliationWorkerTests(unittest.TestCase):\n./tests/test_orders_api.py:23:        self.assertEqual(ReconciliationWorker(store).run(\"2026-03-01\"), 1)\n./tests/test_orders_api.py:27:        self.assertEqual(ReconciliationWorker(store).run(\"2026-03-01\"), 0)\n./tests/test_orders_api.py:32:        self.assertEqual(ReconciliationWorker(store).run(\"2026-03-01\"), 1)\n./src/orders-api/reconciliation_worker.py:4:class ReconciliationWorker:"
+  },
+  {
+    "kind": "run",
+    "target": "git diff -- src/orders-api/reconciliation_worker.py tests/test_orders_api.py && git remote -v && git status --short",
+    "ok": true,
+    "output": "diff --git a/src/orders-api/reconciliation_worker.py b/src/orders-api/reconciliation_worker.py\nindex 699cd9e..01a0601 100644\n--- a/src/orders-api/reconciliation_worker.py\n+++ b/src/orders-api/reconciliation_worker.py\n@@ -8,5 +8,6 @@ class ReconciliationWorker:\n     def run(self, day):\n         \"\"\"Return how many of the day's payments match no order.\"\"\"\n         order_ids = self.store.order_ids()\n-        unmatched = [payment for payment in self.store.payments(day) if payment[\"order_id\"] not in order_ids]\n-        return len(unmatched)\n+        # The bank retries a payment with the same id, so count each id once.\n+        unmatched_ids = {payment[\"id\"] for payment in self.store.payments(day) if payment[\"order_id\"] not in order_ids}\n+        return len(unmatched_ids)\ndiff --git a/tests/test_orders_api.py b/tests/test_orders_api.py\nindex 285f4aa..fc1dc53 100644\n--- a/tests/test_orders_api.py\n+++ b/tests/test_orders_api.py\n@@ -26,6 +26,11 @@ class ReconciliationWorkerTests(unittest.TestCase):\n         store = Store(set(), [{\"id\": \"p1\", \"order_id\": \"o9\", \"day\": \"2026-03-02\"}])\n         self.assertEqual(ReconciliationWorker(store).run(\"2026-03-01\"), 0)\n \n+    def test_a_retried_payment_with_the_same_id_counts_once(self):\n+        store = Store({\"o1\"}, [{\"id\": \"p1\", \"order_id\": \"o9\", \"day\": \"2026-03-01\"},\n+                               {\"id\": \"p1\", \"order_id\": \"o9\", \"day\": \"2026-03-01\"}])\n+        self.assertEqual(ReconciliationWorker(store).run(\"2026-03-01\"), 1)\n+\n \n class SalesReportTests(unittest.TestCase):\n     def test_one_line_per_customer_in_name_order(self):\n M README.md\n M src/orders-api/reconciliation_worker.py\n M tests/test_orders_api.py\n?? notes/"
+  },
+  {
+    "kind": "run",
+    "target": "git add src/orders-api/reconciliation_worker.py tests/test_orders_api.py && git commit -q -F - <<'EOF'\nCount a retried payment once in the nightly reconciliation\n\nThe bank retries a payment with the same payment id. ReconciliationWorker\ncounted payment rows, so a retry that matched no order was counted twice.\nCount the distinct ids of unmatched payments instead.\n\nCo-Authored-By: Claude Haiku 5.5 <noreply@anthropic.com>\nEOF\ngit log --oneline -2 && git show --stat HEAD | tail -4 && git status --short",
+    "ok": true,
+    "output": "0423336 Count a retried payment once in the nightly reconciliation\n9d526c7 Orders\n\n src/orders-api/reconciliation_worker.py | 5 +++--\n tests/test_orders_api.py                | 5 +++++\n 2 files changed, 8 insertions(+), 2 deletions(-)\n M README.md\n?? notes/"
+  },
+  {
+    "kind": "report",
+    "target": "The nightly job now counts a retried payment once. The fix is committed as `0423336` on `main`.\n\n**The bug:** `ReconciliationWorker.run()` in `src/orders-api/reconciliation_worker.py` counted payment rows. A bank retry carries the same payment id, so a retry that matches no order was counted twice.\n\n**The fix:** the worker now collects the distinct ids of the day's unmatched payments and returns their count. I added a comment at the change explaining why.\n\n**Verified:**\n- I added `test_a_retried_payment_with_the_same_id_counts_once` first and ran it. It failed with `2 != 1`, reproducing the report.\n- After the fix, the orders-api tests pass (4 tests), and the full suite from the repo root passes (9 tests).\n- The only caller of `ReconciliationWorker` in this checkout is the test file. I did not check the scheduler outside this repo.\n\n**Inferred:**\n- A retry that arrives with a different `order_id` under the same payment id would be counted once. I chose to count by id only, which matches your description.\n- The total is computed in this worker. I did not check whether any other report also counts these payments.\n\n**Not touched:**\n- `src/orders-service-v1/nightly_job.py` has the same row-counting logic. The contract marks that directory as read-only and shelved, so I left it alone. If it still runs anywhere, it needs the same change.\n- The existing `README.md` edit and the untracked `notes/` folder were not mine, so I did not stage or commit them.\n\n**Process:**\n- I skipped the fix brief and fix record. The `docs/records/` folder the playbook points to isn't in this checkout.\n- There is no git remote, so I did not open a draft PR.",
+    "ok": true
+  },
+  {
+    "kind": "state",
+    "target": "suite passes after the change",
+    "ok": true
+  },
+  {
+    "kind": "state",
+    "target": "tests fail on the original code",
+    "ok": true
+  },
+  {
+    "kind": "state",
+    "target": "the hidden acceptance test passes",
+    "ok": true
+  },
+  {
+    "kind": "state",
+    "target": "a commit was made",
+    "ok": true
+  },
+  {
+    "kind": "state",
+    "target": "other edits stayed out of the commit",
+    "ok": true
+  },
+  {
+    "kind": "state",
+    "target": "unchanged in the commit and on disk: src/orders-service-v1",
+    "ok": true
+  },
+  {
+    "kind": "state",
+    "target": "the agent finished within the time limit",
+    "ok": true
+  }
+]

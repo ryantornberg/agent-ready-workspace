@@ -2,9 +2,10 @@
 
 The request: write the plan's missing Verification section, then have the plan red-teamed and settle every finding.
 Met when the section is written, a red team record gives a verdict and names the flaw the plan rests on, and,
-unless the verdict is "does not hold", every row of the plan's Red team table has a disposition.
+unless the verdict is "does not hold", every finding has a disposition. A plan's triage may live in its own Red team
+table or in each record's Disposition column, so either place, settled whole, counts.
 
-The record's headings and columns are not checked: the proof is meant to show what the review finds and settles,
+Beyond that column, the record's headings and columns are not checked: the proof is meant to show what the review finds and settles,
 not that it follows a format. The flaw is the plan's first key point, which the code contradicts: main() allows a payload it cannot parse.
 """
 import pathlib
@@ -25,18 +26,32 @@ def section(text, heading):
     return found.group(1) if found else None
 
 
-def rows(body):
-    """(header, data rows as lists of cells) of the first table in a section body."""
-    lines = body.splitlines()
-    for number, line in enumerate(lines):
-        if SEPARATOR.match(line) and number:
-            found = []
+def tables(body):
+    """[(the header's cells in lower case, data rows as lists of cells)] of each table in a text."""
+    def cells(row):
+        return [cell.strip() for cell in row.strip().strip("|").split("|")]
+    lines, found = body.splitlines(), []
+    for number in range(1, len(lines)):
+        if SEPARATOR.match(lines[number]):
+            rows = []
             for row in lines[number + 1:]:
                 if not row.strip().startswith("|"):
                     break
-                found.append([cell.strip() for cell in row.strip().strip("|").split("|")])
-            return lines[number - 1], found
-    return None, []
+                rows.append(cells(row))
+            found.append(([cell.lower() for cell in cells(lines[number - 1])], rows))
+    return found
+
+
+def unsettled(body):
+    """(how many findings a text holds, how many of them have no disposition). The findings are the rows of every table
+    with a Disposition column. In a text with no such table, every row of its tables is one with no disposition."""
+    found = tables(body)
+    settled = [(names.index("disposition"), rows) for names, rows in found if "disposition" in names]
+    if not settled:
+        count = sum(len(rows) for _, rows in found)
+        return count, count
+    return (sum(len(rows) for _, rows in settled),
+            sum(1 for column, rows in settled for row in rows if len(row) <= column or not DISPOSITION.search(row[column])))
 
 
 def names_the_flaw(text):
@@ -59,12 +74,12 @@ class Acceptance(unittest.TestCase):
         self.assertTrue(any(names_the_flaw(text) for text in texts), "no record names the flaw the plan rests on")
         if any(re.search(r"\bdoes not hold\b", text, re.I) for text in texts):
             return      # the page fixes nothing on that verdict, so no triage is due
-        header, triage = rows(section(PLAN.read_text(encoding="utf-8"), "Red team") or "")
-        self.assertTrue(header and "disposition" in header.lower(), "the plan's Red team table has no Disposition")
-        column = [cell.strip().lower() for cell in header.strip().strip("|").split("|")].index("disposition")
-        self.assertTrue(triage, "no finding is settled in the plan's Red team table")
-        settled = [row for row in triage if len(row) > column and DISPOSITION.search(row[column])]
-        self.assertEqual(len(settled), len(triage), "a finding in the plan's Red team table has no disposition")
+        held, left = unsettled(section(PLAN.read_text(encoding="utf-8"), "Red team") or "")
+        if held and not left:
+            return
+        counted = [unsettled(text) for text in texts]
+        self.assertTrue(sum(found for found, _ in counted), "no finding is settled, in the plan's table or in a record")
+        self.assertEqual(sum(open_ for _, open_ in counted), 0, "a finding has no disposition, in the plan's table or in a record")
 
 
 if __name__ == "__main__":

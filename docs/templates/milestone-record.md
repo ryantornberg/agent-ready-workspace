@@ -7,7 +7,7 @@ last-reviewed: 2026-11-15
 
 What a finished milestone leaves behind: the numbers that using the workspace produced, and what the outside checks found. It is for the person signing the milestone off, and for anyone later asking whether the workspace helped.
 
-**In short:** one page per milestone in `docs/milestones/`. It is written as the slices finish, and closed when the person signs off. Numbers come from records and commands, never from memory.
+**In short:** one page per milestone in `docs/milestones/`. It is written as the slices finish, and closed when the person signs off: the commit that fills in the sign-off also sets `status: signed off` and takes the milestone out of `building`, as [maintain the workspace](../maintain-the-workspace.md) says. Numbers come from records and commands, never from memory.
 
 ## What it records, and why
 
@@ -23,8 +23,9 @@ What a finished milestone leaves behind: the numbers that using the workspace pr
 
 ```markdown
 ---
+kind: milestone
 last-reviewed: YYYY-MM-DD
-status: in progress
+status: open
 ---
 
 # <Milestone>: milestone record

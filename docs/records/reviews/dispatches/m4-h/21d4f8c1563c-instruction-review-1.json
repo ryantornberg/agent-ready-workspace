@@ -1,0 +1,84 @@
+{
+ "version": 1,
+ "template": "instruction-review",
+ "label": "instruction-review",
+ "branch": "m4/h",
+ "tip": "21d4f8c1563c2d6565df264be91a10afdb73444e",
+ "base": null,
+ "repository": ".",
+ "worktree": "dispatch-21d4f8c1563c-instruction-review-36676-3744",
+ "round": null,
+ "tier": "driver",
+ "model": "opus",
+ "effort": "high",
+ "tool": "claude-code",
+ "attempt": 1,
+ "counts": false,
+ "whole_branch": false,
+ "inputs": {
+  "pages": "README.md, docs/changing-the-machinery.md, docs/decisions/0004-the-hook-contract.md, docs/orchestration.md, docs/parts.md, docs/size-the-work.md, docs/templates/hand-off-plan.md, kit/seed/evals-README.md",
+  "record paths": "docs/records/instruction-reviews/2026-12-29-h1-join2-readme.md, docs/records/instruction-reviews/2026-12-29-h1-join2-changing-the-machinery.md, docs/records/instruction-reviews/2026-12-29-h1-join2-0004.md, docs/records/instruction-reviews/2026-12-29-h1-join2-orchestration.md, docs/records/instruction-reviews/2026-12-29-h1-join2-parts.md, docs/records/instruction-reviews/2026-12-29-h1-join2-size-the-work.md, docs/records/instruction-reviews/2026-12-29-h1-join2-hand-off-plan.md, docs/records/instruction-reviews/2026-12-29-h1-join2-kit-seed-evals-readme.md",
+  "base commit": "21d4f8c1563c2d6565df264be91a10afdb73444e",
+  "date": "2026-12-29"
+ },
+ "prompt": "Tier: driver\n\nRun an instruction review, as docs/playbooks/instruction-review.md says from its step 3 to the end of its section \"The record\", on these guidance pages: README.md, docs/changing-the-machinery.md, docs/decisions/0004-the-hook-contract.md, docs/orchestration.md, docs/parts.md, docs/size-the-work.md, docs/templates/hand-off-plan.md, kit/seed/evals-README.md\nYour working folder holds them as the author left them. The change, git diff 21d4f8c1563c2d6565df264be91a10afdb73444e with those pages, is in the file .dispatch/change.diff there. Read each page beside the files loaded with it: AGENTS.md, INDEX.md and the pages they link to.\nWrite one record per page, at these paths in the same order: docs/records/instruction-reviews/2026-12-29-h1-join2-readme.md, docs/records/instruction-reviews/2026-12-29-h1-join2-changing-the-machinery.md, docs/records/instruction-reviews/2026-12-29-h1-join2-0004.md, docs/records/instruction-reviews/2026-12-29-h1-join2-orchestration.md, docs/records/instruction-reviews/2026-12-29-h1-join2-parts.md, docs/records/instruction-reviews/2026-12-29-h1-join2-size-the-work.md, docs/records/instruction-reviews/2026-12-29-h1-join2-hand-off-plan.md, docs/records/instruction-reviews/2026-12-29-h1-join2-kit-seed-evals-readme.md. Use 2026-12-29 as each record's date.\nEdit nothing else.\nReply with each record's path and its count of findings per class.\nEnd the reply with this line, and write nothing after it:\nInstruction review complete",
+ "prompt_sha256": "c98ee5aac9e23cd602cc311f8bc228352068259c9c11e205723d114a35756437",
+ "session": "c68d4ce3-16ce-4e74-b0b9-93dd75873c6c",
+ "started": "2026-12-29T15:09:54Z",
+ "limit_seconds": 1800,
+ "ended": "2026-12-29T15:15:09Z",
+ "duration_seconds": 314.5,
+ "outcome": "closed",
+ "reply": "I wrote all eight records: 6 findings, none blocking, all `open`. `python3 ws.py check` still fails in this folder with 17 errors, and I left them because the brief says to edit nothing but the records.\n\n| Record | Findings per class |\n|---|---|\n| `docs/records/instruction-reviews/2026-12-29-h1-join2-readme.md` | 2: 2 contradiction |\n| `docs/records/instruction-reviews/2026-12-29-h1-join2-changing-the-machinery.md` | 0 |\n| `docs/records/instruction-reviews/2026-12-29-h1-join2-0004.md` | 0 |\n| `docs/records/instruction-reviews/2026-12-29-h1-join2-orchestration.md` | 1: 1 contradiction |\n| `docs/records/instruction-reviews/2026-12-29-h1-join2-parts.md` | 0 |\n| `docs/records/instruction-reviews/2026-12-29-h1-join2-size-the-work.md` | 1: 1 step |\n| `docs/records/instruction-reviews/2026-12-29-h1-join2-hand-off-plan.md` | 1: 1 step |\n| `docs/records/instruction-reviews/2026-12-29-h1-join2-kit-seed-evals-readme.md` | 1: 1 contradiction |\n\n**Why the check stays failing.** The hook's output showed only the last 6 of the 17 errors:\n\n- **Missing index rows (verified for five records, inferred for the other three).** The author adds these rows in step 5 of the playbook, after settling the findings.\n- **No proof mark on `docs/playbooks/teach-back.md` (verified).** The README's table lists that page, but it is not in this folder. I infer the join brings it.\n- **The rest, which I could not see.** I infer most are links to the missing teach-back page and decision 0024. Run the check again on the whole join, because I can't rule out an error in one of my records.\n\n**Limit of this review (verified).** My folder held the branch's commit, not the join, so claims that rest on main's newer files are marked inferred.\n\n**Check these by hand before the commit.** I found no check that compares these pages:\n\n- **Who merges an engine change.** Step 6 of `docs/changing-the-machinery.md` now lets an agent merge one from a working copy on main. My copies of `docs/playbooks/git-host-operations.md` and `docs/playbooks/review-orchestrator.md` still leave that merge to a person (verified). I infer main's versions agree with step 6. If they do not, it is a blocking contradiction.\n- **Decision 0023.** My copy still lists a launcher given another repository's script as getting past the hook, while the README now says it is refused (verified). I infer main's version is amended.\n- **`docs/extend-the-workspace.md`.** The seed eval page cites it for a limit on the waiting list that my copy does not state (verified). This is that record's one finding, and main's version may settle it.\n\nInstruction review complete",
+ "usage": {
+  "input_tokens": 28,
+  "cache_creation_input_tokens": 342484,
+  "cache_read_input_tokens": 2851708,
+  "output_tokens": 39212,
+  "output_tokens_details": {
+   "thinking_tokens": 14829
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 342484,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 1259,
+    "cache_read_input_tokens": 343427,
+    "cache_creation_input_tokens": 2950,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 2950
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null,
+  "total_cost_usd": 4.094565599999999
+ },
+ "transcript_sha256": "3914a81fcb5a9a398a806f9ec9672969a76fbc6081febe9f07ab951f1c296a1f",
+ "writes": [
+  "docs/records/instruction-reviews/2026-12-29-h1-join2-readme.md",
+  "docs/records/instruction-reviews/2026-12-29-h1-join2-changing-the-machinery.md",
+  "docs/records/instruction-reviews/2026-12-29-h1-join2-0004.md",
+  "docs/records/instruction-reviews/2026-12-29-h1-join2-orchestration.md",
+  "docs/records/instruction-reviews/2026-12-29-h1-join2-parts.md",
+  "docs/records/instruction-reviews/2026-12-29-h1-join2-size-the-work.md",
+  "docs/records/instruction-reviews/2026-12-29-h1-join2-hand-off-plan.md",
+  "docs/records/instruction-reviews/2026-12-29-h1-join2-kit-seed-evals-readme.md"
+ ],
+ "reported_model": "claude-opus-5-6",
+ "owner": {
+  "pid": 36676,
+  "host": "457220f46293"
+ }
+}

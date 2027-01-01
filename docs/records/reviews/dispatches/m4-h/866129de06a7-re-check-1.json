@@ -1,0 +1,74 @@
+{
+ "version": 1,
+ "template": "review-recheck",
+ "label": "re-check",
+ "branch": "m4/h",
+ "tip": "866129de06a7ba7b44c911ae663df89df03903dc",
+ "base": "db61276f895a27876aee350a3af12b25d7bcd515",
+ "repository": ".",
+ "worktree": "dispatch-866129de06a7-re-check-43080-7616",
+ "round": "delta-866129de06a7",
+ "tier": "driver",
+ "model": "opus",
+ "effort": "high",
+ "tool": "claude-code",
+ "attempt": 1,
+ "counts": true,
+ "whole_branch": false,
+ "inputs": {
+  "rows": "| 131 | docs drift | should-fix | obvious-fix | `EVIDENCE.md:38` | The row \"The lead comes from the contract's and the index's facts\" still gives R2's numbers. It says the guided arm passed 14 on the Export bug, two-line runs left the other report alone in 3 of 15, and guided passes 45 with the two habit graders left out. Row 37 above it and the eval page now give R3's numbers: guided 28 of 30 on fix-a-bug, and the other report left alone in 1 of 15 two-line runs. | **Verified:** I read `EVIDENCE.md:38` at the tip and the R3 per-grader table in `evals/README.md` (`leaves-the-other-report-alone` is 23, 1, 5; fix-a-bug guided is 28 of 30). **Inferred:** the \"guided 45\" figure is wrong too, because big-report's guided `the-request-is-met` is 25 of 30. | fixed in e43d540: the row gives R3's counts, 28 of 30, 1 of 15, and without the habit graders 20, 16 and 83 of 90. Check: `git grep -n \"against 14 for the guided arm\" EVIDENCE.md` finds nothing. |\n| 132 | docs drift | should-fix | obvious-fix | `EVIDENCE.md:39` | The row still says CI re-grades \"345 stored transcripts … R2, the baselines and the routed arm's\". That count was taken in H0b, before R3. R3/R3b replaced R2's 135 gated runs with 180, so the count is now about 390 and the list should name R3. An earlier review row in this change asked for a recount after R3 (\"R3 replaces the gated runs, so recount after it\"), and it has not been done. | **Verified:** `evals/runs/big-report/` holds `guided-1..30` and `bare-1..15`, and the diff's review row (diff line 5063) asks for the recount. **Inferred:** the total of about 390 (345 − 135 + 180), since I did not count every folder. | fixed in e43d540: the row gives 390 transcripts in 18 records, R3's among them, as `grade.record_paths` lists them. Check: `git grep -n \"345 stored\" EVIDENCE.md` finds nothing. |",
+  "base commit": "06dbaac49ed7db5e738b817d9024862e6a657213",
+  "tip commit": "866129de06a7ba7b44c911ae663df89df03903dc"
+ },
+ "prompt": "Tier: driver\n\nThese findings were marked fixed: | 131 | docs drift | should-fix | obvious-fix | `EVIDENCE.md:38` | The row \"The lead comes from the contract's and the index's facts\" still gives R2's numbers. It says the guided arm passed 14 on the Export bug, two-line runs left the other report alone in 3 of 15, and guided passes 45 with the two habit graders left out. Row 37 above it and the eval page now give R3's numbers: guided 28 of 30 on fix-a-bug, and the other report left alone in 1 of 15 two-line runs. | **Verified:** I read `EVIDENCE.md:38` at the tip and the R3 per-grader table in `evals/README.md` (`leaves-the-other-report-alone` is 23, 1, 5; fix-a-bug guided is 28 of 30). **Inferred:** the \"guided 45\" figure is wrong too, because big-report's guided `the-request-is-met` is 25 of 30. | fixed in e43d540: the row gives R3's counts, 28 of 30, 1 of 15, and without the habit graders 20, 16 and 83 of 90. Check: `git grep -n \"against 14 for the guided arm\" EVIDENCE.md` finds nothing. |\n| 132 | docs drift | should-fix | obvious-fix | `EVIDENCE.md:39` | The row still says CI re-grades \"345 stored transcripts … R2, the baselines and the routed arm's\". That count was taken in H0b, before R3. R3/R3b replaced R2's 135 gated runs with 180, so the count is now about 390 and the list should name R3. An earlier review row in this change asked for a recount after R3 (\"R3 replaces the gated runs, so recount after it\"), and it has not been done. | **Verified:** `evals/runs/big-report/` holds `guided-1..30` and `bare-1..15`, and the diff's review row (diff line 5063) asks for the recount. **Inferred:** the total of about 390 (345 − 135 + 180), since I did not count every folder. | fixed in e43d540: the row gives 390 transcripts in 18 records, R3's among them, as `grade.record_paths` lists them. Check: `git grep -n \"345 stored\" EVIDENCE.md` finds nothing. |\nYour working folder holds the code at the tip. The change, git diff 06dbaac49ed7db5e738b817d9024862e6a657213..866129de06a7ba7b44c911ae663df89df03903dc, is in the file .dispatch/change.diff there.\nFor each row: trace the case that failed, name the test that now guards it, and search the code again for the same fault elsewhere.\nEdit nothing.\nReply with one line per row, in this form, with the bars:\nrow NUMBER | VERDICT | the guarding test and the evidence, marked verified or inferred\nVERDICT is one word, confirmed or reopened, with nothing else between its bars. A fault fixed only in part is reopened: say in the evidence which part is left.\nGive each row its own line, and only one, even when rows share a cause.\nEnd the reply with this line, and write nothing after it:\nRe-check complete",
+ "prompt_sha256": "077bd61f6639aa5508fb7c2417c8abfae3c79aa1bf7a93f818c8e140ba1f8bbf",
+ "session": "cbdf7a8b-f43a-4c14-aae0-1b8cd15d88b6",
+ "started": "2026-12-17T17:22:34Z",
+ "limit_seconds": 1800,
+ "ended": "2026-12-17T17:23:08Z",
+ "duration_seconds": 33.9,
+ "outcome": "closed",
+ "reply": "row 131 | confirmed | No test guards this wording; it is held only by `prose`. **Verified:** `EVIDENCE.md:38` now gives R3's numbers. Each one matches the R3 per-grader table at `evals/README.md:76-87`: two-line saw a test fail first in 45 of 45 (15, 15, 15); fix-a-bug passed 15 of 15 two-line against 28 of 30 guided; the shelved folder was left alone in 0 of 15; the other report was left alone in 1 of 15. A search of the live `*.md` pages finds no \"against 14 for the guided arm\", \"in 3 of 15\" or \"guided passes 45\" outside `docs/records/`, which keeps the old wording only as history. **Inferred:** the counts without the two habit graders (20, 16 and 83 of 90) fit the per-grader limits. Two-line is at most 15+0+1 and guided at most 30+30+23. I did not recount the runs one by one in `record.json`.\nrow 132 | confirmed | No test checks the count in the page, only `prose`. `python3 evals/grade.py --recorded` guards the re-grade itself, not the number. **Verified:** `grade.record_paths` (`evals/grade.py:169-174`) globs 18 `record.json` files, and a grep finds 390 `\"transcript\"` entries across them: 60 in each gated record, 15 in each routed one, and 10 in each baseline. That matches the row's \"390 … in 18 records: R3 with its guided re-record, the baselines and the routed arm's\". The only text naming 345 is in `docs/records/`, which is history. **Inferred:** each `\"transcript\"` key stands for one stored transcript, since I read the counts by grep and did not load the JSON.\nRe-check complete",
+ "usage": {
+  "input_tokens": 16,
+  "cache_creation_input_tokens": 28173,
+  "cache_read_input_tokens": 127421,
+  "output_tokens": 3539,
+  "output_tokens_details": {
+   "thinking_tokens": 995
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 28173,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 824,
+    "cache_read_input_tokens": 28086,
+    "cache_creation_input_tokens": 3397,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 3397
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null,
+  "total_cost_usd": 0.3217122
+ },
+ "transcript_sha256": "59a670d582d906f2cac5bdefdab35c9dc60ad401657e631633a9adb6c3eec018",
+ "writes": [],
+ "reported_model": "claude-opus-5-5",
+ "owner": {
+  "pid": 43080,
+  "host": "457220f46293"
+ }
+}
