@@ -1,0 +1,79 @@
+{
+ "version": 1,
+ "template": "review-dimension",
+ "label": "security",
+ "branch": "m4/h",
+ "tip": "36c4a7750a90371d986ad41724b2219e12326717",
+ "base": "d7ae035b231cbe07079b5752d6cc34ca57983709",
+ "repository": ".",
+ "worktree": "dispatch-36c4a7750a90-security-51958-2976",
+ "round": "delta-36c4a7750a90",
+ "tier": "driver",
+ "model": "opus",
+ "effort": "high",
+ "tool": "claude-code",
+ "attempt": 1,
+ "counts": true,
+ "whole_branch": false,
+ "inputs": {
+  "dimension": "security",
+  "guide": "none",
+  "base commit": "d1b4059a4806ec3fed12573060e7bf0a5dcf9dbf",
+  "tip commit": "36c4a7750a90371d986ad41724b2219e12326717",
+  "request text": "Finish M4 slices H0b and H1 as docs/plans/m4-fail-closed-guards-review-loop-and-evals.md specifies.",
+  "plan": "docs/plans/m4-fail-closed-guards-review-loop-and-evals.md",
+  "path": "other",
+  "reuse line": "none"
+ },
+ "prompt": "Tier: driver\n\nReview one dimension of a change: security.\nUse none where one is named; otherwise judge the change for security alone.\nYour working folder holds the code at the tip. The change, git diff d1b4059a4806ec3fed12573060e7bf0a5dcf9dbf..36c4a7750a90371d986ad41724b2219e12326717, is in the file .dispatch/change.diff there.\nThe request it answers, word for word: Finish M4 slices H0b and H1 as docs/plans/m4-fail-closed-guards-review-loop-and-evals.md specifies.\nThe plan: docs/plans/m4-fail-closed-guards-review-loop-and-evals.md\nThe path: other\nThe author's reuse line: none\nCheck each finding against the code at the tip before you report it, and mark its evidence verified or inferred.\nLabel each finding obvious-fix or decision, and blocker, should-fix or nit.\nA finding blocks when the change must not merge with it: wrong behavior, a broken test, guard or rule, a security hole, or a page the change made false. Label it blocker. A fault that can merge and be fixed later is should-fix, and polish or taste is nit; neither blocks.\nList every finding, nits too. The person is shown five nits and a count of the rest, so put your most useful nits first.\nEdit nothing.\nReply with a table | # | Severity | Kind | Where | Finding | Evidence |, one numbered row per finding. Put any other note before the closing lines.\nEnd the reply with these closing lines, each on a line of its own, where N is the number of rows in your table; for the architecture dimension only, put your guide's two lines, Invariants checked: and Big picture:, between these two. Write nothing after the last line.\nFindings: N\nDimension complete: security",
+ "prompt_sha256": "d39b751288feec96b1633812ef9b986fb0b7543ab01f17c73e6845e2a7f421ae",
+ "session": "d08a3340-b756-4148-b41f-a43884e912d6",
+ "started": "2027-01-01T19:38:10Z",
+ "limit_seconds": 1800,
+ "ended": "2027-01-01T19:41:36Z",
+ "duration_seconds": 205.1,
+ "outcome": "closed",
+ "reply": "Security review of `d1b4059a..36c4a775`, read at the tip. I have no shell in this session, so nothing was run. \"Verified\" below means I read the code, and \"inferred\" marks an outcome I worked out from it.\n\n| # | Severity | Kind | Where | Finding | Evidence |\n|---|---|---|---|---|---|\n| 1 | should-fix | obvious-fix | `wslib/collect.py:823-828` | The new refusal to overwrite a complete record drops the reason. Collecting a tip again can fail because evidence changed: \"its transcript changed after the session ended\", or a second person's turn. The error then lists only the dimension's label and offers two harmless causes, an edited template or a later failed session. It also says the records stand. Before this change the record was rewritten as not complete, which made `review mark` refuse. Now the complete record stays, and `mark` reads only that record. A hand-written complete record is kept the same way. Fix: add each incomplete dimension's `why_not` to the error, through `_printable`. | verified: `missing` holds labels only (`:795-802`), `why_not` is set at `:716-719` and never reaches the error, and `refusals` in `wslib/mark.py:837-851` reads the completion record and no transcript. inferred: the whole sequence, not run. |\n| 2 | nit | decision | `wslib/teachback.py:297-299`, `wslib/dispatch.py:69-74`, `wslib/teachback.py` `verify` | The command tells the person \"Uncommitted edits are not part of it\", but the grader's instructions come from the working copy's template file, uncommitted edits included. `run` makes no clean-tree check, unlike `review mark`. `verify` checks the record's template name, label, inputs and reply, and never its `prompt`. So a pass graded with a softened template still reads `passed` to the base's engine in `ws.py ready`. Fix: have `verify` compare the record's prompt with the template its own engine holds, or refuse while `wslib/` has uncommitted edits. The first choice ends open marks whenever a template changes, so it needs a decision. | verified: `load_template` reads the file under `root`, `run` has no status check, and a search of `wslib/` finds no reader of a record's `prompt` except `collect.verify`, which uses the same working copy's template. inferred: that such a pass gets through the gate; not run. The README already names engine edits as a general limit. |\n| 3 | nit | obvious-fix | `parts/person_only.py:33`, `:46-56`, `:59-79`; `README.md:301` | `python3 ws.py --ro . teach-back` gets past the hook. argparse reads `--ro` as `--root`, but the hook skips only the full spelling, so it takes `.` for the command word. `review cap` and `review accept` pass the same way. The defect register already holds this as an open row (2026-12-05), but this change makes `teach-back` live behind the hook, and the README's rewritten list of spellings that pass leaves it out. The command's own person check still refuses an agent. Fix: use `review_gate`'s `_takes_value` rule here, or name the spelling in the README. | verified: `ROOT_OPTIONS` holds `--root` alone, the parser at `wslib/runner.py:1191-1193` does not turn abbreviations off, and no `person_only` case has a shortened form. inferred: that `decide` passes the line; not run. |\n| 4 | nit | obvious-fix | `wslib/teachback.py:341-342`, `:234-235` | A person who presses Ctrl-C while the grader runs, perhaps because they typed something private, is told only \"stopped, so no mark is written\". Their explanation is already in a dispatch record on disk, and step 6 of the playbook has the agent commit the records of every try. The message for a session that did not close does say the record \"holds your words too\". This one does not, and neither does the transcript refusal at `:234-235`. Fix: name the record and say the same in both. | verified: `_start` writes the record with `inputs` and `prompt` before the session starts (`wslib/dispatch.py:789-798`), and `_run`'s `finally` keeps it as `failed` (`:876-881`). The opening notice at `wslib/teachback.py:299` does warn that the words are committed. |\n\nWhat I checked and found sound:\n- **Mark reader:** it checks commit ids and record paths before git or a file is read by them, and a malformed mark reads `none`.\n- **Base branch check:** `other_base` and the base-name check in `parse_oids` close the route of publishing on another branch and then moving the pull request.\n- **Terminal output:** the grader's words pass through `_printable` before they are printed in `run`.\n- **Template filling:** placeholders are filled in one pass, so typed text cannot inject another placeholder.\n- **Secrets:** a search of the diff for common token and key formats and for the maintainer's own home path found none.\n\nI left out gaps the defect register already holds as open and this change does not make worse. Examples are the `bash -s` exemption, a launcher placed by its base name, and the policy read at GitHub's `baseRefOid`.\n\nNo finding blocks the merge.\n\nFindings: 4\nDimension complete: security",
+ "usage": {
+  "input_tokens": 28,
+  "cache_creation_input_tokens": 243353,
+  "cache_read_input_tokens": 1584510,
+  "output_tokens": 24543,
+  "output_tokens_details": {
+   "thinking_tokens": 11803
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 243353,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 1757,
+    "cache_read_input_tokens": 240777,
+    "cache_creation_input_tokens": 5885,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 5885
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null,
+  "total_cost_usd": 2.7546980000000003
+ },
+ "transcript_sha256": "6bbd204d41de3103870a941133dbf7307683118fda25323e6ce3fc934adba2d7",
+ "writes": [],
+ "reported_model": "claude-opus-5-6",
+ "owner": {
+  "pid": 51958,
+  "host": "457220f46293"
+ }
+}
